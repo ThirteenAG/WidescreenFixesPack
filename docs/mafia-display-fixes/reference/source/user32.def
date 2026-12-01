@@ -1,0 +1,8 @@
+LIBRARY USER32.dll
+EXPORTS
+ _GetSystemMetrics@4
+ _CreateWindowExA@48
+ _SetWindowPos@28
+ _GetDesktopWindow@0
+ _MonitorFromWindow@8
+ _GetMonitorInfoW@8

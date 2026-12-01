@@ -1,0 +1,17 @@
+PASS: SHA256 setup.exe
+PASS: SHA256 Game.exe
+PASS: SHA256 mafia_ls3df.dll
+PASS: native signature 0x1ab0 0f b6 d0
+PASS: native signature 0x1ab0 8b d0 90
+PASS: native signature 0x1bf8ae 8a 15 f9 7e 64 00
+PASS: native signature 0x1bf8c2 f6 da 1b d2 83 e2 02
+PASS: native signature 0x1bf8f6 8a 0d f2 7e 64 00 88 4c 24 45
+PASS: native signature 0x1e3d80 e8 5b 6a 00 00
+PASS: native signature 0x1ea858 8b 4e 08 57 e8 ff f4 ff ff
+PASS: native signature 0x1e9d60 53 56 57 8b f9 8b 47 08
+PASS: native signature 0x6f2f6 0f b6 0d e5 55 1c 10
+PASS: native signature 0x6e8a5 8b 35 c8 b1 09 10
+PASS: native signature 0x71f13 8b 35 c8 b1 09 10
+PASS: native signature 0x72010 8b 35 c8 b1 09 10
+PASS: native signature 0x6e9e0 8b 35 d0 b1 09 10
+PASS: original image metadata and patched Setup instruction

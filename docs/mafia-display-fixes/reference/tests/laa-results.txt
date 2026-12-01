@@ -1,0 +1,8 @@
+Reference: SHA256=71a445c90cacc28bca6c4cde3468d65012bafab8bef9e0a9ae8f3d5299b30730; Characteristics=0x012F; LAA=True
+PASS: LAA=False; PE identity gate and 6 Game.exe code signatures unchanged
+PASS: LAA=True; PE identity gate and 6 Game.exe code signatures unchanged
+PASS: unsigned x86 operands/rel32; Game=00400000, LS3DF=10000000, hook=51000000
+PASS: unsigned x86 operands/rel32; Game=00400000, LS3DF=00E10000, hook=51000000
+PASS: unsigned x86 operands/rel32; Game=80400000, LS3DF=90000000, hook=F1000000
+PASS: unsigned x86 operands/rel32; Game=E0000000, LS3DF=10000000, hook=20000000
+STATIC ONLY: no Windows runtime, no allocation above 2 GiB exercised.

@@ -1,0 +1,7 @@
+Stock SHA256: 3e9baf1fb7201d3ae21fbef3f573c539b74a70754d7f2fb03f38171983929b2b
+Previous SHA256: eb9fe165f4de6ad0517c23d9a2fd71ec1c58bd82c8a54cbc144586a93209df59
+New Setup SHA256: 4fd93080783add0775e5a95fde0746bbb4b07449d5cd58fc89c6f79f53e1cbab
+ASI SHA256: 0710d14088112d89944c60f097f501bd65b1a9cc3b92a77321721029a8d5f0d8
+Both embedded deltas reconstruct target: PASS
+ZIP integrity: PASS
+Windows execution: NOT TESTED

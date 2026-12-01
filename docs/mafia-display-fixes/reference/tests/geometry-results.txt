@@ -1,0 +1,7 @@
+PASS: 1920x1080 -> factor 1.333333
+PASS: 2560x1440 -> factor 1.333333
+PASS: 3440x1440 -> factor 1.791667
+PASS: 3840x2160 -> factor 1.333333
+PASS: 5120x1440 -> factor 2.666667
+PASS: 7680x2160 -> factor 2.666667
+PASS: captured geometry, unchanged/full-width/invalid layouts, repeat mapping

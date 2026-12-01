@@ -1,0 +1,8 @@
+LIBRARY KERNEL32.dll
+EXPORTS
+ _GetModuleHandleA@4
+ _GetModuleFileNameA@12
+ _VirtualProtect@16
+ _FlushInstructionCache@12
+ _GetCurrentProcess@0
+ _OutputDebugStringA@4
