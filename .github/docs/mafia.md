@@ -23,6 +23,7 @@
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
 - **Game Over Audio** - restores the game-over sound.
 - **Mission Script Timing** - above 60 FPS, mission scripts keep the speed they have at 60 FPS, so timed events such as the Free Ride Extreme sea monster and bombs no longer run faster at high frame rates
+- **Refresh Rates Above 255 Hz** - fullscreen uses the full refresh rate chosen in Setup (for example 280 or 360 Hz) instead of a wrong low one
 
 ---
 

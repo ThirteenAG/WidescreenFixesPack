@@ -128,6 +128,34 @@ namespace MafiaWindow
         EnginePresentParameters = value;
     }
 
+    void* direct3D = nullptr;
+    UINT adapter = 0;
+
+    // The game keeps the refresh rate in one byte, so 280 Hz arrives as 24. A rate the adapter lists at this size and
+    // format stays; otherwise the listed rate above 255 with the same low byte is used, or the default rate.
+    uint32_t FullRefreshRate(uint32_t rate, const PresentParameters& p)
+    {
+        if (!rate || !direct3D)
+            return 0;
+        using GetModeCount = UINT(WINAPI*)(void*, UINT);
+        using EnumModes = HRESULT(WINAPI*)(void*, UINT, UINT, D3DDISPLAYMODE*);
+        auto table = *reinterpret_cast<uintptr_t**>(direct3D);
+        const UINT count = reinterpret_cast<GetModeCount>(table[6])(direct3D, adapter);
+        uint32_t wrapped = 0;
+        for (UINT i = 0; i < count; i++)
+        {
+            D3DDISPLAYMODE mode{};
+            if (FAILED(reinterpret_cast<EnumModes>(table[7])(direct3D, adapter, i, &mode)) ||
+                mode.Width != p.width || mode.Height != p.height || uint32_t(mode.Format) != p.format)
+                continue;
+            if (mode.RefreshRate == rate)
+                return rate;
+            if (mode.RefreshRate > 255 && (mode.RefreshRate & 0xFF) == (rate & 0xFF))
+                wrapped = std::max<uint32_t>(wrapped, mode.RefreshRate);
+        }
+        return wrapped;
+    }
+
     void ApplyWindow(HWND window, int mode)
     {
         auto style = GetWindowLongW(window, GWL_STYLE);
@@ -215,7 +243,7 @@ namespace MafiaWindow
         requested.height = nWindowHeight;
         requested.windowed = nextMode != 0;
         requested.format = nextMode ? windowFormat : fullscreenFormat;
-        requested.refreshRate = nextMode ? 0 : fullscreenRefresh;
+        requested.refreshRate = nextMode ? 0 : FullRefreshRate(fullscreenRefresh, requested);
         requested.interval = nextMode ? 0 : fullscreenInterval;
         changing = true;
         nWindowMode = nextMode;
@@ -339,6 +367,21 @@ namespace MafiaWindow
         static auto invalidateFormat = safetyhook::create_mid(resetComplete.get_first(7), [](SafetyHookContext&)
         {
             *formatIndex = -1;
+        });
+        // IDirect3D8::CreateDevice: remember the Direct3D object and adapter, and pass the full refresh rate
+        auto createDevice = hook::module_pattern(engine, "50 FF 51 3C 85 C0 7D");
+        auto savedRefresh = hook::module_pattern(engine, "0F B6 0D ? ? ? ? 8B 35");
+        static auto* configuredRefresh = *savedRefresh.get_first<uint8_t*>(3);
+        static auto createDeviceHook = safetyhook::create_mid(createDevice.get_first(1), [](SafetyHookContext& regs)
+        {
+            auto args = reinterpret_cast<uintptr_t*>(regs.esp);
+            auto& p = *reinterpret_cast<PresentParameters*>(args[5]);
+            direct3D = reinterpret_cast<void*>(args[0]);
+            adapter = args[1];
+            if (p.windowed)
+                fullscreenRefresh = *configuredRefresh;
+            else
+                fullscreenRefresh = p.refreshRate = FullRefreshRate(p.refreshRate, p);
         });
         lastWindowMode = nWindowMode ? nWindowMode : 1;
         static auto presentHook = safetyhook::create_mid(present.get_first(), Frame);
