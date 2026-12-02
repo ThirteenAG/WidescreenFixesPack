@@ -394,17 +394,17 @@ namespace
         Stick(g.sThumbRX, g.sThumbRY, XINPUT_GAMEPAD_RIGHT_THUMB_DEADZONE, rx, ry);
         const auto speed = RWGTA::PadOptions::CameraSpeed.load(std::memory_order_relaxed);
         // The PlayStation 2 sticks: down is positive. The camera's stick turns faster or slower by the camera speed.
-        // On foot the game's cameras look up on a positive right stick Y; vehicles keep the console's sign (the
-        // hydraulics, the guns, flying)
+        // Every camera (on foot and in vehicles) looks up on a positive right stick Y; the vehicles' own controls
+        // (hydraulics, turrets, cranes, flying) get the console's sign back in GetCarGunUpDown
         float look = context == Context::Frontend ? 1.0f : speed;
-        float lookUp = RWGTA::PadOptions::LookUp(ry);
         auto vehicle = context == Context::Frontend ? nullptr : PlayerVehicle();
-        // The classic scope looks with either stick, so the left one takes the right one's sign
-        const bool classicScope = context == Context::Classic && !vehicle && IsScopeMode(ActiveCameraMode());
+        // The classic scope and the passenger's aim look with either stick, so the left one takes the right one's sign
+        const bool leftLooks = (context == Context::Classic && !vehicle && IsScopeMode(ActiveCameraMode())) ||
+            (vehicle && DrivenByOther(vehicle));
         s.LeftStickX = ToAxis(lx);
-        s.LeftStickY = ToAxis(classicScope ? RWGTA::PadOptions::LookUp(ly) : -ly);
+        s.LeftStickY = ToAxis(leftLooks ? RWGTA::PadOptions::LookUp(ly) : -ly);
         s.RightStickX = ToCameraAxis(rx, look);
-        s.RightStickY = ToCameraAxis(context == Context::Frontend ? -ry : vehicle ? -lookUp : lookUp, look);
+        s.RightStickY = ToCameraAxis(context == Context::Frontend ? -ry : RWGTA::PadOptions::LookUp(ry), look);
 
         const To* layout = LayoutClassic;
         switch (context)
@@ -682,9 +682,37 @@ namespace
             ActivatePadCheat(match->index);
     }
 
+    // CPad::GetCarGunUpDown: the vehicles' own right stick controls (hydraulics, tow truck and forklift arms, cranes,
+    // the Hydra's nozzles, flying) keep the console's sign, without the camera's speed and look inversion. The turrets
+    // aim as the camera looks (away from the chase camera they read the stick themselves).
+    CPad* FirstPad = nullptr;
+    SafetyHookInline shGetCarGunUpDown;
+    int16_t __fastcall GetCarGunUpDown(CPad* pad, void*)
+    {
+        int16_t value = shGetCarGunUpDown.unsafe_thiscall<int16_t>(pad);
+        if (pad != FirstPad || pad->Mode > 2 || !PadIsLastDevice || ActiveSlot < 0)
+            return value;
+        if (auto vehicle = PlayerVehicle())
+        {
+            switch (vehicle->GetModelIndex())
+            {
+                case 407:   // MODEL_FIRETRUK
+                case 432:   // MODEL_RHINO
+                case 601:   // MODEL_SWATVAN
+                    return value;
+                default:
+                    break;
+            }
+        }
+        const auto speed = RWGTA::PadOptions::CameraSpeed.load(std::memory_order_relaxed);
+        float console = -RWGTA::PadOptions::LookUp(value / 128.0f) / std::max(speed, 0.01f);
+        return ToAxis(std::clamp(console, -1.0f, 1.0f));
+    }
+
     // Before CPad::Update of the first pad: the keyboard, mouse and DirectInput states are in place
     void BeforePadUpdate(CPad& pad)
     {
+        FirstPad = &pad;
         bool padUsed = PollPads();
         UpdatePadCheats(pad);
         UpdateStartButton();
@@ -788,6 +816,8 @@ public:
             {
                 BeforePadUpdate(*reinterpret_cast<CPad*>(regs.ecx));
             });
+            auto carGunUpDown = hook::pattern("66 83 B9 0E 01 00 00 00 75 2A 0F B7 81 0A 01 00 00 85 C0 7C 1F 83 F8 02 7E 15 83 F8 03 75 15 0F BF 51 12 0F BF 41 10");
+            shGetCarGunUpDown = safetyhook::create_inline(carGunUpDown.get_first(), GetCarGunUpDown);
             Installed = true;
         };
 

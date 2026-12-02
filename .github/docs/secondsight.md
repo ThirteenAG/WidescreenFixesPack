@@ -36,13 +36,14 @@
 
 ## Settings and hub
 
+The game's Options page (in the main menu and in the PDA) has a **Plugins** entry: it lists the fix and the other installed plugins with settings, each with its own pages in the style of the game's Options page. Point at a row and click to open it or change its value (the arrows step it), the wheel or Page Up/Down scroll long lists, and Back or Esc returns. Settings that need a restart say so in their description.
+
 The fix creates `scripts/SecondSight.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla shows the intro, keeps the game's own cutscene bars, runs at the game's own frame rate and plays the logo videos with black bars; Recommended and Enhanced skip the intro, add side bars in cutscenes, fit the logo videos to the screen and limit the frame rate to the monitor's. Window, resolution and input settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
 
 The settings-language choice in FusionFixHub or the settings file selects the language of the update notice; Automatic follows the language of Windows.
 
 ## Known limits
 
-- The game's menus are built by its own scripts, so the fix has no page in them: change its settings in FusionFixHub or on fusionfix.io.
 - Button prompts name the keyboard keys also when a controller is used.
 - The mouse is read through DirectInput without Windows pointer acceleration, so no raw input option is needed.
 - The menu logo may still sit partly above the top edge in some views.

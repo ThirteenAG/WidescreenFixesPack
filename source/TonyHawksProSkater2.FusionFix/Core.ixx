@@ -16,6 +16,7 @@ import ComVars;
 import Frontend;
 import Movies;
 import Misc;
+import Pad;
 
 
 
@@ -28,6 +29,7 @@ void Install()
     THPS2DeferredClose::Install();
     THPS2Updates::Init();
     THPS2Controller::Install();
+    THPS2Pad::Init();
     THPS2Startup::Install(FixSettings().Bool("MAIN.SkipIntro"));
 
     Screen.Width = FixSettings().Int("MAIN.ResX");

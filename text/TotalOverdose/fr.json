@@ -63,5 +63,17 @@
   "menu.auto": "Automatique",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Rétablit les valeurs par défaut des réglages de cette page.",
-  "menu.restartwarning": "Certains réglages nécessitent un redémarrage du jeu."
+  "menu.restartwarning": "Certains réglages nécessitent un redémarrage du jeu.",
+  "GamepadIcons": "Boutons de manette",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Pages Commandes et indications de touches avec la manette. Auto : noms Xbox.",
+  "pad.leftstick": "Stick gauche",
+  "pad.dpad": "Croix",
+  "pad.up": "haut",
+  "pad.down": "bas",
+  "pad.left": "gauche",
+  "pad.right": "droite"
 }

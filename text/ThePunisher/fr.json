@@ -63,7 +63,7 @@
   "WindowMode.fullscreen": "Plein écran",
   "WindowMode.windowed": "Fenêtré",
   "WindowMode.borderless": "Sans bordure",
-  "WindowMode.description": "Choisissez le plein écran, une fenêtre centrée aux dimensions exactes du rendu ou une fenêtre sans bordure couvrant le moniteur. Le mode sans bordure utilise la résolution du bureau. Redémarrage requis.",
+  "WindowMode.description": "Choisissez le plein écran, une fenêtre centrée aux dimensions exactes du rendu ou une fenêtre sans bordure couvrant le moniteur. S'applique immédiatement ; sans bordure avec une autre résolution que celle du bureau s'applique après un redémarrage.",
   "PauseOnFocusLoss": "Pause en arrière-plan",
   "PauseOnFocusLoss.description": "Met le jeu en pause lorsqu’une autre fenêtre est active. Désactivez pour continuer en arrière-plan. Effet immédiat.",
   "ConfineCursor": "Confiner le curseur",

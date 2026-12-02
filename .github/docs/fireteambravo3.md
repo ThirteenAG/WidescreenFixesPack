@@ -51,6 +51,14 @@ Vanilla keeps the original intros, title screen, controls, PSP icons, 30 FPS and
 
 Plugin text is available in English, French, German, Italian and Spanish. Auto follows the emulated PSP's language when supported, otherwise English. Text language, icon style, aspect, HUD, borders, FOV, frame rate and color grading changes made through Plugins apply without restarting. The menu shows a restart notice for changes to startup or control options.
 
+## Known limits
+
+- The game has no original animated cinematic bars, so there is no border animation setting; the PSP movies match the PSP screen, so there is no movie setting.
+- Original color grading can leave a ghosted double image on PPSSPP's hardware renderers; the software renderer draws it correctly, or turn color grading off.
+- Controller icons change the button artwork only; the illustration of the PSP hardware stays as it is, and bindings are set in PPSSPP.
+- The control options, intro skipping and press-start skipping apply after restarting the emulated game.
+- The PSP has no controller vibration or split-screen mode.
+
 ## Compatibility
 
 Supported game IDs: UCUS98716, UCES01242, ULES01242, UCKS45128 and NPHG00032.

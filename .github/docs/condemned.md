@@ -22,12 +22,12 @@
 
 ## Options
 
-- **Window mode** — Fullscreen, Windowed or Borderless, then restart. No `autoexec.cfg` edit is needed. Windowed gives a centred window whose picture area is exactly the chosen resolution; Borderless fills the current monitor.
+- **Window mode** — Fullscreen, Windowed or Borderless; a change applies at once, in the menus and while playing. No `autoexec.cfg` edit is needed. Windowed gives a centred window whose picture area is exactly the chosen resolution; Borderless fills the current monitor.
 - **Field of view** — A multiplier (0.5–2.0, default 1.0) on the gameplay camera's field of view, limited to 150 degrees horizontally; it applies while the game runs. Scripted cameras and the scope zoom keep their own.
 - **HUD aspect ratio** — Auto spreads the HUD over the whole screen; a ratio such as 16:9 keeps it in a centred box of that shape. Applies at once.
 - **Cutscene borders** — For cinematic cameras that show the game's black bars: Letterbox keeps them, Pillarbox adds side bars that keep the picture at 16:9 on wider screens, Both does both, Off removes them. Animated borders keeps the game's fade of the bars.
 - **Movie display** — Movie screens show the whole video at its own aspect, never cut off or stretched: Original inside the game's centred 16:9 frame, Fill (default) as large as the screen allows. The extras and credits videos are shown at 16:9.
-- **Controller buttons** — Button prompts name the controller's buttons after the controller was used last, and keys after the keyboard or mouse: Auto (Xbox names), Xbox, PlayStation or Nintendo.
+- **Controller buttons** — Button prompts name the controller's buttons after the controller was used last, and keys after the keyboard or mouse; prompts already on screen switch along. The Controls page names the controller bindings the same way: Auto (Xbox names), Xbox, PlayStation or Nintendo.
 - **Frame rate limit** — Off, the monitor's refresh rate (default) or a number of frames per second; applies at once.
 - **Pause in background** — On by default: the game pauses while another window is active, as it always has. Off keeps it running in a window mode.
 - **Confine cursor** — Keeps the mouse cursor inside the game window while the game is active.
@@ -38,14 +38,14 @@
 
 ## Settings and hub
 
-Open **Options → Plugins → Condemned Fusion Fix** (in the main menu or the pause menu) for the fix's settings, presets and help. A line at the bottom tells you when a change needs a restart.
+Open **Options → Plugins → Condemned Fusion Fix** (in the main menu or the pause menu) for the fix's settings, presets and help. Each list scrolls with Up and Down, Page Up/Page Down, Home/End or the mouse wheel, with marks above and below it while rows are out of view; categories open their own list. A line at the bottom tells you when a change needs a restart.
 
 The fix creates `scripts/Condemned.FusionFix.cfg` on first start; FusionFixHub can change it, also while the game runs. Vanilla shows the intro, the game's own bars, movies in the game's 16:9 frame and its own frame rate; Recommended and Enhanced skip the intro, add pillarbox bars and limit the frame rate to the monitor's. Window, input and compatibility settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
 
 ## Known limits
 
 - Only cinematic cameras that the game shows with black bars get borders; the others fill the screen, as in the original.
-- The window mode applies after a restart; Alt+Enter switching is not supported.
+- Alt+Enter switching is not supported; change Window Mode in the menu instead.
 - Auto uses English for the in-game settings menu. Select French, German, Italian or Spanish with the text-language setting, then reopen Plugins.
 - The bottom hint can retain the game's stock text; help for the selected fix setting appears above it.
 

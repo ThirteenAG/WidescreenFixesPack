@@ -3,6 +3,8 @@
 #include "RawMouse.hpp"
 #include "include/WindowStyle.hpp"
 
+import NativeMenu;
+
 ASI_SETTINGS_EXPORT(FixSettings())
 
 namespace BorderlessWindow
@@ -345,11 +347,37 @@ namespace SkipIntro
     }
 }
 
+namespace CleanExit
+{
+    // When the game's main function returns, the C runtime runs the static destructors before the process ends. One of
+    // them (a movie system object) releases a string to a memory heap that an earlier destructor has already taken down,
+    // and the game crashed on quit, also without the fix. The game has written its profile and settings by then: the
+    // process ends there, after the C runtime flushes its open files, without the static destructors.
+    void __cdecl Exit(int code)
+    {
+        const auto crt = GetModuleHandleW(L"ucrtbase.dll");
+        reinterpret_cast<int(__cdecl*)()>(GetProcAddress(crt, "_flushall"))();
+        reinterpret_cast<void(__cdecl*)(int)>(GetProcAddress(crt, "_exit"))(code);
+    }
+
+    void Init()
+    {
+        // The C runtime's start-up code: exit(code) after main returns, then _exit for a managed app
+        auto pattern = hook::pattern("8B CB E8 ? ? ? ? 90 8B CB E8 ? ? ? ? 90 CC");
+        static auto exitHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& ctx)
+        {
+            Exit(int(ctx.rbx));
+        });
+    }
+}
+
 void Init()
 {
+    CleanExit::Init();
     BorderlessWindow::Init();
     HighRateMouse::Init();
     SkipIntro::Init();
+    Mafia3Menu::Init();
 }
 
 CEXP void InitializeASI()

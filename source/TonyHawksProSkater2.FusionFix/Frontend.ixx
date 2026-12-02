@@ -20,12 +20,14 @@ module;
 #include <intrin.h>
 #include "Shared/PadInput.hpp"
 #include "Shared/RWGTA/UpdateCheck.hpp"
+#include "Shared/RainDroplets.hpp"
 
 export module Frontend;
 
 import ComVars;
 import Hud;
 import Camera;
+import Pad;
 
 export
 {
@@ -457,7 +459,12 @@ namespace THPS2Menu
         bool enabled = false;
         bool continuation = false;
         bool heading = false;
+        float fit = 1.0f;       // a long row is drawn this much smaller to stay one line
     };
+
+    // A title row's text buffer holds 31 characters: a longer row keeps its full text here, and the font draw
+    // (the row's own, FontDraw below) is handed that text instead
+    inline std::map<const char*, std::string> longRows;
 
     class TextList
     {
@@ -485,6 +492,9 @@ namespace THPS2Menu
         {
             // No native input/draw may be in flight here. List470CA0 is a
             // non-owning pointer array; retire rows before their properties.
+            for (const auto& cell : cells)
+                if (cell->row)
+                    longRows.erase(cell->row->text.data());
             list.reset();
             cells.clear();
         }
@@ -501,7 +511,8 @@ namespace THPS2Menu
             if (!allocation)
                 return false;
             NativeWrite(allocation, Native::List{});
-            auto created = FunctionAt<Native::ListConstructor>(Game().listConstruct)(allocation, 64, 30, 384, 180, 0, 0, 2, 0);
+            // Laid out as the Options list: centred in the screen area, its selection markers
+            auto created = FunctionAt<Native::ListConstructor>(Game().listConstruct)(allocation, 0, 4, 512, 240, 1, 1, 2, 1);
             if (created != allocation || allocation->vtable != reinterpret_cast<void*>(Game().listTable))
             {
                 FreeNative(allocation);
@@ -511,11 +522,12 @@ namespace THPS2Menu
 
             for (const auto& line : lines)
             {
-                if (line.text.size() > 31 || std::any_of(line.text.begin(), line.text.end(), [](char code) { return static_cast<uint8_t>(code) >= 0x80 || code == 0; }))
+                if (line.text.empty() || line.text.size() > 127 || std::any_of(line.text.begin(), line.text.end(), [](char code) { return static_cast<uint8_t>(code) >= 0x80 || code == 0; }))
                 {
                     Clear();
                     return false;
                 }
+                const auto stored = line.text.substr(0, LineBytes);
                 auto cell = std::make_unique<Cell>();
                 cell->properties = std::make_unique<Native::TextProperties>(style);
                 auto& properties = *cell->properties;
@@ -540,7 +552,7 @@ namespace THPS2Menu
                     return false;
                 }
                 NativeWrite(row, Native::TextRow{});
-                auto result = FunctionAt<Native::TextConstructor>(Game().textConstruct)(row, line.command, line.text.c_str(), cell->properties.get());
+                auto result = FunctionAt<Native::TextConstructor>(Game().textConstruct)(row, line.command, stored.c_str(), cell->properties.get());
                 if (result != row || row->vtable != reinterpret_cast<void*>(Game().rowTable))
                 {
                     FreeNative(row);
@@ -551,20 +563,30 @@ namespace THPS2Menu
                 NativeWrite(&row->enabled, static_cast<uint8_t>(line.enabled));
                 // Native spacing is part of the measured width. Fit long rows
                 // using private font properties, then let the engine remeasure.
-                for (int attempt = 0; row->width > 384 && attempt < 3; ++attempt)
+                const bool full = stored.size() < line.text.size();
+                auto measure = [&]()
                 {
-                    const int scale = std::max(2048, properties.focusedScale * 376 / row->width);
+                    if (full)
+                        NativeWrite(&row->width, FunctionAt<Native::FontWidth>(Game().fontWidth)(&properties.font, line.text.c_str()));
+                };
+                measure();
+                for (int attempt = 0; row->width > 384 && attempt < 4; ++attempt)
+                {
+                    const int scale = std::max(1536, properties.focusedScale * 376 / row->width);
                     if (scale >= properties.focusedScale)
                         break;
                     properties.font.scale = scale;
                     properties.focusedScale = properties.unfocusedScale = scale;
-                    FunctionAt<int (__thiscall*)(Native::TextRow*, const char*)>(Game().textSet)(row, line.text.c_str());
+                    FunctionAt<int (__thiscall*)(Native::TextRow*, const char*)>(Game().textSet)(row, stored.c_str());
+                    measure();
                 }
                 if (row->width < 0 || row->width > 384 || row->height < 6 || row->height > 15)
                 {
                     Clear();
                     return false;
                 }
+                if (full)
+                    longRows[row->text.data()] = line.text;
                 // Publish only fully constructed rows. All private row/style
                 // allocations have stable addresses before the native append.
                 FunctionAt<Native::TextRow* (__thiscall*)(Native::List*, Native::TextRow*)>(Game().listAdd)(list.get(), row);
@@ -646,7 +668,7 @@ namespace THPS2Menu
                 return false;
             for (const auto& line : source)
             {
-                if (line.text.size() > 31 || std::any_of(line.text.begin(), line.text.end(), [](char code) { return static_cast<uint8_t>(code) >= 0x80 || code == 0; }))
+                if (line.text.size() > 127 || std::any_of(line.text.begin(), line.text.end(), [](char code) { return static_cast<uint8_t>(code) >= 0x80 || code == 0; }))
                     return false;
             }
             Clear();
@@ -666,6 +688,13 @@ namespace THPS2Menu
             {
                 FunctionAt<char (__thiscall*)(Native::PauseMenu*, const char*)>(Game().pauseAdd)(menu.get(), lines[i].text.c_str());
                 auto& row = menu->rows[i];
+                if (lines[i].fit < 1.0f)
+                {
+                    NativeWrite(&row.focusedScale, static_cast<int16_t>(row.focusedScale * lines[i].fit));
+                    NativeWrite(&row.unfocusedScale, static_cast<int16_t>(row.unfocusedScale * lines[i].fit));
+                    NativeWrite(&row.scale, row.unfocusedScale);
+                    NativeWrite(&row.targetScale, row.unfocusedScale);
+                }
                 NativeWrite(&row.enabled, static_cast<uint8_t>(lines[i].enabled));
                 if (lines[i].continuation)
                     NativeWrite(&row.unfocusedColor, std::array<uint8_t, 3>{ 122, 122, 122 });
@@ -682,8 +711,8 @@ namespace THPS2Menu
             }
             FunctionAt<int (__thiscall*)(Native::PauseMenu*)>(Game().pauseCenter)(menu.get());
             // Keep the list below the PAUSED title
-            if (menu->y < 68 && 68 + menu->rowSpacing * (menu->count - 1) <= 224)
-                NativeWrite(&menu->y, 68);
+            if (menu->y < 78 && 78 + menu->rowSpacing * (menu->count - 1) <= 224)
+                NativeWrite(&menu->y, 78);
             if (menu->count != lines.size() || menu->selected >= menu->count || !menu->rows[menu->selected].enabled)
             {
                 Clear();
@@ -717,10 +746,12 @@ namespace THPS2Menu
 
 namespace THPS2Menu
 {
-    enum class ItemKind { Page, Row, Details, Back, Previous, Next };
+    // Page: a plugin or category row (page = the page it opens)
+    enum class ItemKind { Page, Row, Back };
 
     // Values of restart settings as the game started with them (other plugins: when first seen)
     inline std::map<std::pair<HMODULE, std::string>, std::string> restartBaseline;
+    inline std::string notice;                  // the update notice, shown on the Plugins list
 
     struct Item
     {
@@ -731,41 +762,37 @@ namespace THPS2Menu
         bool enabled = true;
     };
 
+    // The game's menus hold a fixed number of rows: a long list shows a window of them that moves one row at a time
+    // with the selection, with "..." in the menu's own font where rows are hidden above or below
     struct View
     {
-        static constexpr size_t Root = std::numeric_limits<size_t>::max();
-        static constexpr size_t PageLinks = 3;
-        // The pause list starts below the game's PAUSED title
-        static constexpr size_t TitleLines = 7, PauseLines = 5;
-        static constexpr int PhysicalPrevious = 0x7FF0;
-        static constexpr int PhysicalNext = 0x7FF1;
+        static constexpr size_t Root = RWGTAMenu::Model::RootPage;
+        // Rows the title list and the pause list hold (the pause list starts below the game's PAUSED title)
+        static constexpr size_t TitleLines = 11, PauseLines = 9;
+        static constexpr size_t HelpLines = 2;
         static constexpr int PhysicalBack = 0x7FF2;
 
         size_t page = Root;
-        size_t rootStart = 0;
-        size_t physical = 0;
-        bool details = false;
-        size_t returnPhysical = 0;
-        int returnSelected = -1;
-        std::string detailText;
+        size_t first = 0;                       // the first item in the window
+        size_t helpPage = 0;                    // the help lines shown, two at a time
+        int helpSelected = -1;
+        std::map<size_t, int> cameFrom;         // a page's row in its parent, selected again on Back
         std::vector<Item> items;
-        std::vector<DisplayLine> text;
-        std::vector<size_t> starts;
+        std::vector<std::vector<DisplayLine>> itemText;
+        std::vector<DisplayLine> heading;
         bool restart = false;
-        size_t contentLines = TitleLines;
+        size_t totalLines = TitleLines;
         LineFits fits; // the menu's width limit for a row, none when empty
 
         void Reset()
         {
             page = Root;
-            rootStart = physical = 0;
-            details = false;
-            returnPhysical = 0;
-            returnSelected = -1;
-            detailText.clear();
+            first = helpPage = 0;
+            helpSelected = -1;
+            cameFrom.clear();
             items.clear();
-            text.clear();
-            starts.clear();
+            itemText.clear();
+            heading.clear();
         }
 
         // Foreign Visible/Get/GetState returns can retire or reopen the host.
@@ -773,59 +800,35 @@ namespace THPS2Menu
         // immediately after each foreign return before touching another row.
         bool Prepare(RWGTAMenu::Model& model, bool pause, const std::function<bool()>& current)
         {
-            if (!current() || !model.IsOpen())
+            if (!current() || !model.IsOpen() || page >= model.Pages().size())
                 return false;
             std::vector<Item> next;
-            std::string heading = model.Text("menu.plugins");
-            if (details)
-            {
-                next.push_back({ ItemKind::Back, 0, {}, detailText, false });
-                heading = model.Text("menu.details");
-            }
-            else if (page == Root)
-            {
-                auto count = model.Pages().size();
-                if (rootStart >= count)
-                    rootStart = count ? ((count - 1) / PageLinks) * PageLinks : 0;
-                for (size_t i = rootStart; i < std::min(rootStart + PageLinks, count); ++i)
-                    next.push_back({ ItemKind::Page, i, {}, model.Pages()[i].title, true });
-                if (rootStart)
-                    next.push_back({ ItemKind::Previous, 0, {}, model.Text("menu.previous"), true });
-                if (rootStart + PageLinks < count)
-                    next.push_back({ ItemKind::Next, 0, {}, model.Text("menu.next"), true });
-            }
-            else
-            {
-                if (page >= model.Pages().size())
-                    return false;
-                heading = model.Pages()[page].title;
-                auto rows = model.VisibleRows(page);
-                if (!current())
-                    return false;
-                for (const auto* described : rows)
-                {
-                    auto row = *described;
-                    auto label = model.Label(row);
-                    if (!current())
-                        return false;
-                    auto value = model.Value(row);
-                    if (!current())
-                        return false;
-                    auto enabled = model.Enabled(row, pause);
-                    if (!current())
-                        return false;
-                    if (!value.empty())
-                        label += ": " + value;
-                    auto help = model.Help(row);
-                    if (!current())
-                        return false;
-                    next.push_back({ ItemKind::Row, page, row, std::move(label), enabled });
-                    if (!help.empty())
-                        next.push_back({ ItemKind::Details, page, row, model.Text("menu.details"), true });
-                }
-            }
+            const auto title = model.Pages()[page].title;
+            auto rows = model.ListRows(page, false);
             if (!current())
                 return false;
+            for (const auto* described : rows)
+            {
+                auto row = *described;
+                if (RWGTAMenu::Model::Opens(row))
+                {
+                    next.push_back({ ItemKind::Page, row.target, row, model.Label(row), true });
+                    continue;
+                }
+                auto label = model.Label(row);
+                if (!current())
+                    return false;
+                auto value = model.Value(row);
+                if (!current())
+                    return false;
+                auto enabled = model.Enabled(row, pause);
+                if (!current())
+                    return false;
+                if (!value.empty())
+                    label += ": " + value;
+                next.push_back({ ItemKind::Row, page, row, std::move(label), enabled });
+            }
+            next.push_back({ ItemKind::Back, 0, {}, model.Text("menu.back"), true });
             // The restart notice disappears again when the values are set back
             bool pending = false;
             for (const auto& candidate : model.Pages())
@@ -842,62 +845,126 @@ namespace THPS2Menu
                 }
             }
             restart = pending;
-            contentLines = pause ? PauseLines : TitleLines;
-            std::vector<DisplayLine> nextText;
-            for (const auto& line : TextLines(PlainText(heading), fits))
-                nextText.push_back({ line, -1, false, false, true });
+            totalLines = pause ? PauseLines : TitleLines;
+            // Every title and row is one line: a long one is drawn smaller to fit the list
+            heading.clear();
+            heading.push_back({ PlainText(title), -1, false, false, true });
+            itemText.clear();
             for (size_t i = 0; i < next.size(); ++i)
             {
-                auto lines = TextLines(PlainText(next[i].label), fits);
-                for (size_t k = 0; k < lines.size(); ++k)
-                    nextText.push_back({ lines[k], k == 0 ? static_cast<int>(i) : -1, k == 0 && next[i].enabled, k != 0, false });
+                itemText.push_back({ { PlainText(next[i].label), static_cast<int>(i), next[i].enabled, false, false } });
             }
             if (!current())
                 return false;
             items = std::move(next);
-            text = std::move(nextText);
-
-            // Content lines, two help rows and previous/next/back stay within
-            // the native positions. Full values retain their nonselectable
-            // continuation lines.
-            starts.clear();
-            for (size_t start = 0; start < text.size(); start += contentLines)
-                starts.push_back(start);
-            if (starts.empty())
-                starts.push_back(0);
-            if (physical >= starts.size())
-                physical = starts.size() - 1;
+            if (first >= items.size())
+                first = 0;
             return true;
         }
 
-        std::vector<DisplayLine> Lines(RWGTAMenu::Model& model, int selected = -1) const
+        size_t Capacity() const
         {
-            if (starts.empty() || physical >= starts.size())
-                return {};
-            auto start = starts[physical];
-            auto count = std::min(contentLines, text.size() - start);
-            std::vector<DisplayLine> result(text.begin() + start, text.begin() + start + count);
-            std::string help;
-            if (!details && selected >= 0 && static_cast<size_t>(selected) < items.size() && items[selected].kind == ItemKind::Row)
-                help = PlainText(model.Help(items[selected].row));
-            if (restart) result.push_back({ FitText(PlainText(model.Text("menu.restartwarning")), fits), -1, false });
-            if (!help.empty())
+            const auto used = heading.size() + HelpLines + 1;
+            return totalLines > used ? totalLines - used : 1;
+        }
+
+        // The items [first, last) that fit with the indicators they need
+        size_t Last(size_t from) const
+        {
+            const auto capacity = Capacity();
+            size_t lines = from ? 1 : 0, last = from;
+            while (last < items.size())
             {
-                auto lines = TextLines(help, fits);
-                auto maximum = restart ? size_t(1) : size_t(2);
-                for (size_t i = 0; i < std::min(maximum, lines.size()); ++i)
-                {
-                    auto line = lines[i];
-                    if (i + 1 == maximum && lines.size() > maximum) line = FitText(line + "...", fits);
-                    result.push_back({ std::move(line), -1, false });
-                }
+                const auto needed = itemText[last].size() + (last + 1 < items.size() ? 1 : 0);
+                if (lines + needed > capacity && last > from)
+                    break;
+                lines += itemText[last].size();
+                ++last;
             }
-            if (physical)
-                result.push_back({ PlainText(model.Text("menu.previous")), PhysicalPrevious, true });
-            if (physical + 1 < starts.size())
-                result.push_back({ PlainText(model.Text("menu.next")), PhysicalNext, true });
-            result.push_back({ PlainText(model.Text("menu.back")), PhysicalBack, true });
+            return last;
+        }
+
+        // The window follows the selection by whole rows
+        void Window(int selected)
+        {
+            if (selected < 0 || static_cast<size_t>(selected) >= items.size())
+                return;
+            const auto index = static_cast<size_t>(selected);
+            if (index < first)
+                first = index;
+            while (first < index && Last(first) <= index)
+                ++first;
+        }
+
+        std::vector<std::string> Help(RWGTAMenu::Model& model, int selected) const
+        {
+            std::string text;
+            if (page == Root && !notice.empty())
+                text = notice;
+            else if (selected >= 0 && static_cast<size_t>(selected) < items.size() && items[selected].kind == ItemKind::Row)
+                text = model.Help(items[selected].row);
+            std::vector<std::string> lines;
+            if (restart)
+                lines.push_back(FitText(PlainText(model.Text("menu.restartwarning")), fits));
+            if (!text.empty())
+                for (auto& line : TextLines(PlainText(text), fits))
+                    lines.push_back(std::move(line));
+            return lines;
+        }
+
+        std::vector<DisplayLine> Lines(RWGTAMenu::Model& model, int selected) const
+        {
+            std::vector<DisplayLine> result = heading;
+            const auto last = Last(first);
+            if (first)
+                result.push_back({ "...", -1, false, true });
+            for (size_t i = first; i < last; ++i)
+                result.insert(result.end(), itemText[i].begin(), itemText[i].end());
+            if (last < items.size())
+                result.push_back({ "...", -1, false, true });
+            // The help runs two lines at a time in a fixed place under the list: the list keeps its full height with
+            // blank lines, one more of them sets the help apart from the rows
+            while (result.size() < totalLines - HelpLines)
+                result.push_back({ " ", -1, false, true });
+            const auto help = Help(model, selected);
+            const auto pages = (help.size() + HelpLines - 1) / HelpLines;
+            const auto start = pages ? (helpPage % pages) * HelpLines : 0;
+            for (size_t i = start; i < std::min(help.size(), start + HelpLines); ++i)
+                result.push_back({ help[i], -1, false });
             return result;
+        }
+
+        // An up/down at the window's edge wraps inside the shown rows: it continues past the edge instead
+        int Continue(int before, int after) const
+        {
+            if (before < 0 || after < 0 || before == after || items.empty())
+                return after;
+            const auto last = Last(first);
+            if (first == 0 && last >= items.size())
+                return after;
+            auto firstShown = static_cast<int>(first), lastShown = static_cast<int>(last) - 1;
+            while (firstShown < lastShown && !items[firstShown].enabled) ++firstShown;
+            while (lastShown > firstShown && !items[lastShown].enabled) --lastShown;
+            int step = 0;
+            if (before == lastShown && after == firstShown)
+                step = 1;
+            else if (before == firstShown && after == lastShown)
+                step = -1;
+            if (!step)
+                return after;
+            const auto count = static_cast<int>(items.size());
+            for (int i = 1; i <= count; ++i)
+            {
+                const auto index = ((before + step * i) % count + count) % count;
+                if (items[index].enabled)
+                    return index;
+            }
+            return after;
+        }
+
+        size_t HelpPages(RWGTAMenu::Model& model, int selected) const
+        {
+            return (Help(model, selected).size() + HelpLines - 1) / HelpLines;
         }
     };
 }
@@ -948,11 +1015,14 @@ namespace THPS2Menu
 
         bool Fits(const std::string& text, int maximumHeight = 16)
         {
-            if (!measuring || text.empty() || text.size() > LineBytes || std::any_of(text.begin(), text.end(), [](char code) { return static_cast<uint8_t>(code) >= 0x80 || code == 0; }))
+            if (!measuring || text.empty() || text.size() > 127 || std::any_of(text.begin(), text.end(), [](char code) { return static_cast<uint8_t>(code) >= 0x80 || code == 0; }))
                 return false;
+            if (text.find_first_not_of(' ') == std::string::npos)
+                return true;
             const int width = Width(text);
             const int height = FunctionAt<Native::FontHeight>(Game().fontHeight)(&measured, text.c_str());
-            return width > 0 && width <= MaximumWidth && height >= 8 && height <= maximumHeight;
+            // A "..." mark has no tall glyph; only the row height limit applies
+            return width > 0 && height > 0 && height <= maximumHeight;
         }
 
         bool Prepare(const Native::Font& source, const std::vector<DisplayLine>& lines, int scale = 4096, int maximumHeight = 16)
@@ -985,7 +1055,7 @@ namespace THPS2Menu
         bool DrawCopy(const Native::Font& source, Native::Font& output) const
         {
             // The stock renderer enlarges the selected row and sets the colours
-            if (!Current(source) || source.scale < measured.scale || source.scale > 8192)
+            if (!Current(source) || source.scale < measured.scale / 2 || source.scale > 8192)
                 return false;
             output = measured;
             output.scale = source.scale;
@@ -1022,6 +1092,7 @@ namespace THPS2Menu
         bool busy = false;
         bool closeRequested = false;
         int helpSelected = -1;
+        ULONGLONG helpTime = 0;     // when the next help lines are due
         std::function<bool(const Host&)> nativeCurrent;
         std::function<bool(Host&)> enterNative;
         std::function<void(Host&)> leaveNative;
@@ -1103,12 +1174,19 @@ namespace THPS2Menu
             }
             if (!nextView.Prepare(model, backend == Backend::Pause, [&snapshot] { return snapshot.Current(); }))
                 return false;
-            if (selected < 0 && !nextView.starts.empty())
+            if (selected < 0 || static_cast<size_t>(selected) >= nextView.items.size() || !nextView.items[selected].enabled)
             {
-                auto start = nextView.starts[nextView.physical];
-                for (size_t i = start; i < std::min(nextView.text.size(), start + nextView.contentLines); ++i)
-                    if (nextView.text[i].enabled) { selected = nextView.text[i].command; break; }
+                selected = -1;
+                for (size_t i = nextView.first; i < nextView.items.size() && selected < 0; ++i)
+                    if (nextView.items[i].enabled) selected = static_cast<int>(i);
             }
+            if (selected != nextView.helpSelected)
+            {
+                nextView.helpPage = 0;
+                helpTime = GetTickCount64() + 3000;
+            }
+            nextView.helpSelected = selected;
+            nextView.Window(selected);
             auto lines = nextView.Lines(model, selected);
             if (!snapshot.Current())
                 return false;
@@ -1131,6 +1209,13 @@ namespace THPS2Menu
                 PauseFont nextFont;
                 if (!nextFont.Prepare(*pauseSource, lines))
                     return false;
+                // The selected row is drawn larger: a long row is fitted at that size
+                for (auto& line : lines)
+                {
+                    const auto width = nextFont.Width(line.text) * 5 / 4;
+                    if (width > PauseFont::MaximumWidth)
+                        line.fit = std::max(0.55f, static_cast<float>(PauseFont::MaximumWidth) / width);
+                }
                 auto next = std::make_unique<PauseList>();
                 if (!next->Build(lines))
                     return false;
@@ -1169,7 +1254,7 @@ namespace THPS2Menu
                 return false;
             Busy scope(*this);
             // Plugin discovery runs callbacks that can close this host.
-            model.OpenPlugins(module, MenuLanguage(), 4096);
+            model.OpenMenu(module, MenuLanguage(), 4096);
             if (!before.Current() || !model.IsOpen())
             {
                 model.Close();
@@ -1214,77 +1299,45 @@ namespace THPS2Menu
                 return false;
             Busy scope(*this);
             if (command == View::PhysicalBack)
+                return !direction && Leave();
+            if (command < 0 || static_cast<size_t>(command) >= view.items.size())
+                return false;
+            const auto item = view.items[command];
+            if (!item.enabled)
+                return false;
+            if (item.kind == ItemKind::Row)
             {
-                if (direction)
+                model.Change(item.row, direction, backend == Backend::Pause);
+                if (!snapshot.Current())
                     return false;
-                if (view.details)
-                {
-                    view.details = false;
-                    view.physical = view.returnPhysical;
-                    return Refresh(view.returnSelected);
-                }
-                if (view.page == View::Root)
-                {
-                    Close();
-                    return true;
-                }
-                model.PageShown(view.page);
-                view.page = View::Root;
-                view.physical = 0;
+                return Refresh(command);
             }
-            else if (command == View::PhysicalPrevious || command == View::PhysicalNext)
-            {
-                if (direction)
-                    return false;
-                if (command == View::PhysicalPrevious && view.physical)
-                    --view.physical;
-                else if (command == View::PhysicalNext && view.physical + 1 < view.starts.size())
-                    ++view.physical;
-                else
-                    return false;
-            }
-            else
-            {
-                if (command < 0 || static_cast<size_t>(command) >= view.items.size())
-                    return false;
-                const auto item = view.items[command];
-                if (!item.enabled)
-                    return false;
-                if (item.kind == ItemKind::Row)
-                {
-                    model.Change(item.row, direction, backend == Backend::Pause);
-                    if (!snapshot.Current())
-                        return false;
-                    return Refresh(command);
-                }
-                if (direction)
-                    return false;
-                if (item.kind == ItemKind::Details)
-                {
-                    auto help = model.Help(item.row);
-                    if (!snapshot.Current())
-                        return false;
-                    view.detailText = model.Label(item.row) + ": " + help;
-                    if (!snapshot.Current())
-                        return false;
-                    view.details = true;
-                    view.returnPhysical = view.physical;
-                    view.returnSelected = command;
-                }
-                else if (item.kind == ItemKind::Page)
-                {
-                    view.page = item.page;
-                    model.PageShown(item.page);
-                }
-                else if (item.kind == ItemKind::Previous && view.rootStart >= View::PageLinks)
-                    view.rootStart -= View::PageLinks;
-                else if (item.kind == ItemKind::Next)
-                    view.rootStart += View::PageLinks;
-                else
-                    return false;
-                view.physical = 0;
-            }
+            if (direction)
+                return false;
+            if (item.kind == ItemKind::Back)
+                return Leave();
+            const auto target = model.Enter(item.row);
+            if (target == SIZE_MAX)
+                return false;
+            view.cameFrom[target] = command;
+            view.page = target;
+            view.first = 0;
             return snapshot.Current() && Refresh();
+        }
+
+        // Back one level, to the row the page was opened from; Back on the plugins list leaves the menu
+        bool Leave()
+        {
+            const auto parent = model.Back(view.page);
+            if (parent == SIZE_MAX)
+            {
+                Close();
+                return true;
+            }
+            const auto focus = view.cameFrom[view.page];
+            view.page = parent;
+            view.first = 0;
+            return Refresh(focus);
         }
     };
 
@@ -1294,8 +1347,7 @@ namespace THPS2Menu
         uint64_t generation;
         const void* widget;
         size_t page;
-        size_t rootStart;
-        size_t physical;
+        size_t first;
         int command;
         int selected;
         int direction;
@@ -1303,7 +1355,7 @@ namespace THPS2Menu
 
         bool Current() const
         {
-            return Host::Snapshot(host).Current() && host->generation == generation && host->Widget() == widget && host->view.page == page && host->view.rootStart == rootStart && host->view.physical == physical && (opening ? !host->open : host->open && host->Selected() == selected);
+            return Host::Snapshot(host).Current() && host->generation == generation && host->Widget() == widget && host->view.page == page && host->view.first == first && (opening ? !host->open : host->open && host->Selected() == selected);
         }
     };
 
@@ -1324,7 +1376,7 @@ namespace THPS2Menu
             host->closeRequested = true;
             return true;
         }
-        pending.push_back({ host, host->generation, host->Widget(), host->view.page, host->view.rootStart, host->view.physical, command, host->Selected(), direction, opening });
+        pending.push_back({ host, host->generation, host->Widget(), host->view.page, host->view.first, command, host->Selected(), direction, opening });
         return true;
     }
 
@@ -1856,6 +1908,9 @@ namespace THPS2Menu
             }
             return fontDrawHook.unsafe_thiscall<char>(&copy, x, y, text, mode);
         }
+        if (!longRows.empty())
+            if (const auto found = longRows.find(text); found != longRows.end())
+                return fontDrawHook.unsafe_thiscall<char>(source, x, y, found->second.c_str(), mode);
         return fontDrawHook.unsafe_thiscall<char>(source, x, y, text, mode);
     }
 
@@ -1904,8 +1959,30 @@ namespace THPS2Menu
         return pauseDispatchHook.unsafe_ccall<int>();
     }
 
+    // A moved selection rebuilds the window around it (continuing past an edge); long help turns its lines
+    inline void Follow(Host& host, bool changed)
+    {
+        const auto selected = host.Selected();
+        if (selected != host.helpSelected)
+        {
+            host.Refresh(host.view.Continue(host.helpSelected, selected));
+            return;
+        }
+        if (GetTickCount64() >= host.helpTime && host.view.HelpPages(host.model, selected) > 1)
+        {
+            ++host.view.helpPage;
+            host.helpTime = GetTickCount64() + 3000;
+            host.Refresh(selected);
+            return;
+        }
+        if (changed)
+            host.Refresh(selected);
+    }
+
     inline void ServiceTitle()
     {
+        // Screen drops stay off the game's menus (the title menus and the pause menu)
+        RainDroplets::MenuOpen(true);
         Drain(Backend::Title);
         if (Frame)
             Frame();
@@ -1922,14 +1999,15 @@ namespace THPS2Menu
             {
                 if (!Host::Snapshot(host).Current())
                     host->Retire();
-                else if (changed || host->Selected() != host->helpSelected)
-                    host->Refresh(host->Selected());
+                else
+                    Follow(*host, changed);
             }
         }
     }
 
     inline void ServiceWorld()
     {
+        RainDroplets::MenuOpen(PauseState == 1);
         Drain(Backend::Pause);
         if (Frame)
             Frame();
@@ -1944,8 +2022,8 @@ namespace THPS2Menu
                 host->Retire();
             if (host->closeRequested)
                 host->Close();
-            else if ((changed || host->Selected() != host->helpSelected) && host->open && host->valid)
-                host->Refresh(host->Selected());
+            else if (host->open && host->valid)
+                Follow(*host, changed);
             if (record->deletionRequested)
             {
                 // Original native input/draw/HUD callers have all returned.
@@ -2038,13 +2116,13 @@ namespace THPS2Updates
         for (const auto& [owner, record] : THPS2Menu::titles)
         {
             const auto& host = record->host;
-            if (host->open && host->valid && !host->busy && !host->view.details && THPS2Menu::Host::Snapshot(host).Current())
+            if (host->open && host->valid && !host->busy && THPS2Menu::Host::Snapshot(host).Current())
                 return host;
         }
         for (const auto& [owner, record] : THPS2Menu::pauses)
         {
             const auto& host = record->host;
-            if (host->open && host->valid && !host->busy && !host->view.details && THPS2Menu::Host::Snapshot(host).Current())
+            if (host->open && host->valid && !host->busy && THPS2Menu::Host::Snapshot(host).Current())
                 return host;
         }
         return nullptr;
@@ -2079,15 +2157,9 @@ namespace THPS2Updates
         };
         config.show = [](const std::wstring& text)
         {
-            auto host = Current();
-            if (!host)
-                return;
-            host->view.returnPhysical = host->view.physical;
-            host->view.returnSelected = host->Selected();
-            host->view.detailText = asi_settings::text::Narrow(text);
-            host->view.details = true;
-            host->view.physical = 0;
-            host->Refresh();
+            THPS2Menu::notice = asi_settings::text::Narrow(text);
+            if (auto host = Current(); host && host->view.page == THPS2Menu::View::Root)
+                host->Refresh(host->Selected());
         };
         RWGTA::UpdateCheck::Init(std::move(config));
         THPS2Menu::Frame = []() { RWGTA::UpdateCheck::Tick(); };
@@ -2106,6 +2178,7 @@ namespace THPS2DeferredClose
 
     inline LRESULT __stdcall WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     {
+        THPS2Pad::Input(msg);
         if (msg == WM_CLOSE && (launchDepth || pending))
         {
             pending = true;

@@ -1,8 +1,10 @@
 {
   "MAIN.CutsceneBorders": "Bandes des cinématiques",
-  "MAIN.CutsceneBorders.description": "Les bandes latérales préservent le cadrage 16:9 des cinématiques rendues sur les écrans plus larges. Sans bandes, la vue occupe toute la largeur.",
+  "MAIN.CutsceneBorders.description": "Les cinématiques sont cadrées en 16:9. Letterbox garde cette image entre des bandes en haut et en bas sur les écrans plus étroits ; Bandes latérales la garde entre des bandes sur les côtés sur les écrans plus larges ; Les deux fait les deux et montre partout le cadrage original ; Sans bandes remplit l'écran. S'applique immédiatement.",
   "MAIN.CutsceneBorders.0": "Sans bandes",
+  "MAIN.CutsceneBorders.1": "Letterbox",
   "MAIN.CutsceneBorders.2": "Bandes latérales",
+  "MAIN.CutsceneBorders.3": "Les deux",
   "plugin.name": "Driver Parallel Lines Fusion Fix",
   "page.display": "Affichage",
   "page.graphics": "Graphismes",

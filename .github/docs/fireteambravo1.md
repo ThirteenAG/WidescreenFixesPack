@@ -46,6 +46,14 @@ If movie fitting fails, a notice appears and the game uses its native video copy
 
 The team-command wheel stops growing at 120% HUD scale so its labels remain readable.
 
+## Known limits
+
+- Resolution, rendering scale, anti-aliasing, window modes and controller bindings are PPSSPP's own settings.
+- Intro skipping, dual analog controls and faster loading apply after restarting the emulated game.
+- Frame rate is 30 or 60 FPS.
+- The PSP movies match the PSP screen, so there is no movie setting.
+- At 1× rendering resolution with PPSSPP's Linear screen scaling, cutscene bars can show a one-pixel colored line; the Nearest filter keeps them black.
+
 ## Presets and FusionFixHub
 
 - Presets are available in the Plugins menu and FusionFixHub.

@@ -20,12 +20,14 @@
 - **Cutscenes** — In-game cutscenes keep their original 16:9 framing with black borders around it, and can be switched to fill the screen.
 - **Window** — Windowed mode starts at the chosen client resolution and uses square corners on Windows 11. Drag the frame to resize the game. At desktop resolution the client covers the monitor and the frame stays outside the screen after minimize and restore.
 - **Display scaling** — The game is sharp on scaled (high-DPI) desktops; MatrixOptions keeps Windows' own dialog scaling.
-- **Controller** — The package includes Xidi, so an Xbox-style controller shows up as the game's own DirectInput controller.
+- **Controller** — The package includes Xidi, so an Xbox-style controller shows up as the game's own DirectInput controller. The controller has the console layout by default, in the second column of the Controls pages (Fighting, Driving, Hovercraft), also for settings saved earlier, and can be rebound there: A jump, X punch and fire, B kick, Y action, LB focus, LT/RT strafe, RS toggle weapon, D-pad up/down zoom, Back weapon select; driving RT/LT accelerate and brake, A emergency brake, B fire. The pages name its buttons (A, LB, D-pad Up, ...) instead of "Joy Button" numbers. In the menus the D-pad moves, A accepts and Start goes back; Start opens the pause menu.
 - **Mouse input** — Raw mouse reports are collected in batches on a separate thread. The game reads the accumulated movement, buttons and wheel through its usual controls.
 
 ## Options
 
-- **Window mode** (restart) — Fullscreen, Windowed or Borderless. Windowed uses the resolution chosen in MatrixOptions; Borderless covers the monitor at its own resolution.
+The title menu's Options list has a **Plugins** entry: it lists the fix and the other installed plugins with settings, each with its own page in the style of the game's Options pages. Arrow keys or the pad move and change values, Enter or the mouse button accepts, Esc goes back, Page Up/Down, Home/End and the mouse wheel scroll long lists. Settings that need a restart say so in their description.
+
+- **Window mode** — Fullscreen, Windowed or Borderless; a change applies at once, in the menus and while playing. Windowed uses the resolution chosen in MatrixOptions; Borderless covers the monitor at its own resolution.
 - **HUD aspect ratio** — Auto puts the HUD at the screen edges. Choosing a ratio keeps it in a centered box of that shape. Auto is the default in all three Hub preset exports. Applies immediately.
 - **Cutscene borders** — Both (default) always shows the original 16:9 cutscene framing with bars where the screen is wider or narrower; Letterbox keeps only the bars above and below (as the original on 4:3 screens); Pillarbox keeps only the side bars; Off fills the screen. Vanilla uses Letterbox. Applies immediately, also during a cutscene.
 - **Frame rate limit** — Choose 30–1000 FPS, the monitor refresh rate, or Off to leave the game's own pacing in effect. Recommended and Enhanced add a 60 FPS cap. The game or VSync may impose a lower limit. Applies immediately.
@@ -34,15 +36,15 @@
 - **Skip intro** (restart) — Skips the logo movies and the copyright notice; the game opens at the title menu. Vanilla off, Recommended and Enhanced on.
 - **Pause in background** — In Windowed and Borderless the game pauses while another window is active, as the original does. Off keeps it running. Applies immediately.
 - **Confine cursor** — Keeps the cursor inside the active game window. Applies immediately.
+- **Controller buttons** — Names the controller's buttons on the Controls pages in Xbox, PlayStation or Nintendo style. Auto uses Xbox names. Applies immediately.
 - **Check for updates** — Optional update notice on the title screen; off by default.
 
-Settings are changed on fusionfix.io or in FusionFixHub. Defaults are set by the Recommended preset, alongside Vanilla and Enhanced. The fix supports `Matrix.exe` (1.0), `Matrix12.exe` and the DVD release's `Matrix.exe` (1.2), `MatrixOptions.exe` and `MatrixOptions12.exe`.
+Settings are changed in the game under **Options > Plugins**, on fusionfix.io or in FusionFixHub. Defaults are set by the Recommended preset, alongside Vanilla and Enhanced. The fix supports `Matrix.exe` (1.0), `Matrix12.exe` and the DVD release's `Matrix.exe` (1.2), `MatrixOptions.exe` and `MatrixOptions12.exe`.
 
 ## Known limits
 
-- The fix has no page in the game's own options menu (its option pages are fixed screens with no list to add to); its settings are changed in FusionFixHub or on fusionfix.io.
-- To change between Fullscreen, Windowed and Borderless, choose a mode and restart the game.
-- Button prompts show keyboard keys while a controller is used.
+- Alt+Enter switching is not supported; change Window Mode in the menu instead.
+- Tips name actions (JUMP, ACTION, ...), not keys or buttons.
 - In Fill, the subtitles of the story movies are shown over the bottom of the picture instead of below it.
 
 ## Installation
@@ -50,7 +52,7 @@ Settings are changed on fusionfix.io or in FusionFixHub. Defaults are set by the
 1. Download the fix archive from this release.
 2. Extract it into the game folder, beside the game executable, keeping the folders in the archive.
 3. Start the game once to create `scripts/EnterTheMatrix.FusionFix.cfg`.
-4. Change settings on fusionfix.io or in FusionFixHub, then restart the game.
+4. Change settings in the title menu under Options > Plugins, on fusionfix.io or in FusionFixHub.
 
 
 

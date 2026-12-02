@@ -208,11 +208,52 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.FPSLimit",
+      "type": "int",
+      "default": 60,
+      "min": 30,
+      "max": 240,
+      "step": 30,
+      "unit": "fps",
+      "special": [
+        { "value": -1, "label": "@FPSLimit.monitor" }
+      ],
+      "suggestions": [
+        { "value": 30 },
+        { "value": 60 },
+        { "value": 90 },
+        { "value": 120 },
+        { "value": 150 },
+        { "value": 180 },
+        { "value": 210 },
+        { "value": 240 }
+      ],
+      "label": "@FPSLimit",
+      "description": "@FPSLimit.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 30,
+        "recommended": 60,
+        "enhanced": 120
+      }
+    },
+    {
       "id": "MAIN.FPSLimitMenus",
       "type": "int",
       "default": 60,
       "min": 0,
       "max": 1000,
+      "suggestions": [
+        { "value": 0 },
+        { "value": 30 },
+        { "value": 60 },
+        { "value": 120 },
+        { "value": 144 },
+        { "value": 165 },
+        { "value": 240 }
+      ],
       "label": "@FPSLimitMenus",
       "description": "@FPSLimitMenus.description",
       "page": "display",

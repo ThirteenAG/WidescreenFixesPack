@@ -16,6 +16,7 @@ import Hud;
 import Intro;
 import Window;
 import Movie;
+import Pad;
 
 namespace DeerControls
 {
@@ -121,6 +122,7 @@ void Install()
     DeerMovie::Init();
     DeerWindow::Init(settings.Int("MAIN.WindowMode"));
     DeerControls::Install();
+    DeerPad::Init();
     DeerIntro::Init(settings.Bool("MAIN.SkipIntro"));
     DeerHud::Init();
     DeerCamera::Init();

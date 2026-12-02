@@ -189,8 +189,7 @@ void InstallGameClient()
     hook::pattern pattern;
     auto gameClient = GetModuleHandle(L"GameClient");
     CondemnedMenuNative::Init(gameClient);
-    if (IniFile.WindowMode)
-        CondemnedWindow::InstallClient(gameClient);
+    CondemnedWindow::InstallClient(gameClient);
     CondemnedCinematics::Init(gameClient);
     CondemnedMovies::Init(gameClient);
 

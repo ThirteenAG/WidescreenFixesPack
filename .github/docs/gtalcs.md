@@ -76,7 +76,7 @@ The settings are stored in `PLUGINS/GTALCS.PCSX2F.FusionFix.cfg`, which the fix 
 - **Presets** - Vanilla keeps the original game (cutscene letterbox, blur, intros, normal loading, no vehicle lights, original controls, 30 FPS, PlayStation icons); Recommended is the default (modern controls, 30 FPS, Auto icons), and Enhanced adds 60 FPS. The in-game presets keep your HUD box. Restore Defaults returns it to Auto and sets Field of View and HUD Size to 1.0.
 - **Save states** - after loading a state, the fix reads its settings file again. Missing keys use their startup defaults. Skip Intro keeps the value the game started with.
 
-## Not covered
+## Known limits
 
 - **Resolution, anti-aliasing, window modes and Alt+Tab** - handled by the emulator.
 - **Videos** - the startup logo movies and title sequence are decoded straight to the screen. Set PCSX2F's FMV aspect ratio to 4:3 to preserve their framing.

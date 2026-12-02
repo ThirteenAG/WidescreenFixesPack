@@ -2,6 +2,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include <Xinput.h>
+#include <array>
 #include <atomic>
 #include <string>
 #include <unordered_map>
@@ -12,6 +13,7 @@ module;
 
 export module NativeMenu;
 import Imports;
+import Pad;
 
 // The Plugins page in the game's own Settings menu. Settings gets one more row, Plugins; it turns the Settings list
 // into the plugins list, a plugin's page or a category, drawn by the game's own menu window: its font, colours,
@@ -103,9 +105,20 @@ export namespace JCMenu
     inline std::unordered_map<uintptr_t, std::string> gameTexts;
     inline bool IsText(uintptr_t node) { return *reinterpret_cast<uintptr_t*>(node) == api.textTable; }
 
+    struct Prompt
+    {
+        std::string text;
+        int a, b;
+    };
+    inline std::unordered_map<uintptr_t, Prompt> promptTexts;
+
     inline void SetText(uintptr_t text, const std::string& value)
     {
-        Scoped game(value);
+        if (JCPad::NamesKeys(value))
+            promptTexts[text] = { value, 0, 1 };
+        else
+            promptTexts.erase(text);
+        Scoped game(JCPad::Expand(value));
         settingOwnText = true;
         NativeSetText(text, nullptr, &game.value, 0, 1);
         settingOwnText = false;
@@ -756,6 +769,46 @@ export namespace JCMenu
     inline bool KeyLineShown();
     inline bool MenuShown() { return state.open || GetTickCount() - menuTick.load() < 250 || KeyLineShown(); }
 
+    // Texts with key names as the game set them
+    inline uint32_t promptGeneration = 0;
+    // The action prompts of play ("(E) START MISSION", one per line), built each frame and handed to their text when
+    // they differ from the last ones
+    inline GameString* hudPrompts = nullptr;
+    inline GameString* hudShown = nullptr;
+    inline SafetyHookMid hudPromptHook, controlsHook;
+    // The Controls page sets its rows' texts only when its list changes, so after a change of device it sets them again
+    inline SafetyHookInline controlsUpdateHook;
+    inline void(__thiscall* SetControlsRows)(void*) = nullptr;
+    inline bool controlsRowsPad = false;
+
+    inline void __fastcall UpdateControls(void* page, void*, float delta)
+    {
+        controlsUpdateHook.thiscall<void>(page, delta);
+        if (JCPad::Pad() != controlsRowsPad)
+        {
+            controlsRowsPad = JCPad::Pad();
+            SetControlsRows(page);
+        }
+    }
+
+    // Once per frame: after a change of device or controller the texts name the other one
+    inline void RefreshPrompts()
+    {
+        const auto generation = JCPad::Generation.load(std::memory_order_relaxed);
+        if (generation == promptGeneration)
+            return;
+        promptGeneration = generation;
+        if (hudShown)
+            api.assign(hudShown, nullptr, "", 0);
+        for (const auto& [text, prompt] : promptTexts)
+        {
+            Scoped expanded(JCPad::Expand(prompt.text));
+            settingOwnText = true;
+            NativeSetText(text, nullptr, &expanded.value, prompt.a, prompt.b);
+            settingOwnText = false;
+        }
+    }
+
     // Every menu screen shows a key line of the game's menu keys ("{GUI_OK} ..."): one on screen means a menu is up
     inline std::unordered_set<uintptr_t> keyTexts;
     inline bool Visible(uintptr_t node)
@@ -766,8 +819,13 @@ export namespace JCMenu
                 return false;
         return true;
     }
+    // The title screen counts as a menu: the controller's menu buttons work there
+    inline uintptr_t titleText = 0;
+
     inline bool KeyLineShown()
     {
+        if (titleText && Visible(titleText))
+            return true;
         for (auto text : keyTexts)
             if (Visible(text))
                 return true;
@@ -779,6 +837,9 @@ export namespace JCMenu
     inline void* __fastcall TextDestroy(uintptr_t text, void* edx, int flags)
     {
         keyTexts.erase(text);
+        promptTexts.erase(text);
+        if (text == titleText)
+            titleText = 0;
         gameTexts.erase(text);
         return NativeTextDestroy(text, edx, flags);
     }
@@ -848,19 +909,32 @@ export namespace JCMenu
 
     inline int __fastcall RecordText(uintptr_t text, void* edx, GameString* value, int a, int b)
     {
-        if (!settingOwnText && value)
+        if (settingOwnText || !value)
+            return NativeSetText(text, edx, value, a, b);
+        const std::string s = value->c_str();
+        if (s.find("{GUI_") != std::string::npos && s.find("fe_menuitem") != std::string::npos)
+            keyTexts.insert(text);
+        if (s.starts_with("fe_") || s.starts_with("{"))
         {
-            const char* s = value->c_str();
-            if (std::strstr(s, "{GUI_") && std::strstr(s, "fe_menuitem"))
-                keyTexts.insert(text);
-            if (!std::strncmp(s, "fe_", 3) || s[0] == '{')
-            {
-                auto& stored = gameTexts[text];
-                if (stored != s)
-                    stored = s;
-            }
+            auto& stored = gameTexts[text];
+            if (stored != s)
+                stored = s;
         }
-        return NativeSetText(text, edx, value, a, b);
+        if (s == JCPad::TitleText)
+            titleText = text;
+        else if (text == titleText)
+            titleText = 0;
+        // Texts that name keys: kept, to name the controller's buttons or the keys again when the device changes
+        if (!JCPad::NamesKeys(s))
+        {
+            promptTexts.erase(text);
+            return NativeSetText(text, edx, value, a, b);
+        }
+        promptTexts[text] = { s, a, b };
+        if (!JCPad::Pad())
+            return NativeSetText(text, edx, value, a, b);
+        Scoped expanded(JCPad::Expand(s));
+        return NativeSetText(text, edx, &expanded.value, a, b);
     }
 
     // The game's DirectInput devices read nothing while the page has the input, and until its keys are let go
@@ -894,17 +968,119 @@ export namespace JCMenu
                 result = stateHooks[i].stdcall<HRESULT>(device, size, data);
         if (SUCCEEDED(result) && data && Blocks())
             std::memset(data, 0, size);
+        else if (SUCCEEDED(result) && data && size == 256)
+            JCPad::Keyboard(static_cast<uint8_t*>(data));
+        else if (SUCCEEDED(result) && data && (size == 16 || size == 20))
+            JCPad::Mouse(static_cast<uint8_t*>(data), size);
         return result;
     }
+
+    // The game takes at most 7 buffered mouse events a frame and the rest are lost, so a mouse that reports more often than
+    // that turns the camera less. Every queued event is read and the axis movement between two button events is summed
+    // into one event per axis; what doesn't fit the game's request waits for its next read.
+    namespace BufferedMouse
+    {
+        struct Event
+        {
+            DWORD offset;
+            DWORD data;
+            DWORD time;
+            DWORD sequence;
+            UINT_PTR app;
+        };
+        static_assert(sizeof(Event) == 20);
+
+        constexpr GUID SysMouse = { 0x6F1D2B60, 0xD5A0, 0x11CF, { 0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00 } };
+        constexpr DWORD Peek = 1;           // DIGDD_PEEK
+        constexpr DWORD BufferSize = 1024;  // events the device keeps between two reads
+
+        inline void* Device = nullptr;
+        inline std::vector<Event> Pending;
+
+        inline bool IsAxis(DWORD offset)
+        {
+            return offset == 0 || offset == 4 || offset == 8;
+        }
+
+        inline HRESULT Read(SafetyHookInline& native, void* device, DWORD size, void* data, DWORD* count, DWORD flags)
+        {
+            if (device != Device || size != sizeof(Event) || !data || !count || (flags & Peek))
+                return native.stdcall<HRESULT>(device, size, data, count, flags);
+
+            HRESULT result = S_OK;
+            std::array<Event, 256> read;
+            for (;;)
+            {
+                DWORD got = static_cast<DWORD>(read.size());
+                const auto status = native.stdcall<HRESULT>(device, size, read.data(), &got, 0);
+                if (FAILED(status))
+                {
+                    result = status;
+                    break;
+                }
+                for (DWORD i = 0; i < got; ++i)
+                {
+                    const auto& event = read[i];
+                    if (IsAxis(event.offset))
+                    {
+                        // The latest event of the same axis since the last button event takes the movement
+                        auto merged = std::find_if(Pending.rbegin(), Pending.rend(), [&](const Event& e) { return !IsAxis(e.offset) || e.offset == event.offset; });
+                        if (merged != Pending.rend() && merged->offset == event.offset)
+                        {
+                            merged->data = static_cast<DWORD>(static_cast<LONG>(merged->data) + static_cast<LONG>(event.data));
+                            merged->time = event.time;
+                            merged->sequence = event.sequence;
+                            continue;
+                        }
+                    }
+                    Pending.push_back(event);
+                }
+                if (got < read.size())
+                    break;
+            }
+
+            const auto taken = std::min<size_t>(*count, Pending.size());
+            std::copy_n(Pending.begin(), taken, static_cast<Event*>(data));
+            Pending.erase(Pending.begin(), Pending.begin() + taken);
+            *count = static_cast<DWORD>(taken);
+            return FAILED(result) && taken ? S_OK : result;
+        }
+
+        // DIPROP_BUFFERSIZE: room for every event of a frame at a high polling rate
+        inline void Grow(const GUID* property, void* header)
+        {
+            if (reinterpret_cast<uintptr_t>(property) == 1 && header)
+            {
+                auto& value = reinterpret_cast<DWORD*>(header)[4];
+                value = std::max(value, BufferSize);
+            }
+        }
+    }
+
+    inline std::vector<SafetyHookInline> propertyHooks;
 
     inline HRESULT WINAPI DeviceData(void* device, DWORD size, void* data, DWORD* count, DWORD flags)
     {
         HRESULT result = E_FAIL;
         for (size_t i = 0; i < hookedTables.size(); ++i)
             if (*reinterpret_cast<void***>(device) == hookedTables[i])
-                result = dataHooks[i].stdcall<HRESULT>(device, size, data, count, flags);
+                result = BufferedMouse::Read(dataHooks[i], device, size, data, count, flags);
         if (SUCCEEDED(result) && count && Blocks())
+        {
             *count = 0;
+            if (device == BufferedMouse::Device)
+                BufferedMouse::Pending.clear();
+        }
+        return result;
+    }
+
+    inline HRESULT WINAPI SetProperty(void* device, const GUID* property, void* header)
+    {
+        BufferedMouse::Grow(property, header);
+        HRESULT result = E_FAIL;
+        for (size_t i = 0; i < hookedTables.size(); ++i)
+            if (*reinterpret_cast<void***>(device) == hookedTables[i])
+                result = propertyHooks[i].stdcall<HRESULT>(device, property, header);
         return result;
     }
 
@@ -913,12 +1089,18 @@ export namespace JCMenu
         const auto result = createDeviceHook.stdcall<HRESULT>(directInput, guid, device, outer);
         if (SUCCEEDED(result) && device && *device)
         {
+            if (guid && *guid == BufferedMouse::SysMouse)
+            {
+                BufferedMouse::Device = *device;
+                BufferedMouse::Pending.clear();
+            }
             auto table = *reinterpret_cast<void***>(*device);
             if (std::find(hookedTables.begin(), hookedTables.end(), table) == hookedTables.end())
             {
                 hookedTables.push_back(table);
                 stateHooks.push_back(safetyhook::create_inline(table[9], DeviceState));
                 dataHooks.push_back(safetyhook::create_inline(table[10], DeviceData));
+                propertyHooks.push_back(safetyhook::create_inline(table[6], SetProperty));
             }
         }
         return result;
@@ -946,6 +1128,7 @@ export namespace JCMenu
     inline void Init()
     {
         model.RememberRunningSettings(FixSettings());
+        JCPad::Init([](const std::string& key) { return Game(RWGTAMenu::PluginText(FixSettings(), Language(), key)); }, Language());
 
         auto construct = hook::pattern("C7 00 ? ? ? ? 8B 8D 04 FF FF FF C7 41 0C ? ? ? ? 8B 95 04 FF FF FF C7 42 34");
         auto table = *construct.get_first<uintptr_t*>(2);
@@ -987,5 +1170,33 @@ export namespace JCMenu
         api.measure = reinterpret_cast<decltype(api.measure)>(injector::GetBranchDestination(measure.get_first(7)).as_int());
 
         NativeCreate = JCImports::Replace("DINPUT8.dll", "DirectInput8Create", &Create);
+
+        auto hudSet = hook::pattern("68 ? ? ? ? 8B 85 ? ? ? ? 8B 48 20 8B 95 ? ? ? ? 8B 42 20 8B 11 8B C8 FF 52 68");
+        auto hudCompare = hook::pattern("68 ? ? ? ? 68 ? ? ? ? E8 ? ? ? ? 83 C4 08 0F B6 D0 85 D2 0F 84");
+        hudPrompts = *hudSet.get_first<GameString*>(1);
+        hudShown = *hudCompare.get_first<GameString*>(1);
+        // The Controls page's rows, each frame: the key of a binding row, in brackets, before its text is set
+        auto controls = hook::pattern("8B 95 D8 FD FF FF 52 8B 45 E8 8B 10 8B 4D E8 FF 52 68");
+        controlsHook = safetyhook::create_mid(controls.get_first(6), [](SafetyHookContext& regs)
+        {
+            controlsRowsPad = JCPad::Pad();
+            if (!JCPad::Pad())
+                return;
+            const auto row = *reinterpret_cast<const int* const*>(regs.ebp - 0x20);
+            const auto text = JCPad::ActionButton(row[1]);
+            if (!text.empty())
+                api.assign(reinterpret_cast<GameString*>(regs.edx), nullptr, text.c_str(), text.size());
+        });
+        auto controlsUpdate = hook::pattern("55 8B EC 83 EC 2C 89 4D D4 8B 45 D4 D9 40 40 D8 1D ? ? ? ? DF E0 F6 C4 41 75 14");
+        auto controlsRows = hook::pattern("81 C1 D8 01 00 00 E8 ? ? ? ? 8B 4D D4 E8 ? ? ? ? 8B 55 FC 52 8B 4D D4 E8");
+        SetControlsRows = reinterpret_cast<decltype(SetControlsRows)>(injector::GetBranchDestination(controlsRows.get_first(14)).as_int());
+        controlsUpdateHook = safetyhook::create_inline(controlsUpdate.get_first(), UpdateControls);
+        hudPromptHook = safetyhook::create_mid(hudSet.get_first(), [](SafetyHookContext&)
+        {
+            if (!JCPad::Pad())
+                return;
+            const auto text = JCPad::Expand(hudPrompts->c_str());
+            api.assign(hudPrompts, nullptr, text.c_str(), text.size());
+        });
     }
 }

@@ -357,6 +357,22 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.GamepadIcons",
+      "type": "choice",
+      "default": 0,
+      "choices": [
+        { "value": 0, "label": "@MAIN_GamepadIcons.auto" },
+        { "value": 1, "label": "Xbox" },
+        { "value": 2, "label": "PlayStation" },
+        { "value": 3, "label": "Nintendo" }
+      ],
+      "label": "@MAIN_GamepadIcons",
+      "description": "@MAIN_GamepadIcons.description",
+      "page": "camera",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
       "id": "MAIN.Language",
       "type": "choice",
       "default": "auto",

@@ -12,6 +12,7 @@ import DeveloperOverlay;
 import Window;
 import FreeCamera;
 import Cinema;
+import Prompts;
 
 // The PC game builds a console controller state from keyboard and mouse once per update: action flags (held, newly
 // pressed), menu buttons and four stick axes. It never reads a gamepad during play, so an XInput pad is added to the
@@ -84,6 +85,22 @@ export namespace TrueCrimeGamepad
             return;
         const auto& g = pad.Gamepad;
         const auto down = [&](WORD button) { return (g.wButtons & button) != 0; };
+        {
+            // New controller input makes the hints name its buttons
+            static XINPUT_GAMEPAD last{};
+            const auto outside = [](SHORT x, SHORT y, float deadZone)
+            {
+                const float fx = float(x) / 32767.0f, fy = float(y) / 32767.0f;
+                return fx * fx + fy * fy > deadZone * deadZone;
+            };
+            const auto pulled = [](BYTE trigger) { return trigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD; };
+            if ((g.wButtons & ~last.wButtons) || (pulled(g.bLeftTrigger) && !pulled(last.bLeftTrigger)) ||
+                (pulled(g.bRightTrigger) && !pulled(last.bRightTrigger)) ||
+                (outside(g.sThumbLX, g.sThumbLY, LeftDeadZone) && !outside(last.sThumbLX, last.sThumbLY, LeftDeadZone)) ||
+                (outside(g.sThumbRX, g.sThumbRY, RightDeadZone) && !outside(last.sThumbRX, last.sThumbRY, RightDeadZone)))
+                TrueCrimePrompts::PadActive.store(true, std::memory_order_relaxed);
+            last = g;
+        }
         const bool lt = g.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
         const bool rt = g.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
         auto [moveX, moveY] = Stick(g.sThumbLX, g.sThumbLY, LeftDeadZone, 125);

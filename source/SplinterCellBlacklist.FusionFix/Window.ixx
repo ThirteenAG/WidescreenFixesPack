@@ -6,6 +6,7 @@ module;
 #include "Shared/WindowCursor.hpp"
 #include <intrin.h>
 #include <ShlObj.h>
+#include <d3d9.h>
 
 export module Window;
 
@@ -220,13 +221,25 @@ namespace Window
         }
         lastMode = newMode;
         auto result = shSetRes.fastcall<int>(device, edx, viewport, width, height, mode, refresh, adapter);
-        // The Direct3D 9 renderer checks its formats against the desktop's current mode before it creates the device.
-        // While another program holds the screen in a mode of its own the checks fail, and the game went on without a
-        // renderer and crashed. The first setup waits until the screen can be used.
+        // While another program holds the screen in a mode of its own, the Direct3D 9 renderer's setup fails: its format
+        // checks fail before the device exists, or the existing device is lost and its reset fails. The game went on
+        // without a usable renderer (every texture and buffer it loaded next failed) and crashed. The setup waits until
+        // the screen can be used, then runs again, with the device's reset (+40h: the full setup is needed). A windowed
+        // device can be reset as soon as the other program lets the screen go; an exclusive one only after the game
+        // gets the focus back, which its own loop handles.
         const auto start = GetTickCount64();
-        while (!result && direct3D9 && !*reinterpret_cast<void**>(device + 168) && GetTickCount64() - start < 60000)
+        while (!result && direct3D9 && GetTickCount64() - start < 60000)
         {
+            auto* d3d = *reinterpret_cast<IDirect3DDevice9**>(device + 168);
+            if (d3d && (newMode == ExclusiveFullscreen || d3d->TestCooperativeLevel() == D3D_OK))
+                break;
             Sleep(100);
+            if (d3d)
+            {
+                if (d3d->TestCooperativeLevel() == D3DERR_DEVICELOST)
+                    continue;
+                *reinterpret_cast<int*>(device + 64) = 1;
+            }
             result = shSetRes.fastcall<int>(device, edx, viewport, width, height, mode, refresh, adapter);
         }
         if (result && viewport)

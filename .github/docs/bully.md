@@ -28,7 +28,7 @@
 
 ## Options
 
-Open **Display Settings → Plugins** from the title menu, or **Options → Display → Plugins** while paused. It lists this fix first, then other loaded plugins with settings; each has its own preset and Restore Defaults, applied with confirmation. Keyboard, controller and mouse navigation work. F1, the Help button or Y on an Xbox controller (Triangle on PlayStation, X on Nintendo) opens the full option help; Up and Down scroll it. The settings can also be changed on fusionfix.io and in FusionFixHub, also while the game runs.
+Open **Display Settings → Plugins** from the title menu, or **Options → Display → Plugins** while paused. It lists this fix first, then other loaded plugins with settings; each has its own preset and Restore Defaults, applied with confirmation. Each list shows seven rows at a time and scrolls with Up and Down, Page Up/Page Down or the shoulder buttons, Home/End or the mouse wheel, with small arrows marking rows above and below; categories open their own list, and Back returns to the row you came from. Keyboard, controller and mouse navigation work. F1, the Help button or Y on an Xbox controller (Triangle on PlayStation, X on Nintendo) opens the full option help; Up and Down scroll it. The settings can also be changed on fusionfix.io and in FusionFixHub, also while the game runs.
 
 | Setting | Values | Default |
 |---|---|---|
@@ -37,6 +37,7 @@ Open **Display Settings → Plugins** from the title menu, or **Options → Disp
 | Cutscene borders | Off, Letterbox, Pillarbox, Both, live | Both |
 | Animated cutscene borders | On or off | On |
 | Window mode | Fullscreen, Windowed, Borderless (restart; Alt+Enter while playing) | Fullscreen |
+| Frame rate limit | 30–1000, Monitor refresh rate or Unlimited, live. The original game runs at 30; music class keeps the game's own rate | 60 |
 | Shadow resolution | 1024, 2048, 4096 (restart) | 1024 |
 | Skip intro | On or off (restart) | On |
 | Raw mouse input | On or off | On |
@@ -49,7 +50,7 @@ Open **Display Settings → Plugins** from the title menu, or **Options → Disp
 
 ## Known limits
 
-- The game keeps its 30 FPS limit.
+- The frame rate applies to walking, driving, fights, the clock and timers, which keep their speed at any limit (measured at 30, 60, 120 and unlimited). Music class always runs at the game's own rate. With SilentPatchBully installed, its FPSLimit setting has no effect; this setting decides.
 
 ---
 

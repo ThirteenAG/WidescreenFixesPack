@@ -31,7 +31,11 @@ export namespace NeoText
         std::wstring Pad;
     };
 
-    inline SafetyHookMid TextHook, ActionHook;
+    inline SafetyHookMid TextHook, ActionHook, BindingColumnHook, BindingTextHook;
+    inline thread_local bool BindingPrimary = false;
+    // The Controls page's key names and the controller binding of the same cell; a key is bound once on the page
+    inline std::mutex BindingMutex;
+    inline std::map<std::wstring, int, std::less<>> BindingTexts;    // the binding row, -1 for the secondary column
     inline SafetyHookInline TutorialTextHook;
     inline thread_local std::array<TutorialText, 32> TutorialTexts;
     inline thread_local size_t NextTutorialText = 0;
@@ -43,6 +47,10 @@ export namespace NeoText
     inline thread_local Template Current;
     inline thread_local Template OptionText;
     inline thread_local Template PromptText;
+    inline thread_local Template ValueText;
+    inline thread_local std::wstring ValueWords;
+    // A value text of the game's Options page drawn with other words (the Resolution option's mode)
+    inline bool (*OptionValueText)(uint32_t text, std::wstring& out) = nullptr;
     inline thread_local std::wstring Prompt, Title;
     inline std::wstring (*UpdateNotice)() = nullptr;
     inline std::map<std::string, std::string> Startup;
@@ -370,21 +378,45 @@ export namespace NeoText
         std::memcpy(target.Node.data() + offset, &value, sizeof(value));
     }
 
-    inline std::wstring_view TutorialButton(wchar_t tag)
+    // The controller's buttons as Xidi's StandardGamepad mapper numbers them for DirectInput (1 A ... 12 RS), named in
+    // the style MAIN.GamepadIcons picks (Auto is Xbox)
+    inline constexpr std::array<std::array<std::wstring_view, 13>, 3> PadButtons{ {
+        { L"", L"(A)", L"(B)", L"(X)", L"(Y)", L"(LB)", L"(RB)", L"(LT)", L"(RT)", L"(Back)", L"(Start)", L"(LS)", L"(RS)" },
+        { L"", L"(Cross)", L"(Circle)", L"(Square)", L"(Triangle)", L"(L1)", L"(R1)", L"(L2)", L"(R2)", L"(Select)", L"(Start)", L"(L3)", L"(R3)" },
+        { L"", L"(B)", L"(A)", L"(Y)", L"(X)", L"(L)", L"(R)", L"(ZL)", L"(ZR)", L"(-)", L"(+)", L"(LS)", L"(RS)" },
+    } };
+    inline std::atomic<int> PadFamily{ 0 };
+
+    inline std::wstring_view PadButton(int button)
     {
-        // The game's four PC profiles use the same controller table for these tags. Xidi's
-        // StandardGamepad mapper presents these DirectInput buttons from XInput.
-        static constexpr std::array<std::wstring_view, 13> buttons{
-            L"", L"(A)", L"(B)", L"(X)", L"(Y)", L"(LB)", L"(RB)", L"(LT)", L"(RT)",
-            L"(Back)", L"(Start)", L"(LS)", L"(RS)"
-        };
+        const auto& names = PadButtons[PadFamily.load(std::memory_order_relaxed)];
+        return button > 0 && button < static_cast<int>(names.size()) ? names[button] : std::wstring_view{};
+    }
+
+    // A controller binding as the Controls page names it: a button, a stick direction (-1 to -4 the left stick
+    // left, right, down, up; -5 to -8 the right stick) or a d-pad direction (21 up, 22 right, 23 down, 24 left)
+    inline std::wstring BindingName(int binding)
+    {
+        static constexpr std::array<const wchar_t*, 4> directions{ L"Left", L"Right", L"Down", L"Up" };
+        static constexpr std::array<const wchar_t*, 4> dpad{ L"Up", L"Right", L"Down", L"Left" };
+        if (binding <= -1 && binding >= -8)
+            return std::wstring(binding >= -4 ? L"Left Stick " : L"Right Stick ") + directions[(-binding - 1) % 4];
+        if (binding >= 21 && binding <= 24)
+            return std::wstring(L"D-Pad ") + dpad[binding - 21];
+        const auto button = PadButton(binding);
+        return button.size() > 2 ? std::wstring(button.substr(1, button.size() - 2)) : std::wstring{};
+    }
+
+    inline std::wstring TutorialButton(wchar_t tag)
+    {
+        // The game's four PC profiles use the same controller table for these tags
         if (tag < 1 || tag > 25)
             return {};
         const auto row = InputTagRows[tag];
         if (row < 0 || row >= 58)
             return {};
-        const auto button = PadBindings[row];
-        return button > 0 && button < static_cast<int>(buttons.size()) ? buttons[button] : std::wstring_view{};
+        const auto name = BindingName(PadBindings[row]);
+        return name.empty() ? name : L"(" + name + L")";
     }
 
     inline int __fastcall RememberTutorialText(void* node, void*, const wchar_t** text, int* length)
@@ -448,7 +480,7 @@ export namespace NeoText
         return matching ? std::wstring_view(matching->Pad) : std::wstring_view{};
     }
 
-    inline void PadPrompt(SafetyHookContext& context, uintptr_t root, uintptr_t scene, bool hasBack)
+    inline void PadPrompt(SafetyHookContext& context, uintptr_t root, uintptr_t scene, bool controls)
     {
         const auto node = reinterpret_cast<const uint8_t*>(context.ecx);
         const auto count = *reinterpret_cast<const uint32_t*>(node + 68);
@@ -456,36 +488,36 @@ export namespace NeoText
         if (!text || !count || count > 1024)
             return;
         const auto original = std::wstring_view(text, count);
-        if (hasBack && !original.contains(L'('))
-            return;
-        SaveTemplate(PromptText, context, root, scene);
-        if (hasBack)
+        Prompt.clear();
+        if (controls)
         {
-            if (!original.contains(L"(Enter)") && !original.contains(L"(Esc)"))
+            const std::lock_guard lock(BindingMutex);
+            if (const auto binding = BindingTexts.find(original); binding != BindingTexts.end())
+            {
+                SaveTemplate(PromptText, context, root, scene);
+                Prompt = binding->second >= 0 ? BindingName(PadBindings[binding->second]) : std::wstring{};
+                SetNode(PromptText, 68, static_cast<uint32_t>(Prompt.size()));
+                SetNode(PromptText, 72, Prompt.c_str());
+                context.ecx = reinterpret_cast<uintptr_t>(PromptText.Node.data());
                 return;
-            Prompt = original;
-            const auto replace = [](std::wstring_view token, const wchar_t* button)
-            {
-                for (auto at = Prompt.find(token); at != std::wstring::npos; at = Prompt.find(token, at + 3))
-                    Prompt.replace(at, token.size(), button);
-            };
-            replace(L"(Enter)", L"(B)");
-            replace(L"(Esc)", L"(X)");
-        }
-        else
-        {
-            Prompt = FindTutorialText(node, original);
-            if (Prompt.empty())
-            {
-                if (!original.contains(L"(Enter)"))
-                    return;
-                Prompt = original;
-                for (auto at = Prompt.find(L"(Enter)"); at != std::wstring::npos; at = Prompt.find(L"(Enter)", at + 3))
-                    Prompt.replace(at, 7, L"(B)");
             }
         }
+        // The controls of a text with binding tags, prepared when its text was set
+        Prompt = FindTutorialText(node, original);
+        if (Prompt.empty())
+            Prompt = original;
+        // The menu keys, which have no controller binding: the game accepts with the second button and goes back
+        // with the third
+        const auto replace = [](std::wstring_view token, std::wstring_view button)
+        {
+            for (auto at = Prompt.find(token); at != std::wstring::npos; at = Prompt.find(token, at + button.size()))
+                Prompt.replace(at, token.size(), button);
+        };
+        replace(L"(Enter)", PadButton(2));
+        replace(L"(Esc)", PadButton(3));
         if (Prompt == original)
             return;
+        SaveTemplate(PromptText, context, root, scene);
         SetNode(PromptText, 68, static_cast<uint32_t>(Prompt.size()));
         SetNode(PromptText, 72, Prompt.c_str());
         context.ecx = reinterpret_cast<uintptr_t>(PromptText.Node.data());
@@ -501,6 +533,14 @@ export namespace NeoText
         const auto scene = *reinterpret_cast<uintptr_t*>(context.esp + 8);
         if (!root || !scene)
             return;
+        if (OptionValueText && OptionValueText(*reinterpret_cast<const uint32_t*>(context.ecx + 80), ValueWords))
+        {
+            SaveTemplate(ValueText, context, root, scene);
+            SetNode(ValueText, 68, static_cast<uint32_t>(ValueWords.size()));
+            SetNode(ValueText, 72, ValueWords.c_str());
+            context.ecx = reinterpret_cast<uintptr_t>(ValueText.Node.data());
+            return;
+        }
         const auto name = *reinterpret_cast<const char**>(root + 632);
         const auto screen = ScreenFor(root, name);
         if (screen == OptionsScreen::None && !wantsNotice && !pad)
@@ -544,10 +584,8 @@ export namespace NeoText
         const bool menu = (wantsNotice || pad) && IsNoticeRoot(root);
         if (wantsNotice && menu)
             SaveTemplate(Current, context, root, scene);
-        if (pad && (menu || NeoHud::Contains(name, "static_prompt.lou")))
-        {
-            PadPrompt(context, root, scene, menu);
-        }
+        if (pad)
+            PadPrompt(context, root, scene, NeoHud::Contains(name, "controls"));
     }
 
     inline void DrawLine(const Template& source, const std::wstring& text, float x, float y, float width, float scale)
@@ -740,6 +778,11 @@ export namespace NeoText
         for (const auto& setting : Startup)
             FixSettings().OnChange(setting.first, RefreshRestartRequirement);
         RefreshRestartRequirement();
+        WatchNeoSetting("MAIN.GamepadIcons", [](const std::string& value)
+        {
+            const int set = std::clamp(std::atoi(value.c_str()), 0, 3);
+            PadFamily.store(set == 0 ? 0 : set - 1, std::memory_order_relaxed);
+        });
         WatchNeoSetting("MAIN.CheckForUpdates", [](const std::string& value)
         {
             CheckForUpdates.store(value == "1");
@@ -757,6 +800,22 @@ export namespace NeoText
         auto bindings = hook::pattern("8B 98 ? ? ? ? 89 98 ? ? ? ? 8B 98 ? ? ? ? 89 98 ? ? ? ? 05 E8 00 00 00 4A 75 B0 8B 91");
         PadBindings = *bindings.get_first<const int32_t*>(8);
         NativeBindingText = reinterpret_cast<decltype(NativeBindingText)>(formatter.get_first());
+        // The Controls page's text of a binding: while the controller is in use the page draws the controller's
+        // binding in the primary column and leaves the secondary column empty
+        auto binding = hook::pattern("8B 38 6A 01 8B CE E8 ? ? ? ? 8B 10 85 D2 8D 04 BD 00 00 00 00 74 08");
+        BindingColumnHook = safetyhook::create_mid(binding.get_first(13), [](SafetyHookContext& regs)
+        {
+            BindingPrimary = regs.edx != 0;
+        });
+        BindingTextHook = safetyhook::create_mid(binding.get_first(0x72), [](SafetyHookContext& regs)
+        {
+            const auto row = static_cast<int>(regs.edi);
+            const auto text = std::wstring_view(reinterpret_cast<const wchar_t*>(regs.esp + 0x18));
+            if (row < 0 || row >= 58 || text.empty() || text.size() > 64)
+                return;
+            const std::lock_guard lock(BindingMutex);
+            BindingTexts.insert_or_assign(std::wstring(text), BindingPrimary ? row : -1);
+        });
         auto tutorialText = hook::pattern("83 EC 08 53 55 8B 6C 24 14 56 57 8B 7C 24 20 8B 17 8B F1 33 DB 85 D2");
         TutorialTextHook = safetyhook::create_inline(tutorialText.get_first(), RememberTutorialText);
         NeoHud::BeforeRoot = BeforeRoot;

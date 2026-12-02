@@ -63,5 +63,17 @@
   "menu.auto": "Automatisch",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Setzt die Einstellungen dieser Seite auf ihre Standardwerte zurück.",
-  "menu.restartwarning": "Einige Einstellungen gelten erst nach einem Neustart des Spiels."
+  "menu.restartwarning": "Einige Einstellungen gelten erst nach einem Neustart des Spiels.",
+  "GamepadIcons": "Controller-Tasten",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Steuerungsseiten und Tastenhinweise mit dem Controller. Auto: Xbox-Namen.",
+  "pad.leftstick": "Linker Stick",
+  "pad.dpad": "Steuerkreuz",
+  "pad.up": "hoch",
+  "pad.down": "runter",
+  "pad.left": "links",
+  "pad.right": "rechts"
 }

@@ -53,6 +53,15 @@ The game has no settings menu for plugins, so the fix is configured outside the 
 
 Setting texts: English, French, German, Italian and Spanish.
 
+## Known limits
+
+- The game has no settings menu for plugins; settings are changed in FusionFixHub, on fusionfix.io or in the `.cfg` file.
+- The story is told in movies, so there are no cutscene border or movie zoom settings.
+- Skip Intro skips only the first startup movie; the second one is needed by the game's loader.
+- Button icons change the face buttons only; the shoulder buttons, Start and Select keep their PSP labels.
+- Frame rate is 30 or 60 FPS.
+- PPSSPP's own save and load screens are drawn by the emulator and fill the window.
+
 ## PPSSPP settings
 
 For Auto aspect correction, turn on **Stretch** in PPSSPP's display layout settings so the picture fills the window or screen; the fix then follows its shape. PPSSPP's own save and load screens are drawn by the emulator and fill the window. Configure controller bindings, rendering resolution, anti-aliasing, window size and frame skipping in PPSSPP.

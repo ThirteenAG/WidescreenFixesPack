@@ -62,5 +62,9 @@
   "MAIN.RawInputMouse.description": "Usa el movimiento relativo sin procesar de Windows y elimina el error horizontal del juego. Se aplica al instante.",
   "menu.help": "Ayuda (F1)",
   "menu.help.pad": "Ayuda ({button})",
-  "button.triangle": "Triángulo"
+  "button.triangle": "Triángulo",
+  "display.FPSLimit": "Límite de fotogramas",
+  "display.FPSLimit.description": "Limita los fotogramas por segundo. El juego original funciona a 30. 0 es ilimitado; Frecuencia del monitor sigue a la pantalla. La clase de música mantiene el ritmo propio del juego. Se aplica al instante.",
+  "display.FPSLimit.unlimited": "Ilimitado",
+  "display.FPSLimit.monitor": "Frecuencia del monitor"
 }

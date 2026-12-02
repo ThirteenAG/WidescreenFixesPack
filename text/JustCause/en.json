@@ -66,5 +66,18 @@
   "FOVFactor.description": "Multiplies the gameplay field of view. 1.0 keeps the original framing; larger values widen the view, up to 150 degrees across. Cutscenes keep their framing. Applies immediately.",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Sets the settings of this page to their defaults.",
-  "menu.restartwarning": "The game must be restarted to apply some settings."
+  "menu.restartwarning": "The game must be restarted to apply some settings.",
+  "GamepadIcons": "Controller buttons",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Button prompts name the controller's buttons after the controller was used last, the keys after the keyboard or mouse. Auto uses Xbox names.",
+  "pad.leftstick": "LEFT STICK",
+  "pad.rightstick": "RIGHT STICK",
+  "pad.dpad": "D-PAD",
+  "pad.up": "UP",
+  "pad.down": "DOWN",
+  "pad.left": "LEFT",
+  "pad.right": "RIGHT"
 }

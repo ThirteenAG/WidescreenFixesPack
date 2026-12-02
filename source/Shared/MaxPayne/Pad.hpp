@@ -5,11 +5,12 @@
 #include <cstdint>
 #include <cstdlib>
 #include "Shared/PadInput.hpp"
+#include "Shared/ActivePad.hpp"
 #include "Shared/MaxPayne/GamepadButtons.hpp"
 
-// The controller of both Max Payne games, read through XInput once per input update of the game. The buttons use the
-// numbers of MaxPayneGamepadButtons::Button, the triggers count as buttons. The sticks give -1..1 with a round deadzone,
-// y pointing down as the game's own axes do.
+// The controller of both Max Payne games, read through XInput once per input update of the game. With several
+// controllers connected, the one used last is read. The buttons use the numbers of MaxPayneGamepadButtons::Button, the
+// triggers count as buttons. The sticks give -1..1 with a round deadzone, y pointing down as the game's own axes do.
 namespace MaxPaynePad
 {
     using Button = MaxPayneGamepadButtons::Button;
@@ -26,7 +27,8 @@ namespace MaxPaynePad
         XINPUT_STATE previous{};
         POINT leftActivity{};
         POINT rightActivity{};
-        DWORD slot = 0;
+        PadInput::ActivePad reader;
+        DWORD slot = XUSER_MAX_COUNT;
         bool connected = false;
         bool enabled = false;
         ULONGLONG nextProbe = 0;
@@ -116,25 +118,32 @@ namespace MaxPaynePad
             s.current = {};
             return;
         }
-        auto getState = PadInput::XInput().getState;
-        bool read = s.connected && getState && getState(s.slot, &s.current) == ERROR_SUCCESS;
-        if (!read)
+        if (!s.connected && GetTickCount64() < s.nextProbe)
         {
+            s.current = {};
+            return;
+        }
+        const bool wasConnected = s.connected;
+        s.connected = s.reader.Read(s.current);
+        if (!s.connected)
+        {
+            if (wasConnected)
+                MaxPayneGamepadButtons::SelectController(XUSER_MAX_COUNT);
+            s.current = {};
             s.leftActivity = {};
             s.rightActivity = {};
-            const bool wasConnected = s.connected;
-            bool probe = s.connected || GetTickCount64() >= s.nextProbe;
-            s.connected = probe && PadInput::Read(s.current, s.slot);
-            if (!s.connected)
-            {
-                if (wasConnected)
-                    MaxPayneGamepadButtons::SelectController(XUSER_MAX_COUNT);
-                s.current = {};
-                if (probe)
-                    s.nextProbe = GetTickCount64() + 1000;
-                return;
-            }
-            s.previous = {};
+            s.slot = XUSER_MAX_COUNT;
+            s.nextProbe = GetTickCount64() + 1000;
+            return;
+        }
+        if (!wasConnected || s.reader.Slot() != s.slot)
+        {
+            // Another controller took over: its held buttons count once released (ActivePad)
+            if (!wasConnected)
+                s.previous = {};
+            s.leftActivity = {};
+            s.rightActivity = {};
+            s.slot = s.reader.Slot();
             MaxPayneGamepadButtons::SelectController(s.slot);
         }
 
@@ -173,7 +182,9 @@ namespace MaxPaynePad
         if (!enable)
         {
             MaxPayneGamepadButtons::SelectController(XUSER_MAX_COUNT);
+            s.reader.Reset();
             s.connected = false;
+            s.slot = XUSER_MAX_COUNT;
             s.current = {};
             s.previous = {};
         }

@@ -257,45 +257,33 @@ namespace
     }
 }
 
-// Once per frame
-export void UpdateControllerDefaults()
-{
-    if (!pendingProfile || !input || !PadPresent())
-        return;
-    const auto profile = std::exchange(pendingProfile, nullptr);
-    AddPadBindings(profile);
-    applyBindings(profile);
-    applyInputSettings(profile);
-}
-
 namespace
 {
     // Button prompts: the controller's binding of the command, named for the chosen controller, after the pad was
     // used last
+    constexpr std::array<const wchar_t*, 16> Labels{ L"(A)", L"(B)", L"(X)", L"(Y)", L"(LB)", L"(RB)", L"(LT)", L"(RT)",
+        L"(Back)", L"(Start)", L"(LS)", L"(RS)", L"(D-pad Up)", L"(D-pad Down)", L"(D-pad Left)", L"(D-pad Right)" };
+    constexpr std::array<std::array<const wchar_t*, 16>, 3> Names{ {
+        { L"A", L"B", L"X", L"Y", L"LB", L"RB", L"LT", L"RT", L"View", L"Menu", L"LS", L"RS", L"D-pad Up", L"D-pad Down",
+          L"D-pad Left", L"D-pad Right" },
+        { L"Cross", L"Circle", L"Square", L"Triangle", L"L1", L"R1", L"L2", L"R2", L"Share", L"Options", L"L3", L"R3",
+          L"D-pad Up", L"D-pad Down", L"D-pad Left", L"D-pad Right" },
+        { L"B", L"A", L"Y", L"X", L"L", L"R", L"ZL", L"ZR", L"-", L"+", L"LS", L"RS", L"D-pad Up", L"D-pad Down",
+          L"D-pad Left", L"D-pad Right" },
+    } };
+
+    int Family()
+    {
+        const int family = PadIcons();
+        return family == 2 ? 1 : family == 3 ? 2 : 0;
+    }
+
     const wchar_t* PadName(const wchar_t* object)
     {
-        static constexpr std::array<const wchar_t*, 14> labels{ L"(A)", L"(B)", L"(X)", L"(Y)", L"(LB)", L"(RB)", L"(LT)",
-            L"(RT)", L"(Back)", L"(Start)", L"(LS)", L"(RS)", L"(D-pad Up)", L"(D-pad Down)" };
-        static constexpr std::array<const wchar_t*, 14> xbox{ L"A", L"B", L"X", L"Y", L"LB", L"RB", L"LT", L"RT", L"View",
-            L"Menu", L"LS", L"RS", L"D-pad Up", L"D-pad Down" };
-        static constexpr std::array<const wchar_t*, 14> playstation{ L"Cross", L"Circle", L"Square", L"Triangle", L"L1", L"R1",
-            L"L2", L"R2", L"Share", L"Options", L"L3", L"R3", L"D-pad Up", L"D-pad Down" };
-        static constexpr std::array<const wchar_t*, 14> nintendo{ L"B", L"A", L"Y", L"X", L"L", L"R", L"ZL", L"ZR", L"-", L"+",
-            L"LS", L"RS", L"D-pad Up", L"D-pad Down" };
-        static constexpr std::array<std::pair<const wchar_t*, const wchar_t*>, 2> sides{ { { L"(D-pad Left)", L"D-pad Left" },
-            { L"(D-pad Right)", L"D-pad Right" } } };
-        for (size_t i = 0; i < labels.size(); ++i)
+        for (size_t i = 0; i < Labels.size(); ++i)
         {
-            if (_wcsicmp(object, labels[i]) == 0)
-            {
-                const int family = PadIcons();
-                return family == 2 ? playstation[i] : family == 3 ? nintendo[i] : xbox[i];
-            }
-        }
-        for (const auto& [label, name] : sides)
-        {
-            if (_wcsicmp(object, label) == 0)
-                return name;
+            if (_wcsicmp(object, Labels[i]) == 0)
+                return Names[Family()][i];
         }
         return nullptr;
     }
@@ -325,6 +313,95 @@ namespace
         }
         return original;
     }
+
+    // The Controls page names a controller binding by device and object ("Joystick (A)"): the object in brackets
+    // gets the chosen controller's name
+    SafetyHookInline triggerText;
+
+    const wchar_t* __stdcall TriggerText(void* trigger)
+    {
+        const auto text = triggerText.unsafe_stdcall<const wchar_t*>(trigger);
+        if (!text || Family() == 0)
+            return text;
+        const std::wstring_view view(text);
+        for (size_t i = 0; i < Labels.size(); ++i)
+        {
+            const std::wstring_view label(Labels[i]);
+            if (!view.ends_with(label))
+                continue;
+            static std::wstring named;
+            named.assign(view.substr(0, view.size() - label.size()));
+            named.append(L"(").append(Names[Family()][i]).append(L")");
+            return named.c_str();
+        }
+        return text;
+    }
+
+    // Prompts on screen are written once when they appear; after a change of device or controller they are written
+    // again. The hint note (only while it is shown, so it doesn't appear again), the finishing-move prompts and the
+    // activation prompt.
+    SafetyHookInline showHint;
+    SafetyHookInline finishingMoves;
+    void** hintNote = nullptr;
+    void* hintShown = nullptr;
+    int hintString = 0;
+    void** hud = nullptr;
+    void(*updateActivatePrompt)() = nullptr;
+    uint32_t promptGeneration = 0;
+    uint32_t finishingMovesGeneration = 0;
+
+    void __fastcall ShowHint(void* note, void*, int string)
+    {
+        hintShown = note;
+        hintString = string;
+        showHint.unsafe_thiscall(note, string);
+    }
+
+    char __fastcall FinishingMoves(uint8_t* prompts)
+    {
+        // A cleared flag writes the prompts again while they show
+        if (finishingMovesGeneration != promptGeneration)
+        {
+            finishingMovesGeneration = promptGeneration;
+            prompts[432] = 0;
+        }
+        return finishingMoves.unsafe_thiscall<char>(prompts);
+    }
+
+    void RewritePrompts()
+    {
+        ++promptGeneration;
+        if (*hud)
+            updateActivatePrompt();
+        const auto note = *hintNote;
+        if (note && note == hintShown)
+        {
+            // The note's fader: 1 shown, 2 fading in
+            const int state = *reinterpret_cast<const int*>(static_cast<uint8_t*>(note) + 0x1B0 + 16);
+            if (state == 1 || state == 2)
+                showHint.unsafe_thiscall(note, hintString);
+        }
+    }
+}
+
+// Once per frame
+export void UpdateControllerDefaults()
+{
+    static int shown = -1;
+    const int prompts = PadUsedLast() ? 1 + Family() : 0;
+    if (prompts != shown)
+    {
+        if (shown != -1 && hud)
+            RewritePrompts();
+        shown = prompts;
+    }
+
+    if (!pendingProfile || !input || !PadPresent())
+        return;
+    const auto profile = std::exchange(pendingProfile, nullptr);
+    AddPadBindings(profile);
+    applyBindings(profile);
+    applyInputSettings(profile);
 }
 
 class ControllerDefaults
@@ -357,6 +434,15 @@ public:
             input = *pattern.get_first<void**>(1);
 
             triggerName = safetyhook::create_inline(hook::pattern(gameClient, "81 EC 44 08 00 00 53 56 E8 ? ? ? ? 8A 0D").get_first(), TriggerName);
+            triggerText = safetyhook::create_inline(hook::pattern(gameClient, "A0 ? ? ? ? 81 EC 68 08 00 00 A8 01 75 27").get_first(), TriggerText);
+
+            pattern = hook::pattern(gameClient, "6A 20 8B CE FF 50 3C 8B 0D ? ? ? ? 50 E8");
+            hintNote = *pattern.get_first<void**>(9);
+            showHint = safetyhook::create_inline(injector::GetBranchDestination(pattern.get_first(14)).as_int(), ShowHint);
+            finishingMoves = safetyhook::create_inline(hook::pattern(gameClient, "83 EC 40 53 56 8B F1 32 DB E8 ? ? ? ? 83 38 00 75 6D 8A 88 B0 00 00 00").get_first(), FinishingMoves);
+            pattern = hook::pattern(gameClient, "C7 86 E8 01 00 00 00 00 00 00 A1 ? ? ? ? 85 C0 74 14 E8");
+            hud = *pattern.get_first<void**>(11);
+            updateActivatePrompt = reinterpret_cast<decltype(updateActivatePrompt)>(injector::GetBranchDestination(pattern.get_first(19)).as_int());
         };
     }
 } ControllerDefaults;

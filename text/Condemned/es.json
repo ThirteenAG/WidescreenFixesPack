@@ -39,7 +39,7 @@
   "menu.restoredefaultshelp": "Restablece los ajustes de esta página.",
   "menu.restartwarning": "Reinicia el juego para aplicar.",
   "WindowMode": "Modo de ventana",
-  "WindowMode.description": "Elige pantalla completa, ventana o sin bordes. Requiere reiniciar; no hace falta editar autoexec.cfg.",
+  "WindowMode.description": "Elige pantalla completa, ventana o sin bordes. Se aplica al instante.",
   "windowmode.fullscreen": "Pantalla completa",
   "windowmode.windowed": "Ventana",
   "windowmode.borderless": "Sin bordes",

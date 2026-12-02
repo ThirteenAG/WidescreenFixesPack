@@ -66,5 +66,18 @@
   "FOVFactor.description": "Multiplica el campo de visión del juego. 1.0 mantiene el encuadre original; valores mayores amplían la vista, hasta 150 grados de ancho. Las cinemáticas mantienen su encuadre. Se aplica al instante.",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Restablece los ajustes de esta página.",
-  "menu.restartwarning": "Reinicia el juego para aplicar algunos ajustes."
+  "menu.restartwarning": "Reinicia el juego para aplicar algunos ajustes.",
+  "GamepadIcons": "Botones del mando",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Los avisos nombran los botones del mando si se usó el mando por última vez, y las teclas si se usó el teclado o el ratón. Auto usa los nombres de Xbox.",
+  "pad.leftstick": "STICK IZQUIERDO",
+  "pad.rightstick": "STICK DERECHO",
+  "pad.dpad": "CRUCETA",
+  "pad.up": "ARRIBA",
+  "pad.down": "ABAJO",
+  "pad.left": "IZQUIERDA",
+  "pad.right": "DERECHA"
 }

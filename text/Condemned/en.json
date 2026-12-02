@@ -39,7 +39,7 @@
   "menu.restoredefaultshelp": "Sets the settings of this page to their defaults.",
   "menu.restartwarning": "Restart the game to apply changes.",
   "WindowMode": "Window mode",
-  "WindowMode.description": "Choose fullscreen, windowed or borderless. Needs a restart; no autoexec.cfg change is needed.",
+  "WindowMode.description": "Choose fullscreen, windowed or borderless. Applies at once.",
   "windowmode.fullscreen": "Fullscreen",
   "windowmode.windowed": "Windowed",
   "windowmode.borderless": "Borderless",

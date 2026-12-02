@@ -72,7 +72,7 @@ Game Language selects the game’s own text and fonts after a restart. Text Lang
 
 
 
-Open Options → Plugins → Onimusha 3 Fusion Fix to change settings in the game. Full help, presets and Details are available there. Changes that need a restart show a warning; reverting them clears it. The Plugins page supports English, French, German, Italian and Spanish. Check for Updates is optional and shows a notice in this page when a newer release is available.
+Open Options → Plugins → Onimusha 3 Fusion Fix to change settings in the game. Every list (plugins, categories, settings) scrolls a row at a time as you move through it; **Details** and Back sit below it. Details shows the selected setting's full help, which scrolls a line at a time with Up and Down. Presets are on the plugin's page. Changes that need a restart show a warning; reverting them clears it. The Plugins page supports English, French, German, Italian and Spanish. Check for Updates is optional and shows a notice in this page when a newer release is available.
 
 
 

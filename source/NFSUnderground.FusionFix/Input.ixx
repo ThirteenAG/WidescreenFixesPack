@@ -99,6 +99,11 @@ namespace
 
     enum PadButton { PadA, PadB, PadX, PadY, PadLB, PadRB, PadBack, PadStart, PadLS, PadRS, PadButtonCount };
 
+    // The game binds actions other than steering and the pedals only to buttons and d-pad directions, and reads
+    // 16 buttons. The pad has 10, the others report stick directions and the triggers as buttons, so these can
+    // be bound to every action. Left stick left/right steers and the right stick turns the camera.
+    enum VirtualButton { PadLeftStickUp = PadButtonCount, PadLeftStickDown, PadRightStickUp, PadRightStickDown, PadLTButton, PadRTButton, PadAllButtonCount };
+
     IDirectInputDevice8A** Joysticks = nullptr;
     uint8_t** JoyStateCopy = nullptr;
 
@@ -313,6 +318,12 @@ namespace
             case OfsRightY: return "Right Stick Y";
             case OfsLT: return names.leftTrigger;
             case OfsRT: return names.rightTrigger;
+            case OfsButton0 + PadLeftStickUp: return "Left Stick Up";
+            case OfsButton0 + PadLeftStickDown: return "Left Stick Down";
+            case OfsButton0 + PadRightStickUp: return "Right Stick Up";
+            case OfsButton0 + PadRightStickDown: return "Right Stick Down";
+            case OfsButton0 + PadLTButton: return names.leftTrigger;
+            case OfsButton0 + PadRTButton: return names.rightTrigger;
         }
 
         if (offset >= OfsButton0 && offset < OfsButton0 + PadButtonCount)
@@ -598,6 +609,41 @@ namespace
     }
 }
 
+// Stick directions and triggers as buttons, added to the pad's state right after the game reads it
+namespace
+{
+    uint8_t* JoyStates = nullptr;                   // the states the game reads, JoyStateSize each
+    uintptr_t JoystickChannel[MaxJoysticks] = {};   // the channel of each joystick, to see what it's binding
+    bool VirtualPressed[MaxJoysticks][PadAllButtonCount] = {};
+
+    void AddVirtualButtons(int index, DIJOYSTATE2& state)
+    {
+        auto kind = GetPadKind(GetJoystick(index));
+        if (kind == PadKind::None)
+            return;
+
+        // While steering or a pedal is being bound, the stick or trigger is bound as an axis
+        auto channel = JoystickChannel[index];
+        auto binding = channel ? Channel::At<int32_t>(channel, Channel::ConfigMode) : 0;
+        bool axisBinding = binding >= ActionThrottle && binding <= ActionSteerRight;
+
+        // Pressed past half way, released below a third
+        auto update = [&](int button, LONG value)
+        {
+            auto& pressed = VirtualPressed[index][button];
+            pressed = !axisBinding && value > (pressed ? 3300 : 5000);
+            state.rgbButtons[button] = pressed ? 0x80 : 0;
+        };
+        update(PadLeftStickUp, -state.lY);
+        update(PadLeftStickDown, state.lY);
+        update(PadRightStickUp, -state.lRy);
+        update(PadRightStickDown, state.lRy);
+        // Without Xidi both triggers are on Z: LT above the centre, RT below it
+        update(PadLTButton, state.lZ);
+        update(PadRTButton, kind == PadKind::Xidi ? state.lRz : -state.lZ);
+    }
+}
+
 // Per-frame processing of a joystick channel, after the game built its action mask and analog bytes
 namespace
 {
@@ -738,10 +784,12 @@ namespace
         if (Channel::At<int32_t>(channel, Channel::DeviceType) == Channel::KeyboardType)
             return ProcessKeyboardChannel(channel);
 
+        int index = Channel::At<int32_t>(channel, Channel::Index);
+        if (index >= 0 && index < MaxJoysticks)
+            JoystickChannel[index] = channel;
+
         if (Channel::At<int32_t>(channel, Channel::ConfigMode) != 0)
             return;
-
-        int index = Channel::At<int32_t>(channel, Channel::Index);
         auto device = GetJoystick(index);
         auto state = GetJoyState(index);
         if (!device || !state)
@@ -882,6 +930,16 @@ public:
                     Channel::At<uint8_t>(regs.esi, Channel::SteerByte) = 0x80;
                     Channel::At<uint8_t>(regs.esi, Channel::PedalsByte) = 0x80;
                 }
+            });
+
+            // The game reads the joysticks' states: add the stick directions and triggers as buttons
+            pattern = hook::pattern("8D 95 ? ? ? ? 8B F2 52 B9 44 00 00 00 8B FB F3 A5 8B 04 85 ? ? ? ? 8B 08 68 10 01 00 00 50 FF 51 24 8B F0 85 F6");
+            JoyStates = *pattern.get_first<uint8_t*>(2);
+            static auto ReadJoystickHook = safetyhook::create_mid(pattern.get_first(36), [](SafetyHookContext& regs)
+            {
+                int index = int(regs.ebp / JoyStateSize);
+                if (int32_t(regs.eax) >= 0 && index >= 0 && index < MaxJoysticks)
+                    AddVirtualButtons(index, *reinterpret_cast<DIJOYSTATE2*>(JoyStates + JoyStateSize * index));
             });
 
             // While the controls menu is open the game enumerates all game controllers every 32 frames to

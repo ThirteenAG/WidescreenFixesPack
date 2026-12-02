@@ -83,5 +83,8 @@
   "MAIN_CheckForUpdates": "Check for updates",
   "MAIN_CheckForUpdates.description": "Checks for a newer fix once when enabled. A notice appears in Options; FusionFixHub handles updates after the game exits. Off makes no network requests.",
   "update.availablehub": "Fusion Fix {version} is available. Open FusionFixHub after leaving the game.",
-  "update.availablesite": "Fusion Fix {version} is available at {page}."
+  "update.availablesite": "Fusion Fix {version} is available at {page}.",
+  "MAIN_GamepadIcons": "Controller buttons",
+  "MAIN_GamepadIcons.auto": "Auto",
+  "MAIN_GamepadIcons.description": "The Advanced controls page names the controller's sticks, triggers and buttons in this style. Auto uses Xbox names."
 }

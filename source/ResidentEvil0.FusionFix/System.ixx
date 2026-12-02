@@ -160,6 +160,26 @@ public:
                     regs.xmm1.f32[0] = limit == 0 ? 0.0f : rate / limit;
             });
 
+            // Play time: the game adds each frame's time, in 1/30 s, to a float that holds hours of play. Rounded to
+            // the float's step that makes the clock run fast or slow at most frame rates in Variable (-17 % at 200 FPS,
+            // +6 % uncapped) and exact only at 30, 60, 120 and 240. The sum is kept in double precision.
+            static SafetyHookMid PlayTimeHook = safetyhook::create_mid(
+                hook::pattern("F3 0F 59 05 ? ? ? ? F3 0F 59 40 68 F3 0F 58 46 3C 0F 2F 05").get_first(13), [](SafetyHookContext& regs)
+            {
+                static uintptr_t owner = 0;
+                static double total = 0.0;
+                static float last = 0.0f;
+                const auto stored = *reinterpret_cast<const float*>(regs.esi + 0x3C);
+                if (owner != regs.esi || stored != last)
+                {
+                    owner = regs.esi;
+                    total = stored;     // a loaded game or a reset
+                }
+                total += regs.xmm0.f32[0];
+                last = static_cast<float>(total);
+                regs.xmm0.f32[0] = last - stored;   // exact: the game's add then gives the rounded sum
+            });
+
             // The logo scene (aLogo) waits (state 0), shows the division and copyright logos (state 1) and then changes
             // to the title scene (state 2). Starting it at state 2 goes to the title at once.
             if (settings.Bool("MAIN.SkipIntro"))

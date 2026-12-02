@@ -100,7 +100,7 @@
   "MAIN.SaveLocation.documents": "Dokumente",
   "MAIN.SaveLocation.programdata": "ProgramData (Original)",
   "MAIN.GamepadIcons": "Controller-Symbole",
-  "MAIN.GamepadIcons.description": "Tastennamen auf der Joystick-Seite der Steuerung. Auto verwendet Xbox-Namen.",
+  "MAIN.GamepadIcons.description": "Tastennamen auf der Joystick-Seite der Steuerung, in den Tipps der Ladebildschirme und in den Koop-Trainingsmeldungen. Auto verwendet Xbox-Namen.",
   "MAIN.Vibration": "Vibration",
   "MAIN.Vibration.description": "Lässt den Controller bei Schüssen, Explosionen und Treffern vibrieren. Wirkt sofort.",
   "update.availablehub": "{name} {version} ist verfügbar. FusionFixHub öffnet sich, wenn du das Spiel beendest.",

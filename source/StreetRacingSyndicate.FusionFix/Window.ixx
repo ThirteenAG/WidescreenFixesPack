@@ -203,13 +203,19 @@ export namespace SRSWindow
         SRSOverlay::Present(device, window);
     }
 
-    inline void Init(int32_t& width, int32_t& height)
+    // Borderless always covers the monitor at its desktop resolution
+    inline void SetSize(int32_t& width, int32_t& height)
     {
-        Mode = std::clamp(FixSettings().Int("MAIN.WindowMode"), 0, 2);
         if (Mode == 2)
             std::tie(width, height) = GetDesktopRes();
         Width = width;
         Height = height;
+    }
+
+    inline void Init(int32_t& width, int32_t& height)
+    {
+        Mode = std::clamp(FixSettings().Int("MAIN.WindowMode"), 0, 2);
+        SetSize(width, height);
 
         const auto updateCursor = []()
         {

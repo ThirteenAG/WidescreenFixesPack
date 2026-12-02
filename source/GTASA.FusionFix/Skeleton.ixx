@@ -4,6 +4,7 @@ module;
 #include <chrono>
 #include <cstdint>
 #include "common.h"
+#include "Shared/RWGTA/RasterLockGuard.hpp"
 #include <d3d9.h>
 
 export module Skeleton;
@@ -145,6 +146,20 @@ namespace
         };
         static SafetyHookMid intervalGuard = safetyhook::create_mid(intervalReset, guard);
         static SafetyHookMid lostGuard = safetyhook::create_mid(lostReset, guard);
+    }
+
+    void InstallRasterLockFix()
+    {
+        // The D3D9 driver's raster lock and unlock (see RasterLockGuard.hpp)
+        static SafetyHookInline lock, unlock;
+        auto& guard = RWGTA::RasterLockGuard::Get();
+        auto pattern = hook::pattern("83 EC 44 56 8B 74 24 50 8B 46 04 85 C0 74 07 33 C0 5E 83 C4 44 C3 A1 ? ? ? ? 8B 0E 53 55 57 8D 1C 30");
+        guard.extOffset = *pattern.get_first<int32_t*>(23);
+        lock = safetyhook::create_inline(pattern.get_first(), RWGTA::RasterLockGuard::Lock);
+        guard.lock = lock.original<RWGTA::RasterLockGuard::LockFn>();
+        pattern = hook::pattern("83 EC 18 53 56 8B 74 24 28 8B 46 04 33 DB 3B C3 75 08 5E 33 C0 5B 83 C4 18 C3");
+        unlock = safetyhook::create_inline(pattern.get_first(), RWGTA::RasterLockGuard::Unlock);
+        guard.unlock = unlock.original<RWGTA::RasterLockGuard::UnlockFn>();
     }
 
     struct ShadowCamera
@@ -320,6 +335,7 @@ public:
             RwEngineInstance.SetAddress(*pattern.get_first<RwGlobals**>(2));
 
             InstallRasterResetFix();
+            InstallRasterLockFix();
             InstallShadowResetFix();
         };
     }

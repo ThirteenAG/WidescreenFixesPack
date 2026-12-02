@@ -2,6 +2,7 @@
 #include "FixSettings.hpp"
 
 import Mouse;
+import NativeMenu;
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
@@ -79,6 +80,7 @@ void Init(bool skipIntro)
     if (skipIntro)
         SkipIntro::Init();
     InitMouse();
+    M2Menu::Init();
 
     auto pump = hook::pattern("48 83 EC 68 45 33 C9 C7 44 24 20 01 00 00 00 45 33 C0 48 8D 4C 24 30 33 D2 FF 15");
     // The queue-empty return runs once per pass. The message loop jumps back into the prologue.
@@ -86,6 +88,7 @@ void Init(bool skipIntro)
     {
         UpdateMouseRegistration();
         SkipIntro::Frame();
+        M2Menu::Frame();
     });
 }
 

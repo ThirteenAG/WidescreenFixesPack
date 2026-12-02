@@ -23,7 +23,7 @@
 - **Field of view** — Adjusts the gameplay view; aiming and cutscenes keep their original framing.
 - **HUD aspect ratio** — Auto spreads the HUD across the whole screen; 4:3, 16:9, 21:9 or 32:9 keep it in a centred box of that shape.
 - **Cutscene borders** — Letterbox keeps the game's bars above and below, Pillarbox keeps cutscenes inside the 16:9 area with bars at the sides on wider screens, Both (default) does both, as the game looks on a 16:9 screen, and Off fills the screen. Without the bars the picture fills the height and keeps its framing; wider views show more at the sides.
-- **Split screen layout** — Game keeps the game's own split screen (one player above the other, its split mode option chooses the size). Side by side gives each player the left or right half; on a 32:9 screen that is a 16:9 view per player. Each player's HUD, prompts, subtitles and pause menu are scaled to fit their half.
+- **Split screen layout** — Game keeps the game's own split screen (one player above the other, its split mode option chooses the size). Side by side gives each player the left or right half; on a 32:9 screen that is a 16:9 view per player. Each player's HUD sits at the edges of their half (inside the HUD aspect ratio box of that half), at the size it has in single player where the half is wide enough; prompts, subtitles and the pause menu stay centred in the half.
 - **Frame rate limit** — 60 FPS by default, Unlimited, monitor refresh rate or a chosen rate. This works alongside the game’s own frame rate option.
 - **Menu language** — Choose the Plugins-page language in FusionFixHub or the settings file; Auto follows the game. Reopen the page to apply it.
 - **Confine cursor** — On or Off; applies while playing.
@@ -74,8 +74,6 @@ window mode, intro skipping and RGB lighting apply after a restart. The window m
   screens; the 2.35:1 opening movie with its baked bars zoomed past), so there is no movie setting.
 - The chapter title cards and the PAUSED label stay where the game places them in the 16:9 area.
 - The fix doesn't force a window mode: **Window mode** applies when the game's own full screen option is off.
-- Side-by-side split screen keeps the game's split HUD layout, scaled down to fit each half and centred in it, so on
-  16:9 and 21:9 screens it is smaller and sits in the middle band of each half.
 - The controls are the game's own (tutorial texts still describe the original controls), and the controller diagrams in the options keep their Xbox labels.
 - Modern controls: the camera and the legs are local. In online co-op the partner's game sees the character's actions,
   position and facing as usual; walking while aiming, reloading or switching is off online (the partner's game would

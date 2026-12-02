@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include "include/WindowStyle.hpp"
 #include "Shared/WindowCursor.hpp"
+#include "Shared/FrameLimit.hpp"
 #include <dinput.h>
 
 export module Window;
@@ -20,8 +21,10 @@ export namespace DeerWindow
 
     inline SafetyHookMid selectionHook, showHook, focusHook;
     inline SafetyHookInline procedureHook, clockHook;
-    inline LONGLONG frameInterval = 0, nextFrame = 0;
-    inline HANDLE frameTimer = nullptr;
+    inline int64_t lastClock = 0;
+    inline std::atomic<int> frameLimit{ -1 };
+    inline float* game_frameTime = nullptr;
+    inline float* game_totalTime = nullptr;
     inline int mode = 0;
     inline bool ready = false, windowed = false;
     inline thread_local bool placing = false;
@@ -119,50 +122,29 @@ export namespace DeerWindow
         return true;
     }
 
-    inline void UpdateFrameInterval(HWND window)
-    {
-        MONITORINFOEXW monitor{};
-        monitor.cbSize = sizeof(monitor);
-        DEVMODEW display{};
-        display.dmSize = sizeof(display);
-        DWORD rate = 60;
-        if (GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor) &&
-            EnumDisplaySettingsW(monitor.szDevice, ENUM_CURRENT_SETTINGS, &display) && display.dmDisplayFrequency > 1)
-            rate = display.dmDisplayFrequency;
-        LARGE_INTEGER frequency;
-        QueryPerformanceFrequency(&frequency);
-        frameInterval = frequency.QuadPart / rate;
-    }
-
-    // The game clock counts whole milliseconds and expects vsync to pace frames; an unpaced window gives
-    // zero-length frames that break movement, so wait for the monitor refresh as fullscreen does.
+    // The game moves everything by the time since the previous frame, in whole milliseconds, and expects
+    // something to pace its frames: fullscreen waits for the monitor refresh, windows get the same pace here
+    // unless another limit is chosen. The frame time is then taken from the precise clock, so short frames
+    // neither stall movement nor jitter.
     inline int __cdecl Clock(float step, int fixedStep)
     {
-        if (windowed && !fixedStep && frameInterval > 0)
+        static FrameLimit::Pacer pacer;
+        const int limit = frameLimit.load(std::memory_order_relaxed);
+        if (!fixedStep)
+            pacer.Wait(windowed || limit != -1 ? FrameLimit::Rate(limit, Window()) : 0);
+        const int result = clockHook.ccall<int>(step, fixedStep);
+        if (result == 0)
         {
-            LARGE_INTEGER now;
-            QueryPerformanceCounter(&now);
-            if (nextFrame == 0 || now.QuadPart - nextFrame > frameInterval)
-                nextFrame = now.QuadPart;
-            while (now.QuadPart < nextFrame)
+            const int64_t now = FrameLimit::Now();
+            if (!fixedStep && lastClock != 0)
             {
-                LARGE_INTEGER frequency;
-                QueryPerformanceFrequency(&frequency);
-                const LONGLONG remaining = nextFrame - now.QuadPart;
-                if (frameTimer && remaining > frequency.QuadPart / 1000)
-                {
-                    LARGE_INTEGER due{};
-                    due.QuadPart = -std::max<LONGLONG>(1, (remaining - frequency.QuadPart / 2000) * 10000000 / frequency.QuadPart);
-                    if (SetWaitableTimer(frameTimer, &due, 0, nullptr, nullptr, FALSE))
-                        WaitForSingleObject(frameTimer, INFINITE);
-                }
-                else
-                    YieldProcessor();
-                QueryPerformanceCounter(&now);
+                const float precise = float(double(now - lastClock) / double(FrameLimit::Frequency()));
+                *game_totalTime += precise - *game_frameTime;
+                *game_frameTime = precise;
             }
-            nextFrame += frameInterval;
+            lastClock = now;
         }
-        return clockHook.ccall<int>(step, fixedStep);
+        return result;
     }
 
     inline void Place()
@@ -171,7 +153,6 @@ export namespace DeerWindow
         if (!window)
             return;
         WindowCursor::Attach(window);
-        UpdateFrameInterval(window);
         WindowStyle::SquareCorners(window);
         if (!ready || !windowed || mode == 0 || !game_windowWidth.is_initialized() || !game_windowHeight.is_initialized() || !ValidSize(game_windowWidth.get(), game_windowHeight.get()))
             return;
@@ -252,9 +233,16 @@ export namespace DeerWindow
             // An exclusive mouse can be refused to a window, and the game never retries.
             auto mouse = hook::pattern(game, "A1 ? ? ? ? 8B 74 24 0C 6A 05 56 8B 08 50 FF 51 34");
             injector::WriteMemory<uint8_t>(mouse.get_first<uint8_t>(10), DISCL_NONEXCLUSIVE | DISCL_FOREGROUND, true);
-            frameTimer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS);
-            clockHook = safetyhook::create_inline(clock.get_first(), Clock);
         }
+        auto times = hook::pattern(game, "D9 05 ? ? ? ? D8 05 ? ? ? ? 33 C0 D9 1D");
+        game_totalTime = *times.get_first<float*>(2);
+        game_frameTime = *times.get_first<float*>(8);
+        clockHook = safetyhook::create_inline(clock.get_first(), Clock);
+        frameLimit = FixSettings().Int("MAIN.FPSLimit");
+        FixSettings().OnChange("MAIN.FPSLimit", []
+        {
+            frameLimit = FixSettings().Int("MAIN.FPSLimit");
+        });
         ready = true;
         FixSettings().OnChange("MAIN.PauseOnFocusLoss", []
         {

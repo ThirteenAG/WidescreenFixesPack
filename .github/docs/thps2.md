@@ -14,7 +14,7 @@
 
 Open **Options → Plugins → Tony Hawk Pro Skater 2 Fusion Fix** for the fix's settings and presets. Plugins is the last row of the Options menu on the main menu and of the in-game pause menu. `scripts/TonyHawksProSkater2.FusionFix.cfg` is created on first start; fusionfix.io and FusionFixHub change the same settings.
 
-Left and Right change a value, and Enter steps it forward. **Details** below a setting shows its full description. **More pages** and **Previous pages** move through the list. In pause Plugins, Escape, controller B, and the **Back** row each return one level. Presets apply only to this plugin. A restart notice appears when a changed option needs the game to restart, and disappears when the value is set back.
+Up and Down choose a row, Left and Right change a value, Enter steps it forward, and Escape (controller B in the pause menu) returns one level to the row you came from. A long list shows as many rows as the menu holds and moves with the selection; "..." marks rows above or below. The fix's page holds **Preset** (applies only to this plugin), a row per settings group and **Restore defaults**. The selected row's description runs two lines at a time under the list. A restart notice appears there when a changed option needs the game to restart, and disappears when the value is set back.
 
 | Setting | Values | Default |
 |---|---|---|
@@ -37,8 +37,9 @@ Vanilla shows the logos and the intro movie; Recommended and Enhanced skip them.
 - **Movies** keep their picture proportions. **Original aspect** fits the entire frame inside the centered 4:3 area. **Fill** fits the picture to the full screen and removes the black bars built into the opening movie and Neversoft logo.
 - **Window modes** at any Windows display scaling, without rounded corners: Windowed opens a centered window with exactly the chosen client size, also for sizes the monitor doesn't list. In windowed modes the window is not minimized when another window becomes active; the game keeps running in the background and takes keyboard input again when you return.
 - **Closing the game** with the window's close button works on the title screen, during loading, while skating and in the pause menu.
+- **Other programs taking the screen** (a display mode change, a full-screen program or window coming to the front) while the game starts, loads a level or plays no longer quit it; it waits and continues.
 
-Controllers: the game reads gamepads through DirectInput and uses the first one by itself; the bundled Xidi presents an Xbox controller to it with the game's default layout (A jump, B grab, X flip, Y grind, LB and RB spin, LT nollie, RT switch, Start pause). **Options → Player Controls** changes the bindings. PlayStation and Switch pads work through Steam Input or DS4Windows set to Xbox controller mode.
+Controllers: the game reads gamepads through DirectInput and uses the first one by itself; the bundled Xidi presents an Xbox controller to it with the game's default layout (A jump, B grab, X flip, Y grind, LB and RB spin, LT nollie, RT switch, Start pause). **Options → Player Controls** changes the bindings; with Control Select on Gamepad it lists the controller's button names (A, B, LB, START...), and the end-of-heat screens of competitions say "Press A to continue" while the controller was used last. **Gamepad icons** (Gameplay) picks the names: Automatic and Xbox, PlayStation (CROSS, CIRCLE, L1...) or Nintendo; it applies at once. PlayStation and Switch pads work through Steam Input or DS4Windows set to Xbox controller mode.
 
 **Frame rate limit** is 30–60 fps and can be changed live. Vanilla keeps the game's original 30 fps cap. Recommended and Enhanced use 60 fps.
 
@@ -46,7 +47,7 @@ Controllers: the game reads gamepads through DirectInput and uses the first one 
 
 - The window size is set at startup (resolution settings); resizing the window while playing isn't supported.
 - The game has no letterboxed cutscenes, so there is no cutscene border setting; replays keep the game's own cameras.
-- Prompts show the game's own button names; controller icon sets are not available.
+- Button names are shown as words in the game's font; the game has no button pictures.
 
 ## Installation
 

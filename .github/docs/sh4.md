@@ -14,7 +14,7 @@ Extract the release archive beside `Silent Hill 4.exe`, preserving its folders. 
 
 ## Settings
 
-The fourth Options page, **Plugins**, lists installed plugins with settings. Open **Fusion Fix** to change its options. Longer lists scroll as you move through them. **Preset** selects Vanilla, Recommended or Enhanced; **Restore Defaults** resets that plugin's settings. F1 or the map button opens the selected option's complete description. A separate notice identifies changes that need a restart. The Vanilla preset selects the classic camera; Recommended and Enhanced select the modern one.
+The fourth Options page, **Plugins**, lists installed plugins with settings. Open **Fusion Fix** to change its options. Each list scrolls a row at a time with Up and Down or the mouse wheel, Home and End go to its ends, and categories open their own list; Back returns to the list you came from. The shoulder buttons or the page arrows switch to the other Options pages. **Preset** selects Vanilla, Recommended or Enhanced; **Restore Defaults** resets that plugin's settings. F1 or the map button opens the selected option's complete description. A separate notice identifies changes that need a restart. The Vanilla preset selects the classic camera; Recommended and Enhanced select the modern one.
 
 - **Display** chooses fullscreen, a framed window or borderless mode. Alt+Enter switches between fullscreen and the last window mode. Gamma also works in a window.
 - **Resolution** in the game's own Options lists the monitor's resolutions and changes when you accept the Options. A borderless window always uses the desktop resolution.
@@ -22,7 +22,8 @@ The fourth Options page, **Plugins**, lists installed plugins with settings. Ope
 - **Texture filtering** sharpens world textures seen at an angle (anisotropic filtering, up to 16x).
 - **Gameplay FOV** uses 1.0 as neutral and limits widening to 150 degrees across. Aiming and scripted camera shots retain their own projection.
 - **Cutscene borders** — Off fills the screen; Letterbox keeps the original top and bottom bars; Pillarbox keeps the 4:3 framing on wider screens; Both combines them.
-- **HUD width** moves the health, charge and interaction indicators to the screen edge or a centered aspect-ratio box. Other interface elements retain their centered layout.
+- **HUD Aspect Ratio Constraint** moves the health, charge and interaction indicators to the screen edge or a centered aspect-ratio box. Other interface elements retain their centered layout.
+- **Intro** skips the startup logos and goes straight to the title screen (Skip by default; restart to apply).
 - **Pause in background** pauses gameplay while the game window is inactive.
 - **Confine cursor** keeps the pointer inside the active game window and releases it on focus loss, window dragging or system menus.
 - **Controller icons** offers Auto/Xbox, PlayStation and Nintendo. Auto uses Xbox; the other families are selected manually. Artwork applies to controller-binding fields.
@@ -32,8 +33,8 @@ The archive includes Xidi with its built-in XInput backend. Other controllers ca
 
 ## Known limits
 
-- HUD width does not reposition the complete inventory or every interface element.
+- The HUD aspect ratio setting does not reposition the complete inventory or every interface element.
 - Hardcoded controller instructions retain the game's text; keyboard and mouse binding labels stay native.
-- The native frame-rate limit remains.
+- The frame rate stays at 30 FPS. The game runs one step of its logic (movement, animation, enemies, cutscenes) for every frame it draws, 30 times a second, so a higher frame rate would make the whole game faster.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

@@ -24,6 +24,16 @@ import Gamepad;
 import NativeMenu;
 import Updates;
 
+SafetyHookInline LocalizeHook;
+
+// Each result is a 1024-character slot of the game's ring of localized strings
+wchar_t* __cdecl Localize(const wchar_t* section, const wchar_t* key, const wchar_t* package, const wchar_t* language, int optional, int mode)
+{
+    const auto text = LocalizeHook.ccall<wchar_t*>(section, key, package, language, optional, mode);
+    Gamepad::LocalizedText(key, text, 1024);
+    return text;
+}
+
 void Init()
 {
     auto& settings = FixSettings();
@@ -110,6 +120,7 @@ void Init()
     WFP::onGameProcessEvent() += []()
     {
         SplinterCellFrameLimit::Update(hGameWindow);
+        Gamepad::Poll();
         RWGTA::UpdateCheck::Tick();
     };
     InitEchelon();
@@ -145,6 +156,10 @@ void Init()
     static float w = 1.0f / 3840.0f;
     pattern = hook::pattern("D8 0D ? ? ? ? 8B 54 24 18 8B 44 24 24");
     injector::WriteMemory(pattern.get_first(2), &w, true);
+
+    // Localized texts: the loading screen tips and co-op popups name the controller's buttons while it was used last
+    pattern = hook::pattern("81 EC 04 02 00 00 A1 ? ? ? ? 89 84 24 00 02 00 00 A1 ? ? ? ? 56 8B F0 81 E6 FF 00 00 00");
+    LocalizeHook = safetyhook::create_inline(pattern.get_first(), Localize);
 
     // Button names
     pattern = hook::pattern("56 E8 ? ? ? ? 83 C4 04 50 8D 8C 24 90 00 00 00");

@@ -181,6 +181,8 @@ public:
             else
             {
                 injector::MakeInline<TextHookSignatureEdition>(text_pattern.get_first(18), text_pattern.get_first(18 + 8));
+                // Its scripted cameras have no borders to choose
+                FixSettings().Availability("MAIN.CutsceneBorders", [](std::string_view) { return false; });
             }
         };
     }

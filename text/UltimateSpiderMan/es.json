@@ -83,5 +83,8 @@
   "MAIN_CheckForUpdates": "Buscar actualizaciones",
   "MAIN_CheckForUpdates.description": "Busca una versión nueva una vez al activarse. Aparece un aviso en Opciones; FusionFixHub gestiona la actualización al salir del juego. Desactivado no realiza solicitudes de red.",
   "update.availablehub": "Fusion Fix {version} está disponible. Abre FusionFixHub después de salir del juego.",
-  "update.availablesite": "Fusion Fix {version} está disponible en {page}."
+  "update.availablesite": "Fusion Fix {version} está disponible en {page}.",
+  "MAIN_GamepadIcons": "Botones del mando",
+  "MAIN_GamepadIcons.auto": "Auto",
+  "MAIN_GamepadIcons.description": "La página de controles avanzados nombra los sticks, gatillos y botones del mando con este estilo. Auto: nombres de Xbox."
 }

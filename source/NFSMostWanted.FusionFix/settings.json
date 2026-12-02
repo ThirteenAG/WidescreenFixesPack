@@ -738,27 +738,50 @@
       }
     },
     {
-      "id": "GRAPHICS.DisableMotionBlur",
+      "id": "GRAPHICS.ExtraShadowDetail",
+      "type": "bool",
+      "default": 1,
+      "label": "@WFP_EXTRASHADOWDETAIL",
+      "description": "@WFP_DESC_EXTRASHADOWDETAIL",
+      "page": "video",
+      "apply": "restart",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "GRAPHICS.MotionBlur",
       "type": "choice",
-      "default": 0,
+      "default": 2,
       "choices": [
         {
           "value": 0,
-          "label": "@WFP_ON"
+          "label": "@WFP_OFF"
         },
         {
           "value": 1,
-          "label": "@WFP_OFF"
+          "label": "@WFP_SCALING_ORIGINAL"
+        },
+        {
+          "value": 2,
+          "label": "@WFP_SCALING_XBOX"
         }
       ],
       "label": "@WFP_MOTIONBLUR",
-      "description": "@WFP_DESC_MOTIONBLUR",
+      "description": "@WFP_DESC_MOTIONBLUR_MW",
       "page": "video",
       "apply": "live",
       "control": [
         "segmented",
         "cycler"
-      ]
+      ],
+      "presets": {
+        "vanilla": 1,
+        "recommended": 2,
+        "enhanced": 2
+      }
     },
     {
       "id": "MAIN.WindowMode",

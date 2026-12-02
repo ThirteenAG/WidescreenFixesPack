@@ -63,7 +63,7 @@
   "WindowMode.fullscreen": "Schermo intero",
   "WindowMode.windowed": "Finestra",
   "WindowMode.borderless": "Senza bordi",
-  "WindowMode.description": "Scegli schermo intero, una finestra centrata con le dimensioni esatte del rendering o una finestra senza bordi che copre il monitor. Senza bordi usa la risoluzione del desktop. Richiede un riavvio.",
+  "WindowMode.description": "Scegli schermo intero, una finestra centrata con le dimensioni esatte del rendering o una finestra senza bordi che copre il monitor. Si applica subito; senza bordi con una risoluzione diversa da quella del desktop si applica dopo un riavvio.",
   "PauseOnFocusLoss": "Pausa in secondo piano",
   "PauseOnFocusLoss.description": "Mette in pausa quando è attiva un’altra finestra. Disattiva per continuare in secondo piano. Effetto immediato.",
   "ConfineCursor": "Confina cursore",

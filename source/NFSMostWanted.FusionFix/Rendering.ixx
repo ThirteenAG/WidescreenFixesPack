@@ -3,11 +3,143 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include "Shared/NFS/FieldOfView.hpp"
+#include <d3d9.h>
+#include <d3dx9.h>
 
 export module Rendering;
 
 import ComVars;
 import Resolution;
+
+// The speed blur. The PC version blends the blurred picture over the whole screen. The Xbox 360 version masks it
+// with the red channel of the UVESVIGNETTE texture (white at the screen's edges, black in the centre around the car);
+// the PC version loads that texture too but its shaders read only its other channels. Xbox 360 blends the blur
+// through that mask, in a pass of the fix's own.
+namespace MotionBlur
+{
+    enum Mode
+    {
+        Off = 0,
+        Original = 1,
+        Console = 2,
+    };
+
+    // The game's texture lookup by name hash
+    void* (__cdecl* FindTexture)(uint32_t hash, int defaultIfMissing, int unknown) = nullptr;
+
+    ID3DXEffect* Effect = nullptr;
+    D3DXHANDLE BlurTex = nullptr;
+    D3DXHANDLE MaskTex = nullptr;
+    D3DXHANDLE BlurStrength = nullptr;
+
+    void Release()
+    {
+        if (Effect)
+        {
+            Effect->Release();
+            Effect = nullptr;
+        }
+    }
+
+    bool CreateEffect(IDirect3DDevice9* device)
+    {
+        if (Effect)
+            return true;
+        static const bool d3dxPresent = LoadLibraryW(L"d3dx9_43.dll") != nullptr;
+        if (!d3dxPresent)
+            return false;
+        HMODULE module = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&CreateEffect), &module);
+        if (FAILED(D3DXCreateEffectFromResourceA(device, module, "MOTIONBLUR", nullptr, nullptr, 0, nullptr, &Effect, nullptr)) || !Effect)
+            return false;
+        BlurTex = Effect->GetParameterByName(nullptr, "BlurTex");
+        MaskTex = Effect->GetParameterByName(nullptr, "MaskTex");
+        BlurStrength = Effect->GetParameterByName(nullptr, "BlurStrength");
+        Effect->SetTechnique(Effect->GetTechniqueByName("MaskedBlur"));
+        return true;
+    }
+
+    // The mask: TextureInfo -> its platform info -> the Direct3D texture
+    IDirect3DTexture9* Mask()
+    {
+        static const uint32_t hash = bStringHash("UVESVIGNETTE");
+        auto info = static_cast<uint8_t**>(FindTexture(hash, 0, 0));
+        if (!info || !*info)
+            return nullptr;
+        return *reinterpret_cast<IDirect3DTexture9**>(*info + 24);
+    }
+
+    // Blends the blurred picture over the target through the mask; false leaves it to the game's pass
+    bool DrawMasked(IDirect3DSurface9* target, IDirect3DTexture9* blurred, float strength)
+    {
+        IDirect3DDevice9* device = Direct3DDevice;
+        IDirect3DTexture9* mask = Mask();
+        if (!device || !target || !blurred || !mask || !CreateEffect(device))
+            return false;
+
+        D3DSURFACE_DESC desc{};
+        target->GetDesc(&desc);
+
+        IDirect3DSurface9* oldTarget = nullptr;
+        IDirect3DSurface9* oldDepth = nullptr;
+        IDirect3DVertexDeclaration9* oldDeclaration = nullptr;
+        D3DVIEWPORT9 oldViewport{};
+        DWORD oldFVF = 0;
+        device->GetRenderTarget(0, &oldTarget);
+        device->GetDepthStencilSurface(&oldDepth);
+        device->GetVertexDeclaration(&oldDeclaration);
+        device->GetFVF(&oldFVF);
+        device->GetViewport(&oldViewport);
+
+        device->SetRenderTarget(0, target);
+        device->SetDepthStencilSurface(nullptr);
+        D3DVIEWPORT9 viewport{ 0, 0, desc.Width, desc.Height, 0.0f, 1.0f };
+        device->SetViewport(&viewport);
+        device->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+
+        Effect->SetTexture(BlurTex, blurred);
+        Effect->SetTexture(MaskTex, mask);
+        Effect->SetFloat(BlurStrength, strength);
+
+        struct Vertex { float x, y, z, rhw, u, v; };
+        float right = static_cast<float>(desc.Width) - 0.5f;
+        float bottom = static_cast<float>(desc.Height) - 0.5f;
+        const Vertex quad[4] =
+        {
+            { -0.5f, -0.5f, 0.0f, 1.0f, 0.0f, 0.0f },
+            { right, -0.5f, 0.0f, 1.0f, 1.0f, 0.0f },
+            { -0.5f, bottom, 0.0f, 1.0f, 0.0f, 1.0f },
+            { right, bottom, 0.0f, 1.0f, 1.0f, 1.0f },
+        };
+        UINT passes = 0;
+        if (SUCCEEDED(Effect->Begin(&passes, 0)))
+        {
+            if (SUCCEEDED(Effect->BeginPass(0)))
+            {
+                device->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, 2, quad, sizeof(Vertex));
+                Effect->EndPass();
+            }
+            Effect->End();
+        }
+        Effect->SetTexture(BlurTex, nullptr);
+        Effect->SetTexture(MaskTex, nullptr);
+
+        device->SetRenderTarget(0, oldTarget);
+        device->SetDepthStencilSurface(oldDepth);
+        device->SetViewport(&oldViewport);
+        if (oldDeclaration)
+            device->SetVertexDeclaration(oldDeclaration);
+        else
+            device->SetFVF(oldFVF);
+        if (oldTarget)
+            oldTarget->Release();
+        if (oldDepth)
+            oldDepth->Release();
+        if (oldDeclaration)
+            oldDeclaration->Release();
+        return true;
+    }
+}
 
 class Rendering
 {
@@ -143,17 +275,55 @@ public:
             // Motion blur off: the speed blur pass is skipped (jz -> jmp). The game has no menu option for it, only
             // g_MotionBlurEnable in the registry, which also gates the render targets other effects share.
             {
-                static const int* pDisableMotionBlur = &FixSettings().Int("GRAPHICS.DisableMotionBlur");
+                static const int* pMotionBlur = &FixSettings().Int("GRAPHICS.MotionBlur");
                 static ProtectedGameRef<uint8_t> MotionBlurBranch;
                 MotionBlurBranch.SetAddress(hook::pattern("FF 91 ? ? ? ? 89 1D ? ? ? ? 39 1D ? ? ? ? 74 ? 39 1D").get_first<uint8_t>(18)); //0x6DF1D2
                 auto update = []()
                 {
-                    uint8_t opcode = *pDisableMotionBlur ? 0xEB : 0x74;    // jmp or jz
+                    uint8_t opcode = *pMotionBlur == MotionBlur::Off ? 0xEB : 0x74;    // jmp or jz
                     if (MotionBlurBranch != opcode)
                         MotionBlurBranch = opcode;
                 };
                 update();
                 WFP::onGameProcessEvent() += update;
+
+                // The blur's last pass, both blend paths: [esp] = the target surface, [esp + 8] = the blurred
+                // textures, esi = the strength (the blend factor's four bytes)
+                auto blendFactor = hook::pattern("6A 0F 6A 0E 6A 01 8D 54 24 ? 52 68 ? ? ? ? 6A 01 50 E8");
+                auto destAlpha = hook::pattern("6A 07 6A 08 6A 01 8D 44 24 ? 50 68 ? ? ? ? 6A 01 51 E8");
+                static std::vector<SafetyHookMid> CompositeHooks;
+                for (auto call : { blendFactor.get_first<uint8_t>(19), destAlpha.get_first<uint8_t>(19) })
+                {
+                    CompositeHooks.push_back(safetyhook::create_mid(call, [](SafetyHookContext& regs)
+                    {
+                        if (*pMotionBlur != MotionBlur::Console)
+                            return;
+                        auto target = *reinterpret_cast<IDirect3DSurface9**>(regs.esp);
+                        auto blurred = **reinterpret_cast<IDirect3DTexture9***>(regs.esp + 8);
+                        if (MotionBlur::DrawMasked(target, blurred, static_cast<float>(regs.esi & 0xFF) / 255.0f))
+                            regs.eip += 5;      // the game's own pass is skipped
+                    }));
+                }
+                MotionBlur::FindTexture = reinterpret_cast<decltype(MotionBlur::FindTexture)>(injector::GetBranchDestination(hook::pattern("68 ? ? ? ? C7 44 24 1C 00 00 00 00 E8 ? ? ? ? 83 C4 04 50 E8").get_first(22)).as_int());
+                WFP::onBeforeReset() += []() { MotionBlur::Release(); };
+            }
+
+            // The clouds (the sky and their shadows on the world) move once per tick of the real time counter in 1/60
+            // s, by the last frame's time. Above 60 FPS a tick spans several frames, so they moved slower and the
+            // picture's brightness depended on the frame rate. They now move by the time of the ticks that passed.
+            {
+                auto pattern = hook::pattern("A1 ? ? ? ? 39 05 ? ? ? ? 74 ? 8B 15 ? ? ? ? D9 02 A3 ? ? ? ? D8 0D ? ? ? ? D8 0D");
+                static float CloudStepTime = 0.0f;
+                static int32_t* LastTick = *pattern.get_first<int32_t*>(7);
+                static float* FrameTime = *pattern.get_first<float*>(0x22);
+                static auto CloudTicksHook = safetyhook::create_mid(pattern.get_first(0x0D), [](SafetyHookContext& regs)
+                {
+                    // eax = the counter now; the last tick the clouds moved at is still stored. After a long gap
+                    // (the first frame, loading) the frame's time as before.
+                    int32_t ticks = static_cast<int32_t>(regs.eax) - *LastTick;
+                    CloudStepTime = ticks > 0 && ticks <= 30 ? static_cast<float>(ticks) / 60.0f : *FrameTime;
+                });
+                injector::WriteMemory(pattern.get_first(0x22), &CloudStepTime, true);
             }
 
             static ProtectedGameRef<float> fAutosculptScaling;

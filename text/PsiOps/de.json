@@ -35,7 +35,7 @@
   "windowmode.fullscreen": "Vollbild",
   "windowmode.borderless": "Randlos",
   "textlanguage.description": "Sprache der Texte des Fixes. Auto folgt der Sprache des Spiels.",
-  "WindowMode.description": "Vollbild, ein Fenster mit Rahmen in der gewählten Auflösung oder ein rahmenloses Fenster in Monitorauflösung. Nach einem Moduswechsel das Spiel neu starten.",
+  "WindowMode.description": "Vollbild, ein Fenster mit Rahmen in der gewählten Auflösung oder ein rahmenloses Fenster in Monitorauflösung. Wirkt sofort.",
   "windowmode.windowed": "Fenster",
   "auto": "Auto",
   "textlanguage": "Textsprache",

@@ -163,6 +163,8 @@ export namespace THPS2Display
     inline std::map<void**, std::array<void*, 49>> SurfaceTables;
     inline decltype(&DirectDrawCreateEx) Create = nullptr;
     inline std::array<SafetyHookMid, 2> CacheHooks;
+    inline std::array<SafetyHookMid, 2> ClearHooks;
+    inline SafetyHookMid SceneHook, AttachHook;
 
     inline void BorrowAttached(IDirectDrawSurface7* back)
     {
@@ -228,15 +230,16 @@ export namespace THPS2Display
         auto result = surface.primary->Blt(&destination, surface.object, nullptr, DDBLT_WAIT, nullptr);
         if (result == DDERR_SURFACELOST)
         {
+            // The window's picture is lost while another program takes the screen. The game quits on a failed
+            // present, so the frame is dropped; the next one restores the surfaces again
             for (auto* lost : { surface.primary, surface.object, surface.back })
             {
-                const auto restored = lost->Restore();
-                if (FAILED(restored))
-                    return restored;
+                if (FAILED(lost->Restore()))
+                    return DD_OK;
             }
             result = surface.primary->Blt(&destination, surface.object, nullptr, DDBLT_WAIT, nullptr);
-            if (result == DDERR_SURFACELOST)
-                return result;
+            if (result == DDERR_SURFACELOST || result == DDERR_WRONGMODE)
+                return DD_OK;
         }
         if (FAILED(result))
         {
@@ -312,6 +315,23 @@ export namespace THPS2Display
         return Call<12, HRESULT>(surface, caps, output);
     }
 
+    // While another program holds the screen the window keeps answering; closing it still quits
+    inline void Wait(HWND window)
+    {
+        MSG message{};
+        while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
+        {
+            if (message.message == WM_QUIT)
+                THPS2Updates::Exit(0);
+            TranslateMessage(&message);
+            DispatchMessageW(&message);
+        }
+        // The game may be between windows while the screen changes: only its own close request ends the wait
+        if (CloseRequested)
+            THPS2Updates::Exit(0);
+        Sleep(100);
+    }
+
     inline HRESULT WINAPI RestoreAll(IDirectDraw7* object)
     {
         if (!Draws.contains(object))
@@ -324,33 +344,66 @@ export namespace THPS2Display
             const auto result = Call<25, HRESULT>(draw);
             if (result != DDERR_WRONGMODE)
                 return result;
-            MSG message{};
-            while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
-            {
-                if (message.message == WM_QUIT)
-                    THPS2Updates::Exit(0);
-                TranslateMessage(&message);
-                DispatchMessageW(&message);
-            }
-            if (CloseRequested || !IsWindow(draw.window))
-                THPS2Updates::Exit(0);
-            Sleep(100);
+            Wait(draw.window);
         }
     }
 
+    // The game attaches its depth buffer to the new render target at startup and quits when that fails; with the
+    // screen taken by another program both surfaces can be lost right after they were made: they are restored and
+    // the attach tried again, as a later frame would
+    inline HRESULT WINAPI AddAttached(IDirectDrawSurface7* object, IDirectDrawSurface7* attached)
+    {
+        auto result = Forward<3, HRESULT>(object, attached);
+        for (int attempt = 0; attempt < 600 && (result == DDERR_SURFACELOST || result == DDERR_CANNOTATTACHSURFACE); ++attempt)
+        {
+            const auto restored = SUCCEEDED(object->Restore()) && (!attached || SUCCEEDED(attached->Restore()));
+            if ((!restored || attempt) && !Draws.empty())
+                Wait(Draws.begin()->second->window);
+            result = Forward<3, HRESULT>(object, attached);
+        }
+        return result;
+    }
+
+    // The surfaces' contents go while another program takes the screen (a display mode change, focus moving to a
+    // fullscreen window). The game restores once and quits when its next Lock fails again (its startup movies, its
+    // frame lock): the surface is restored until the screen is back, as the game would on its next try.
+    inline HRESULT WINAPI Lock(IDirectDrawSurface7* object, RECT* rectangle, DDSURFACEDESC2* description, DWORD flags,
+        HANDLE event)
+    {
+        auto result = Forward<25, HRESULT>(object, rectangle, description, flags, event);
+        for (bool retry = false; result == DDERR_SURFACELOST || result == DDERR_WRONGMODE; retry = true)
+        {
+            const auto restored = object->Restore();
+            if (FAILED(restored) || retry)
+            {
+                if (Draws.empty())
+                    return result;
+                Wait(Draws.begin()->second->window);
+            }
+            result = Forward<25, HRESULT>(object, rectangle, description, flags, event);
+        }
+        return result;
+    }
+
     // Direct3D device: BeginScene 5, EndScene 6
-    inline GameRef<void*> Device;
-    inline std::map<void**, std::array<void*, 7>> DeviceTables;
+    // The game's DirectDraw object and Direct3D device
+    inline GameRef<IDirectDraw7*> GameDraw;
+    inline GameRef<void*> GameDevice;
+    inline std::map<void**, std::array<void*, 11>> DeviceTables;
 
     inline HRESULT WINAPI BeginScene(void* device)
     {
         auto begin = reinterpret_cast<HRESULT(WINAPI*)(void*)>(DeviceTables.at(*reinterpret_cast<void***>(device))[5]);
         auto result = begin(device);
-        if (result == DDERR_SURFACELOST || result == DDERR_WRONGMODE)
+        // Most of the game's scene starts quit on a lost surface (a scene that cannot start, too): bring the surfaces
+        // back and start again, waiting while another program still holds the screen
+        constexpr HRESULT sceneBeginFailed = MAKE_HRESULT(1, 0x876, 762);
+        for (int attempt = 0; attempt < 600 && (result == DDERR_SURFACELOST || result == DDERR_WRONGMODE || result == sceneBeginFailed); ++attempt)
         {
-            // Most of the game's scene starts quit on a lost surface; bring the surfaces back and start again
             for (const auto& [object, draw] : Draws)
                 RestoreAll(object);
+            if (attempt && !Draws.empty())
+                Wait(Draws.begin()->second->window);
             result = begin(device);
         }
         return result;
@@ -365,9 +418,24 @@ export namespace THPS2Display
         return result == sceneNotInScene ? DDERR_SURFACELOST : result;
     }
 
+    // A clear of a lost target ends the game; the surfaces are brought back and the clear runs again
+    inline HRESULT WINAPI Clear(void* device, DWORD count, void* rectangles, DWORD flags, DWORD color, float z, DWORD stencil)
+    {
+        auto clear = reinterpret_cast<HRESULT(WINAPI*)(void*, DWORD, void*, DWORD, DWORD, float, DWORD)>(
+            DeviceTables.at(*reinterpret_cast<void***>(device))[10]);
+        auto result = clear(device, count, rectangles, flags, color, z, stencil);
+        if (result == DDERR_SURFACELOST || result == DDERR_WRONGMODE)
+        {
+            for (const auto& [object, draw] : Draws)
+                RestoreAll(object);
+            result = clear(device, count, rectangles, flags, color, z, stencil);
+        }
+        return result;
+    }
+
     inline void PatchDevice()
     {
-        auto device = Device.get();
+        auto device = GameDevice.get();
         if (!device)
             return;
         auto table = *reinterpret_cast<void***>(device);
@@ -377,6 +445,7 @@ export namespace THPS2Display
         std::copy_n(table, it->second.size(), it->second.begin());
         injector::WriteMemory<void*>(table + 5, reinterpret_cast<void*>(BeginScene), true);
         injector::WriteMemory<void*>(table + 6, reinterpret_cast<void*>(EndScene), true);
+        injector::WriteMemory<void*>(table + 10, reinterpret_cast<void*>(Clear), true);
     }
 
     inline HRESULT WINAPI Flip(IDirectDrawSurface7* object, IDirectDrawSurface7* target, DWORD flags)
@@ -395,8 +464,18 @@ export namespace THPS2Display
     {
         if (!Surfaces.contains(object))
             return Forward<5, HRESULT>(object, destination, source, sourceRect, flags, effects);
+        // The device's scene calls are fitted from the first frame on (a clear comes before the first flip)
+        PatchDevice();
         auto& surface = *Surfaces.at(object);
         auto result = Call<5, HRESULT>(surface, destination, source, sourceRect, flags, effects);
+        // The game clears the frame with a fill and quits when the surface is lost: restored and done again
+        for (int attempt = 0; attempt < 600 && (result == DDERR_SURFACELOST || result == DDERR_WRONGMODE); ++attempt)
+        {
+            const auto restored = SUCCEEDED(object->Restore()) && surface.back && SUCCEEDED(surface.back->Restore());
+            if (!restored || attempt)
+                Wait(surface.window);
+            result = Call<5, HRESULT>(surface, destination, source, sourceRect, flags, effects);
+        }
         return SUCCEEDED(result) ? Present(surface) : result;
     }
 
@@ -467,7 +546,13 @@ export namespace THPS2Display
         primary.dwSize = sizeof(primary);
         primary.dwFlags = DDSD_CAPS;
         primary.ddsCaps.dwCaps = DDSCAPS_PRIMARYSURFACE;
+        // While another program holds the screen in exclusive mode the window's primary cannot be made yet
         auto result = Call<6, HRESULT>(draw, &primary, &surface->primary, static_cast<IUnknown*>(nullptr));
+        for (int attempt = 0; attempt < 600 && (result == DDERR_NOEXCLUSIVEMODE || result == DDERR_WRONGMODE); ++attempt)
+        {
+            Wait(draw.window);
+            result = Call<6, HRESULT>(draw, &primary, &surface->primary, static_cast<IUnknown*>(nullptr));
+        }
         if (FAILED(result))
             return result;
         result = object->CreateClipper(0, &surface->clipper, nullptr);
@@ -506,9 +591,11 @@ export namespace THPS2Display
         surface->original = Patch(front,
         {
             { 2, reinterpret_cast<void*>(ReleaseSurface) },
+            { 3, reinterpret_cast<void*>(AddAttached) },
             { 5, reinterpret_cast<void*>(Blt) },
             { 11, reinterpret_cast<void*>(Flip) },
             { 12, reinterpret_cast<void*>(Attached) },
+            { 25, reinterpret_cast<void*>(Lock) },
             { 26, reinterpret_cast<void*>(ReleaseDC) },
             { 32, reinterpret_cast<void*>(Unlock) }
         });
@@ -538,8 +625,82 @@ export namespace THPS2Display
         return result;
     }
 
+    // How long the game waits for the screen to come back (alt-tab from full screen, another program's mode change)
+    // before it gives up as it did before: 100 ms steps
+    constexpr int WaitLimit = 6000;
+
+    // The surfaces come back: the window adapter's, or in full screen the game's own DirectDraw object's
+    inline void RestoreScreen()
+    {
+        if (!Draws.empty())
+        {
+            for (const auto& [object, draw] : Draws)
+                RestoreAll(object);
+        }
+        else if (auto* draw = GameDraw.get())
+            draw->RestoreAllSurfaces();
+    }
+
+    // Recovery from lost surfaces at the game's own quit points, in the window and in full screen
+    inline void InstallRecovery()
+    {
+        GameDraw.SetAddress(*hook::pattern("A1 ? ? ? ? 83 EC 64 85 C0 56 0F 84").get_first<IDirectDraw7**>(1));
+        GameDevice.SetAddress(*hook::pattern("A1 ? ? ? ? 50 8B 08 FF 51 14 8B F8 81 FF C2 01 76 88").get_first<void**>(1));
+        // The game clears the front and back surfaces with a colour fill after it restores them, and quits when the
+        // fill finds them lost again (another program still holding the screen): that clear is skipped, the next
+        // frame draws over it
+        auto lostClear = [](SafetyHookContext& context)
+        {
+            if (static_cast<HRESULT>(context.eax) == DDERR_SURFACELOST || static_cast<HRESULT>(context.eax) == DDERR_WRONGMODE)
+                context.eax = DD_OK;
+        };
+        ClearHooks[0] = safetyhook::create_mid(hook::pattern("FF 51 14 8B F0 85 F6 74 20 68 5B 02 00 00").get_first(3), lostClear);
+        ClearHooks[1] = safetyhook::create_mid(hook::pattern("FF 51 14 8B F0 85 F6 74 20 68 61 02 00 00").get_first(3), lostClear);
+        // The game's scene start and its depth buffer attach at startup quit when the screen is taken by another
+        // program at that moment (surfaces lost, the scene cannot start): the surfaces are restored and the call made
+        // again until the screen is back
+        auto scene = hook::pattern("A1 ? ? ? ? 50 8B 08 FF 51 14 8B F8 81 FF C2 01 76 88");
+        SceneHook = safetyhook::create_mid(scene.get_first(11), [](SafetyHookContext& context)
+        {
+            constexpr HRESULT sceneBeginFailed = MAKE_HRESULT(1, 0x876, 762);
+            auto device = GameDevice.get();
+            for (int attempt = 0; device && attempt < WaitLimit; ++attempt)
+            {
+                const auto result = static_cast<HRESULT>(context.eax);
+                if (result != DDERR_SURFACELOST && result != DDERR_WRONGMODE && result != sceneBeginFailed)
+                    break;
+                RestoreScreen();
+                if (attempt)
+                    Wait(nullptr);
+                context.eax = static_cast<uintptr_t>(reinterpret_cast<HRESULT(WINAPI*)(void*)>((*reinterpret_cast<void***>(device))[5])(device));
+            }
+        });
+        auto attach = hook::pattern("A1 ? ? ? ? 8B 15 ? ? ? ? 52 50 8B 08 FF 51 0C 8B F0 85 F6 74 20");
+        static auto* target = *attach.get_first<IDirectDrawSurface7**>(1);
+        static auto* depth = *attach.get_first<IDirectDrawSurface7**>(7);
+        AttachHook = safetyhook::create_mid(attach.get_first(18), [](SafetyHookContext& context)
+        {
+            for (int attempt = 0; attempt < WaitLimit; ++attempt)
+            {
+                const auto result = static_cast<HRESULT>(context.eax);
+                if (result != DDERR_SURFACELOST && result != DDERR_WRONGMODE && result != DDERR_CANNOTATTACHSURFACE)
+                    break;
+                auto* surface = *target;
+                auto* buffer = *depth;
+                if (!surface || !buffer)
+                    break;
+                surface->Restore();
+                buffer->Restore();
+                if (attempt)
+                    Wait(nullptr);
+                context.eax = static_cast<uintptr_t>(surface->AddAttachedSurface(buffer));
+            }
+        });
+    }
+
     inline bool Install(int mode, int width, int height)
     {
+        InstallRecovery();
         if (!mode)
             return true;
         auto create = hook::pattern("6A 00 68 ? ? ? ? 8D 44 24 ? 68 ? ? ? ? 50 E8 ? ? ? ? 8B F0 85 F6 74");
@@ -548,7 +709,6 @@ export namespace THPS2Display
         auto initial = hook::pattern("68 ? ? ? ? 89 44 24 14 52 89 44 24 1C A1 ? ? ? ? 50 8B 08 FF 51 30");
         auto recreate = hook::pattern("68 ? ? ? ? 89 54 24 18 89 54 24 1C 8B 08 8D 54 24 10 52 50 FF 51 30");
         CachedBack.SetAddress(*initial.get_first<IDirectDrawSurface7**>(1));
-        Device.SetAddress(*hook::pattern("A1 ? ? ? ? 50 8B 08 FF 51 14 8B F8 81 FF C2 01 76 88").get_first<void**>(1));
         auto borrowed = [](SafetyHookContext& context)
         {
             if (SUCCEEDED(static_cast<HRESULT>(context.eax)))

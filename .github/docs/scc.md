@@ -67,13 +67,20 @@ Local split screen is enabled by default; launching a second instance is optiona
 
 Pause on Focus Loss and Confine Cursor apply immediately. Check for Updates is off by default; enabling it allows an available-update notice in the game’s own menu.
 
+## Known limits
+
+- Window mode and controller artwork changes apply after a restart; the game caches its button images.
+- Frame rates above the monitor's refresh rate need Vertical Sync turned off in Advanced Video Options.
+- The field-of-view multiplier leaves aiming, gadgets and cinematic cameras unchanged.
+- Short plugin lists can leave unused background bars below their entries.
+
 ## Configuration
 
 The added settings text is available in English, French, German, Italian and Spanish. Choose Text Language in FusionFixHub to override the automatic choice. If the game language cannot be identified, English is used.
 
 Recommended uses the default setup. Vanilla and Enhanced offer alternative presets. Settings marked for restart take effect on the next launch. If Plugins is unavailable in your game version, use FusionFixHub or the generated `.cfg` file.
 
-Open Settings → Plugins to change the fix options in game. Short plugin lists can leave unused background bars below their entries.
+Open Settings → Plugins to change the fix options in game.
 
 ## Installation
 

@@ -21,7 +21,7 @@ namespace TonyHawkPadIcons
     inline uint8_t Row(char c, int row)
     {
         static constexpr std::array<std::array<uint8_t, 7>, 26> letters{ {
-            { { 14, 17, 17, 31, 17, 17, 17 } }, { { 30, 17, 17, 30, 17, 17, 30 } }, { { 14, 17, 16, 16, 16, 17, 14 } },
+            { { 4, 10, 17, 17, 31, 17, 17 } }, { { 30, 17, 17, 30, 17, 17, 30 } }, { { 14, 17, 16, 16, 16, 17, 14 } },
             { { 30, 17, 17, 17, 17, 17, 30 } }, { { 31, 16, 16, 30, 16, 16, 31 } }, { { 31, 16, 16, 30, 16, 16, 16 } },
             { { 14, 17, 16, 23, 17, 17, 15 } }, { { 17, 17, 17, 31, 17, 17, 17 } }, { { 31, 4, 4, 4, 4, 4, 31 } },
             { { 7, 2, 2, 2, 18, 18, 12 } }, { { 17, 18, 20, 24, 20, 18, 17 } }, { { 16, 16, 16, 16, 16, 16, 31 } },
@@ -67,7 +67,9 @@ namespace TonyHawkPadIcons
         const uint32_t fill = icon < 4 ? (family == 2 ? ps[icon] : family == 3 ? 0xff55585c : xbox[icon]) : 0xff3d4146;
         const int n = static_cast<int>(std::strlen(label));
         const int textWidth = n * 5 + n - 1;
-        const int scale = std::min(std::max(1, (r.w - 4) / textWidth), std::max(1, (r.h - 4) / 7));
+        // Round icons keep their letters inside the ring (about 70% of the width)
+        const int room = round ? r.w * 7 / 10 : r.w - 4;
+        const int scale = std::min(std::max(1, room / textWidth), std::max(1, (r.h - 4) / 7));
         const int ox = r.x + (r.w - textWidth * scale) / 2;
         const int oy = r.y + (r.h - 7 * scale) / 2;
         for (int y = 0; y < r.h; ++y)

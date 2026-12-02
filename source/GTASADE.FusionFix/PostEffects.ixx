@@ -32,7 +32,17 @@ namespace
             return;
         // Unreal lights use physical intensities. Change their chromaticity
         // without replacing exposure, HDR calibration or DE light attenuation.
-        const float scale = newLuminance > 0.000001f ? oldLuminance / newLuminance : 0.0f;
+        float scale = newLuminance > 0.000001f ? oldLuminance / newLuminance : 0.0f;
+        // A dark, saturated colour brought to the DE luminance would glow: its weakest-weighted channel alone has to
+        // carry all of it. Dark colours keep the DE light's brightest channel instead, bright ones its luminance.
+        const auto peak = [](const auto& rgb) { return std::max({ rgb[0], rgb[1], rgb[2] }); };
+        const float oldPeak = peak(target);
+        const float newPeak = peak(linear);
+        if (scale > 0.0f && newPeak > 0.0f && oldPeak > 0.0f)
+        {
+            const float brightness = std::clamp(std::max({ colour[0], colour[1], colour[2] }), 0.0f, 1.0f);
+            scale = std::pow(oldPeak / newPeak, 1.0f - brightness) * std::pow(scale, brightness);
+        }
         for (size_t channel = 0; channel < 3; ++channel)
             target[channel] = linear[channel] * scale;
     }

@@ -19,13 +19,16 @@ import Video;
 import Bars;
 import Camera;
 import NativeMenu;
+import Pad;
 
 
 void DrawFrameBorders(IDirect3DDevice9* device)
 {
+    if (Screen.bLoadScreen && Screen.bLoadScreenGone && JCHud::MenuShown())
+        Screen.bLoadScreen = false;
     if (JCVideo::seen)
         JCBars::Clear(device, Screen.nWidth, Screen.nHeight, JCVideo::picture);
-    else if (Screen.bBoxedBackground || Screen.bDrawBorders || JCCamera::Pillarbox())
+    else if (Screen.bBoxedBackground || Screen.bDrawBorders || Screen.bLoadScreen || JCCamera::Pillarbox())
     {
         const RECT area{ static_cast<LONG>(Screen.fHudOffsetReal), 0,
             static_cast<LONG>(Screen.fHudOffsetReal + Screen.fWidth43), Screen.nHeight };
@@ -74,6 +77,7 @@ export namespace JCWindow
         if (target == window)
         {
             JCMenu::WindowMessage(target, message, wParam);
+            JCPad::Input(message);
             LRESULT result = 0;
             if (JCOverlay::Message(target, message, wParam, lParam, result))
                 return result;
@@ -281,7 +285,10 @@ export namespace JCWindow
         JCCamera::Frame();
         DrawFrameBorders(currentDevice);
         JCUpdates::Tick();
-        RainDroplets::MenuOpen(JCHud::MenuShown() || JCMenu::MenuShown());
+        const bool menu = JCHud::MenuShown() || JCMenu::MenuShown();
+        JCPad::Frame(window, menu);
+        JCMenu::RefreshPrompts();
+        RainDroplets::MenuOpen(menu);
         JCUpdates::Draw(currentDevice, Screen.nWidth, Screen.nHeight, JCHud::MenuShown());
         JCOverlay::Present(currentDevice, window);
     }

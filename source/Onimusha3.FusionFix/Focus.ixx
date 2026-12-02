@@ -1,6 +1,7 @@
 module;
 #include <stdafx.h>
 #include "Shared/CursorConfinement.hpp"
+#include "rawinput.hpp"
 #include "FixSettings.hpp"
 
 export module Focus;
@@ -50,6 +51,8 @@ export namespace OnimushaFocus
 
     inline void Init()
     {
+        // A fast mouse (8 kHz) fills the window's queue with moves: the game's message loop takes one per pass
+        MessagePumpGuard::Install(GetModuleHandleW(nullptr));
         NativePause = reinterpret_cast<decltype(NativePause)>(hook::pattern("51 53 55 56 88 54 24 0C 8A D9 E8 ? ? ? ? 80 3D").get_first());
         const auto refresh = []()
         {

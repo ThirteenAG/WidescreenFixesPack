@@ -98,8 +98,7 @@ namespace X_ModeSwitch
         MP_GraphicNovelMode::Update(pActiveMode);
     }
 
-    // Max Payne 2 has no corrections for its physics at high frame rates: the frame rate limit, the refresh rate
-    // included, stays at or below this
+    // Frame rates above this are untested: the frame rate limit, the refresh rate included, stays at or below it
     constexpr int32_t MaxFPS = 240;
     std::atomic<int32_t> fpsLimit{ -1 };
 

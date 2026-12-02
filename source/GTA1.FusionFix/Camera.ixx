@@ -105,6 +105,36 @@ export namespace GTA1Camera
     void UpdateFirst(SafetyHookContext& context) { Update(context, Sites[0]); }
     void UpdateSecond(SafetyHookContext& context) { Update(context, Sites[1]); }
 
+    // The game keeps per player a world rectangle of what the screen shows:
+    // traffic and pedestrians are generated just outside it and dropped once
+    // they leave it. It is built from the 320-pixel-wide 4:3 view (half-width
+    // 160 * (height + 384) / focal, half-height 0.75 of that), so on a wider
+    // screen people and cars appeared and vanished inside the picture's sides.
+    // Fit it to the picture (its diagonal while the view is turned), and walk
+    // the longer ring with more pedestrian tries per tick, keeping the original
+    // density.
+    std::array<SafetyHookMid, 2> BoundsHooks;
+    SafetyHookMid SpawnStartHook, SpawnNextHook;
+    double SpawnScale = 1.0, SpawnCarry = 0.0;
+    int SpawnTries = 2, SpawnDone = 0;
+    constexpr int SpawnMargin = 96; // generated 64 + 16..48 units outside the rectangle
+
+    // Rectangle: left, right, top, bottom; camera: x at +0x1C, y at +0x20. Returns the new half-height.
+    int FitBounds(int* rect, const char* camera, int halfWidth)
+    {
+        int halfHeight = 3 * halfWidth / 4;
+        int width = nDisplayWidth, height = nDisplayHeight;
+        if (halfWidth <= 0 || width <= 0 || height <= 0) return halfHeight;
+        double wide = double(halfWidth) * (double(width) / height) / (4.0 / 3.0), tall = halfHeight;
+        if (GTA1Rotation::Active) wide = tall = std::hypot(wide, tall);
+        int x = *reinterpret_cast<const int*>(camera + 0x1C), y = *reinterpret_cast<const int*>(camera + 0x20);
+        int newWidth = int(std::lround(wide)), newHeight = int(std::lround(tall));
+        rect[0] = std::max(0, x - newWidth); rect[1] = std::max(0, x + newWidth);
+        rect[2] = std::max(0, y - newHeight); rect[3] = std::max(0, y + newHeight);
+        SpawnScale = (wide + tall + 2.0 * SpawnMargin) / (double(halfWidth) + halfHeight + 2.0 * SpawnMargin);
+        return newHeight;
+    }
+
     void Install()
     {
         for (auto id : { "CAMERA.SmoothFollow", "CAMERA.FollowTime", "CAMERA.HeightTime", "MAIN.FOVFactor" })
@@ -132,6 +162,36 @@ export namespace GTA1Camera
             else if (GTA1Build::Current == Kind::London)
                 site = { Esi, 0x24, 0x20, Esi, 0x1C };
             UpdateHooks[i] = safetyhook::create_mid(match + at, i == 0 ? UpdateFirst : UpdateSecond);
+        }
+        // The view bounds and the pedestrian generator, in the builds this was measured in.
+        if (GTA1Build::Current == Kind::Classics)
+        {
+            auto looped = hook::pattern("8B 46 18 05 80 01 00 00 83 C4 14 8D 04 80 C1 E0 05 99 F7 7E 28 8B C8");
+            auto single = hook::pattern("8B 46 18 05 80 01 00 00 83 C4 08 8D 04 80 C1 E0 05 99 F7 7E 28 8B F8");
+            auto spawn = hook::pattern("66 81 3D ? ? ? ? C8 00 7D ? 32 DB 6A FF E8 ? ? ? ? A0 ? ? ? ? 83 C4 04 3C 01 74 ? FE C3 80 FB 02 7C");
+            // All four sides stored: rectangle in edi, camera in esi, half-width in ecx.
+            BoundsHooks[0] = safetyhook::create_mid(looped.get_first(0x5F), [](SafetyHookContext& context)
+            {
+                FitBounds(reinterpret_cast<int*>(context.edi), reinterpret_cast<const char*>(context.esi), int(context.ecx));
+            });
+            // Before the bottom: rectangle in ecx, camera in esi, half-width in edi, half-height in eax.
+            BoundsHooks[1] = safetyhook::create_mid(single.get_first(0x56), [](SafetyHookContext& context)
+            {
+                context.eax = uint32_t(FitBounds(reinterpret_cast<int*>(context.ecx), reinterpret_cast<const char*>(context.esi), int(context.edi)));
+            });
+            // Two tries per tick natively.
+            SpawnStartHook = safetyhook::create_mid(spawn.get_first(), [](SafetyHookContext&)
+            {
+                SpawnCarry += 2.0 * SpawnScale;
+                SpawnTries = std::max(1, int(SpawnCarry));
+                SpawnCarry = std::clamp(SpawnCarry - SpawnTries, 0.0, 1.0);
+                SpawnDone = 0;
+            });
+            SpawnNextHook = safetyhook::create_mid(spawn.get_first(32), [](SafetyHookContext& context)
+            {
+                // The loop goes on while bl + 1 < 2.
+                context.ebx = (context.ebx & ~0xFFu) | (++SpawnDone < SpawnTries ? 0u : 1u);
+            });
         }
         Log::Write("GTA1 smooth overhead camera installed.");
     }

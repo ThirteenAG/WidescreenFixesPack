@@ -131,6 +131,14 @@
 
 ---
 
+## Known limits
+
+- There is no built-in window mode or cursor confinement: window modes come from the separate III.VC.SA.WindowedMode plugin, which adds its own page under **Options > Plugins**.
+- The menu's Frame Limiter goes up to 240 FPS.
+- The field-of-view multiplier leaves cutscenes unchanged.
+
+---
+
 ## Installation
 
 1. Download the `.zip` from this release.

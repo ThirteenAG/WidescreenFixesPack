@@ -33,7 +33,7 @@ Install the official Max Payne 1.05 update before installing the fix. The includ
 - **Xbox 360 Gamma** — A custom gamma curve that produces a higher-contrast image with deeper colors. Uses the Direct3D 8 to 9 conversion included in the ASI loader.
 - **Anti-aliasing** — SMAA smooths image edges. Requires the included Direct3D 8 to 9 conversion and the game’s own anti-aliasing disabled.
 - **VSync** — Turn off the vertical sync the game always uses in fullscreen mode.
-- **Frame rate limit** — Unlimited (the game's own behaviour: it has no cap), the monitor's refresh rate (default), or a number of frames per second, paced precisely. Applies at once. Jump takeoff timing and small rising floor-contact steps are corrected so normal jumps and shootdodges keep their height at high frame rates, including slow motion. Scripted sequences and moving platforms still need broader play testing; use a lower limit if a particular sequence misbehaves.
+- **Frame rate limit** — Unlimited (the game's own behaviour: it has no cap), the monitor's refresh rate (default), or a number of frames per second, paced precisely. Applies at once. Jump takeoff timing and small rising floor-contact steps are corrected so normal jumps and shootdodges keep their height at high frame rates, including slow motion. Running speed, lifts, trains and scripted sequences keep the same timing at any frame rate.
 - **Window mode** — Full screen, a window, or a borderless window, without the `-window` switch. Windowed mode uses the selected resolution and is centered on its monitor; borderless covers the monitor at its desktop resolution. A window whose client area is as large as the monitor covers it exactly, with its frame outside the screen. Full screen with `-window` keeps the earlier borderless behavior. Alt+Enter switches between full screen and the window mode. Windows have square corners on Windows 11. Needs a restart.
 - **Videos** — Video Framing, in Options > Game. Original fits the whole movie within a centered 4:3 area; Fill fits it to the screen. Both preserve the whole picture.
 - **Skip intro** — Skips the logo movie at startup, as the game's `-skipstartup` switch does (on by default; needs a restart).
@@ -52,9 +52,8 @@ Install the official Max Payne 1.05 update before installing the fix. The includ
 ## Known limits
 
 
-- Moving platforms and scripted sequences have not been exhaustively checked at high frame rates. Lower the frame rate limit if a particular sequence misbehaves.
 - Rows show their value in their name; sliders whose name and value would be too long show only the name.
-- Long plugin descriptions advance a line at a time in the game's native help line.
+- The game's help line has room for one line: a longer description is shown in parts, numbered such as [1/3], each for five seconds.
 
 ---
 

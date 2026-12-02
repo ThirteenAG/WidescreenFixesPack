@@ -12,6 +12,8 @@ import Window;
 import Camera;
 import Hud;
 import PadLabels;
+import NativeMenu;
+import FrameRate;
 
 namespace IntroSkip
 {
@@ -155,6 +157,7 @@ void InitializeGame()
     LARushWindow::Init(Screen.nWidth, Screen.nHeight);
     LARushCamera::Init(Screen.nWidth, Screen.nHeight);
     LARushHud::Init();
+    LARushFrameRate::Init();
     LARushPadLabels::Init();
 
     Screen.fWidth = static_cast<float>(Screen.nWidth);
@@ -407,6 +410,7 @@ void InitializeGame()
     LARushHud::InstallSpeedometer();
 
     IntroSkip::Install();
+    LARushMenu::Init();
     asi_settings::LiveLink::Start();
 }
 

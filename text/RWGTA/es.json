@@ -108,7 +108,7 @@
   "menu.next": "Siguiente",
   "page.controls": "Controles",
   "freecamera": "Cámara libre",
-  "freecamera.description": "Gira la cámara libremente alrededor del coche y del jugador con el stick derecho o el ratón, como en San Andreas. A pie el jugador camina hacia donde lo diriges, bajo la cámara; mantén el botón de apuntar (botón derecho del ratón o LT) para apuntar con una mira. Desactivada mantiene las cámaras fijas del juego.",
+  "freecamera.description": "Gira la cámara libremente alrededor del coche y del jugador con el stick derecho o el ratón, como en San Andreas. A pie el jugador camina hacia donde lo diriges, bajo la cámara; mantén el botón de apuntar (botón derecho del ratón o LT) para apuntar por encima del hombro con una mira. Desactivada mantiene las cámaras fijas del juego.",
   "moderncontrols": "Controles modernos",
   "moderncontrols.description": "La distribución del mando de las versiones más nuevas: mantén LT para apuntar mientras te mueves y disparas, RT dispara, RT y LT aceleran y frenan. Desactivada mantiene la distribución original de consola.",
   "gamepadicons": "Iconos del mando",

@@ -534,19 +534,32 @@
     {
       "id": "MAIN.CutsceneBorders",
       "type": "choice",
-      "default": 2,
+      "default": 3,
       "label": "@MAIN.CutsceneBorders",
       "description": "@MAIN.CutsceneBorders.description",
       "page": "display",
       "apply": "live",
+      "presets": {
+        "vanilla": 3,
+        "recommended": 3,
+        "enhanced": 3
+      },
       "choices": [
         {
           "value": 0,
           "label": "@MAIN.CutsceneBorders.0"
         },
         {
+          "value": 1,
+          "label": "@MAIN.CutsceneBorders.1"
+        },
+        {
           "value": 2,
           "label": "@MAIN.CutsceneBorders.2"
+        },
+        {
+          "value": 3,
+          "label": "@MAIN.CutsceneBorders.3"
         }
       ]
     },

@@ -13,6 +13,7 @@ import Frontend;
 import Mouse;
 import Movies;
 import Runtime;
+import Pad;
 
 // The screen's numbers for the HUD and the camera, from the resolution and the settings that apply at once
 void UpdateScreen()
@@ -80,6 +81,7 @@ namespace Resolution
     std::vector<Mode> Modes;            // of the display, smallest first
     std::array<Mode, 5> LegacyModes;    // the exe's own list
     bool bResolved = false;
+    Mode FramedSize{};                  // the windowed mode's size of this run
 
     bool IsPacked(uint32_t value)
     {
@@ -151,10 +153,13 @@ namespace Resolution
             if (Usable(chosen))
                 mode = chosen;
         }
-        if (!Usable(mode) || nWindowedMode == 2)
+        if (!Usable(mode))
             mode = Desktop();
         if (mode.nWidth <= 0 || mode.nHeight <= 0)
             mode = { 640, 480 };
+        FramedSize = mode;
+        if (nWindowedMode == 2)
+            mode = Desktop();
         Screen.Width = mode.nWidth;
         Screen.Height = mode.nHeight;
         UpdateScreen();
@@ -345,6 +350,67 @@ namespace Windowed
         return shResize2DCamera.unsafe_ccall<char>();
     }
 
+    // A changed Window Mode between windowed and borderless: the window takes the other mode's style and size, and
+    // the renderer's own lost-device reset (sub_6377A0) rebuilds the back buffer at the new size. Full screen
+    // is RenderWare's other video mode, chosen at start.
+    std::atomic_int RequestedMode{ -1 };
+    bool ResetPending = false;
+    bool ResizeSubrasters = false;
+    bool FrameStarting = false;
+
+    void ApplyMode(int mode)
+    {
+        if (mode == 0 || mode == nWindowedMode || !hGameWindow || IsIconic(hGameWindow))
+            return;
+        nWindowedMode = mode;
+        const auto size = mode == 2 ? Resolution::Desktop() : Resolution::FramedSize;
+        WindowedModeWrapper::bBorderlessWindowed = mode == 2;
+        WindowedModeWrapper::bStretchWindow = mode == 2;
+        WindowedModeWrapper::desiredClientWidth = size.nWidth;
+        WindowedModeWrapper::desiredClientHeight = size.nHeight;
+        WindowedModeWrapper::afterCreateWindow();
+        if (mode == 2)
+        {
+            const auto place = WindowedModeWrapper::detail::Centered(size.nWidth, size.nHeight);
+            SetWindowPos(hGameWindow, nullptr, place.x, place.y, place.width, place.height, SWP_NOZORDER | SWP_FRAMECHANGED);
+        }
+        // The renderer sizes its cameras after the back buffer of these parameters
+        dword_8A2620->BackBufferWidth = size.nWidth;
+        dword_8A2620->BackBufferHeight = size.nHeight;
+        ResetPending = true;
+    }
+
+    // The device's TestCooperativeLevel result when the main camera begins the frame (the camera is in ebx): a pending
+    // mode change asks for the reset there. Other cameras begin inside passes that keep the main camera's surfaces.
+    void CooperativeLevelResult(SafetyHookContext& regs)
+    {
+        if (!FrameStarting || reinterpret_cast<uint8_t*>(regs.ebx) != dword_820B90.get())
+            return;
+        FrameStarting = false;
+        if (const int mode = RequestedMode.exchange(-1); mode >= 0)
+            ApplyMode(mode);
+        if (ResetPending && (int32_t(regs.eax) >= 0 || regs.eax == uint32_t(D3DERR_DEVICENOTRESET)))
+        {
+            ResetPending = false;
+            ResizeSubrasters = true;
+            regs.eax = uint32_t(D3DERR_DEVICENOTRESET);
+        }
+    }
+
+    // The frame's end; once the main camera has the new size, the 2D camera's subrasters of it follow
+    void FrameEnd()
+    {
+        FrameStarting = true;
+        if (!ResizeSubrasters)
+            return;
+        RECT client{};
+        GetClientRect(hGameWindow, &client);
+        if (Screen.Width != client.right || Screen.Height != client.bottom)
+            return;
+        ResizeSubrasters = false;
+        shResize2DCamera.unsafe_ccall<char>();
+    }
+
     void Init()
     {
         auto exe = GetModuleHandleA(NULL);
@@ -395,6 +461,14 @@ namespace Windowed
                 regs.esi = (*reinterpret_cast<const uint32_t**>(regs.esp + 0x20))[3];
         });
         shFillPresentParameters = safetyhook::create_inline(fill.get_first(0), FillPresentParameters); //0x6354B0
+
+        // The main camera's begin update (sub_6377A0) checks the device every frame
+        auto cooperative = hook::pattern("A1 ? ? ? ? 83 C4 10 8B 10 50 FF 52 0C 8B D8 81 FB 69 08 76 88");
+        static auto CooperativeLevel = safetyhook::create_mid(cooperative.get_first(14), CooperativeLevelResult); //0x637F97
+        FixSettings().OnChange("MAIN.WindowMode", []()
+        {
+            RequestedMode = std::clamp(FixSettings().Int("MAIN.WindowMode"), 0, 2);
+        });
     }
 }
 
@@ -473,9 +547,11 @@ void PortGOGFixes()
         *(float*)(regs.ebx + 0x277C) = *(float*)(regs.ebx + 0x4EC);
     }); //0x409A95
     pattern = hook::pattern("DB 45 E0 D9 9B DC 09 00 00 83 BB");
+    // Every page passes this place: only Screen Configuration has the bar there (on the Controls page it's a row)
     static auto Contrast = safetyhook::create_mid(pattern.get_first(9), [](SafetyHookContext& regs)
     {
-        *(float*)(regs.ebx + 0x2C6C) = *(float*)(regs.ebx + 0x9DC);
+        if (*(int32_t*)(regs.ebx + 0xC594) == 12)
+            *(float*)(regs.ebx + 0x2C6C) = *(float*)(regs.ebx + 0x9DC);
     }); //0x409AA6
 
     // Videos: the window's messages are handled while one plays (the title music and the window didn't respond)
@@ -748,7 +824,9 @@ namespace Menu
     int __fastcall Frontend(uint8_t* menu, void* edx, float time)
     {
         ColdFearMenu::Get().frontend = true;
+        ColdFearPad::MenuInput::Enter(ColdFearMenu::Get().window);
         const auto state = shFrontend.unsafe_fastcall<int>(menu, edx, time);
+        ColdFearPad::MenuInput::Leave();
         if (state == 2)
             ColdFearMenu::Get().frontend = false;
         // The droplets stay off the front end's menus while they show
@@ -803,6 +881,10 @@ namespace Menu
         auto sound = *sounds.get_first<void*>(9);
         // The texts of menu.lng (dword_876918, sub_461730 looks a key up in it)
         ColdFearMenu::Init(hModule, playSound, sound, *texts.get_first<void*>(16));
+        // The width of a text in the menu's font, as a page's setup centres its items
+        auto width = hook::pattern("8D 8B A0 02 00 00 51 B9 ? ? ? ? E8 ? ? ? ? E8");
+        ColdFearMenu::Get().textWidth = reinterpret_cast<decltype(ColdFearMenu::Get().textWidth)>(
+            injector::GetBranchDestination(width.get_first(12), true).as_int()); //0x461960
 
         injector::WriteMemory<const char*>(szMenuPageName.get_ptr(), ColdFearMenu::PageName, true);
 
@@ -814,6 +896,24 @@ namespace Menu
         shCommitPage = safetyhook::create_inline(commit.get_first(), CommitPage); //0x40F680
         shCancel = safetyhook::create_inline(cancel.get_first(), Cancel); //0x40C5D0
         shFrontend = safetyhook::create_inline(frontend.get_first(), Frontend); //0x40E6D0
+    }
+}
+
+// The flashlight shadow pass (sub_441580/sub_441880) saves the renderer's cached pixel shader and sets it back after.
+// After a device reset that cache holds -1 until the next shader change (sub_6388A0), and setting -1 back crashed in
+// Direct3D (a window mode change, or a full screen reset after Alt+Tab, with the shadow on screen). The shader the
+// device has after a reset is none.
+namespace ShadowShader
+{
+    void Init()
+    {
+        auto restore = hook::pattern("56 8B F1 8B 0D ? ? ? ? 8B 46 24 3B C8 74 15 8B 0D");
+        static auto RestoreShader = safetyhook::create_mid(restore.get_first(9), [](SafetyHookContext& regs)
+        {
+            auto& shader = *reinterpret_cast<uint32_t*>(regs.esi + 0x24);
+            if (shader == 0xFFFFFFFF)
+                shader = 0;
+        }); //0x441889
     }
 }
 
@@ -1017,6 +1117,7 @@ public:
                     static std::once_flag once;
                     std::call_once(once, []() { WFP::onGameInitEvent().executeAll(); });
                     WFP::onGameProcessEvent().executeAll();
+                    Windowed::FrameEnd();
                     CursorConfinement::Frame(Windowed::hGameWindow);
                 }); //0x42DE4E
             }
@@ -1029,7 +1130,9 @@ public:
             Windowed::Init();
             Menu::Init();
             VertexPool::Init();
+            ShadowShader::Init();
             ColdFearRuntime::Init(bGOG);
+            ColdFearPad::Init(bGOG);
 
             if (bGOG)
             {

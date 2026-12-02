@@ -23,6 +23,7 @@ import Window;
 import ScreenPatches;
 import Geography;
 import Shadows;
+import FrameRate;
 
 
 class Main
@@ -75,6 +76,7 @@ public:
             BullyGeography::Install();
             BullyShadows::Install(FixSettings().Int("GRAPHICS.ShadowResolution"));
             GameplayCamera::Install();
+            BullyFrameRate::Init();
         };
     }
 } Main;

@@ -206,6 +206,7 @@
       "visibility": "menu",
       "min": 0.1,
       "max": 10,
+      "step": 0.1,
       "presets": {
         "vanilla": 1,
         "recommended": 1,
@@ -223,6 +224,23 @@
       "visibility": "menu",
       "min": 16,
       "max": 8192,
+      "suggestions": [
+        {
+          "value": 256
+        },
+        {
+          "value": 512
+        },
+        {
+          "value": 1024
+        },
+        {
+          "value": 2048
+        },
+        {
+          "value": 4096
+        }
+      ],
       "presets": {
         "vanilla": 256,
         "recommended": 1024,
@@ -270,6 +288,34 @@
         "recommended": 1,
         "enhanced": 1
       }
+    },
+    {
+      "id": "MAIN.GamepadIcons",
+      "type": "choice",
+      "default": 0,
+      "label": "@MAIN.GamepadIcons",
+      "description": "@MAIN.GamepadIcons.description",
+      "page": "game",
+      "apply": "live",
+      "visibility": "menu",
+      "choices": [
+        {
+          "value": 0,
+          "label": "@MAIN.GamepadIcons.0"
+        },
+        {
+          "value": 1,
+          "label": "@MAIN.GamepadIcons.1"
+        },
+        {
+          "value": 2,
+          "label": "@MAIN.GamepadIcons.2"
+        },
+        {
+          "value": 3,
+          "label": "@MAIN.GamepadIcons.3"
+        }
+      ]
     },
     {
       "id": "MISC.DisableMouseInput",

@@ -16,12 +16,38 @@ injector::hook_back<void(__fastcall*)(void*, void*)> hbRenderMotionBlur;
 void __fastcall RenderMotionBlur(void* camera, void* edx);
 
 static SafetyHookInline SetupBackBuffer;
+static GameRef<CScene> Scene;
+static RwRaster* frontBufferSource = nullptr;
+static int32_t frontBufferWidth = 0;
+static int32_t frontBufferHeight = 0;
+
+static RwRaster* GetSceneFrameBuffer()
+{
+    auto camera = Scene->m_pRwCamera;
+    return camera ? camera->frameBuffer : nullptr;
+}
+
+// CreateCameraSubRaster: the screen copy the full-screen effects draw from, and its texture coordinates
 static void __cdecl SetupBackBufferVertex()
 {
     // SilentPatch can rebuild the buffer after our video-mode hook returns,
     // while the frontend still has its constrained canvas active.
     MenuCanvas::Suspend physicalViewport;
     SetupBackBuffer.unsafe_ccall();
+    auto frameBuffer = GetSceneFrameBuffer();
+    frontBufferSource = frameBuffer;
+    frontBufferWidth = frameBuffer ? frameBuffer->width : 0;
+    frontBufferHeight = frameBuffer ? frameBuffer->height : 0;
+}
+
+// The window procedure rebuilds the screen copy on a resize before the camera has its new size: the copy then keeps
+// the old size and texture coordinates, and the speed blur and the other full-screen effects show a scaled, shifted
+// picture. Build it again once the camera's size differs from the one it was made for.
+static void UpdateFrontBuffer(SafetyHookContext& regs)
+{
+    auto frameBuffer = GetSceneFrameBuffer();
+    if (frameBuffer && (frameBuffer != frontBufferSource || frameBuffer->width != frontBufferWidth || frameBuffer->height != frontBufferHeight))
+        SetupBackBufferVertex();
 }
 
 // CPostEffects::SpeedFX, the speed overlay: skipped while Speed Blur is off
@@ -104,7 +130,12 @@ public:
             // initial setup call itself can be redirected by SilentPatch.
             auto setup = hook::pattern("A1 ? ? ? ? 85 C0 75 05 E9 ? ? ? ? C3");
 
-                SetupBackBuffer = safetyhook::create_inline(injector::GetBranchDestination(setup.get_first(9)).as_int(), SetupBackBufferVertex);
+            // The game makes the copy while it sets the video mode, before the game init event
+            auto scene = hook::pattern("8B 15 ? ? ? ? 52 E8 ? ? ? ? E8 ? ? ? ? A1");
+            Scene.SetAddress(*scene.get_first<CScene*>(2));
+            SetupBackBuffer = safetyhook::create_inline(injector::GetBranchDestination(setup.get_first(9)).as_int(), SetupBackBufferVertex);
+            // CPostEffects::Update, each gameplay frame: makes the copy only when there's none
+            static auto UpdateFrontBufferHook = safetyhook::create_mid(setup.get_first(), UpdateFrontBuffer);
 
             {
                 // Skip only the speed overlay when it's off. Keep the caller's state reset

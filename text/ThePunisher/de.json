@@ -63,7 +63,7 @@
   "WindowMode.fullscreen": "Vollbild",
   "WindowMode.windowed": "Fenster",
   "WindowMode.borderless": "Randlos",
-  "WindowMode.description": "Vollbild, ein zentriertes Fenster mit exakter Rendergröße oder ein randloses Fenster über den gesamten Monitor. Randlos verwendet die Desktopauflösung. Neustart erforderlich.",
+  "WindowMode.description": "Vollbild, ein zentriertes Fenster mit exakter Rendergröße oder ein randloses Fenster über den gesamten Monitor. Wirkt sofort; Randlos mit einer anderen Auflösung als der des Desktops wirkt nach einem Neustart.",
   "PauseOnFocusLoss": "Pause im Hintergrund",
   "PauseOnFocusLoss.description": "Pausiert, solange ein anderes Fenster aktiv ist. Ausschalten, um im Hintergrund weiterzuspielen. Gilt sofort.",
   "ConfineCursor": "Mauszeiger begrenzen",

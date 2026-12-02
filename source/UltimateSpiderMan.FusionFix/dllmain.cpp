@@ -8,6 +8,7 @@ import Display;
 import NativeMenu;
 import DeveloperOverlay;
 import ComVars;
+import Pad;
 
 bool USMOverlayBlocksInput()
 {
@@ -167,6 +168,7 @@ void Init()
     hook::pattern pattern;
     FixSettings();
     USMXidi::Init();
+    USMPad::Init();
     USMLanguage::Init();
     asi_settings::LiveLink::Start();
     USMMenu::Init();

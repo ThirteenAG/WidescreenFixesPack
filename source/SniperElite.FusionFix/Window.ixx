@@ -21,6 +21,7 @@ export namespace SniperWindow
     inline std::atomic<bool> PauseInBackground{ true };
     inline UINT RefreshActivity = 0;
     inline bool (*Message)(HWND, UINT, WPARAM, LPARAM, LRESULT&){};
+    inline void (*Wheel)(int){};
 
     inline RECT Monitor(HWND window)
     {
@@ -119,10 +120,14 @@ export namespace SniperWindow
         return device && (*reinterpret_cast<TestCooperativeLevel**>(device))[3](device) == HRESULT(0x88760868); // D3DERR_DEVICELOST
     }
 
+    inline void (*OnMessage)(UINT message, LPARAM lParam) = nullptr;     // the game window's messages, for the last input device
+
     // The game pauses (and turns its sound down) when it loses the focus; with the setting off it keeps running
     inline LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     {
         Window.store(window, std::memory_order_release);
+        if (OnMessage)
+            OnMessage(message, lParam);
         if (RefreshActivity && message == RefreshActivity)
         {
             if (GetForegroundWindow() != window)
@@ -132,6 +137,8 @@ export namespace SniperWindow
             }
             return 0;
         }
+        if (message == WM_MOUSEWHEEL && Wheel)
+            Wheel(GET_WHEEL_DELTA_WPARAM(wParam));
         LRESULT handled = 0;
         if (Message && Message(window, message, wParam, lParam, handled))
             return handled;

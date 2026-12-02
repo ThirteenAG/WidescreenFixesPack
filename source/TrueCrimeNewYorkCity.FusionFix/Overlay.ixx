@@ -28,6 +28,12 @@ namespace TCOverlay
         return overlay.BlocksInput();
     }
 
+    // The game's language for the fix's own texts
+    export const char* GameLanguage()
+    {
+        return gameLanguage;
+    }
+
     export uint32_t InputGeneration()
     {
         return inputGeneration.load(std::memory_order_relaxed);

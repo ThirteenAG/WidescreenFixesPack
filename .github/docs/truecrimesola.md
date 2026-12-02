@@ -13,7 +13,7 @@
 ## Fixes
 
 - **Both versions** — Everything works on `TrueCrime_.exe` and on `TrueCrimeMB.exe`, the later build of the Eastern European editions.
-- **Resolution** — Options › Display › Resolution lists your monitor's resolutions (up to 16, those of your desktop's shape first) and Apply Changes switches at once; the game keeps the choice in `TrueCrime.INI`. A first start uses the desktop resolution. The start-up crash with resolutions the game didn't know is fixed.
+- **Resolution** — Options › Display › Resolution lists your monitor's resolutions (up to 40, those of your desktop's shape first) and Apply Changes switches at once; the game keeps the choice in `TrueCrime.INI`. A first start uses the desktop resolution. The start-up crash with resolutions the game didn't know is fixed.
 - **Aspect ratio and field of view** — Gameplay keeps the original vertical view and shows more at the sides on wider screens.
 - **Menus** — The title, save, episode, options, pause, map and loading screens keep their 640x480 layout, scaled to the screen height in a 4:3 frame in the middle of the screen with black sides, so text and logos keep their size and shape at any resolution. The mouse selects the items where they are drawn. The copyright screen at startup keeps its 4:3 shape.
 - **HUD and subtitles** — The HUD sits at the screen edges at any aspect ratio. The HUD, its texts and the subtitles grow with the screen height, so they keep the size they have at 640x480 at any resolution.
@@ -26,6 +26,8 @@
 
 ## Options
 
+The Options screen (from the main menu and from the pause menu) has a **Plugins** entry before Extras: it lists the fix and the other installed plugins with settings, each with its own page in the style of the game's option screens, with the current value and its description on the right. Up/Down (keys, d-pad or stick) move, Left/Right change a value, Enter or A accepts, Esc or B goes back, Page Up/Down (or LB/RB) and Home/End jump through long lists, the mouse points and clicks like in the game's menus and its wheel scrolls long lists. Long descriptions show a part at a time. Settings that need a restart say so in their description.
+
 - **Window mode** — Fullscreen, Windowed or Borderless, then restart. Windowed gives a centred window whose picture area is exactly the chosen resolution; Borderless always uses the desktop resolution.
 - **Frame rate limit** — 60 by default; 0 is unlimited and -1 uses the monitor's refresh rate. Applies at once.
 - **Anti-aliasing** — SMAA (default) smooths the edges of the 3D picture; the HUD and menus stay sharp. Applies at once.
@@ -33,7 +35,7 @@
 - **HUD scale** — A multiplier (0.5–2.0, default 1.0) on the HUD size; 1.0 is the size it has at 640x480. Applies at once.
 - **Subtitle scale** — A multiplier (0.5–2.0, default 1.0) on the subtitle size; 1.0 is the size they have at 640x480. Applies at once.
 - **HUD aspect ratio** — Auto keeps the HUD at the screen edges; a ratio such as 16:9 or 4:3 keeps it in a centred box of that shape, the left part (portrait, health, radar) at the box's left edge and the right part at its right edge. Applies at once.
-- **Cutscene borders** — Both (default) keeps the original framing: the game's bars above and below and, on screens wider than the original picture, bars at the sides. Letterbox keeps only the game's bars, Pillarbox keeps the picture at 4:3 between side bars, Off fills the screen and shows more at the sides. Applies at once.
+- **Cutscene borders** — Both (default) keeps the original framing: the game's bars above and below and, on screens wider than the original picture, bars at the sides. Letterbox keeps only the game's bars; on screens wider than the original picture, where those bars disappear, it shows more at the sides and cuts nothing off above or below. Pillarbox keeps the picture at 4:3 between side bars, Off fills the screen and shows more at the sides. Applies at once.
 - **Animated cutscene borders** — On by default: the bars slide in and out as in the original. Off shows them at once.
 - **Movie framing** — Original shows the whole video inside the game's centred 4:3 frame; Fill fits the whole video to the screen. Nothing is cut off or stretched.
 - **Field of view** — A multiplier (0.5–2.0, default 1.0) on the gameplay camera, limited to 150 degrees horizontally; applies at once. Story scenes keep their own.
@@ -50,6 +52,8 @@
 ## Controller
 
 The left and right stick dead zones can be adjusted independently in FusionFixHub or the settings file. Right-stick camera response and vertical inversion can also be adjusted; these changes apply live.
+
+While the controller is in use, hints and help texts name its buttons (for example Press A to jump); keyboard or mouse input brings the key names back. **Controller buttons** picks Xbox, PlayStation or Nintendo names (Auto uses Xbox names).
 
 The PC version only reads keyboard and mouse during play. The fix adds any XInput controller (Xbox pads; PlayStation and Switch controllers through Steam Input or DS4Windows) to them, with no setup, and the keyboard and mouse keep working alongside:
 
@@ -75,21 +79,18 @@ The PC version only reads keyboard and mouse during play. The fix adds any XInpu
 
 ## Settings and hub
 
-The fix creates `scripts/TrueCrimeStreetsofLA.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla shows the intro, keeps the game's own cutscene bars, plays the logo videos with black bars, leaves the frame rate unlimited and turns SMAA off; Recommended and Enhanced skip the intro, add side bars in cutscenes, fit the logo videos to the screen, limit the frame rate to 60 and use SMAA; Enhanced adds console gamma. FusionFixHub preserves your custom window, resolution and mouse settings when applying a preset. A preset export from fusionfix.io starts from the defaults for those settings. Texts are available in English, French, German, Italian and Spanish.
+The fix creates `scripts/TrueCrimeStreetsofLA.FusionFix.cfg` on first start; the game's Options > Plugins, FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla shows the intro, keeps the game's own cutscene bars, plays the logo videos with black bars, leaves the frame rate unlimited and turns SMAA off; Recommended and Enhanced skip the intro, add side bars in cutscenes, fit the logo videos to the screen, limit the frame rate to 60 and use SMAA; Enhanced adds console gamma. FusionFixHub preserves your custom window, resolution and mouse settings when applying a preset. A preset export from fusionfix.io starts from the defaults for those settings. Texts are available in English, French, German, Italian and Spanish.
 
 ## Known limits
 
-- The game's menus are built from its own data files, so the fix has no page in them: change its settings in FusionFixHub or on fusionfix.io.
-- Hints and prompts name keyboard keys also while a controller is used.
 - The game's options list at most 16 resolutions.
-- At 21:9 and wider, Letterbox alone shows the game's own picture without bars, cropped above and below, as the original does at that width.
 
 ## Installation
 
 1. Download the fix archive from this release.
 2. Extract it into the game folder, beside the game executable, keeping the folders in the archive. The loader is named `d3d8.dll` and needs its `d3d8.ini`.
 3. Start the game once to create `scripts/TrueCrimeStreetsofLA.FusionFix.cfg` with every setting.
-4. Configure the fix in FusionFixHub or on fusionfix.io. Restart when an option requires it.
+4. Configure the fix in the game under Options > Plugins, in FusionFixHub or on fusionfix.io. Restart when an option requires it.
 5. If an older version of the fix installed `Xidi.32.dll`, `Xidi.ini` and `dinput8.dll`, they are no longer needed.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

@@ -20,7 +20,9 @@ import Resolution;
 import Input;
 import PostFX;
 import Gamepad;
+import Prompts;
 import FreeCamera;
+import NativeMenu;
 
 SafetyHookInline sub_5EE430_hook{};
 static std::atomic<float> GameplayFov{ 1.0f };
@@ -52,6 +54,7 @@ public:
             TrueCrimeOverlay::Init();
             TrueCrimeInput::Init();
             TrueCrimeGamepad::Init();
+            TrueCrimePrompts::Init();
             TrueCrimeFreeCamera::Init();
             TrueCrimeUpdates::Init();
             const auto refreshFov = []()
@@ -80,6 +83,8 @@ public:
             TrueCrimeMovie::Init();
             TrueCrimeCinema::Init();
             TrueCrimeHud::Init();
+            // Before the front end hooks: it reads the code they change
+            TrueCrimeMenu::Init();
             TrueCrimeFrontend::Init();
             TrueCrimePostFX::Init();
 

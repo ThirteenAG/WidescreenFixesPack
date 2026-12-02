@@ -11,7 +11,7 @@ import Hud;
 export namespace Camera
 {
     constexpr float AspectRatio43 = 4.0f / 3.0f;
-    std::atomic<bool> ShowCinematicBars{ true };
+    std::atomic<int> BorderMode{ 3 };      // bit 0: the game's bars above and below, bit 1: side bars
     float NativeHalf = 0.0f, AdjustedHalf = 0.0f;
     SafetyHookMid CutsceneFOVCapture;
     SafetyHookMid CinematicBars;
@@ -40,14 +40,28 @@ export namespace Camera
 
     void UpdateCinematicBars()
     {
-        ShowCinematicBars.store(FixSettings().Int("MAIN.CutsceneBorders") != 0, std::memory_order_relaxed);
+        BorderMode.store(std::clamp(FixSettings().Int("MAIN.CutsceneBorders"), 0, 3), std::memory_order_relaxed);
     }
 
+    // The cutscene picture keeps its frame: the game's bars above and below (Letterbox) where the screen is narrower
+    // than the frame, side bars (Pillarbox) where it is wider
     void ApplyCinematicBars(SafetyHookContext& context)
     {
-        // Modes 2–4 draw cinematic bars. Mode 5 is the full-screen fade and keeps its native height.
-        if (context.eax >= 2 && context.eax <= 4 && !ShowCinematicBars.load(std::memory_order_relaxed))
-            *reinterpret_cast<float*>(context.esp + 4) = 0.0f;
+        // Styles 2–4 draw cinematic bars. Style 5 is the full-screen fade and keeps its native height.
+        if (context.eax < 2 || context.eax > 4)
+            return;
+        const auto mode = BorderMode.load(std::memory_order_relaxed);
+        auto& height = *reinterpret_cast<float*>(context.esp + 4);
+        if (!(mode & 1) || height < 0.0f)
+            height = 0.0f;
+        constexpr float frames[]{ 2.35f, 16.0f / 9.0f, 1.618034f };
+        const float pictureWidth = Screen.fHeight * frames[context.eax - 2];
+        if ((mode & 2) && pictureWidth < Screen.fWidth)
+        {
+            const float side = (Screen.fWidth - pictureWidth) * 0.5f;
+            DrawRect(0.0f, 0.0f, side, Screen.fHeight, 0xFF000000);
+            DrawRect(Screen.fWidth - side, 0.0f, Screen.fWidth, Screen.fHeight, 0xFF000000);
+        }
     }
 }
 

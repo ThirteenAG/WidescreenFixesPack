@@ -338,7 +338,7 @@ namespace
     // The fix's settings that go next to the game's own video options (the basic list, then the advanced one); the
     // fix's page leaves them out
     const std::vector<std::string> VideoBasic = { "MAIN.WindowMode", "MAIN.FOVFactor", "MAIN.HudAspectRatioConstraint", "GRAPHICS.ConsoleGamma" };
-    const std::vector<std::string> VideoAdvanced = { "GRAPHICS.AntiAliasing", "GRAPHICS.ShadowResolution", "GRAPHICS.SoftShadows", "GRAPHICS.DisableMotionBlur" };
+    const std::vector<std::string> VideoAdvanced = { "GRAPHICS.AntiAliasing", "GRAPHICS.ShadowResolution", "GRAPHICS.SoftShadows", "GRAPHICS.ExtraShadowDetail", "GRAPHICS.MotionBlur" };
     bool VideoAdvancedShown = false;
     constexpr uint32_t InGameOffset = 292;
     bool VideoPauseShown{};

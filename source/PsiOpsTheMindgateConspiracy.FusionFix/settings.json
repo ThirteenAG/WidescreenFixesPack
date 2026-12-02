@@ -180,7 +180,7 @@
       "label": "@WindowMode",
       "description": "@WindowMode.description",
       "page": "display",
-      "apply": "restart",
+      "apply": "live",
       "visibility": "menu",
       "choices": [
         {

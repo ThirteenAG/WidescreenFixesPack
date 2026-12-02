@@ -45,7 +45,7 @@ Long labels may be shortened with an ellipsis to leave room for their values.
 
 - The game's only corner HUD element is the low-health cross; messages, menus and the inventory keep their centred 4:3 layout.
 - Set custom startup display and render sizes in the fix's CFG, FusionFixHub or fusionfix.io, then restart.
-- **Frame Rate** keeps the game's own 60 FPS by default and can lower it to 30 FPS. A higher limit, the monitor's refresh rate or Unlimited run gameplay above 60 FPS at the same game speed; in-engine cutscenes stay at 60 FPS. The modern camera batches raw mouse movement on a separate input thread.
+- **Frame Rate** keeps the game's own 60 FPS by default and can lower it to 30 FPS. A higher limit, the monitor's refresh rate or Unlimited run gameplay above 60 FPS at the same game speed (Heather's walking speed and the game clock checked up to about 800 FPS; enemy attacks were not measured); in-engine cutscenes stay at 60 FPS. The modern camera batches raw mouse movement on a separate input thread.
 - Artwork covers native controller-binding names. The hint that names L1 and R1 for Extra Options shows the shoulder buttons or Page Up and Page Down, whichever was used last; the game's other text names actions, not buttons.
 - The window size is set at startup; resizing the window by dragging isn't supported.
 

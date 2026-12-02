@@ -24,6 +24,7 @@ export namespace TrueCrimeWindow
     inline bool ConfineCursor = true, CursorOverlayBlocked = false;
     inline bool (*Message)(HWND, UINT, WPARAM, LPARAM, LRESULT&){};
     inline LPARAM (*MapMouse)(LPARAM){};
+    inline void (*Wheel)(int){};
     inline void (*ReleaseInput)(){};
     inline void (*BeforeForcedExit)(){};
 
@@ -128,6 +129,8 @@ export namespace TrueCrimeWindow
         }
         if (message == WM_MOUSEMOVE && MapMouse)
             lParam = MapMouse(lParam);
+        if (message == WM_MOUSEWHEEL && Wheel)
+            Wheel(GET_WHEEL_DELTA_WPARAM(wParam));
         if (message == WM_ACTIVATEAPP && EngineState.is_initialized())
         {
             const int state = EngineState.get();
@@ -234,6 +237,21 @@ export namespace TrueCrimeWindow
         const auto rectangle = Placement(window, DWORD(GetWindowLongPtrW(window, GWL_STYLE)), DWORD(GetWindowLongPtrW(window, GWL_EXSTYLE)));
         SetWindowPos(window, nullptr, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
             rectangle.bottom - rectangle.top, SWP_NOACTIVATE | SWP_NOZORDER);
+    }
+
+    // A window that missed a resize (for example one made while it was minimized) gets the client size again
+    inline void KeepSize()
+    {
+        const auto window = Window.load();
+        if (!window || Mode != 1 || IsIconic(window))
+            return;
+        static ULONGLONG retry = 0;
+        RECT client{};
+        if (GetClientRect(window, &client) && (client.right != Width || client.bottom != Height) && GetTickCount64() >= retry)
+        {
+            retry = GetTickCount64() + 1000;    // at most once a second if the system keeps another size
+            Resize(Width, Height);
+        }
     }
 
     inline UINT __cdecl ReadConfig(const char* section, const char* key, int fallback, char registry)

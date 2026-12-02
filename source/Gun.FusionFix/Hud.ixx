@@ -9,6 +9,7 @@ module;
 export module Hud;
 
 import Frontend;
+import ComVars;
 
 // The HUD is a tree of screen elements laid out on the 640x480 screen, which the fix keeps in a centred 4:3 area.
 // Its corner groups move as a whole to the sides of the HUD box: the whole screen (Auto) or a centred box of the
@@ -96,6 +97,8 @@ export namespace GunHud
             static const auto root = GunMenu::Checksum("player1_panel_container");
             static std::unordered_map<uint32_t, float> applied;
             auto element = reinterpret_cast<uint8_t*>(ctx.esi);
+            if (ElementPlaced)
+                ElementPlaced(element);
             auto parent = *reinterpret_cast<uint8_t**>(element + 96);
             if (!parent || Id(parent) != root)
                 return;

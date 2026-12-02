@@ -22,6 +22,7 @@ import Window;
 import Settings;
 import SettingsFile;
 import Menu;
+import Physics;
 
 // The settings' runtime interface for menu hosts and editors (AsiSettings_GetApi)
 ASI_SETTINGS_EXPORT(FixSettings())
@@ -87,6 +88,7 @@ CEXP void InitializeASI()
         });
         CallbackHandler::RegisterCallback(L"X_GameObjectsMFC.dll", InitX_GameObjectsMFC);
         CallbackHandler::RegisterCallback(L"X_ModesMFC.dll", InitX_ModesMFC);
+        CallbackHandler::RegisterCallback(L"X_PhysicalSimulationMFC.dll", InitX_PhysicalSimulationMFC);
         CallbackHandler::RegisterCallback(L"X_HelpersMFC.dll", InitX_HelpersMFC);
         CallbackHandler::RegisterCallback(L"E2_D3D8_DRIVER_MFC.dll", []() { InitE2_D3D8_DRIVER_MFC(); InitPostFXDriver(); });
         CallbackHandler::RegisterModuleUnloadCallback(L"E2_D3D8_DRIVER_MFC.dll", []() { BorderlessWindowedHook.reset(); shDllMainHook.reset(); ShutdownPostFXDriver(); });

@@ -10,7 +10,8 @@ module;
 // 4:3 canvas that the fix fits into a centred 4:3 box. MAIN.HudAspectRatioConstraint Auto moves the side elements
 // out to the screen edges; a ratio moves them to the sides of a centred box of that shape. Each scene keeps its own
 // anchor (taken from its slot in game_disp.one) and is moved in the projection while it draws; the numbers follow the
-// side they are on. Split screen keeps the game's own per-player layout.
+// side they are on. In two-player split screen (left and right halves) each player's HUD sits in its half of the 4:3
+// box; its side elements move out to the edges of that player's half (or of a box of the chosen shape centred in it).
 
 export module Hud;
 
@@ -32,7 +33,15 @@ export namespace SonicHud
     inline const std::atomic<float>* FovFactor = nullptr;
     inline std::atomic<bool>* ProjectionAdjusted = nullptr;
 
-    inline std::unordered_map<uintptr_t, Anchor> Scenes;
+    struct Placement
+    {
+        Anchor anchor = Center;
+        int8_t player = -1;         // split screen: 0 = left half, 1 = right half
+    };
+
+    inline std::unordered_map<uintptr_t, Placement> Scenes;
+    inline std::unordered_map<int32_t, int> SlotCount;   // split screen: scenes loaded so far per slot
+    inline Placement Pending;                            // the scene being loaded
     inline bool Loading = false;
     inline bool Drawing = false;
     inline int32_t SceneSlot = -1;
@@ -95,6 +104,48 @@ export namespace SonicHud
         return *reinterpret_cast<uint8_t*>(HudGameState.get() + 30) != 0;
     }
 
+    // Split screen: how far (pixels) a player's side elements move. Each player's layout fills its half of the 4:3
+    // box (the left player's ends at the screen centre, the right player's starts there); its sides move to the
+    // edges of the player's half, or of a box of the chosen shape centred in that half.
+    inline float SplitShift(Anchor anchor, int player)
+    {
+        if (anchor == Center)
+            return 0.0f;
+        const float width = *Width;
+        const float half = width * 0.5f;
+        float box = half;
+        const float ratio = Constraint.load(std::memory_order_relaxed);
+        if (ratio > 0.0f)
+            box = std::min(box, *Height * ratio);
+        const float layout = BoxWidth43() * 0.5f;
+        const float centre = half * 0.5f + half * float(player);
+        const float from = anchor == Left ? (player == 0 ? half - layout : half) : (player == 0 ? half : half + layout);
+        const float to = centre + float(anchor) * box * 0.5f;
+        return to - from;
+    }
+
+    // Split screen scenes: loaded for the right player first, then the left one; slots 8 and 9 are three scenes per
+    // player, the others one. Each slot is its single-player slot moved up by 2 (2 itself is the same); 3, 4, 15 and 16
+    // are shared by both players.
+    inline Placement SplitPlacement(int32_t slot)
+    {
+        const int index = SlotCount[slot]++;
+        switch (slot)
+        {
+            case 2:
+            case 5:
+            case 6:
+            case 12:
+            case 14:
+                return { slot == 12 ? Left : Right, int8_t(index == 0 ? 1 : 0) };
+            case 8:
+            case 9:
+                return { Right, int8_t(index < 3 ? 1 : 0) };
+            default:
+                return {};
+        }
+    }
+
     // Slots of game_disp.one for one player: 10 rings and 15 lives on the left; 2 action button, 3 leader frame,
     // 4 team blast gauge, 6/7 team members and 12 formation on the right; the rest (pause, settings, help, key) stays
     // centred
@@ -120,6 +171,7 @@ export namespace SonicHud
     inline int __cdecl Load()
     {
         Scenes.clear();
+        SlotCount.clear();
         Loading = true;
         SceneSlot = -1;
         Archive = 0;
@@ -162,13 +214,18 @@ export namespace SonicHud
     inline int __cdecl Render(uintptr_t scene)
     {
         const auto found = Scenes.find(scene);
-        const float shift = found != Scenes.end() ? Shift() : 0.0f;
+        float pixels = 0.0f;
+        if (found != Scenes.end())
+        {
+            const auto [anchor, player] = found->second;
+            pixels = player >= 0 ? SplitShift(anchor, player) : float(anchor) * Shift() * BoxWidth43();
+        }
         auto device = HudDevice.get();
-        if (shift <= 0.0f || !device)
+        if (pixels == 0.0f || !device)
             return RenderHook.ccall<int>(scene);
 
         // Clip-space x moves by the same amount at any depth: x += offset * w
-        const float offset = float(found->second) * shift * BoxWidth43() * 2.0f / *Width;
+        const float offset = pixels * 2.0f / *Width;
         D3DMATRIX original{};
         device->GetTransform(D3DTS_PROJECTION, &original);
         D3DMATRIX moved = original;
@@ -185,13 +242,27 @@ export namespace SonicHud
     {
         const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
         const bool popup = caller == Popups[0] || caller == Popups[1] || caller == Popups[2];
-        const float shift = Drawing && position && !popup && !SplitScreen() ? Shift() : 0.0f;
-        if (shift <= 0.0f)
+        if (!Drawing || !position || popup)
+            return TextHook.ccall<int>(font, text, size, position, colour);
+
+        // Split screen: the left half of the canvas is the left player's, the right half the right player's
+        const float x = position[0];
+        float move = 0.0f;
+        if (SplitScreen())
+        {
+            const int player = x < 0.5f ? 0 : 1;
+            const float centre = 0.25f + 0.5f * float(player);
+            move = SplitShift(x < centre ? Left : Right, player) / BoxWidth43();
+        }
+        else
+        {
+            const float shift = Shift();
+            move = x < 0.45f ? -shift : (x > 0.55f ? shift : 0.0f);
+        }
+        if (move == 0.0f)
             return TextHook.ccall<int>(font, text, size, position, colour);
 
         // The call advances the pen (the score's grey zeros and its digits share one), so only the move is undone
-        const float x = position[0];
-        const float move = x < 0.45f ? -shift : (x > 0.55f ? shift : 0.0f);
         position[0] += move;
         const int result = TextHook.ccall<int>(font, text, size, position, colour);
         position[0] -= move;
@@ -248,14 +319,15 @@ export namespace SonicHud
             if (!Archive)
                 Archive = archive;
             SceneSlot = archive == Archive ? *reinterpret_cast<int32_t*>(context.esp + 8) : -1;
+            Pending = SceneSlot < 0 ? Placement{} : SplitScreen() ? SplitPlacement(SceneSlot) : Placement{ SlotAnchor(SceneSlot), -1 };
         });
         SetupHook = safetyhook::create_mid(setup.get_first(), [](SafetyHookContext& context)
         {
             if (!Loading)
                 return;
-            const auto anchor = SceneSlot >= 0 && context.edi && !SplitScreen() ? SlotAnchor(SceneSlot) : Center;
-            if (anchor != Center)
-                Scenes[context.edi] = anchor;
+            if (context.edi && Pending.anchor != Center)
+                Scenes[context.edi] = Pending;
+            Pending = {};
             SceneSlot = -1;
         });
     }

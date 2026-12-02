@@ -63,5 +63,17 @@
   "menu.auto": "Automatic",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Sets the settings of this page to their defaults.",
-  "menu.restartwarning": "The game must be restarted to apply some settings."
+  "menu.restartwarning": "The game must be restarted to apply some settings.",
+  "GamepadIcons": "Controller buttons",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Controls pages and key hints while the controller is used. Auto uses Xbox names.",
+  "pad.leftstick": "Left Stick",
+  "pad.dpad": "D-Pad",
+  "pad.up": "Up",
+  "pad.down": "Down",
+  "pad.left": "Left",
+  "pad.right": "Right"
 }

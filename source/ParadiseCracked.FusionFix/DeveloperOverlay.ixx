@@ -13,6 +13,7 @@ import OverlayD3D7;
 import Display;
 import Camera;
 import Hud;
+import NativeMenu;
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "version.lib")
@@ -109,6 +110,8 @@ export namespace ParadiseOverlay
                 return 0;
             }
         }
+        if (message == WM_MOUSEWHEEL)
+            ParadiseMenu::Wheel(GET_WHEEL_DELTA_WPARAM(wParam));
         if (message == WM_DESTROY)
             RWGTA::UpdateCheck::OnExit();
         if (message == WM_NCDESTROY)

@@ -10,6 +10,7 @@ import ComVars;
 import Xidi;
 import WindowedMode;
 import DeveloperOverlay;
+import Gamepad;
 
 namespace UWindowsViewport
 {
@@ -24,6 +25,8 @@ namespace UWindowsViewport
         const HWND window = *(HWND*)(*(uintptr_t*)((uintptr_t)UWindowsViewport + 0x1F0) + 4);
         if (!hGameWindow || window == GetForegroundWindow())
             hGameWindow = window;
+
+        Gamepad::Input(Msg);
 
         LRESULT overlayResult = 0;
         if (DeveloperOverlay::Message(hGameWindow, Msg, wParam, lParam, overlayResult))

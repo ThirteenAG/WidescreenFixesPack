@@ -96,11 +96,42 @@
       }
     },
     {
+      "id": "MAIN.SkipPressStart",
+      "type": "bool",
+      "default": true,
+      "label": "@SkipPressStart",
+      "description": "@SkipPressStart.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": false,
+        "recommended": true,
+        "enhanced": true
+      }
+    },
+    {
       "id": "MAIN.CheckForUpdates",
       "type": "bool",
       "default": false,
       "label": "@CheckForUpdates",
       "description": "@CheckForUpdates.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "MAIN.GamepadIcons",
+      "type": "choice",
+      "default": 0,
+      "choices": [
+        { "value": 0, "label": "@GamepadIcons.auto" },
+        { "value": 1, "label": "Xbox" },
+        { "value": 2, "label": "PlayStation" },
+        { "value": 3, "label": "Nintendo" }
+      ],
+      "label": "@GamepadIcons",
+      "description": "@GamepadIcons.description",
       "page": "display",
       "visibility": "menu",
       "apply": "live"
@@ -154,7 +185,7 @@
     {
       "id": "MAIN.CutsceneBorders",
       "type": "choice",
-      "default": 1,
+      "default": 3,
       "choices": [
         {
           "value": 0,
@@ -162,7 +193,15 @@
         },
         {
           "value": 1,
-          "label": "@CutsceneBorders.on"
+          "label": "@CutsceneBorders.letterbox"
+        },
+        {
+          "value": 2,
+          "label": "@CutsceneBorders.pillarbox"
+        },
+        {
+          "value": 3,
+          "label": "@CutsceneBorders.both"
         }
       ],
       "label": "@CutsceneBorders",
@@ -172,8 +211,8 @@
       "apply": "live",
       "presets": {
         "vanilla": 1,
-        "recommended": 1,
-        "enhanced": 1
+        "recommended": 3,
+        "enhanced": 3
       }
     },
     {

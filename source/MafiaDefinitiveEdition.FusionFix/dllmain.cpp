@@ -2,6 +2,7 @@
 #include "FixSettings.hpp"
 
 import Mouse;
+import NativeMenu;
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
@@ -167,6 +168,7 @@ void Init(bool skipIntro)
     MenuCursor::Init();
 
     StartupScreens::Init(skipIntro);
+    MafiaMenu::Init();
 }
 
 CEXP void InitializeASI()

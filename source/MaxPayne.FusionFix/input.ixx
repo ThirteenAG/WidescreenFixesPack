@@ -63,6 +63,33 @@ export BOOL WINAPI VideoPeekMessageA(LPMSG lpMsg, HWND hWnd, UINT wMsgFilterMin,
     return PeekMessageA(lpMsg, hWnd, wMsgFilterMin, wMsgFilterMax, wRemoveMsg);
 }
 
+// A stick pushed straight is never exactly on its axis, and the game runs diagonally at the smallest side value, as
+// with two keys held. Each axis loses tan(22.5) of the other axis' travel: within 22.5 degrees of an axis Max runs
+// straight, as with the eight directions of the keyboard, and a diagonal keeps its direction and deflection.
+MaxPaynePad::Stick GetMovementStick()
+{
+    constexpr float AxialDeadzone = 0.41421356f;
+    auto stick = MaxPaynePad::LeftStick();
+    auto axis = [](float value, float other)
+    {
+        float travel = std::abs(value) - AxialDeadzone * std::abs(other);
+        if (travel <= 0.0f)
+            return 0.0f;
+        return std::copysign(travel / (1.0f - AxialDeadzone), value);
+    };
+    MaxPaynePad::Stick movement{ axis(stick.x, stick.y), axis(stick.y, stick.x) };
+    float length = std::sqrt(stick.x * stick.x + stick.y * stick.y);
+    float movementLength = std::sqrt(movement.x * movement.x + movement.y * movement.y);
+    if (movementLength > 0.0f)
+    {
+        // Keep the stick's deflection, only the direction is snapped
+        float scale = length / movementLength;
+        movement.x *= scale;
+        movement.y *= scale;
+    }
+    return movement;
+}
+
 // The game slows the mouse down by the sniper zoom factor while zooming, the right stick needs the same
 float GetAimZoomSensitivity()
 {
@@ -192,7 +219,7 @@ namespace MaxPayne_InputControl
         {
             case 0: // Movement axes
             {
-                auto stick = MaxPaynePad::LeftStick();
+                auto stick = GetMovementStick();
                 if (_this == MaxPayne_ConfiguredInput::LeftRight)
                     ret = -stick.x;
                 else if (_this == MaxPayne_ConfiguredInput::ForwardBackward)

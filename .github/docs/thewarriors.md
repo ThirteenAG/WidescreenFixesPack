@@ -40,6 +40,14 @@ All settings apply the next time the emulated game starts. The game has no setti
 
 Setting texts and patch notices are available in English, French, German, Italian and Spanish. Text Language selects the patch notice language; Auto follows the PSP system language.
 
+## Known limits
+
+- The game has no settings menu for plugins; settings are changed in FusionFixHub, on fusionfix.io or in the `.cfg` file and apply the next time the emulated game starts.
+- The game keeps the PSP's own button prompts.
+- In-engine cutscenes keep the game's own letterbox bars; there is no cutscene border setting.
+- The 60 FPS mode is experimental.
+- After resizing the window or switching to full screen, some HUD elements move to their new place at the next loading screen.
+
 ## PPSSPP settings
 
 For Auto aspect correction, turn on **Stretch** in PPSSPP's display layout settings so the picture fills the window or screen; the fix then follows its shape. HUD positions are set when HUD elements are created, so after resizing the window or switching to full screen some elements move to their new place at the next loading screen. Configure controller bindings, rendering resolution, anti-aliasing, window size and frame skipping in PPSSPP.

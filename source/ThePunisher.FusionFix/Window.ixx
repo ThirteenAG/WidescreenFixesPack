@@ -19,6 +19,12 @@ export namespace PunisherWindow
     inline bool (*Message)(HWND, UINT, WPARAM, LPARAM, LRESULT&){};
     inline void (*Input)(UINT){};
     inline void (*WindowChanged)(HWND){};
+    // A changed Window Mode is applied through the renderer's own lost-device reset, which rebuilds the device from
+    // the fullscreen flag below at the running render size
+    inline std::atomic_int RequestedMode{ -1 };
+    inline bool ResetPending = false;
+    inline uint8_t* Fullscreen{};
+    inline SafetyHookMid CooperativeLevelHook, ResetHook;
 
     inline bool __cdecl RenderActive()
     {
@@ -178,6 +184,35 @@ export namespace PunisherWindow
         return CreateHook.ccall<int>(Width, Height, static_cast<char>(Mode == 0));
     }
 
+    inline void ApplyMode(int mode)
+    {
+        const auto window = Window.load();
+        if (!window || mode == Mode)
+            return;
+        if (mode == 2)
+        {
+            MONITORINFO monitor{ sizeof(monitor) };
+            GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTOPRIMARY), &monitor);
+            // Borderless covers the monitor: with another render size it waits for the next start
+            if (monitor.rcMonitor.right - monitor.rcMonitor.left != Width || monitor.rcMonitor.bottom - monitor.rcMonitor.top != Height)
+                return;
+        }
+        Mode = mode;
+        *Fullscreen = Mode == 0;
+        if (Mode)
+        {
+            const DWORD style = Mode == 2 ? WS_POPUP : WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+            const DWORD extended = DWORD(GetWindowLongPtrW(window, GWL_EXSTYLE)) & ~(WS_EX_TOPMOST | WS_EX_CLIENTEDGE | WS_EX_WINDOWEDGE);
+            SetWindowLongPtrW(window, GWL_STYLE, style | WS_VISIBLE);
+            SetWindowLongPtrW(window, GWL_EXSTYLE, extended);
+            const auto rectangle = Placement(window, style, extended);
+            SetWindowPos(window, HWND_NOTOPMOST, rectangle.left, rectangle.top, rectangle.right - rectangle.left,
+                rectangle.bottom - rectangle.top, SWP_NOACTIVATE | SWP_FRAMECHANGED);
+            Corners(window);
+        }
+        ResetPending = true;
+    }
+
     inline void Init(int width, int height)
     {
         ObservePunisherSetting("MAIN.PauseOnFocusLoss", []()
@@ -202,6 +237,26 @@ export namespace PunisherWindow
         auto slot = *window.get_first<decltype(NativeCreateWindow)*>(18);
         NativeCreateWindow = *slot;
         CreateHook = safetyhook::create_inline(create.get_first(), Create);
+
+        auto parameters = hook::pattern("8B 35 ? ? ? ? 89 72 08 8B 35 ? ? ? ? 89 32 8B 35 ? ? ? ? 89 42 0C 89 72 04 89 4A 1C 8A 1D");
+        Fullscreen = *parameters.get_first<uint8_t*>(34); //0x913258
+        auto cooperative = hook::pattern("A1 ? ? ? ? 8B 08 50 FF 51 0C 3D 68 08 76 88 74 18 3D 69 08 76 88 75 14 8A 44 24 04 84 C0 74 09 E8");
+        CooperativeLevelHook = safetyhook::create_mid(cooperative.get_first(11), [](SafetyHookContext& context)
+        {
+            if (const int mode = RequestedMode.exchange(-1); mode >= 0)
+                ApplyMode(mode);
+            if (ResetPending && int32_t(context.eax) >= 0)
+                context.eax = uint32_t(0x88760869); // D3DERR_DEVICENOTRESET
+        }); //0x5177A0
+        ResetHook = safetyhook::create_mid(injector::GetBranchDestination(cooperative.get_first(33)).as_int(), [](SafetyHookContext&)
+        {
+            ResetPending = false;
+        }); //0x517300
+        ObservePunisherSetting("MAIN.WindowMode", []()
+        {
+            if (Window.load())
+                RequestedMode = std::clamp(PunisherNumericSetting("MAIN.WindowMode", 0), 0, 2);
+        });
         injector::WriteMemory<decltype(NativeCreateWindow)>(slot, CreateEngineWindow, true);
     }
 }

@@ -13,6 +13,7 @@ import Renderer;
 import Resolution;
 import Window;
 import ComVars;
+import NativeMenu;
 
 class Misc
 {
@@ -57,6 +58,7 @@ public:
             OverlayAspect.SetAddress(*pattern.get_first<float*>(2)); //0x71C714
             SecondSightHud::Init();
             SecondSightCutscenes::Init();
+            SecondSightMenu::Init();
             WFP::onGameProcessEvent() += []()
             {
                 Aspect::Update();

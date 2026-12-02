@@ -12,13 +12,14 @@
 
 ## Settings
 
-`scripts/ParadiseCracked.FusionFix.cfg` is created on first start. Change the settings on fusionfix.io or in FusionFixHub.
+`scripts/ParadiseCracked.FusionFix.cfg` is created on first start. In the game, the **plugins** tab of the Options screen (main menu and in game) lists the fix and your other installed plugins with their settings, presets and Restore defaults: click a row to select it and again to change or open it, or use the arrow keys, Page Up/Down, Home/End, Enter and Backspace/Esc, the mouse wheel or a controller (d-pad or stick, A, B, shoulder buttons). The settings can also be changed on fusionfix.io or in FusionFixHub.
 
 | Setting | Values | Default |
 |---|---|---|
 | Display mode | Fullscreen, Windowed or Borderless; restart | Fullscreen |
 | Resolution width and height | 0 = desktop resolution, or any size from 800x600 up; FusionFixHub/settings file; restart | 0 |
 | HUD aspect ratio | Auto for the whole screen width, or 4:3, 16:9, 21:9, 32:9 or a custom ratio; live | Auto |
+| Frame rate limit | 30–1000, Monitor refresh rate or Unlimited; live | Monitor refresh rate |
 | Movie framing | Original or Fill; live | Fill |
 | Field of view factor | 0.5–2.0; larger values show more of the mission; live | 1.0 |
 | Skip intro | Skips the publisher and studio logos and the title movie at startup; restart | On |
@@ -33,18 +34,18 @@ Vanilla shows the intro and the movies as the game does; Recommended and Enhance
 
 - **Any resolution and aspect ratio** from 5:4 to 32:9 with square pixels. The resolution of the fix replaces the one set in the game's options program; the default is the desktop resolution. The mission view keeps the original vertical view and shows more at the sides.
 - **Menus** keep the game's 800x600 picture centered and fit it to the available width or height. The mouse cursor and buttons stay aligned with the picture.
+- **Mouse** movement is read directly from the mouse, so a high polling rate mouse moves the cursor smoothly and the same distance as a slower one.
 - **Mission interface:** with **HUD aspect ratio** on Auto, the squad panel and the weapon panel sit at the left edge, the journal and its button at the right edge, and dialogs stay in the middle, as the game lays them out for any resolution. A ratio keeps the panels in a centred box of that shape. Nothing is stretched.
 - **Loading screens** keep their 4:3 picture centered and fit it to the available width or height.
 - **Movies** are never cut off or stretched: Original shows them as the game does, inside its centred 4:3 picture; Fill shows the whole movie as large as the screen allows.
 - **Window modes** at any Windows display scaling, without rounded corners: Windowed opens a centred window with exactly the chosen picture size (a window as large as the monitor puts its frame outside the screen), Borderless covers the monitor. The window keeps its size when the game switches between menus, movies and missions, and isn't minimized when another window becomes active.
+- **Game speed:** the game's clock comes from the precise system timer. The original measured the processor's speed at startup and was often several percent off (8% slow on the test PC), so the whole game ran slow, and it lost more time the longer a session lasted. The frame rate no longer jumps between about 70 and 100; the limit holds it steady.
 - **Update notice:** with **Check for updates** on, a new version is announced at the main menu; FusionFixHub opens after the game exits when it is installed.
 
 ## Not included
 
-- **In-game settings page:** the game's option screens are fixed layouts loaded from its data; the settings are on fusionfix.io and in FusionFixHub.
-- **Controller:** the game is played with the mouse (turn-based tactics) and has no controller support.
+- **Controller:** the game is played with the mouse (turn-based tactics) and has no controller support; only the plugins tab reads a controller.
 - **Cutscene borders:** the story is told in movies and dialog windows; there are no in-engine cutscenes.
-- **Frame rate:** the game keeps its original frame limiter.
 
 ## Known limits
 
@@ -57,4 +58,4 @@ Vanilla shows the intro and the movies as the game does; Recommended and Enhance
 
 1. Download the fix archive from this release.
 2. Extract the archive into the game folder, beside `game.exe`, preserving the folders in the archive.
-3. Launch the game; configure the fix on fusionfix.io or in FusionFixHub. Restart the game when an option requires it.
+3. Launch the game; configure the fix in the Options screen's plugins tab, on fusionfix.io or in FusionFixHub. Restart the game when an option requires it.

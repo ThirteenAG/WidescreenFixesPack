@@ -66,5 +66,18 @@
   "FOVFactor.description": "Multiplie le champ de vision en jeu. 1.0 conserve le cadrage d'origine ; des valeurs plus élevées élargissent la vue, jusqu'à 150 degrés de large. Les cinématiques gardent leur cadrage. S'applique immédiatement.",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Rétablit les valeurs par défaut des réglages de cette page.",
-  "menu.restartwarning": "Certains réglages nécessitent un redémarrage du jeu."
+  "menu.restartwarning": "Certains réglages nécessitent un redémarrage du jeu.",
+  "GamepadIcons": "Boutons de manette",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Les indications nomment les boutons de la manette si la manette a servi en dernier, sinon les touches du clavier ou de la souris. Auto utilise les noms Xbox.",
+  "pad.leftstick": "STICK GAUCHE",
+  "pad.rightstick": "STICK DROIT",
+  "pad.dpad": "CROIX",
+  "pad.up": "HAUT",
+  "pad.down": "BAS",
+  "pad.left": "GAUCHE",
+  "pad.right": "DROITE"
 }

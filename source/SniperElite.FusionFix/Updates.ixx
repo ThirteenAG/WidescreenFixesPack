@@ -17,6 +17,7 @@ export namespace SniperUpdates
     inline bool NoticeUsesHub = false;
     inline std::atomic<bool> Enabled{ false };
     inline std::atomic<bool> LanguageChanged{ false };
+    inline std::string Language;
     inline void(__cdecl* SetFont)(int32_t) = nullptr;
     inline char(__cdecl* Print)(const wchar_t*, const float*, float, float, float, float, uint32_t, uint32_t) = nullptr;
 
@@ -72,6 +73,7 @@ export namespace SniperUpdates
             }
         }
         FixSettings().GetTexts().Select(language);
+        Language = language;
         LanguageChanged.store(true, std::memory_order_release);
     }
 

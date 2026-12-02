@@ -8,9 +8,11 @@ module;
 #include "overlay/OverlayD3D9.hpp"
 #include "Shared/TonyHawk/PadIconArt.hpp"
 #include <atomic>
+#include <unordered_map>
 
 export module Device;
 
+import ComVars;
 import Display;
 import Cutscene;
 import Movie;
@@ -93,6 +95,11 @@ export namespace GunDevice
             Overlay.SetOpen(!Overlay.IsOpen());
     }
 
+    namespace Prompts
+    {
+        inline void Refresh();
+    }
+
     inline HRESULT WINAPI Present(IDirect3DDevice9* device, const RECT* source, const RECT* destination, HWND window, const RGNDATA* dirty)
     {
         static const bool page = []()
@@ -120,6 +127,7 @@ export namespace GunDevice
         if constexpr (WFP::DeveloperOverlay)
             Overlay.Present(device, ThisModule());
         CursorConfinement::SetEnabled(GunDisplay::ConfineCursor.load(std::memory_order_relaxed) && !BlocksInput());
+        Prompts::Refresh();
         if (Frame)
             Frame();
         return PresentHook.stdcall<HRESULT>(device, source, destination, window, dirty);
@@ -336,6 +344,105 @@ export namespace GunDevice
             return Resolve(text, true);
         }
 
+        // A D-pad direction: the cross in the round button frame of the other icons, the pressed arm white
+        inline void PaintDpad(uint32_t* pixels, int pitch, TonyHawkPadIcons::Rect r, int direction)
+        {
+            const int side = (std::min)(r.w, r.h);
+            r.x += (r.w - side) / 2;
+            r.y += (r.h - side) / 2;
+            r.w = r.h = side;
+            for (int y = 0; y < side; ++y)
+            {
+                for (int x = 0; x < side; ++x)
+                {
+                    const float nx = (2.0f * x + 1 - side) / side, ny = (2.0f * y + 1 - side) / side;
+                    const float d = nx * nx + ny * ny;
+                    if (d > 0.93f)
+                        continue;
+                    uint32_t color = d > 0.70f ? 0xffe0e0e0 : 0xff3d4146;
+                    const float ax = nx < 0 ? -nx : nx, ay = ny < 0 ? -ny : ny;
+                    if ((ax < 0.2f && ay < 0.62f) || (ay < 0.2f && ax < 0.62f))
+                    {
+                        // 0 up, 1 down, 2 left, 3 right
+                        const bool pressed = (direction == 0 && ny < -0.22f) || (direction == 1 && ny > 0.22f) ||
+                            (direction == 2 && nx < -0.22f) || (direction == 3 && nx > 0.22f);
+                        color = pressed ? 0xffffffff : 0xff8a8e94;
+                    }
+                    pixels[(r.y + y) * pitch + r.x + x] = color;
+                }
+            }
+        }
+
+        // A face button with its letter drawn as strokes (Xbox colours, or the Nintendo letters in grey)
+        inline void PaintLetter(uint32_t* pixels, int pitch, TonyHawkPadIcons::Rect r, int icon, bool nintendo)
+        {
+            struct Segment { float x0, y0, x1, y1; };
+            static const std::vector<Segment> letters[4] =
+            {
+                { { -0.30f, 0.42f, 0.0f, -0.42f }, { 0.0f, -0.42f, 0.30f, 0.42f }, { -0.17f, 0.12f, 0.17f, 0.12f } },
+                { { -0.24f, -0.42f, -0.24f, 0.42f }, { -0.24f, -0.42f, 0.08f, -0.42f }, { -0.24f, 0.0f, 0.10f, 0.0f },
+                  { -0.24f, 0.42f, 0.10f, 0.42f } },
+                { { -0.28f, -0.42f, 0.28f, 0.42f }, { 0.28f, -0.42f, -0.28f, 0.42f } },
+                { { -0.28f, -0.42f, 0.0f, 0.0f }, { 0.28f, -0.42f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.42f } },
+            };
+            constexpr int nintendoLetter[4] = { 1, 0, 3, 2 };
+            constexpr uint32_t xbox[] = { 0xff247e3d, 0xffb1262e, 0xff2368a9, 0xffa78613 };
+            const int letter = nintendo ? nintendoLetter[icon] : icon;
+            const uint32_t fill = nintendo ? 0xff55585c : xbox[icon];
+            const int side = (std::min)(r.w, r.h);
+            r.x += (r.w - side) / 2;
+            r.y += (r.h - side) / 2;
+            constexpr float stroke = 0.085f;
+            const auto ink = [&](float x, float y)
+            {
+                // The bowls of the B
+                if (letter == 1 && x > 0.08f)
+                {
+                    for (float cy : { -0.21f, 0.21f })
+                    {
+                        const float dx = x - 0.08f, dy = y - cy, d = std::sqrt(dx * dx + dy * dy);
+                        if (std::abs(d - 0.21f) < stroke)
+                            return true;
+                    }
+                }
+                for (const auto& s : letters[letter])
+                {
+                    const float vx = s.x1 - s.x0, vy = s.y1 - s.y0;
+                    const float t = std::clamp(((x - s.x0) * vx + (y - s.y0) * vy) / (vx * vx + vy * vy), 0.0f, 1.0f);
+                    const float dx = x - s.x0 - t * vx, dy = y - s.y0 - t * vy;
+                    if (dx * dx + dy * dy < stroke * stroke)
+                        return true;
+                }
+                return false;
+            };
+            for (int y = 0; y < side; ++y)
+            {
+                for (int x = 0; x < side; ++x)
+                {
+                    const float nx = (2.0f * x + 1 - side) / side, ny = (2.0f * y + 1 - side) / side;
+                    const float d = nx * nx + ny * ny;
+                    if (d > 0.93f)
+                        continue;
+                    if (d > 0.70f)
+                    {
+                        pixels[(r.y + y) * pitch + r.x + x] = 0xffe0e0e0;
+                        continue;
+                    }
+                    // 4 x 4 samples for smooth strokes
+                    int covered = 0;
+                    for (int sy = 0; sy < 4; ++sy)
+                        for (int sx = 0; sx < 4; ++sx)
+                            covered += ink(nx + (2.0f * sx - 3.0f) / (4.0f * side), ny + (2.0f * sy - 3.0f) / (4.0f * side));
+                    const auto mix = [&](int shift)
+                    {
+                        const int base = (fill >> shift) & 0xff;
+                        return static_cast<uint32_t>(base + (255 - base) * covered / 16) << shift;
+                    };
+                    pixels[(r.y + y) * pitch + r.x + x] = 0xff000000 | mix(16) | mix(8) | mix(0);
+                }
+            }
+        }
+
         inline IDirect3DTexture9* GetAtlas(uint8_t* font, int icon)
         {
             auto* wrapper = *reinterpret_cast<uint8_t**>(font + 0x178);
@@ -367,6 +474,13 @@ export namespace GunDevice
             D3DSURFACE_DESC desc{};
             if (FAILED(native->GetLevelDesc(0, &desc)) || !desc.Width || !desc.Height)
                 return nullptr;
+            // The glyphs are drawn several times their texel size: the icons get more texels than the font has, up to
+            // a 1024 x 1024 picture
+            UINT scale = 4;
+            while (scale > 1 && desc.Width * scale * desc.Height * scale > 1024u * 1024u)
+                --scale;
+            desc.Width *= scale;
+            desc.Height *= scale;
             IDirect3DTexture9* texture = nullptr;
             if (FAILED(AtlasDevice->CreateTexture(desc.Width, desc.Height, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr)))
                 return nullptr;
@@ -386,11 +500,77 @@ export namespace GunDevice
                 const auto* uv = reinterpret_cast<const float*>(glyphs + 24 * map[i]);
                 TonyHawkPadIcons::Rect r{ static_cast<int>(uv[0] * desc.Width), static_cast<int>(uv[1] * desc.Height),
                     static_cast<int>((uv[2] - uv[0]) * desc.Width + 0.5f), static_cast<int>((uv[3] - uv[1]) * desc.Height + 0.5f) };
-                if (r.x >= 0 && r.y >= 0 && r.x + r.w <= static_cast<int>(desc.Width) && r.y + r.h <= static_cast<int>(desc.Height))
+                if (r.x < 0 || r.y < 0 || r.x + r.w > static_cast<int>(desc.Width) || r.y + r.h > static_cast<int>(desc.Height))
+                    continue;
+                if (icon >= 12 && icon < 16)
+                    PaintDpad(static_cast<uint32_t*>(lock.pBits), lock.Pitch / 4, r, icon - 12);
+                else if (icon < 4 && index != 1)
+                    PaintLetter(static_cast<uint32_t*>(lock.pBits), lock.Pitch / 4, r, icon, index == 2);
+                else
                     TonyHawkPadIcons::Paint(static_cast<uint32_t*>(lock.pBits), lock.Pitch / 4, r, icon, index + 1);
             }
             texture->UnlockRect(0);
             return result = texture;
+        }
+
+        // Texts with binding names get them when the element is set up; the text elements on screen (footers, button
+        // lines) get their text again when the device used last changes
+        inline void(__cdecl* NativeResolve)(const char*, char*) = nullptr;
+        inline bool(__cdecl* HasBinding)(const char*) = nullptr;
+        inline void(__fastcall* SetText)(void*, void*, const char*) = nullptr;
+        inline SafetyHookMid LineHook;
+        inline SafetyHookInline DestroyHook;
+        struct Written
+        {
+            std::string text;
+            uint32_t seen;
+        };
+        inline std::unordered_map<void*, Written> WrittenTexts;
+        inline bool Shown = false;
+        inline uint32_t FrameCount = 0;
+        inline void* TextTable = nullptr;
+
+        inline std::string Resolve(const std::string& text)
+        {
+            // The game resolves one binding name per pass, at most ten
+            char current[600]{}, next[600]{};
+            strncpy_s(current, text.c_str(), _TRUNCATE);
+            for (int i = 0; i < 10 && HasBinding(current); ++i)
+            {
+                next[0] = 0;
+                NativeResolve(current, next);
+                strncpy_s(current, next, _TRUNCATE);
+            }
+            return current;
+        }
+
+        inline void* __fastcall Destroy(void* element, void* edx)
+        {
+            WrittenTexts.erase(element);
+            return DestroyHook.unsafe_fastcall<void*>(element, edx);
+        }
+
+        // Once per frame, on the game's thread
+        inline void Refresh()
+        {
+            ++FrameCount;
+            const bool pad = UsingPad.load(std::memory_order_relaxed);
+            if (pad == Shown)
+                return;
+            Shown = pad;
+            // Only elements the game laid out on the last frames are still on screen
+            std::vector<std::pair<void*, Written>> shown;
+            for (const auto& entry : WrittenTexts)
+            {
+                if (FrameCount - entry.second.seen <= 2)
+                    shown.push_back(entry);
+            }
+            for (const auto& [element, written] : shown)
+            {
+                if (!WrittenTexts.contains(element))
+                    continue;
+                SetText(element, nullptr, Resolve(written.text).c_str());
+            }
         }
 
         inline void Install()
@@ -411,6 +591,30 @@ export namespace GunDevice
             Number = reinterpret_cast<decltype(Number)>(injector::GetBranchDestination(draw.get_first(2)).as_int());
             ButtonFont = *draw.get_first<uint8_t**>(9);
             injector::MakeCALL(name.get_first(4), Name, true);
+
+            // A text element's setup with a text that names bindings
+            auto line = hook::pattern("8D 54 24 30 AA 52 32 DB 33 FF E8");
+            auto destroy = hook::pattern("56 8B F1 8B 86 9C 01 00 00 85 C0 C7 06");
+            HasBinding = reinterpret_cast<decltype(HasBinding)>(injector::GetBranchDestination(line.get_first(10)).as_int());
+            NativeResolve = reinterpret_cast<decltype(NativeResolve)>(injector::GetBranchDestination(line.get_first(0x29)).as_int());
+            SetText = reinterpret_cast<decltype(SetText)>(injector::GetBranchDestination(line.get_first(0x66)).as_int());
+            LineHook = safetyhook::create_mid(line.get_first(5), [](SafetyHookContext& regs)
+            {
+                WrittenTexts[reinterpret_cast<void*>(regs.esi)] = { reinterpret_cast<const char*>(regs.edx), FrameCount };
+            });
+            DestroyHook = safetyhook::create_inline(destroy.get_first(), Destroy);
+            TextTable = *destroy.get_first<void*>(13);
+            // An element laid out at a recorded place is that text element only while it has the text element's table
+            ElementPlaced = [](void* element)
+            {
+                if (auto found = WrittenTexts.find(element); found != WrittenTexts.end())
+                {
+                    if (*static_cast<void**>(element) == TextTable)
+                        found->second.seen = FrameCount;
+                    else
+                        WrittenTexts.erase(found);
+                }
+            };
             injector::MakeCALL(width.get_first(2), Width, true);
             injector::MakeCALL(draw.get_first(2), Draw, true);
             // The button font is selected after the previous batch was drawn

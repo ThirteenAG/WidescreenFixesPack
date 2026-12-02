@@ -127,7 +127,8 @@ public:
             static SafetyHookInline cameraBeginUpdate = {};
             cameraBeginUpdate = safetyhook::create_inline(injector::GetBranchDestination(beginUpdate.get_first(14)).as_int(), +[](RwCamera* camera) -> int
             {
-                if (camera && camera == *sceneCamera)
+                // Before the first time cycle update (the front end before a game) the camera keeps its own far clip
+                if (camera && camera == *sceneCamera && *farClip > camera->nearPlane)
                 {
                     setFarClipPlane(camera, *farClip);
                     camera->fogPlane = *fogStart;

@@ -37,11 +37,18 @@
 
 ## Settings
 
-Choose the resolution, HUD width, gameplay field of view and video framing in FusionFixHub or on fusionfix.io. Original fits the whole video in a centered 4:3 area; Fill fits it to the screen. Window Mode offers Fullscreen, Windowed and Borderless.
+Choose the resolution, HUD aspect ratio, gameplay field of view and video framing in FusionFixHub or on fusionfix.io. Original fits the whole video in a centered 4:3 area; Fill fits it to the screen. Window Mode offers Fullscreen, Windowed and Borderless.
 
 Raw Mouse Input has a separate sensitivity multiplier. Raw Mouse Data bypasses Windows mouse speed and acceleration. Sensitivity changes apply while playing and are kept when changing presets. The default frame rate limit is 60 FPS.
 
 The gameplay FOV multiplier changes the normal following camera and widens it up to 150 degrees across, so very wide screens keep a usable picture. With a view wider than the screen's own, the edge of the picture can show black when Sam stands close to a wall. Aiming, gadgets and cinematic views keep their own framing. Cutscene Borders sets how cinematics are framed; HUD Aspect Ratio, Cutscene Borders, grain size and the frame rate limit apply while playing.
+
+## Known limits
+
+- Version 1.3 is needed; version 1.0 and some Russian-language releases, which use a different engine build, are not supported.
+- Window mode, resolution, raw mouse input, shadow buffer options and the startup skips apply after a restart.
+- With a field of view wider than the screen's own, the edge of the picture can show black when Sam stands close to a wall. Aiming, gadgets and cinematic views keep their own framing.
+- The in-game font has no accented letters, so the fix's texts in the game use unaccented equivalents.
 
 ## Configuration
 
@@ -53,7 +60,7 @@ Recommended uses the default setup. Vanilla and Enhanced offer alternative prese
 
 ## Installation
 
-Use version 1.3, available as the retail patch and in the current digital releases. Version 1.0 is unsupported. Some Russian-language releases use a different engine build that is not currently supported. The native Direct3D 8 renderer is retained for buffered shadows.
+Use version 1.3, available as the retail patch and in the current digital releases. Version 1.0 is unsupported. Some Russian-language releases use a different engine build that is not supported. The native Direct3D 8 renderer is retained for buffered shadows.
 
 1. Download `SplinterCell.FusionFix.zip` from this release.
 2. Extract the contents directly into the game folder - preserving the `system` folder beside the installed game files.

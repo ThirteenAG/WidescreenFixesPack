@@ -224,6 +224,57 @@ export namespace GTA2Camera
         return CameraUpdateHook.thiscall<int>(camera);
     }
 
+    // Pedestrians are generated on a ring just outside a camera's visibility box,
+    // up to a per-zone number counted inside that box (plus its margin). The
+    // limits were tuned for the 4:3 box at the native zoom: a wider or turned
+    // view spreads the same number over a larger area and walks a longer ring.
+    // Scale both by how much the box grew, keeping the density of the original.
+    struct Population { double area = 1.0, wide = 1.0, tall = 1.0, ring = 1.0; };
+    std::map<char*, Population> Populations;
+    SafetyHookInline GeneratorHook;
+    SafetyHookMid LimitHook;
+    GameRef<uint8_t> nSpawnTries, nSpawnSide, bSpawnAhead;
+    GameRef<int> nSpawnMargin;
+    double LimitScale = 1.0, TriesCarry = 0.0;
+
+    void MeasurePopulation(char* camera, double zoomScale, double width)
+    {
+        auto view = reinterpret_cast<int*>(camera + 0x78), outer = reinterpret_cast<int*>(camera + 0x20);
+        double marginX = double(view[0]) - outer[0] + double(outer[1]) - view[1];
+        double marginY = double(view[2]) - outer[2] + double(outer[3]) - view[3];
+        double ring = std::max(0.0, 2.0 * double(nSpawnMargin));
+        // The box the original game had at this camera height: 4:3, native zoom.
+        double nativeWidth = width * zoomScale, nativeHeight = nativeWidth * 0.75;
+        double nativeArea = (nativeWidth + marginX) * (nativeHeight + marginY);
+        double viewWidth = double(view[1]) - view[0], viewHeight = double(view[3]) - view[2];
+        double area = (double(outer[1]) - outer[0]) * (double(outer[3]) - outer[2]);
+        if (nativeArea <= 0.0 || area <= 0.0) return;
+        auto& population = Populations[camera];
+        population.area = area / nativeArea;
+        population.wide = (viewWidth + ring) / (nativeWidth + ring);
+        population.tall = (viewHeight + ring) / (nativeHeight + ring);
+        population.ring = (viewWidth + viewHeight + 2.0 * ring) / (nativeWidth + nativeHeight + 2.0 * ring);
+    }
+
+    char __fastcall GeneratePeds(void* chars, int, char* camera)
+    {
+        auto found = Populations.find(camera);
+        if (found == Populations.end()) return GeneratorHook.thiscall<char>(chars, camera);
+        const auto& population = found->second;
+        // Tries per tick walk the whole ring, or one side ahead of a moving player.
+        double ratio = bSpawnAhead ? ((nSpawnSide & 1) ? population.wide : population.tall) : population.ring;
+        uint8_t tries = nSpawnTries;
+        TriesCarry += tries * ratio;
+        int scaled = std::clamp(int(TriesCarry), 0, 255);
+        TriesCarry = std::clamp(TriesCarry - scaled, 0.0, 1.0);
+        nSpawnTries = uint8_t(scaled);
+        LimitScale = population.area;
+        auto result = GeneratorHook.thiscall<char>(chars, camera);
+        LimitScale = 1.0;
+        nSpawnTries = tries;
+        return result;
+    }
+
     int* __fastcall UpdateProjection(char* camera, int)
     {
         if (SmoothFollow) Follow(camera);
@@ -232,8 +283,21 @@ export namespace GTA2Camera
         auto original = zoom;
         if (width > 0 && height > 0 && zoom > 0)
             zoom = std::max(1, int(std::lround(double(zoom) * (4.0 / 3.0) / (double(width) / height) / RangeScale)));
+        auto scaled = zoom;
         auto result = ProjectionHook.thiscall<int*>(camera);
         zoom = original;
+        auto view = reinterpret_cast<int*>(camera + 0x78), outer = reinterpret_cast<int*>(camera + 0x20);
+        double viewWidth = double(view[1]) - view[0];
+        if (width > 0 && height > 0 && width * 3 != height * 4)
+        {
+            // The game makes the box 0.75 as tall as it is wide, the 4:3 screen.
+            // Fit it to the screen, so the margins keep their native size and
+            // nothing counts as visible above or below the picture.
+            double cy = (double(view[2]) + view[3]) * 0.5, half = viewWidth * 0.5 * height / width;
+            int top = view[2] - outer[2], bottom = outer[3] - view[3];
+            view[2] = int(std::lround(cy - half)); view[3] = int(std::lround(cy + half));
+            outer[2] = view[2] - top; outer[3] = view[3] + bottom;
+        }
         if (Active)
         {
             // A turned view reaches the world through its corners in every
@@ -248,6 +312,7 @@ export namespace GTA2Camera
                 if (offset == 0x78) { rect[0] = std::max(rect[0], 0); rect[2] = std::max(rect[2], 0); }
             }
         }
+        if (original > 0) MeasurePopulation(camera, double(scaled) / original, viewWidth);
         return result;
     }
 
@@ -416,6 +481,21 @@ export namespace GTA2Camera
         ProjectionHook = safetyhook::create_inline(projection.get_first(), UpdateProjection);
         auto update = hook::pattern("51 56 57 8B F1 E8 ? ? ? ? 8D BE A0 00 00 00 8D 44 24 08 57 50 B9");
         CameraUpdateHook = safetyhook::create_inline(update.get_first(), UpdateCamera);
+
+        auto generator = hook::pattern("83 EC 68 53 55 56 8B F1 57 8D 4C 24 18 89 74 24 4C E8");
+        nSpawnMargin.SetAddress(*generator.get_first<int*>(0x22));
+        auto ahead = hook::pattern("A0 ? ? ? ? 84 C0 89 74 24 2C C7 44 24 1C 00 00 00 00 74 3B 68 ? ? ? ? E8 ? ? ? ? 48 83 F8 03 77 2B FF 24 85 ? ? ? ? B0 01 A2");
+        bSpawnAhead.SetAddress(*ahead.get_first<uint8_t*>(1));
+        nSpawnSide.SetAddress(*ahead.get_first<uint8_t*>(47));
+        auto tries = hook::pattern("A0 ? ? ? ? 8A 0D ? ? ? ? C6 44 24 7C 00 84 C9 0F 86");
+        nSpawnTries.SetAddress(*tries.get_first<uint8_t*>(7));
+        GeneratorHook = safetyhook::create_inline(generator.get_first(), GeneratePeds);
+        // The zone's pedestrian density / 25 against the number in view.
+        auto limit = hook::pattern("B8 1F 85 EB 51 F7 E9 C1 FA 03 8B C2 33 C9 C1 E8 1F 03 D0 8B 44 24 ? 8A 48 06 3B CA");
+        LimitHook = safetyhook::create_mid(limit.get_first(19), [](SafetyHookContext& context)
+        {
+            if (LimitScale != 1.0) context.edx = uint32_t(std::lround(int(context.edx) * LimitScale));
+        });
 
 
         gbh_DrawTile.SetAddress(ExportSlot("gbh_DrawTile"));

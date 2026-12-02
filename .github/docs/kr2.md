@@ -13,7 +13,7 @@
 ## Fixes
 
 - **Resolution and aspect ratio** — Supports custom resolutions, including render targets larger than the original 2048-pixel limit. The gameplay view widens at the sides while retaining its original height.
-- **HUD** — Auto places the HUD near the screen edges; a choice of centered HUD boxes is available. The cockpit retains its original centered 4:3 view and instruments, with black side areas on wider screens. Menu artwork keeps its original proportions.
+- **HUD** — Auto places the HUD near the screen edges; a choice of centered HUD boxes is available. The cockpit view widens at the sides like the other views: the roof lining and the doors continue past the original dashboard, with the side windows between them; its instruments stay on the dashboard. Menu artwork keeps its original proportions.
 - **Videos** — Original fits the whole video in the original 4:3 presentation. Fill removes the encoded black borders from the intro and keeps the full picture for videos that use it, including the flash in New Game.
 - **Frame rate** — An adjustable limiter replaces the native limits, and game time follows real time.
 - **Window modes** — Choose fullscreen, framed windowed or borderless. Resolution and mode changes require a restart.
@@ -43,6 +43,13 @@ Change settings on fusionfix.io or in FusionFixHub. Recommended is the default p
 The archive includes Xidi for the game's native DirectInput controls. Connect an XInput controller, or expose a PlayStation or Nintendo controller through Steam Input or DS4Windows.
 
 Use the left stick to steer, RT to accelerate and LT to brake. A/B/X/Y select laser, plasma, rockets or no weapon; RB fires the selected offensive gadget, LB jumps, left-stick click resets the car, right-stick click scans and View changes camera. The right stick operates shield, micro jammer and target/camera cycling. The d-pad selects Super Pursuit Mode, targets and ski modes in gameplay; menus use the d-pad, A to confirm and B to go back. Menu pauses or continues. In the pause menu's quit question, A answers yes and B no, and its answers show A and B while a pad is used. The Controls page and the front-end menus follow the last input device; the in-game pause, quit, retry and loading boxes hide their keyboard key pictures while a pad is used.
+
+## Known limits
+
+- The fix adds no settings page inside the game; change settings on fusionfix.io or in FusionFixHub.
+- Resolution and window mode changes need a restart.
+- Auto controller labels are Xbox labels, because XInput does not tell which controller family is connected.
+- The in-game pause, quit, retry and loading boxes show no controller button pictures; their keyboard key pictures are hidden while a pad is used.
 
 ## Installation
 

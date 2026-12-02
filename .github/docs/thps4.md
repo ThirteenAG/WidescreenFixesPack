@@ -14,7 +14,7 @@
 
 Open **Options → Plugins → Tony Hawk Pro Skater 4 Fusion Fix** for the fix's settings and presets. Plugins is the last row of the Options menu, both on the main menu and in the pause menu. `Game/scripts/TonyHawksProSkater4.FusionFix.cfg` is created on first start; fusionfix.io and FusionFixHub change the same settings.
 
-Left and Right change a value, Enter steps it forward. **Details** below a setting shows its full description; **More pages** and **Previous pages** move through the list and **Back** returns to Options with Plugins selected. Presets apply only to this plugin. A restart notice appears when a changed option needs the game to restart, and disappears when the value is set back.
+Up and Down choose a row, Left and Right change a value, Enter steps it forward, Back returns one level to the row you came from. On the main menu the lists sit in the game's skateshop box, as its Soundtrack list does; in the pause menu they sit on the Options panel. A long list scrolls with the game's arrows and stops at its ends. The fix's page holds **Preset** (applies only to this plugin), a row per settings group and **Restore defaults**. The selected row's description runs line by line under the list. A restart notice appears there when a changed option needs the game to restart, and disappears when the value is set back. Back on the Plugins list returns to Options with Plugins selected.
 
 | Setting | Values | Default |
 |---|---|---|

@@ -33,7 +33,7 @@ The included ASI loader provides Direct3D 8 to 9 conversion. Keep `dinput.dll`, 
 - **Xbox 360 Gamma** — A custom gamma curve that produces a higher-contrast image with deeper colors. Uses the Direct3D 8 to 9 conversion included in the ASI loader.
 - **Anti-aliasing** — SMAA smooths image edges. Requires the included Direct3D 8 to 9 conversion and the game’s own anti-aliasing disabled.
 - **VSync** — Turn off the vertical sync the game always uses in fullscreen mode.
-- **Frame rate limit** — Unlimited (the game's own behaviour: it has no cap), the monitor's refresh rate (default), or a number of frames per second up to 240, paced precisely. Applies at once. The game runs on variable frame times and, unlike the first game, has no corrections for its physics at high frame rates, so the limit, the refresh rate included, stays at 240 or below; at several hundred frames per second its physics and scripted events are reported to misbehave.
+- **Frame rate limit** — Unlimited (the game's own behaviour: it has no cap), the monitor's refresh rate (default), or a number of frames per second up to 240, paced precisely. Applies at once. The game runs on variable frame times and steps its physics in pieces of 1 to 12 milliseconds, so physics keep their speed at any frame rate. Jumps and shootdodges now keep their 60 FPS height at higher frame rates (originally a jump rose 1.47 m at 60 FPS and 1.42 m at 180). The limit, the refresh rate included, stays at 240 or below: higher rates are untested.
 - **Window mode** — Full screen, a window, or a borderless window, without the `-window` switch. The window has the size of the resolution picked at startup and is centered on its monitor; a window as large as the monitor covers it exactly, its title bar and borders outside the screen. Full screen with `-window` gives the borderless window, as before. The game is DPI aware (per monitor), so Windows scaling doesn't blur or crop it, and the window has square corners on Windows 11. Needs a restart.
 - **Skip intro** — Skips the logo movie at startup, as the game's `-skipstartup` switch does (on by default; needs a restart).
 - **Graphic novels** — Fill the screen with graphic novel pages or keep the original framing, in the menu or with the configured hotkey (F2 by default) or Y on a controller. In fullscreen, whole pages are shown as large as the screen allows and the playback controls appear while the mouse cursor is at the bottom of the screen; the keyboard navigates pages too. The cursor stays hidden until the mouse moves.
@@ -53,8 +53,9 @@ Use the retail 1.01 update or the Steam release. Unsupported executables, an out
 ## Known limits
 
 
-- The game's physics are not corrected for high frame rates; the limit stays at 240 frames per second or below (except Unlimited).
+- The frame rate limit stays at 240 frames per second or below (except Unlimited), because higher rates are untested. Below 60 FPS jumps rise a little higher, as in the original game.
 - Rows show their value in their name; sliders whose name and value would be too long show only the name.
+- The game's help line has room for one line: a longer description is shown in parts, numbered such as [1/3], each for five seconds.
 
 ---
 

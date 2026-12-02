@@ -26,7 +26,7 @@
 
 Fullscreen, framed Windowed and Borderless modes are available. Resolution values of 0 use the desktop resolution. Window mode and resolution require a restart; the game's device setup does not provide live resizing or an Alt+Enter transition. Windowed clients render at the selected size, with DPI handling and square corners.
 
-The frame limit accepts 30–1000 FPS, 0 for unlimited, or -1 for the monitor refresh rate. Clock, driving and relative DirectInput mouse timing corrections remain active at every limit. **60 FPS is recommended**; the full mission and physics matrix above 60 FPS has not been exhaustively tested.
+The frame limit accepts 30–1000 FPS, 0 for unlimited, or -1 for the monitor refresh rate. Clock, driving and relative DirectInput mouse timing corrections remain active at every limit. **60 FPS is recommended**; above it, some missions and physics may not behave as intended.
 
 Pause in Background and Confine Cursor apply live. Skip Intro Videos affects startup logos and the title trailer; story scenes remain available. Updates are off by default and can be enabled for notices in the native Plugins menu.
 
@@ -34,4 +34,9 @@ Controller icons offer Auto, Xbox, PlayStation and Nintendo artwork using the ga
 
 The existing SMAA, console gamma, map marker, high-resolution interface/font/cursor and shutdown audio fixes are retained. Recommended and Enhanced add SMAA, Enhanced also console gamma; every preset uses the game's own 60 FPS limit. Vanilla keeps the corrections active while retaining intros.
 
-Native option help, the full description on F1, per-plugin presets and restart notices are also available in the Plugins menu.
+Native option help, the full description on F1, per-plugin presets and restart notices are also available in the Plugins menu. Each list shows four rows at a time with the help under them and scrolls with Up and Down, Page Up/Page Down, Home/End or the mouse wheel; categories open their own list, and Back returns to the row you came from.
+
+## Known limits
+
+- Window mode and resolution apply after a restart; there is no live resizing or Alt+Enter switching.
+- Changing the controller icons needs a restart, because the game caches its menu artwork.

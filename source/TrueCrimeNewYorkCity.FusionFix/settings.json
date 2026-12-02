@@ -33,7 +33,7 @@
     },
     {
       "id": "controls",
-      "title": "@page.controls",
+      "title": "@page.input",
       "section": "controls"
     },
     {
@@ -377,6 +377,35 @@
         "setting": "MAIN.RawInputMouse",
         "equals": true
       }
+    },
+    {
+      "id": "MAIN.ModernControls",
+      "type": "bool",
+      "default": true,
+      "label": "@ModernControls",
+      "description": "@ModernControls.description",
+      "page": "controls",
+      "apply": "restart",
+      "presets": {
+        "vanilla": false,
+        "recommended": true,
+        "enhanced": true
+      }
+    },
+    {
+      "id": "MAIN.GamepadIcons",
+      "type": "choice",
+      "default": 0,
+      "label": "@GamepadIcons",
+      "description": "@GamepadIcons.description",
+      "page": "controls",
+      "apply": "live",
+      "choices": [
+        { "value": 0, "label": "@GamepadIcons.auto" },
+        { "value": 1, "label": "Xbox" },
+        { "value": 2, "label": "PlayStation" },
+        { "value": 3, "label": "Nintendo" }
+      ]
     },
     {
       "id": "MAIN.ConfineCursor",

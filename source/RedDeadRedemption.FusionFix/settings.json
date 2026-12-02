@@ -35,6 +35,15 @@
         "recommended": true,
         "enhanced": true
       }
+    },
+    {
+      "id": "MAIN.CheckForUpdates",
+      "type": "bool",
+      "default": false,
+      "label": "@MAIN.CheckForUpdates",
+      "description": "@MAIN.CheckForUpdates.description",
+      "page": "game",
+      "apply": "live"
     }
   ]
 }

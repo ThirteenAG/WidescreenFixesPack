@@ -10,6 +10,7 @@ export module Window;
 import ComVars;
 import Overlay;
 import RawInput;
+import Prompts;
 
 // Window modes (fullscreen, framed window, borderless), DPI-correct placement and focus handling. The game keeps its
 // own resolution choice (startup dialog, prefs.dat); the fix decides only whether it runs in a window.
@@ -161,6 +162,7 @@ namespace TCWindow
     LRESULT __fastcall Procedure(void* self, void* edx, HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     {
         LRESULT result = 0;
+        TCPrompts::Message(message, lParam);
         if (TCOverlay::Message(window, message, wParam, lParam, result))
             return result;
         if (FocusPolicyChanged && message == FocusPolicyChanged && window == Window.load(std::memory_order_relaxed))

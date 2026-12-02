@@ -62,5 +62,9 @@
   "MAIN.RawInputMouse.description": "Verwendet rohe relative Mausbewegungen von Windows und entfernt den horizontalen Eingabefehler des Spiels. Gilt sofort.",
   "menu.help": "Hilfe (F1)",
   "menu.help.pad": "Hilfe ({button})",
-  "button.triangle": "Dreieck"
+  "button.triangle": "Dreieck",
+  "display.FPSLimit": "Bildratenbegrenzung",
+  "display.FPSLimit.description": "Begrenzt die Bilder pro Sekunde. Das Originalspiel läuft mit 30. 0 ist unbegrenzt; Bildwiederholrate des Monitors folgt dem Bildschirm. Der Musikunterricht behält das eigene Tempo des Spiels. Wirkt sofort.",
+  "display.FPSLimit.unlimited": "Unbegrenzt",
+  "display.FPSLimit.monitor": "Bildwiederholrate des Monitors"
 }

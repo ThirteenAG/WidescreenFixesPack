@@ -17,7 +17,8 @@ import SplitScreen;
 // right, the rest stays centred. The move is made in the element's own position before the game builds its world
 // matrix, so its children and the texts the game places from that position move with it. Markers projected from 3D
 // positions keep their place. Menus and full screens (inventory, map, loading) stay in the 16:9 box. In split screen
-// each player's HUD is spread the same way within that player's view (SplitScreen).
+// each player's HUD is spread the same way within that player's view (SplitScreen); in a view taller than the split
+// HUD box (side by side) the groups at the top or bottom of the box move to the top or bottom of the view.
 
 namespace
 {
@@ -69,8 +70,13 @@ namespace
         bool hud = false;
         bool projected = false;
         bool shifted = false;
+        bool shiftedY = false;
         float base = 0.0f;
         float written = 0.0f;
+        float baseY = 0.0f;
+        float writtenY = 0.0f;
+        float low = 0.0f;           // a group's extent: its children's offsets from it, in layout units
+        float high = 0.0f;
     };
 
     std::mutex Mutex;
@@ -118,10 +124,39 @@ namespace
 
     thread_local int Projecting = 0;
 
-    // An element's position (+0x50) right before its world matrix is built
+    uintptr_t Parent(uintptr_t e)
+    {
+        return Field<uintptr_t>(e, 0x144);
+    }
+
+    // The group an element belongs to: the ancestor right below the layout's root, when everything above that
+    // group sits at 0, 0. Its children's offsets give the group's extent.
+    uintptr_t Group(uintptr_t e, float& offset)
+    {
+        offset = 0.0f;
+        for (auto child = e; const auto parent = Parent(child); child = parent)
+        {
+            bool top = true;
+            for (auto p = parent; p; p = Parent(p))
+            {
+                if (Field<float>(p, 0x50) != 0.0f || Field<float>(p, 0x54) != 0.0f)
+                {
+                    top = false;
+                    break;
+                }
+            }
+            if (top)
+                return child;
+            offset += Field<float>(child, 0x54);
+        }
+        return 0;
+    }
+
+    // An element's position (+0x50 x, +0x54 y) right before its world matrix is built
     void PlaceElement(uintptr_t e)
     {
         auto& x = Field<float>(e, 0x50);
+        auto& y = Field<float>(e, 0x54);
         std::lock_guard lock(Mutex);
         auto it = Elements.find(e);
         if (it == Elements.end() || !it->second.hud)
@@ -134,8 +169,44 @@ namespace
         // A position written by the game since our last move is the new base
         if (!state.shifted || x != state.written)
             state.base = x;
+        if (!state.shiftedY || y != state.writtenY)
+            state.baseY = y;
+
+        // In split screen a player's view can be taller than the split HUD box: groups in the top or bottom quarter
+        // of the box (by their extent) move to the top or bottom edge of the view
+        float shiftY = 0.0f;
+        if (const float spread = SplitScreen::HudShiftY(); spread >= 1.0f)
+        {
+            float offset = 0.0f;
+            const auto group = Group(e, offset);
+            if (group == e)
+            {
+                const float center = state.baseY + (state.low + state.high) * 0.5f;
+                if (center < 360.0f / 4.0f)
+                    shiftY = -spread;
+                else if (center > 360.0f * 3.0f / 4.0f)
+                    shiftY = spread;
+            }
+            else if (group)
+            {
+                if (auto g = Elements.find(group); g != Elements.end())
+                {
+                    g->second.low = std::min(g->second.low, offset);
+                    g->second.high = std::max(g->second.high, offset);
+                }
+            }
+        }
+        if (shiftY != 0.0f)
+        {
+            y = state.baseY + shiftY;
+            state.writtenY = y;
+            state.shiftedY = true;
+        }
+        else if (std::exchange(state.shiftedY, false))
+            y = state.baseY;
+
         // Only elements whose parents all sit at x 0: their position is a place on the layout
-        for (auto parent = Field<uintptr_t>(e, 0x144); parent; parent = Field<uintptr_t>(parent, 0x144))
+        for (auto parent = Parent(e); parent; parent = Parent(parent))
         {
             if (Field<float>(parent, 0x50) != 0.0f)
             {

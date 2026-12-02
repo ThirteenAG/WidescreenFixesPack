@@ -95,11 +95,16 @@ namespace
 
     enum PadButton { PadA, PadB, PadX, PadY, PadLB, PadRB, PadBack, PadStart, PadLS, PadRS, PadButtonCount };
 
+    // The game binds actions other than steering and the pedals only to buttons and d-pad directions, and reads
+    // 16 buttons. The pad has 10, the others report stick directions and the triggers as buttons, so these can
+    // be bound to every action. Left stick left/right steers and the right stick turns the camera.
+    enum VirtualButton { PadLeftStickUp = PadButtonCount, PadLeftStickDown, PadRightStickUp, PadRightStickDown, PadLTButton, PadRTButton, PadAllButtonCount };
+
     IDirectInputDevice8A** Joysticks = nullptr;
     uint8_t** JoyStateCopy = nullptr;
 
-    enum class IconStyle { Xbox, PlayStation };
-    const int* pGamepadIcons = nullptr;   // 0 = auto, 1 = Xbox, 2 = PlayStation; also changed in the options menu
+    enum class IconStyle { Xbox, PlayStation, Off };
+    const int* pGamepadIcons = nullptr;   // 0 = auto, 1 = Xbox, 2 = PlayStation, 3 = off; also changed in the options menu
     std::atomic<IconStyle> CurrentIconStyle = IconStyle::Xbox;
     std::atomic<bool> bDevicesChanged = false;     // rescan for new game controllers
     std::atomic<bool> bIconStyleOutdated = false;  // detect the icon style again
@@ -171,7 +176,12 @@ namespace
 {
     IconStyle DetectIconStyle()
     {
-        return std::clamp(*pGamepadIcons, 0, 2) == 2 ? IconStyle::PlayStation : IconStyle::Xbox;
+        switch (*pGamepadIcons)
+        {
+            case 2: return IconStyle::PlayStation;
+            case 3: return IconStyle::Off;
+            default: return IconStyle::Xbox;
+        }
     }
 }
 
@@ -315,6 +325,12 @@ namespace
             case OfsRightY: return "Right Stick Y";
             case OfsLT: return names.leftTrigger;
             case OfsRT: return names.rightTrigger;
+            case OfsButton0 + PadLeftStickUp: return "Left Stick Up";
+            case OfsButton0 + PadLeftStickDown: return "Left Stick Down";
+            case OfsButton0 + PadRightStickUp: return "Right Stick Up";
+            case OfsButton0 + PadRightStickDown: return "Right Stick Down";
+            case OfsButton0 + PadLTButton: return names.leftTrigger;
+            case OfsButton0 + PadRTButton: return names.rightTrigger;
         }
 
         if (offset >= OfsButton0 && offset < OfsButton0 + PadButtonCount)
@@ -409,7 +425,7 @@ namespace
     // The text of a front end string with the button in front, or nullptr
     const wchar_t* PromptText(uintptr_t feString, const wchar_t* text)
     {
-        if (!text || text[0] == L'$' || !LastInputWasPad())
+        if (CurrentIconStyle == IconStyle::Off || !text || text[0] == L'$' || !LastInputWasPad())
             return nullptr;
 
         constexpr size_t LanguageHash = 0x60, Flags = 0x1C;
@@ -447,9 +463,13 @@ namespace
         if (bIconStyleOutdated.exchange(false))
             CurrentIconStyle = DetectIconStyle();
 
+        // With the icons off the strings are only laid out again once, to remove the icons
+        static IconStyle lastStyle = CurrentIconStyle;
+        if (CurrentIconStyle == IconStyle::Off && lastStyle == IconStyle::Off)
+            return;
+
         bool pad = LastInputWasPad();
         bool dialog = CurrentDialog != 0;
-        static IconStyle lastStyle = CurrentIconStyle;
         static bool bLastDialog = false;
         if (pad != bLastPromptsForPad || lastStyle != CurrentIconStyle || dialog != bLastDialog)
         {
@@ -506,10 +526,46 @@ namespace ButtonIcons
         return GetTextureInfo(bStringHash(name), 0, 0);
     }
 
-    // Icons are square and as high as a line of text
-    float IconSize(uintptr_t font)
+    // Consoles draw the button texture centred on the line of text. The PC prompts sit in framed buttons that
+    // are too short for a whole line, so icons span the label's letters instead: from the top of the capitals
+    // to the bottom of the descenders, the same room the game's own text uses inside the frame.
+    // FEngFont: +0x0C RealFont, +0x24 line height, +0x28 glyph offset down. RealFont: +0x0A glyph count,
+    // +0x0C flags, +0x14 glyph table offset. Glyph: +0 character, +3 height, +0x0A offset down.
+    struct IconBox
     {
-        return *reinterpret_cast<float*>(font + 0x24);
+        float top = 0.0f;   // below the top of the line
+        float size = 0.0f;
+    };
+
+    uintptr_t FindGlyph(uintptr_t realFont, wchar_t character)
+    {
+        int count = *reinterpret_cast<uint16_t*>(realFont + 0x0A);
+        size_t stride = (*reinterpret_cast<uint32_t*>(realFont + 0x0C) & 0x40000) ? 16 : 12;
+        auto glyphs = realFont + *reinterpret_cast<uint32_t*>(realFont + 0x14);
+        if (character - 32 < count && *reinterpret_cast<uint16_t*>(glyphs + stride * (character - 32)) == character)
+            return glyphs + stride * (character - 32);
+        for (int i = 0; i < count; ++i)
+        {
+            if (*reinterpret_cast<uint16_t*>(glyphs + stride * i) == character)
+                return glyphs + stride * i;
+        }
+        return 0;
+    }
+
+    IconBox IconMetrics(uintptr_t font)
+    {
+        auto realFont = *reinterpret_cast<uintptr_t*>(font + 0x0C);
+        auto capital = FindGlyph(realFont, L'H');
+        auto descender = FindGlyph(realFont, L'g');
+
+        // A font without these letters: the whole line
+        if (!capital || !descender)
+            return { 0.0f, *reinterpret_cast<float*>(font + 0x24) };
+
+        float offset = *reinterpret_cast<float*>(font + 0x28);
+        float top = offset + *reinterpret_cast<int8_t*>(capital + 0x0A);
+        float bottom = offset + *reinterpret_cast<int8_t*>(descender + 0x0A) + *reinterpret_cast<uint8_t*>(descender + 3);
+        return { top, bottom - top };
     }
 }
 
@@ -520,7 +576,7 @@ namespace
     const char* __fastcall GetJoystickBindingName(uintptr_t channel, void* edx, int action, int secondary)
     {
         auto index = Channel::At<int32_t>(channel, Channel::Index);
-        if (!IsGamepad(GetJoystick(index)))
+        if (CurrentIconStyle == IconStyle::Off || !IsGamepad(GetJoystick(index)))
             return shGetJoystickBindingName.unsafe_fastcall<const char*>(channel, edx, action, secondary);
 
         // Same search as the game: axis bindings first, then buttons, then d-pad directions.
@@ -695,6 +751,41 @@ namespace
     }
 }
 
+// Stick directions and triggers as buttons, added to the pad's state right after the game reads it
+namespace
+{
+    uint8_t* JoyStates = nullptr;                   // the states the game reads, JoyStateSize each
+    uintptr_t JoystickChannel[MaxJoysticks] = {};   // the channel of each joystick, to see what it's binding
+    bool VirtualPressed[MaxJoysticks][PadAllButtonCount] = {};
+
+    void AddVirtualButtons(int index, DIJOYSTATE2& state)
+    {
+        auto kind = GetPadKind(GetJoystick(index));
+        if (kind == PadKind::None)
+            return;
+
+        // While steering or a pedal is being bound, the stick or trigger is bound as an axis
+        auto channel = JoystickChannel[index];
+        auto binding = channel ? Channel::At<int32_t>(channel, Channel::ConfigMode) : 0;
+        bool axisBinding = binding >= ActionThrottle && binding <= ActionSteerRight;
+
+        // Pressed past half way, released below a third
+        auto update = [&](int button, LONG value)
+        {
+            auto& pressed = VirtualPressed[index][button];
+            pressed = !axisBinding && value > (pressed ? 3300 : 5000);
+            state.rgbButtons[button] = pressed ? 0x80 : 0;
+        };
+        update(PadLeftStickUp, -state.lY);
+        update(PadLeftStickDown, state.lY);
+        update(PadRightStickUp, -state.lRy);
+        update(PadRightStickDown, state.lRy);
+        // Without Xidi both triggers are on Z: LT above the centre, RT below it
+        update(PadLTButton, state.lZ);
+        update(PadRTButton, kind == PadKind::Xidi ? state.lRz : -state.lZ);
+    }
+}
+
 // Per-frame processing of a joystick channel, after the game built its action mask and analog bytes
 namespace
 {
@@ -734,10 +825,15 @@ namespace
 
     void ProcessJoystickChannel(uintptr_t channel)
     {
-        if (Channel::At<int32_t>(channel, Channel::DeviceType) == Channel::KeyboardType || Channel::At<int32_t>(channel, Channel::ConfigMode) != 0)
+        if (Channel::At<int32_t>(channel, Channel::DeviceType) == Channel::KeyboardType)
             return;
 
         int index = Channel::At<int32_t>(channel, Channel::Index);
+        if (index >= 0 && index < MaxJoysticks)
+            JoystickChannel[index] = channel;
+
+        if (Channel::At<int32_t>(channel, Channel::ConfigMode) != 0)
+            return;
         auto device = GetJoystick(index);
         auto state = GetJoyState(index);
         if (!device || !state)
@@ -877,6 +973,16 @@ public:
                 }
             });
 
+            // The game reads the joysticks' states: add the stick directions and triggers as buttons
+            pattern = hook::pattern("8D 95 ? ? ? ? 8D 3C 28 8B F2 52 B9 44 00 00 00 89 7C 24 ? F3 A5 8B 04 9D ? ? ? ? 8B 08 68 10 01 00 00 50 FF 51 24 8B F0 85 F6");
+            JoyStates = *pattern.get_first<uint8_t*>(2);
+            static auto ReadJoystickHook = safetyhook::create_mid(pattern.get_first(41), [](SafetyHookContext& regs)
+            {
+                int index = int(regs.ebx);
+                if (int32_t(regs.eax) >= 0 && index >= 0 && index < MaxJoysticks)
+                    AddVirtualButtons(index, *reinterpret_cast<DIJOYSTATE2*>(JoyStates + JoyStateSize * index));
+            });
+
             // While the controls menu is open the game enumerates all game controllers every 32 frames to
             // find new ones. That's slow with many HID devices and makes the menu stutter. Only do it after
             // Windows reports a device change.
@@ -936,6 +1042,8 @@ public:
                 // FEngFont::RenderString at a "$...$" token: ebp = text, ebx = font
                 static auto RenderTokenHook = safetyhook::create_mid(render.get_first(), [](SafetyHookContext& regs)
                 {
+                    if (CurrentIconStyle == IconStyle::Off)
+                        return;
                     auto texture = ButtonIcons::TokenTexture(reinterpret_cast<const wchar_t*>(regs.ebp));
                     if (!texture)
                         return;
@@ -957,19 +1065,20 @@ public:
                     uint32_t color[4];
                     std::fill(std::begin(color), std::end(color), (textColor & 0xFF000000) | 0x808080);
 
-                    float size = ButtonIcons::IconSize(regs.ebx);
+                    auto box = ButtonIcons::IconMetrics(regs.ebx);
+                    float top = y + box.top;
                     using AddPolyFn = uintptr_t(__thiscall*)(uintptr_t, float, float, float, float, uintptr_t, float, float, float, float, uint32_t*, uintptr_t, bool);
-                    auto poly = reinterpret_cast<AddPolyFn>(ButtonIcons::AddPoly)(renderObject, x, y, x + size, y + size, z, 0.0f, 0.0f, 1.0f, 1.0f, color, renderInfo, flag);
+                    auto poly = reinterpret_cast<AddPolyFn>(ButtonIcons::AddPoly)(renderObject, x, top, x + box.size, top + box.size, z, 0.0f, 0.0f, 1.0f, 1.0f, color, renderInfo, flag);
                     if (poly)
                         *reinterpret_cast<void**>(poly + ButtonIcons::PolyTexture) = texture;
-                    x += size;
+                    x += box.size;
                 });
 
                 // FEngFont::GetLineWidth at a token: edi = text, width at esp+0x28, font at esp+0x10
                 static auto TokenWidthHook = safetyhook::create_mid(width.get_first(), [](SafetyHookContext& regs)
                 {
-                    if (ButtonIcons::TokenTexture(reinterpret_cast<const wchar_t*>(regs.edi)))
-                        *reinterpret_cast<float*>(regs.esp + 0x28) += ButtonIcons::IconSize(*reinterpret_cast<uintptr_t*>(regs.esp + 0x10));
+                    if (CurrentIconStyle != IconStyle::Off && ButtonIcons::TokenTexture(reinterpret_cast<const wchar_t*>(regs.edi)))
+                        *reinterpret_cast<float*>(regs.esp + 0x28) += ButtonIcons::IconMetrics(*reinterpret_cast<uintptr_t*>(regs.esp + 0x10)).size;
                 });
             }
 

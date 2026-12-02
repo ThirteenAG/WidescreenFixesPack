@@ -18,7 +18,7 @@ export module Menu;
 
 import ComVars;
 
-// The fix's settings as an extra entry of the game's Options page (Gamer's Edition)
+// The fix's settings as an extra entry of the game's Options page
 namespace KongMenu::Native
 {
     // Game pointers that are not set yet read as zero
@@ -30,13 +30,15 @@ namespace KongMenu::Native
         return value;
     }
 
-    // Gamer's Edition function addresses, resolved by Resolve() once the executable is recognised; its variables are
-    // in ComVars
+    // Function addresses, resolved by Resolve() once the edition is known; its variables are in ComVars
     struct Addresses
     {
-        uintptr_t model, slot, setText, move, flags, color, size, align, measure, clearEffects, font, pressed, key;
+        uintptr_t model, slot, setText, move, flags, color, size, align, measure, clearEffects, pressed, key;
         uintptr_t common, commonInput, whole, world, options, select, mouse, title, pause, temporary, object, behavior;
-        uintptr_t language, subtitle, selectReturn, mouseReturn;
+        uintptr_t language, subtitle, selectReturn, mouseReturn, fade;
+        int rows = 5;                       // the Options page's first entry, relative to its first text slot
+        size_t confirm = 1388;              // the page's pending confirmation in its parameters
+        float back[4]{ 0.08f, 0.26f, 0.88f, 0.97f };  // the area of the page's Back button: left, right, top, bottom
     };
 
     Addresses& Address()
@@ -65,43 +67,69 @@ namespace KongMenu::Native
             a.model = at("8B 44 24 04 85 C0 74 19 8B 08 F6 C5 40 74 12 8B 40 14 8B 08 8B 01 85 C0 74 07 8B 10 83 3A 0A 74 02 33 C0 C3");
             a.slot = at("8B 4C 24 04 8B 41 1C 85 C0 74 10 8B 44 24 08 85 C0");
             a.setText = at("53 8B 5C 24 10 85 DB 0F 84 ? ? ? ? 56 57 8B 7C 24 10");
-            a.move = call("E8 ? ? ? ? 83 C4 0C EB 5F");
             a.flags = call("E8 ? ? ? ? 83 C4 0C EB 2D");
             a.color = call("E8 ? ? ? ? 83 C4 14 6A 10");
             a.size = at("8B 44 24 04 83 EC 08 85 C0 0F 84 ? ? ? ? 8B 08");
             a.align = at("8B 44 24 04 83 EC 14 85 C0 0F 84 ? ? ? ? 8B 08");
             a.measure = at("83 EC 18 57 8B 7C 24 30 85 FF 75 07 33 C0 5F 83 C4 18");
             a.clearEffects = at("8B 44 24 04 50 E8 ? ? ? ? 83 C4 04 85 C0 0F 84 ? ? ? ?");
-            a.font = at("53 55 56 8B 74 24 14 83 FE 02 73 0D E8 ? ? ? ?");
             a.pressed = call("E8 ? ? ? ? 83 C4 04 EB 3A 8B 45 08");
             a.key = call("E8 ? ? ? ? 83 C4 04 85 C0 75 49");
             a.common = at("55 8B EC 83 EC 50 A1 ? ? ? ? 8B 48 40 89 4D FC 8B 15 ? ? ? ? 89 55 F8 8D 45 D4 50 E8 ? ? ? ? 83 C4 04 8B 4D D4 89 4D EC 8B 55 D8 89 55 F0 8B 45 DC 89 45 F4 8B 4D FC 81 C1 E4 01 00 00");
             a.commonInput = at("55 8B EC 83 EC 08 A1 ? ? ? ? 8B 48 40 89 4D FC 8B 15 ? ? ? ? 89 55 F8 E8 ? ? ? ? 83 F8 02");
-            a.whole = at("55 8B EC 83 EC 24 68 ? ? ? ? E8 ? ? ? ? 83 C4 04 E8 ? ? ? ?");
-            a.world = at("55 8B EC 81 EC 9C 00 00 00 8B 45 08 A3 ? ? ? ?");
-            a.options = at("55 8B EC 81 EC C0 00 00 00 A1 ? ? ? ? 8B 48 40 89 4D F0 8B 15 ? ? ? ? 89 55 EC 8B 45 F0 83 78 08 00");
             a.select = at("55 8B EC 83 EC 08 A1 ? ? ? ? 8B 48 40 89 4D FC 8B 15 ? ? ? ? 89 55 F8 8B 45 FC 83 78 4C 01 75 38");
             a.mouse = at("55 8B EC 83 EC 08 A1 ? ? ? ? 8B 48 40 89 4D FC 8B 15 ? ? ? ? 89 55 F8 83 7D 08 06");
             a.title = at("55 8B EC 81 EC E8 00 00 00 A1 ? ? ? ? 8B 48 40 89 4D F8 8B 15 ? ? ? ? 89 55 F4 8B 45 F8 83 78 08 00");
-            a.pause = at("55 8B EC 81 EC 2C 01 00 00 A1 ? ? ? ? 8B 48 40 89 4D 98");
-            a.temporary = at("55 8B EC 83 EC 0C 8B 45 08 8B 08 83 E1 08 75 0F");
-            a.object = at("55 8B EC 83 EC 1C 8B 45 08 8B 08 83 E1 08 75 19");
             a.behavior = at("55 8B EC 83 EC 18 83 7D 08 00 75 05 E9 ? ? ? ? 8B 45 08 83 38 00");
-            a.language = at("55 8B EC 83 EC 08 6A 00 8B 45 08 50 E8 ? ? ? ? 83 C4 08 85 C0");
-            a.subtitle = at("55 8B EC 83 EC 08 6A 01 8B 45 08 50 E8 ? ? ? ?");
-            // Return addresses of the Options page's selection and mouse calls
-            a.selectReturn = at("E8 ? ? ? ? 83 C4 08 8B 4D E8 51 E8 ? ? ? ? 83 C4 04 8B 55 F0", 5);
-            a.mouseReturn = at("E8 ? ? ? ? 83 C4 04 8B 55 F0 8B 42 3C", 5);
-            pCurrentBehavior.SetAddress(reinterpret_cast<void**>(global("A3 ? ? ? ? 8B 0D ? ? ? ? 83 C1 01", 1)));
+            a.fade = at("55 8B EC 83 EC 0C A1 ? ? ? ? 8B 48 40 89 4D F8 8B 15 ? ? ? ? 89 55 F4 6A FF 6A 00 8B 45 08 50 6A 04");
+            if (Screen.bSignatureEdition)
+            {
+                // Its Options page has its entries one text slot earlier
+                a.rows = 4;
+                a.confirm = 1384;
+                a.back[0] = 0.09f;
+                a.back[2] = 0.9f;
+                a.move = call("E8 ? ? ? ? 83 C4 0C 8B 55 F0 D9 82 D4 01 00 00");
+                a.whole = at("55 8B EC 83 EC 3C 68 ? ? ? ? E8 ? ? ? ? 83 C4 04 E8 ? ? ? ? 33 C9");
+                a.world = at("55 8B EC 81 EC 34 01 00 00 E8 ? ? ? ? 33 C9 C1 E1 02 89 81 ? ? ? ? 8B 55 08 89 15");
+                a.options = at("55 8B EC 81 EC CC 00 00 00 A1 ? ? ? ? 8B 48 40 89 4D F0 8B 15 ? ? ? ? 89 55 EC 8B 45 F0 83 78 08 00");
+                a.pause = at("55 8B EC 81 EC 04 01 00 00 A1 ? ? ? ? 8B 48 40 89 4D 98");
+                // The temporary and the regular object destructors have the same code in this edition
+                auto destructors = hook::pattern("55 8B EC 83 EC 0C 8B 45 08 8B 08 83 E1 08 75 0F 8B 55 08 8B 42 0C 50 E8 ? ? ? ? 83 C4 04 8B 4D 08 8B 11 81 E2 00 10 00 00");
+                a.temporary = reinterpret_cast<uintptr_t>(destructors.count(2).get(0).get<void>());
+                a.object = reinterpret_cast<uintptr_t>(destructors.count(2).get(1).get<void>());
+                a.language = at("55 8B EC 83 EC 08 8B 45 08 50 E8 ? ? ? ? 83 C4 04 85 C0 75 07 C7 45 08 01 00 00 00 8B 0D ? ? ? ? 83 C1 01 89 0D ? ? ? ? C7 05 ? ? ? ? 01 00 00 00 E8 ? ? ? ? E8 ? ? ? ? 8B 55 08 89 15");
+                a.subtitle = at("55 8B EC 83 EC 08 8B 45 08 50 E8 ? ? ? ? 83 C4 04 85 C0 75 07 C7 45 08 01 00 00 00 8B 0D ? ? ? ? 83 C1 01 89 0D ? ? ? ? C7 05 ? ? ? ? 01 00 00 00 E8 ? ? ? ? E8 ? ? ? ? 8B 15 ? ? ? ? 52 E8");
+                // Return addresses of the Options page's selection and mouse calls
+                a.selectReturn = at("E8 ? ? ? ? 83 C4 08 8B 55 E8 52 E8 ? ? ? ? 83 C4 04 8B 45 F0 8B 48 3C", 5);
+                a.mouseReturn = at("E8 ? ? ? ? 83 C4 04 8B 45 F0 8B 48 3C", 5);
+            }
+            else
+            {
+                a.move = call("E8 ? ? ? ? 83 C4 0C EB 5F");
+                a.whole = at("55 8B EC 83 EC 24 68 ? ? ? ? E8 ? ? ? ? 83 C4 04 E8 ? ? ? ?");
+                a.world = at("55 8B EC 81 EC 9C 00 00 00 8B 45 08 A3 ? ? ? ?");
+                a.options = at("55 8B EC 81 EC C0 00 00 00 A1 ? ? ? ? 8B 48 40 89 4D F0 8B 15 ? ? ? ? 89 55 EC 8B 45 F0 83 78 08 00");
+                a.pause = at("55 8B EC 81 EC 2C 01 00 00 A1 ? ? ? ? 8B 48 40 89 4D 98");
+                a.temporary = at("55 8B EC 83 EC 0C 8B 45 08 8B 08 83 E1 08 75 0F");
+                a.object = at("55 8B EC 83 EC 1C 8B 45 08 8B 08 83 E1 08 75 19");
+                a.language = at("55 8B EC 83 EC 08 6A 00 8B 45 08 50 E8 ? ? ? ? 83 C4 08 85 C0");
+                a.subtitle = at("55 8B EC 83 EC 08 6A 01 8B 45 08 50 E8 ? ? ? ?");
+                a.selectReturn = at("E8 ? ? ? ? 83 C4 08 8B 4D E8 51 E8 ? ? ? ? 83 C4 04 8B 55 F0", 5);
+                a.mouseReturn = at("E8 ? ? ? ? 83 C4 04 8B 55 F0 8B 42 3C", 5);
+            }
+            // The menu's current behavior, as the selection function reads it
+            pCurrentBehavior.SetAddress(reinterpret_cast<void**>(global("55 8B EC 83 EC 08 A1 ? ? ? ? 8B 48 40 89 4D FC 8B 15 ? ? ? ? 89 55 F8 8B 45 FC 83 78 4C 01 75 38", 7)));
             pCurrentMenuOwner.SetAddress(reinterpret_cast<void**>(global("8B 15 ? ? ? ? 8B 42 04 25 ? ? ? ?", 2)));
             nMenuState.SetAddress(reinterpret_cast<int*>(global("8B 15 ? ? ? ? A1 ? ? ? ? 8B 4D 08", 2)));
             nLocale.SetAddress(reinterpret_cast<uint32_t*>(global("A1 ? ? ? ? 89 45 D8 8B 4D D8 89 4D E8", 1)));
             pOptionsTarget.SetAddress(reinterpret_cast<void**>(global("A3 ? ? ? ? 68 F2 D7 02 49 E8 ? ? ? ?", 1)));
             aGlyphMap.SetAddress(reinterpret_cast<std::array<uint32_t, 256>*>(global("8B 14 85 ? ? ? ? 0B 54 24 14 41 89 16", 3)));
-            pScratchObject.SetAddress(reinterpret_cast<void**>(global("A1 ? ? ? ? 85 C0 74 15 8B 40 14 8B 00", 1)));
+            // The scratch object the text setter reads
+            pScratchObject.SetAddress(reinterpret_cast<void**>(global("53 8B 5C 24 10 85 DB 0F 84 ? ? ? ? 56 57 8B 7C 24 10 57 E8 ? ? ? ? 8B F0 83 C4 04 85 F6 0F 84 ? ? ? ? 8B 47 14 8B 15", 43)));
             pTextureTable.SetAddress(reinterpret_cast<uintptr_t*>(global("8B 15 ? ? ? ? 0F BF 44 0A 06 8B 4D 08", 2)));
             pFontCache.SetAddress(reinterpret_cast<void**>(global("A1 ? ? ? ? 8B 44 06 10 3B C3 74 13 50", 1)));
-            nFontCacheCapacity.SetAddress(reinterpret_cast<int*>(global("89 0D ? ? ? ? 6B C9 1C 3B C5 74 1F 6A 7A", 2)));
+            nFontCacheCapacity.SetAddress(reinterpret_cast<int*>(global("89 0D ? ? ? ? 6B C9 1C 3B C5 74 1F 6A", 2)));
             nFontCacheCount.SetAddress(reinterpret_cast<int*>(global("A1 ? ? ? ? EB 02 33 C0 5D C3", 1)));
             bMenuReady.SetAddress(reinterpret_cast<uint8_t*>(global("83 3D ? ? ? ? 00 74 11 8B 55 08 83 7A 14 00", 2)));
             return true;
@@ -177,9 +205,10 @@ namespace KongMenu::Native
         reinterpret_cast<void (__cdecl*)(void*, int, int, int)>(Address().clearEffects)(object, 1, -1, index);
     }
 
-    void* Font(void* group, uint32_t index)
+    // A colour change of a text slot of the current page, as its entries fade when the selection moves
+    void Fade(int index, uint32_t from, uint32_t to)
     {
-        return reinterpret_cast<void* (__cdecl*)(void*, uint32_t)>(Address().font)(group, index);
+        reinterpret_cast<int (__cdecl*)(int, uint32_t, uint32_t, float, float)>(Address().fade)(index, from, to, 0.25f, 0.0f);
     }
 
     bool Pressed(int action)
@@ -241,8 +270,16 @@ namespace KongMenu
         uint16_t width = 0, height = 0;
         Native::TextSlot style{};
         Native::TextSlot titleStyle{};      // the page's title ("OPTIONS")
+        Native::TextSlot cursor{};          // the line under the selected entry
+        Native::TextSlot backStyle{};       // the Back button at the bottom left
         uint32_t fontPage = 0;              // the font page of the page's rows
         uint32_t titleColor = 0xFFFFFFFF;
+
+        // The key line: level with the Back button, inside the screen
+        float HintY() const
+        {
+            return std::isfinite(backStyle.y) && backStyle.y > 0.8f ? std::min(backStyle.y, 0.93f) : 0.92f;
+        }
 
         // The right edge is at x (the page's labels are right-justified)
         static bool RightJustified(uint32_t flags) { return (flags & 16) != 0; }
@@ -271,7 +308,7 @@ namespace KongMenu
                 auto table = Native::Read<void*>(resource, 12);
                 if (!count || count > 4096 || !table) return nullptr;
                 // The font page's material; the Japanese ones of the first two pages follow at 22
-                auto index = fontPage + (nLocale == 12 && fontPage < 2 ? 22U : 0U);
+                auto index = fontPage + (!Screen.bSignatureEdition && nLocale == 12 && fontPage < 2 ? 22U : 0U);
                 if (index >= count) index = 0;
                 resource = Native::Read<void*>(table, index * 4);
                 if (!resource) return nullptr;
@@ -384,7 +421,7 @@ namespace KongMenu
                 Native::Read<uint32_t>(parameters, 24) &&
                 !Native::Read<uint32_t>(parameters, 32) &&
                 !Native::Read<uint32_t>(parameters, 216) &&
-                !Native::Read<uint32_t>(parameters, 1388);
+                !Native::Read<uint32_t>(parameters, Native::Address().confirm);
         }
 
         static bool Capture(void* world, Context& result)
@@ -414,9 +451,11 @@ namespace KongMenu
                 !next.glyphCapacity || next.glyphCapacity > 65535 || !next.glyphs || !next.descriptors ||
                 next.width < 320 || next.height < 240 || next.width > 16384 || next.height > 16384)
                 return false;
-            auto slot = static_cast<Native::TextSlot*>(next.descriptors) + next.first + 5;
+            auto slot = static_cast<Native::TextSlot*>(next.descriptors) + next.first + Native::Address().rows;
             std::memcpy(&next.style, slot, sizeof(next.style));
             std::memcpy(&next.titleStyle, static_cast<Native::TextSlot*>(next.descriptors) + next.first, sizeof(next.titleStyle));
+            std::memcpy(&next.cursor, static_cast<Native::TextSlot*>(next.descriptors) + next.first + 1, sizeof(next.cursor));
+            std::memcpy(&next.backStyle, static_cast<Native::TextSlot*>(next.descriptors) + next.first + 3, sizeof(next.backStyle));
             if (next.style.count && next.style.start < next.glyphCapacity)
                 next.fontPage = (Native::Read<Native::Glyph>(static_cast<Native::Glyph*>(next.glyphs) + next.style.start, 0).symbol >> 12) & 63;
             if (next.titleStyle.count && next.titleStyle.start < next.glyphCapacity)
@@ -740,8 +779,7 @@ namespace KongMenu
                     if (!append(Item{ Kind::Row, {}, row, 0, enabled }, label)) return false;
                 }
             }
-            if (!current()) return false;
-            content.push_back(Item{ Kind::Back, model.Text("menu.back"), {}, 0, true });
+            if (!current() || content.empty()) return false;
             total = content.size();
             physical = std::min(physical, total > Slots ? total - Slots : 0);
             items.assign(content.begin() + physical, content.begin() + std::min(total, physical + Slots));
@@ -872,10 +910,10 @@ namespace KongMenu
             if (!current() || candidate.items.empty() || candidate.items.size() > 5 ||
                 Width() <= 0 || focus >= candidate.items.size()) return false;
             Text text(context, current);
-            // Clear only this Options page's verified thirty-slot range. The
-            // cursor is a separate native object managed by the original VM.
+            // Clear only this Options page's verified thirty-slot range; its second slot is the line under the
+            // selected entry, which moves to the selected row, and its fourth the Back button, which stays
             for (int i = 0; i < 29; ++i)
-                if (!text.Hide(context.first + i)) return false;
+                if (i != 1 && i != 3 && !text.Hide(context.first + i)) return false;
             // The title where the Options page has its own, in capitals like it
             const auto& title = context.titleStyle;
             const float titleWidth = Context::RightJustified(title.flags) ? std::min(title.x - 0.05f, 0.6f) : std::min(1.0f - title.x - 0.025f, 0.6f);
@@ -883,25 +921,47 @@ namespace KongMenu
                           titleWidth, 0.065f, context.titleColor, title.flags)) return false;
             for (size_t i = 0; i < candidate.items.size(); ++i)
             {
-                const auto color = !candidate.items[i].enabled ? 0xFF606060 :
-                    (i == focus ? 0xFFFFFFFF : 0xFFB0B0B0);
-                // Plugins and categories in capitals like the Options page's entries; settings as the Video page's
+                // The Options page's colours: white selected, grey otherwise; a setting that can't change now darker
+                const auto color = candidate.items[i].kind == Kind::Info ? 0xFF606060 : !candidate.items[i].enabled ? 0xFF404040 :
+                    (i == focus ? 0xFFFFFFFF : 0xFF606060);
+                // Plugins and categories like the Options page's entries (capitals in the main menu); settings as the
+                // Video page's
                 const auto& item = candidate.items[i];
-                if (!text.Put(context.first + 5 + int(i), item.kind == Kind::Link ? Upper(item.text) : item.text,
+                if (!text.Put(context.first + Native::Address().rows + int(i), item.kind == Kind::Link && !pause ? Upper(item.text) : item.text,
                               context.style.x, 0.40f + 0.08f * float(i),
                               Width(), 0.065f, color)) return false;
             }
+            // The line under the selected entry, where the Options page puts it
+            const float cursor[3]{ context.style.x, 0.43f + 0.08f * float(focus), context.cursor.z };
+            Native::Move(context.text, context.first + 1, cursor);
+            if (!current()) return false;
             // Lines above or below the five shown: the font's dots right of the first and last item (the page's
             // font has no arrows)
-            const float markX = std::min(context.style.x + 0.035f, 0.97f);
-            if (candidate.Above() && !text.Put(context.first + 1, "...", markX, 0.40f, 0.03f, 0.065f, 0xFFB0B0B0))
+            const int64_t markLook = context.style.flags & ~0x13u;  // left-aligned
+            auto markX = [&](size_t i)
+            {
+                // The row's width from its last letter, in the page's pixels
+                const auto slot = Native::Read<Native::TextSlot>(static_cast<Native::TextSlot*>(context.descriptors) +
+                    context.first + Native::Address().rows + int(i), 0);
+                float width = Width();
+                if (slot.count && uint32_t(slot.start) + slot.count <= context.glyphCapacity && context.width)
+                {
+                    const auto glyph = Native::Read<Native::Glyph>(static_cast<Native::Glyph*>(context.glyphs) + slot.start + slot.count - 1, 0);
+                    width = std::clamp(float(glyph.x + glyph.width) / float(context.width), 0.0f, Width());
+                }
+                const float right = Align() == 1 ? context.style.x + width / 2 :
+                    Context::RightJustified(context.style.flags) || Align() == 2 ? context.style.x : context.style.x + width;
+                return std::min(right + 0.01f, 0.96f);
+            };
+            if (candidate.Above() && !text.Put(context.first + 2, "...", markX(0), 0.40f, 0.03f, 0.065f, 0xFF606060, markLook))
                 return false;
-            if (candidate.Below() && !text.Put(context.first + 2, "...", markX,
-                0.40f + 0.08f * float(candidate.items.size() - 1), 0.03f, 0.065f, 0xFFB0B0B0))
+            const auto last = candidate.items.size() - 1;
+            if (candidate.Below() && !text.Put(context.first + 10, "...", markX(last),
+                0.40f + 0.08f * float(last), 0.03f, 0.065f, 0xFF606060, markLook))
                 return false;
             if (!candidate.details && std::any_of(candidate.items.begin(), candidate.items.end(), [](const Item& item) { return item.kind == Kind::Row; }) &&
-                !text.Put(context.first + 11, model.Text("menu.detailskey"), context.style.x, 0.80f,
-                    Width(), 0.065f, 0xFFB0B0B0)) return false;
+                !text.Put(context.first + 11, model.Text("menu.detailskey"), context.style.x, context.HintY(),
+                    Width(), 0.065f, 0xFF606060)) return false;
             if (RestartRequired(current))
             {
                 std::vector<std::string> lines;
@@ -909,7 +969,7 @@ namespace KongMenu
                     return false;
                 for (size_t i = 0; i < lines.size(); ++i)
                     if (!text.Put(context.first + 12 + int(i), lines[i], context.style.x,
-                        0.87f + 0.06f * float(i), Width(), 0.065f, 0xFFFFFFFF)) return false;
+                        0.79f + 0.06f * float(i), Width(), 0.065f, 0xFFFFFFFF)) return false;
             }
             return current();
         }
@@ -1292,6 +1352,7 @@ namespace KongMenu
     }
 
     bool backHeld = false, acceptHeld = false;
+    float lastX = -1.0f, lastY = -1.0f;     // the menu cursor in the last frame of the fix's page
 
     void PrivateInput(const std::shared_ptr<Host>& lease)
     {
@@ -1301,8 +1362,22 @@ namespace KongMenu
         const auto common = reinterpret_cast<int (__cdecl*)()>(Native::Address().common)();
         reinterpret_cast<int (__cdecl*)()>(Native::Address().commonInput)();
         if (!common || !Global(lease)) return;
+        // The controller as XInput reports it: the game reads its d-pad as other buttons, so the page takes the d-pad,
+        // B (back) and the shoulders (a page) from it
+        const bool front = GetForegroundWindow() == GetActiveWindow();
+        XINPUT_STATE pad{};
+        DWORD padSlot = 0;
+        const bool padRead = front && PadInput::Read(pad, padSlot);
+        const WORD buttons = padRead ? pad.Gamepad.wButtons : 0;
+        static WORD heldButtons = 0;
+        const WORD pressed = buttons & ~heldButtons;
+        heldButtons = buttons;
+        const bool dpad = (buttons & (XINPUT_GAMEPAD_DPAD_UP | XINPUT_GAMEPAD_DPAD_DOWN | XINPUT_GAMEPAD_DPAD_LEFT | XINPUT_GAMEPAD_DPAD_RIGHT)) != 0;
+        static bool escapeHeld = false;
+        const bool escape = front && (GetAsyncKeyState(VK_ESCAPE) & 0x8000) != 0, escapePressed = escape && !escapeHeld;
+        escapeHeld = escape;
         // Back and accept once per press (the game reports them while they are held)
-        const bool backDown = BackPressed(), back = backDown && !backHeld;
+        const bool backDown = BackPressed(), back = (backDown && !backHeld) || escapePressed || (pressed & XINPUT_GAMEPAD_B);
         backHeld = backDown;
         if (back && Once(1)) { lease->Queue(0, true); return; }
         const bool acceptDown = AcceptPressed(), accept = acceptDown && !acceptHeld;
@@ -1312,14 +1387,20 @@ namespace KongMenu
         const bool showHelp = help && !previousHelp;
         previousHelp = help;
         if (showHelp && Once(64)) { lease->Queue(0, false, true); return; }
-        if (lease->busy)
+        // The page's Back button: lit while the mouse is over it, and an accept there goes back, as on the game's pages
         {
-            if (lease->selected < lease->view.items.size() &&
-                Native::Read<int>(lease->context.parameters, 60) == int(lease->selected) &&
-                AcceptPressed() && lease->view.items[lease->selected].kind == Kind::Back && Once(2))
-                lease->Queue(0, true);
-            return;
+            const auto& box = Native::Address().back;
+            const auto x = Native::Read<float>(lease->context.parameters, 468);
+            const auto y = Native::Read<float>(lease->context.parameters, 472);
+            const bool over = std::isfinite(x) && std::isfinite(y) && x > box[0] && x < box[1] && y > box[2] && y < box[3];
+            if (over != (Native::Read<int>(lease->context.parameters, 516) == 1))
+            {
+                Native::Fade(lease->context.first + 3, over ? 0xFFFFFFFF : 0xFF, over ? 0xFF : 0xFFFFFFFF);
+                Host::Write<int>(lease->context.parameters, 516, over ? 1 : 0);
+            }
+            if (over && accept && Once(2)) { lease->Queue(0, true); return; }
         }
+        if (lease->busy) return;
         if (!lease->ready || lease->selected >= lease->view.items.size() ||
             Native::Read<int>(lease->context.parameters, 60) != int(lease->selected)) return;
         const auto count = lease->view.items.size();
@@ -1343,28 +1424,26 @@ namespace KongMenu
         // Held Up/Down (keys, d-pad, stick) repeat; the page takes the first press itself
         static MenuList::Repeat downHeld, upHeld;
         static MenuList::StickAxis stick;
-        const bool front = GetForegroundWindow() == GetActiveWindow();
-        XINPUT_STATE pad{};
-        DWORD padSlot = 0;
-        const bool padRead = front && PadInput::Read(pad, padSlot);
         const int stickY = padRead ? stick.Direction(pad.Gamepad.sThumbLY) : 0;
-        const WORD buttons = padRead ? pad.Gamepad.wButtons : 0;
+        // The game also reads a wheel notch down as a menu Down; the wheel only scrolls here
+        const int wheelDelta = nMenuWheel.exchange(0);
+        const bool wheeled = wheelDelta != 0;
         const auto now = GetTickCount64();
         const bool downRepeat = downHeld.Step(front && ((GetAsyncKeyState(VK_DOWN) & 0x8000) || (buttons & XINPUT_GAMEPAD_DPAD_DOWN) || stickY < 0), now, false);
         const bool upRepeat = upHeld.Step(front && ((GetAsyncKeyState(VK_UP) & 0x8000) || (buttons & XINPUT_GAMEPAD_DPAD_UP) || stickY > 0), now, false);
-        if ((Native::Read<int>(lease->context.parameters, 76) == 1 && Once(4)) || downRepeat)
+        if ((Native::Read<int>(lease->context.parameters, 76) == 1 && !dpad && !wheeled && Once(4)) || (pressed & XINPUT_GAMEPAD_DPAD_DOWN) || downRepeat)
         {
             if (lease->view.details && lease->view.Below()) ++lease->view.physical;
             else if (!lease->view.details) move(1);
         }
-        if ((Native::Read<int>(lease->context.parameters, 80) == 1 && Once(8)) || upRepeat)
+        if ((Native::Read<int>(lease->context.parameters, 80) == 1 && !dpad && !wheeled && Once(8)) || (pressed & XINPUT_GAMEPAD_DPAD_UP) || upRepeat)
         {
             if (lease->view.details && lease->view.Above()) --lease->view.physical;
             else if (!lease->view.details) move(-1);
         }
         // The wheel scrolls the list a line per notch; the selection stays on its line while it is shown
         static MenuList::WheelNotches wheel;
-        for (int notches = wheel.Take(nMenuWheel.exchange(0)); notches; notches += notches > 0 ? -1 : 1)
+        for (int notches = wheel.Take(wheelDelta); notches; notches += notches > 0 ? -1 : 1)
         {
             auto& view = lease->view;
             const size_t line = view.physical + lease->selected;
@@ -1376,7 +1455,8 @@ namespace KongMenu
         }
         static bool pageUpHeld = false, pageDownHeld = false, homeHeld = false, endHeld = false;
         auto key = [](int vk) { return GetForegroundWindow() == GetActiveWindow() && (GetAsyncKeyState(vk) & 0x8000) != 0; };
-        const bool pageUp = key(VK_PRIOR), pageDown = key(VK_NEXT), home = key(VK_HOME), end = key(VK_END);
+        const bool pageUp = key(VK_PRIOR) || (buttons & XINPUT_GAMEPAD_LEFT_SHOULDER), pageDown = key(VK_NEXT) || (buttons & XINPUT_GAMEPAD_RIGHT_SHOULDER);
+        const bool home = key(VK_HOME), end = key(VK_END);
         if (!lease->view.details)
         {
             for (int i = 0; pageUp && !pageUpHeld && i < int(View::Slots) - 1 && lease->view.physical + lease->selected > 0; ++i) move(-1);
@@ -1395,10 +1475,11 @@ namespace KongMenu
         }
         const auto x = Native::Read<float>(lease->context.parameters, 468);
         const auto y = Native::Read<float>(lease->context.parameters, 472);
-        const auto dx = Native::Read<float>(lease->context.parameters, 484);
-        const auto dy = Native::Read<float>(lease->context.parameters, 488);
-        if (std::isfinite(x) && std::isfinite(y) && std::isfinite(dx) && std::isfinite(dy) &&
-            (dx != 0 || dy != 0 || Native::Pressed(7)) &&
+        // Hover selects only while the cursor moves (or on a click), so keys never fight a resting mouse
+        const bool moved = x != lastX || y != lastY;
+        lastX = x;
+        lastY = y;
+        if (std::isfinite(x) && std::isfinite(y) && (moved || Native::Pressed(7)) &&
             x > lease->Left() && x < lease->Right())
             for (size_t i = 0; i < count; ++i)
                 if (lease->view.items[i].kind != Kind::Info && y > 0.35f + 0.08f * float(i) && y < 0.44f + 0.08f * float(i)) lease->selected = i;
@@ -1407,8 +1488,8 @@ namespace KongMenu
             Host::Write<int>(lease->context.parameters, 60, int(lease->selected));
             lease->repaint = true;
         }
-        if (Native::Read<int>(lease->context.parameters, 84) == 1 && Once(16)) lease->Queue(-1);
-        else if (Native::Read<int>(lease->context.parameters, 88) == 1 && Once(32)) lease->Queue(1);
+        if (((Native::Read<int>(lease->context.parameters, 84) == 1 && !dpad) || (pressed & XINPUT_GAMEPAD_DPAD_LEFT)) && Once(16)) lease->Queue(-1);
+        else if (((Native::Read<int>(lease->context.parameters, 88) == 1 && !dpad) || (pressed & XINPUT_GAMEPAD_DPAD_RIGHT)) && Once(32)) lease->Queue(1);
         else if (accept && Once(2)) lease->Queue(0);
     }
 
@@ -1465,8 +1546,10 @@ namespace KongMenu
         {
             requestedOpen = lease;
             requestedGeneration = lease->generation;
-            // The press that opens the list doesn't also choose its first row
+            // The press that opens the list doesn't also choose its first row, nor does a resting cursor
             acceptHeld = true;
+            lastX = Native::Read<float>(context.parameters, 468);
+            lastY = Native::Read<float>(context.parameters, 472);
         }
         return result;
         }
@@ -1496,9 +1579,10 @@ namespace KongMenu
         Text text(lease->context, current);
         auto texts = FixSettings().GetTexts();
         texts.Select(MenuLanguage());
-        const auto label = Upper(texts.Resolve("@menu.title"));
+        // In capitals like the main menu's Options entries; the pause menu's are not
+        const auto label = lease->pause ? texts.Resolve("@menu.title") : Upper(texts.Resolve("@menu.title"));
         const auto color = Native::Read<int>(lease->context.parameters, 60) == 4 ? 0xFFFFFFFF : 0xFF606060;
-        if (text.Put(lease->context.first + 9, label, lease->context.style.x, 0.72f,
+        if (text.Put(lease->context.first + Native::Address().rows + 4, label, lease->context.style.x, 0.72f,
                      lease->Width(), 0.065f, color))
         {
             lease->entryReady = true;
@@ -1508,7 +1592,7 @@ namespace KongMenu
             lease->entryReady = false;
             if (current())
             {
-                text.Hide(lease->context.first + 9);
+                text.Hide(lease->context.first + Native::Address().rows + 4);
                 if (Native::Read<int>(lease->context.parameters, 60) == 4)
                     Host::Write<int>(lease->context.parameters, 60, 3);
             }
@@ -1595,9 +1679,9 @@ namespace KongMenu
     {
         FixSettings().Availability("MAIN.CheckForUpdates", [](std::string_view value)
         {
-            return value == "0" || Screen.bSignatureEdition || installed.load();
+            return value == "0" || installed.load();
         });
-        if (!Screen.bSignatureEdition && !installed) return;
+        if (!installed) return;
         IATHook::Replace(GetModuleHandleW(nullptr), "KERNEL32.dll", std::forward_as_tuple("ExitProcess", Exit));
         RWGTA::UpdateCheck::Config config;
         config.pluginId = "KingKong.FusionFix";
@@ -1614,24 +1698,10 @@ namespace KongMenu
         };
         config.playable = []()
         {
-            if (Screen.bSignatureEdition)
-            {
-                const auto window = WindowedModeWrapper::GameHWND;
-                return IsWindowVisible(window) && GetForegroundWindow() == window;
-            }
             return host && host->Current() && host->open && host->ready && !host->view.details;
         };
         config.show = [](const std::wstring& message)
         {
-            if (Screen.bSignatureEdition)
-            {
-                const auto window = WindowedModeWrapper::GameHWND;
-                auto texts = FixSettings().GetTexts();
-                texts.Select(MenuLanguage());
-                const auto title = asi_settings::text::Widen(texts.Resolve("@menu.updatetitle"));
-                MessageBoxW(window, message.c_str(), title.c_str(), MB_OK | MB_ICONINFORMATION);
-                return;
-            }
             auto owner = host;
             if (!owner || !owner->Current() || !owner->open) return;
             auto view = owner->view;
@@ -1643,17 +1713,6 @@ namespace KongMenu
             if (!owner->Populate(std::move(view), 0) && owner->Current()) owner->Close();
         };
         RWGTA::UpdateCheck::Init(std::move(config));
-        if (Screen.bSignatureEdition)
-        {
-            SignatureUpdateTick = []()
-            {
-                static bool ticking = false;
-                if (ticking) return;
-                ticking = true;
-                RWGTA::UpdateCheck::Tick();
-                ticking = false;
-            };
-        }
     }
 
     void Init()
@@ -1666,9 +1725,6 @@ namespace KongMenu
         for (const auto& setting : FixSettings().GetDescription().settings)
             if (setting.apply == "restart" && setting.HasValue())
                 startupRestart.emplace(std::make_pair(module, setting.id), FixSettings().Wanted(setting.id));
-        // The native menu is built for Gamer's Edition.
-        if (Screen.bSignatureEdition)
-            return;
         Native::Resolve();
         const auto& a = Native::Address();
         if (bMenuReady != 1)

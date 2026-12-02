@@ -49,7 +49,8 @@
 
 The native **Options → Plugins** menu and FusionFixHub change the same settings in
 `scripts/ResidentEvil0.FusionFix.cfg`. Use Left/Right to change a value, **F1** or the native **Default** action to
-read its full help, and Back to return. The menu offers Recommended, Vanilla and Enhanced presets and shows one
+read its full help, and Back to return. Each list scrolls with Up and Down, Page Up/Page Down, Home/End, the mouse
+wheel or the Options list's scroll arrows. The menu offers Recommended, Vanilla and Enhanced presets and shows one
 restart notice while any startup setting differs from the running configuration.
 
 Frame rate, movie framing, cursor confinement, background pause, cursor timeout, classic key links and update checks apply while playing. Window mode, visual filters, depth of field,
@@ -60,7 +61,7 @@ logo and title-prompt skipping, door skipping, and RGB lighting require a restar
 - HUD aspect and cutscene-border controls are not provided: the game draws its pre-rendered backgrounds, characters, item and map screens and cutscenes inside its own 16:9 (Wide) or 4:3 (Original) frame and adds black bars on other screens, so nothing is stretched or cut off at any aspect ratio.
 
 - The game uses fixed cameras over pre-rendered backgrounds, so there is no adjustable free-camera field of view.
-- For the most faithful timing choose the game's own 30 or 60 Frame Rate option; rates above 120 in Variable mode are not checked in every scripted sequence.
+- Above 120 FPS in Variable mode walking, turning, idle animation and the play-time clock keep their speed (checked up to about 270 FPS). Door transitions and other scripted sequences were not measured above 120 FPS; the game's own 30 or 60 Frame Rate option gives the original timing.
 - The controller illustration keeps its original Xbox labels; the button glyphs follow the selected icon family.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

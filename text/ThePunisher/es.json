@@ -63,7 +63,7 @@
   "WindowMode.fullscreen": "Pantalla completa",
   "WindowMode.windowed": "Ventana",
   "WindowMode.borderless": "Sin bordes",
-  "WindowMode.description": "Elige pantalla completa, una ventana centrada con el tamaño exacto del renderizado o una ventana sin bordes que cubra el monitor. Sin bordes usa la resolución del escritorio. Requiere reiniciar.",
+  "WindowMode.description": "Elige pantalla completa, una ventana centrada con el tamaño exacto del renderizado o una ventana sin bordes que cubra el monitor. Se aplica al instante; sin bordes con una resolución distinta de la del escritorio se aplica tras reiniciar.",
   "PauseOnFocusLoss": "Pausa en segundo plano",
   "PauseOnFocusLoss.description": "Pausa mientras otra ventana está activa. Desactiva para seguir jugando en segundo plano. Se aplica al instante.",
   "ConfineCursor": "Limitar cursor",

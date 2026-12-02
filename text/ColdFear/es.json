@@ -37,7 +37,7 @@
   "fmv.original": "Original",
   "fmv.fill": "Llenar la pantalla",
   "windowed": "Modo de ventana",
-  "windowed.description": "Pantalla completa, sin bordes o ventana a la resolución elegida en el juego.",
+  "windowed.description": "Pantalla completa, una ventana sin bordes que cubre el monitor o una ventana con marco a la resolución elegida en el juego. Ventana y sin bordes cambian al instante; el cambio a o desde pantalla completa se aplica tras reiniciar.",
   "windowed.fullscreen": "Completa",
   "windowed.borderless": "Sin bordes",
   "windowed.windowed": "Ventana",
@@ -69,5 +69,18 @@
   "SkipPressStart": "Omitir Pulsa Start",
   "SkipPressStart.description": "Pasa del título directamente al menú principal. La selección de idioma y las demás decisiones siguen disponibles.",
   "AnimatedCutsceneBorders": "Bandas animadas",
-  "AnimatedCutsceneBorders.description": "Desliza las bandas al entrar y salir en un cuarto de segundo. Desactiva para un cambio instantáneo."
+  "AnimatedCutsceneBorders.description": "Desliza las bandas al entrar y salir en un cuarto de segundo. Desactiva para un cambio instantáneo.",
+  "GamepadIcons": "Botones del mando",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.description": "La página de controles nombra los botones y sticks del mando con este estilo. Auto usa los nombres de Xbox.",
+  "pad.leftstick": "Stick izquierdo",
+  "pad.rightstick": "Stick derecho",
+  "pad.dpad": "Cruceta",
+  "pad.up": "arriba",
+  "pad.down": "abajo",
+  "pad.left": "izquierda",
+  "pad.right": "derecha",
+  "pad.horizontal": "horizontal",
+  "pad.vertical": "vertical",
+  "menu.padstart": "Pulsa {button} para EMPEZAR"
 }

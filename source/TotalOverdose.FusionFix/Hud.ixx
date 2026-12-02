@@ -176,9 +176,15 @@ export namespace Hud
     }
 
     SafetyHookInline SpriteHook, SpriteNodeHook, TextNodeHook;
+    inline void (*beforeText)(uintptr_t node) = nullptr;    // a text box about to draw
     template <SafetyHookInline& Hook, typename R, bool Text>
     R __fastcall Draw(uintptr_t node, void*)
     {
+        if constexpr (Text)
+        {
+            if (beforeText)
+                beforeText(node);
+        }
         const auto previous = element;
         const bool previousText = text;
         element = node;

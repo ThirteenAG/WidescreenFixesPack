@@ -39,7 +39,7 @@ export namespace JCVideo
         decoders.erase(handle);
     }
 
-    // A skipped logo still decodes and draws its first frame, so the player ends it the way it ends a finished movie
+    // A skipped logo still decodes its first frame, so the player ends it the way it ends a finished movie
     inline bool EndLogo(void* handle)
     {
         const std::lock_guard lock(decodersMutex);
@@ -139,6 +139,9 @@ export namespace JCVideo
         if (filter && !filter(self))
             return;
         const auto decoder = DecoderForSprite(self);
+        // A skipped logo ends after its first decoded frame; none of its frames are drawn
+        if (decoder && decoder->skipLogo)
+            return;
         const DrawState state{ decoder.value_or(Decoder{}), requestedMode.load() };
         if (decoder)
         {

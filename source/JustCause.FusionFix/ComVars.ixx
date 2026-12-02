@@ -17,6 +17,8 @@ export struct Screen
     float fHudOffsetReal;
     bool bDrawBorders;
     bool bBoxedBackground;
+    bool bLoadScreen;
+    bool bLoadScreenGone;
     float fWidescreenOffsetX;
     float fWidescreenOffsetY;
 } Screen;

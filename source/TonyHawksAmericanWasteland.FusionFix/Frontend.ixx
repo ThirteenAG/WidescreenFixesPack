@@ -14,6 +14,7 @@ module;
 #include <functional>
 #include <map>
 #include "Shared/RWGTA/UpdateCheck.hpp"
+#include "Shared/RainDroplets.hpp"
 
 export module Frontend;
 
@@ -125,6 +126,10 @@ namespace THAWMenu
         void Flag(const char* name)
         {
             Add(13, 0, Checksum(name));
+        }
+        void Flag(uint32_t name)
+        {
+            Add(13, 0, name);
         }
         void Text(const char* name, const std::string& text)
         {
@@ -360,7 +365,7 @@ namespace THAWMenu
     };
     struct Item
     {
-        size_t page{ SIZE_MAX };
+        size_t page{ SIZE_MAX };                // a Plugin or Category row: the page it opens
         RWGTAMenu::Row row{};
         std::string label, value, help;
         uint32_t id{};
@@ -377,15 +382,16 @@ namespace THAWMenu
         WeakSlot anchor{};
         uint32_t generation{ 1 };
         uint32_t focus{};
-        size_t page{ SIZE_MAX }, selected{};
+        size_t page{ RWGTAMenu::Model::RootPage }, selected{};
+        std::map<size_t, size_t> cameFrom;      // a page's row in its parent, selected again on Back
+        uint32_t focusRow{};                    // the row to select once the rebuilt page has focus
         unsigned depth{};
         bool registered{}, busy{}, open{}, pause{}, modelOpen{}, display{}, ready{};
         std::string language;
         WeakSlot returnWindow{};
         bool returnToEntry{}, returnPause{};
-        std::vector<std::string> helpLines;     // the help in the helper bar, one line at a time
-        size_t helpLine{};
-        ULONGLONG helpTime{};                   // when the next help line is due
+        std::vector<std::string> helpLines;     // the help in the description line, one line at a time
+        ULONGLONG helpTime{};                   // when the description line plays again
     };
     State state;
     inline std::string notice;                  // the update notice, shown on the Plugins list
@@ -504,10 +510,11 @@ namespace THAWMenu
             state.pending.push_back({ Command::Open, state.generation, 0, state.root });
             return true;
         }
+        // Our rows' own handlers stay: the menu's sounds, the option arrows' blink (their scripts do nothing else)
         if (command == Command::Back)
         {
             state.pending.push_back({ command, state.generation, 0, state.root });
-            return true;
+            return false;
         }
         for (size_t i = 0; i < state.items.size(); ++i)
         {
@@ -517,9 +524,9 @@ namespace THAWMenu
             if (command != Command::Choose &&
                 (item.page != SIZE_MAX || item.back ||
                  (item.row.kind != RWGTAMenu::RowKind::Setting && item.row.kind != RWGTAMenu::RowKind::Preset)))
-                return true;
+                return false;
             state.pending.push_back({ command, state.generation, i, state.root });
-            return true;
+            return false;
         }
         return false;
     }
@@ -558,7 +565,7 @@ namespace THAWMenu
             return;
         state.model.Close();
         state.language = language;
-        state.model.OpenPlugins(state.module, state.language, 128, joined);
+        state.model.OpenMenu(state.module, state.language, 128, joined);
         state.modelOpen = true;
     }
     inline bool Row(const Item& item, Command command)
@@ -573,8 +580,16 @@ namespace THAWMenu
         row.Name("pad_choose_script", "nullscript");
         row.Name("pad_left_script", "nullscript");
         row.Name("pad_right_script", "nullscript");
+        if (labelMenu)
+        {
+            // Like the rows above it: front end Options at full size, the pause Game Options at 0.9
+            row.Number("rot", -2);
+            row.XY("label_offset", state.pause ? -20.0f : 10.0f, 0);
+            if (state.pause)
+                row.Number("scale", 0.9f);
+        }
         // Rows next to the game's own display options look like them
-        if (command != Command::Joined)
+        else if (command != Command::Joined)
         {
             row.Flag("no_bg");
             row.Number("scale", 0.8f);
@@ -586,18 +601,42 @@ namespace THAWMenu
             return false;
         return true;
     }
-    // One line in the game's helper text bar (the bottom information area)
-    inline void Line(const std::string& text)
+    // A row of the label menu as the game's own rows: the label on its bar, a value between the option arrows, the
+    // slight tilt of each bar
+    inline bool LabelRow(const Item& item, size_t index)
     {
-        Parameters line;
-        line.Text("text", NativeText(text));
-        ArrayView lines(10, { Parameters::Pointer(&line.value) });
-        Parameters parameters;
-        parameters.List("helper_text_elements", &lines.value);
-        Run("create_helper_text", parameters);
+        static constexpr float Tilt[] = { -2, 2, 1, -1, -3, 1 };
+        static constexpr float Offset[] = { 10, 7, -13, 5, -3, -8 };
+        const bool value = item.page == SIZE_MAX && !item.back && !item.value.empty();
+        Parameters row;
+        row.Name("id", item.id);
+        row.Text("text", NativeText(value ? item.label + ":" : item.label, true));
+        if (value)
+        {
+            row.Text("extra_text", NativeText(item.value, true));
+            if (item.row.kind == RWGTAMenu::RowKind::Setting || item.row.kind == RWGTAMenu::RowKind::Preset)
+                row.Flag("option_arrows");
+        }
+        row.Name("pad_choose_script", "nullscript");
+        row.Number("rot", Tilt[index % std::size(Tilt)]);
+        row.XY("label_offset", Offset[index % std::size(Offset)], 0);
+        if (state.pause)
+            row.Number("scale", 0.9f);
+        return Run("add_label_menu_item", row) && Lookup(item.id);
     }
-    // Lines that fit the helper text bar, broken at spaces
-    inline std::vector<std::string> Lines(const std::string& text, size_t width = 64)
+    // A text of a label menu row ({ row child = text / extra_text }) changed in place, its bar fitted to it again
+    inline void LabelText(uint32_t id, const char* child, const std::string& text)
+    {
+        Parameters target;
+        target.Flag(id);
+        target.Name("child", child);
+        Parameters props;
+        props.Nested("id", &target.value);
+        props.Text("text", text);
+        api.props(&props.value, nullptr);
+    }
+    // Lines that fit the description line, broken at spaces
+    inline std::vector<std::string> Lines(const std::string& text, size_t width = 36)
     {
         std::vector<std::string> lines;
         std::string line;
@@ -622,28 +661,55 @@ namespace THAWMenu
             lines.push_back(std::move(line));
         return lines;
     }
-    // The help runs line by line in the helper text bar, a line every three seconds, repeated; a pending restart
-    // puts its line in front
+    // The help in the game's description line (its Online menu's), which fades through the lines one every three
+    // seconds; a pending restart puts its line in front
+    inline void PlayHelp()
+    {
+        std::deque<Parameters> elements;
+        std::vector<uint32_t> pointers;
+        for (const auto& line : state.helpLines)
+        {
+            elements.emplace_back().Text("string", NativeText(line));
+            pointers.push_back(Parameters::Pointer(&elements.back().value));
+        }
+        ArrayView list(10, std::move(pointers));
+        Parameters parameters;
+        parameters.Name("parent", "current_menu_anchor");
+        // Its band sits over the menu titles in its own place: here it runs just above the helper bar
+        parameters.XY("helper_pos", 320, 668);
+        parameters.List("helper_desc_elements", &list.value);
+        Run("PlayHelperDesc", parameters);
+        // The game's sequence plays once: it starts again after its last line
+        state.helpTime = GetTickCount64() + state.helpLines.size() * 3300 + 1500;
+    }
     inline void Help(const std::string& text)
     {
         state.helpLines = Lines(text);
         if (NeedsRestart())
             state.helpLines.insert(state.helpLines.begin(), state.model.Text("menu.restartwarning"));
-        state.helpLine = 0;
-        state.helpTime = GetTickCount64() + 3000;
-        Line(state.helpLines.empty() ? std::string() : state.helpLines.front());
+        if (state.helpLines.empty())
+        {
+            Parameters parameters;
+            Run("StopHelperDesc", parameters);
+            if (Lookup("current_helper_desc"))
+            {
+                Parameters target;
+                target.Name("id", "current_helper_desc");
+                api.destroy(&target.value, nullptr);
+            }
+            return;
+        }
+        PlayHelp();
     }
     inline void NextHelpLine()
     {
         if (state.helpLines.size() < 2 || GetTickCount64() < state.helpTime)
             return;
-        state.helpLine = (state.helpLine + 1) % state.helpLines.size();
-        state.helpTime = GetTickCount64() + 3000;
-        Line(state.helpLines[state.helpLine]);
+        PlayHelp();
     }
     inline std::string ItemHelp(const Item& item)
     {
-        return state.page == SIZE_MAX && !notice.empty() ? notice : item.help;
+        return state.page == RWGTAMenu::Model::RootPage && !notice.empty() ? notice : item.help;
     }
     inline bool Build()
     {
@@ -653,35 +719,39 @@ namespace THAWMenu
         ++state.generation;
         state.items.clear();
         state.focus = 0;
-        auto heading = state.model.Text("menu.plugins");
-        if (state.page == SIZE_MAX)
+        if (state.page >= state.model.Pages().size())
         {
-            for (size_t i = 0; i < state.model.Pages().size(); ++i)
-                state.items.push_back({ i, {}, state.model.Pages()[i].title });
+            state.busy = false;
+            return false;
         }
-        else
+        const auto heading = state.model.Pages()[state.page].title;
+        for (auto source : state.model.ListRows(state.page, false))
         {
-            if (state.page >= state.model.Pages().size())
-            {
-                state.busy = false;
-                return false;
-            }
-            heading = state.model.Pages()[state.page].title;
-            for (auto source : state.model.VisibleRows(state.page))
-            {
-                auto row = *source;
+            auto row = *source;
+            if (RWGTAMenu::Model::Opens(row))
+                state.items.push_back({ row.target, row, state.model.Label(row) });
+            else
                 state.items.push_back(
                     { SIZE_MAX, row, state.model.Label(row), state.model.Value(row), state.model.Help(row) });
-            }
         }
-        state.items.push_back({ SIZE_MAX, {}, state.model.Text("menu.back"), {}, {}, 0, true });
+        // The game's own label menu, laid out as its Game Settings page (title) or its pause Game Options page, with
+        // the menu's own scroll arrows once the rows don't fit; like the game's lists it has no Back row (Back is B)
         Parameters menu;
         const auto titleText = NativeText(heading, true);
         menu.Text("title", titleText);
-        menu.Number("title_scale", std::min(2.0f, 44.0f / std::max(1.0f, static_cast<float>(titleText.size()))));
-        menu.XY("dims", 400, 300);
-        menu.Flag("scrolling");
-        if (!Run("make_new_themed_sub_menu", menu))
+        // The pause title starts further right and turns more: a long one is made smaller to stay on screen
+        const auto titleWidth = state.pause ? 46.0f : 56.0f;
+        menu.Number("title_scale",
+                    std::min(2.0f, titleWidth / std::max(1.0f, static_cast<float>(titleText.size()))));
+        menu.XY("title_pos", state.pause ? 100.0f : 30.0f, 40.0f);
+        menu.Number("title_rotation", state.pause ? 10.0f : -6.0f);
+        menu.XY("pos", state.pause ? 130.0f : 67.0f, 120.0f);
+        menu.Integer("spacing", state.pause ? 1 : 10);
+        // The rows end above the description line
+        menu.XY("Dims", 400, 240);
+        if (state.items.size() > 5)
+            menu.Flag("scrolling");
+        if (!Run("make_label_menu", menu))
         {
             state.busy = false;
             return false;
@@ -689,6 +759,13 @@ namespace THAWMenu
         AdoptRoot();
         state.open = state.root && Lookup("current_menu");
         state.display = false;
+        if (state.open && state.pause)
+        {
+            // The pause Game Options background
+            Parameters none;
+            Run("pause_menu_gradient", none);
+            Run("white_poly_bg_effect", none);
+        }
         if (!state.open)
         {
             state.busy = false;
@@ -697,7 +774,7 @@ namespace THAWMenu
         for (size_t i = 0; i < state.items.size(); ++i)
         {
             state.items[i].id = Checksum(("wfp_thaw_row_" + std::to_string(i)).c_str());
-            if (!Row(state.items[i], Command::Choose))
+            if (!LabelRow(state.items[i], i))
             {
                 state.busy = false;
                 return false;
@@ -705,33 +782,47 @@ namespace THAWMenu
         }
         state.selected = std::min(state.selected, state.items.size() - 1);
         Parameters finish;
-        auto result = Spawn("finish_themed_sub_menu", finish);
+        auto result = Spawn("label_menu_finish", finish);
         state.busy = false;
         return result;
     }
     inline bool Refresh()
     {
-        if (state.page == SIZE_MAX)
+        if (state.page == RWGTAMenu::Model::RootPage)
             return true;
-        const auto rows = state.model.VisibleRows(state.page);
-        if (rows.size() + 1 != state.items.size())
+        const auto rows = state.model.ListRows(state.page, false);
+        if (rows.size() != state.items.size())
             return Build();
         for (size_t i = 0; i < rows.size(); ++i)
         {
             auto& item = state.items[i];
             const auto& row = *rows[i];
-            if (item.row.kind != row.kind || item.row.plugin != row.plugin || item.row.setting != row.setting)
+            if (item.row.kind != row.kind || item.row.plugin != row.plugin || item.row.setting != row.setting ||
+                item.row.target != row.target)
                 return Build();
-            item.label = state.model.Label(row);
-            item.value = state.model.Value(row);
+            if (item.page != SIZE_MAX)
+                continue;
+            auto label = state.model.Label(row);
+            auto value = state.model.Value(row);
             item.help = state.model.Help(row);
-            for (bool value : { false, true })
+            if (value.empty() != item.value.empty())
             {
-                Parameters text;
-                text.Name("id", item.id ^ (value ? 0x2345BCDE : 0x1234ABCD));
-                text.Text("text", NativeText(value ? item.value : item.label));
-                Properties(text);
+                // A value shows or goes away: the row is made again with or without its value part
+                state.focusRow = item.id;
+                return Build();
             }
+            if (label == item.label && value == item.value)
+                continue;
+            item.label = std::move(label);
+            item.value = std::move(value);
+            if (!Lookup(item.id))
+                continue;
+            LabelText(item.id, "text", NativeText(item.value.empty() ? item.label : item.label + ":", true));
+            if (!item.value.empty())
+                LabelText(item.id, "extra_text", NativeText(item.value, true));
+            Parameters resize;
+            resize.Name("id", item.id);
+            Run("label_item_resize", resize);
         }
         if (state.selected < state.items.size())
             Help(ItemHelp(state.items[state.selected]));
@@ -778,9 +869,27 @@ namespace THAWMenu
         ReleaseRoot();
         state.items.clear();
         state.focus = 0;
-        state.page = SIZE_MAX;
+        state.page = RWGTAMenu::Model::RootPage;
+        state.cameFrom.clear();
+        state.focusRow = 0;
         ++state.generation;
         state.busy = false;
+    }
+    // Back one level, to the row the page was opened from; Back on the plugins list leaves the menu
+    inline void Leave()
+    {
+        const auto parent = state.model.Back(state.page);
+        if (parent == SIZE_MAX)
+        {
+            Close();
+            return;
+        }
+        state.selected = state.cameFrom[state.page];
+        state.page = parent;
+        if (!Build())
+            Close();
+        else if (state.selected < state.items.size())
+            state.focusRow = state.items[state.selected].id;
     }
     inline void Dispatch(const Input& input)
     {
@@ -791,8 +900,9 @@ namespace THAWMenu
             auto* menu = Lookup("current_menu");
             if (Read<uint8_t>(menu, 396) != 1 || Read<uint32_t>(menu, 392) != Entry)
                 return;
-            state.page = SIZE_MAX;
+            state.page = RWGTAMenu::Model::RootPage;
             state.selected = 0;
+            state.cameFrom.clear();
             if (!Build())
                 Close();
             return;
@@ -821,15 +931,7 @@ namespace THAWMenu
             return;
         if (input.command == Command::Back)
         {
-            if (state.page == SIZE_MAX)
-            {
-                Close();
-                return;
-            }
-            state.page = SIZE_MAX;
-            state.selected = 0;
-            if (!Build())
-                Close();
+            Leave();
             return;
         }
         if (input.index >= state.items.size())
@@ -852,9 +954,12 @@ namespace THAWMenu
         {
             if (input.command != Command::Choose)
                 return;
-            state.page = item.page;
+            const auto target = state.model.Enter(item.row);
+            if (target == SIZE_MAX)
+                return;
+            state.cameFrom[target] = input.index;
+            state.page = target;
             state.selected = 0;
-            state.model.PageShown(item.page);
         }
         else if (state.model.Enabled(item.row, state.pause))
         {
@@ -942,6 +1047,23 @@ namespace THAWMenu
         state.pending.clear();
         for (const auto& input : pending)
             Dispatch(input);
+        // Back: the row the page was opened from is selected once the rebuilt page has focus
+        if (state.focusRow && state.open && Current())
+        {
+            auto* menu = Lookup("current_menu");
+            if (Read<uint8_t>(menu, 396) == 1)
+            {
+                if (Read<uint32_t>(menu, 392) != state.focusRow && Lookup(state.focusRow))
+                {
+                    const auto id = Read<uint32_t>(menu, 24);
+                    Fire("unfocus", id);
+                    Parameters focus;
+                    focus.Name("child_id", state.focusRow);
+                    Fire("focus", id, &focus.value);
+                }
+                state.focusRow = 0;
+            }
+        }
         if (state.returnToEntry)
         {
             auto* currentWindow = Lookup("root_window");
@@ -995,6 +1117,8 @@ namespace THAWMenu
             NextHelpLine();
         if (updateFrame)
             updateFrame();
+        // Screen drops stay off the game's menus (front end and pause)
+        RainDroplets::MenuOpen(Lookup("current_menu_anchor") || Lookup("dialog_box_anchor") || Lookup("keyboard_anchor"));
         if (state.open && !Current())
         {
             state.open = false;
@@ -1011,8 +1135,9 @@ namespace THAWMenu
             {
                 if (language != state.language)
                 {
-                    state.page = SIZE_MAX;
+                    state.page = RWGTAMenu::Model::RootPage;
                     state.selected = 0;
+                    state.cameFrom.clear();
                     if (!Build())
                         Close();
                 }
@@ -1046,7 +1171,7 @@ namespace THAWMenu
     // The Plugins list (not a plugin's page) is on screen
     inline bool ListShown()
     {
-        return state.open && state.page == SIZE_MAX && !state.busy && Current();
+        return state.open && state.page == RWGTAMenu::Model::RootPage && !state.busy && Current();
     }
     inline void ShowNotice(const std::string& text)
     {

@@ -46,7 +46,8 @@
 
 The **Options → Plugins** menu (from the title screen or the pause menu) and FusionFixHub change the same settings in
 `scripts/ResidentEvil.FusionFix.cfg`. Use Left/Right to change a value, **F1** (or the controller's help button) to read
-its full help, and Back to return. The menu works with the mouse, keyboard and controller.
+its full help, and Back to return. Each list scrolls with Up and Down, Page Up/Page Down, Home/End, the mouse wheel or
+the scroll arrows beside it. The menu works with the mouse, keyboard and controller.
 
 Presets: **Recommended** (the default) skips the logos and the first title prompt, hides an idle cursor, lets movies fill the screen and limits the
 frame rate to 60 FPS; door animations play as usual. **Vanilla** shows the logos and the title prompt, keeps door animations, plays movies in the game's own frame, never hides the

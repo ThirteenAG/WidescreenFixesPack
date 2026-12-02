@@ -213,6 +213,13 @@ void InitializeGame()
     pattern = hook::pattern("E8 ? ? ? ? 8D 96 90 00 00 00 85 D2");
     hbDrawBorders.fun = injector::MakeCALL(pattern.get_first(0), DrawBordersHook).get(); //0x509340
 
+    // The loading screen before the main menu: its glow and the fade after it reach past the picture's edges, off screen at
+    // 4:3, and the game clears only the picture's area, so the sides stay black from it until the menu after it
+    pattern = hook::pattern("6A FF 64 A1 00 00 00 00 68 ? ? ? ? 50 64 89 25 00 00 00 00 83 EC 44 53 55 56 8B F1 8B 46 20 33 DB 3B C3 57 7E 07");
+    static auto loadScreenShown = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext&) { Screen.bLoadScreen = true; Screen.bLoadScreenGone = false; });
+    pattern = hook::pattern("53 56 8B F1 8B 06 33 DB 3B C3 75 0F 39 5E 08 75 0A 39 5E 04 75 05 39 5E 0C 74 4E");
+    static auto loadScreenGone = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext&) { Screen.bLoadScreenGone = true; });
+
     JCVideo::Install();
     JCVideo::filter = JCCamera::Sprite;
 

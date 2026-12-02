@@ -108,7 +108,7 @@
   "menu.next": "Next",
   "page.controls": "Controls",
   "freecamera": "Free Camera",
-  "freecamera.description": "Turn the camera around the car and the player freely with the right stick or the mouse, like in San Andreas. On foot the player walks where you steer, under the camera; hold the aim button (the right mouse button or LT) to aim with a crosshair. Off keeps the game's fixed cameras.",
+  "freecamera.description": "Turn the camera around the car and the player freely with the right stick or the mouse, like in San Andreas. On foot the player walks where you steer, under the camera; hold the aim button (the right mouse button or LT) to aim over the shoulder with a crosshair. Off keeps the game's fixed cameras.",
   "moderncontrols": "Modern Controls",
   "moderncontrols.description": "The pad layout of the newer releases: hold LT to aim while you move and shoot, RT fires, RT and LT drive and brake. Off keeps the original console layout.",
   "gamepadicons": "Gamepad Icons",

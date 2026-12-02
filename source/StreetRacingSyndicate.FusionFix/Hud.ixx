@@ -8,7 +8,9 @@ module;
 // screens narrower than 4:3). The vertices of one element (an image, a string, a solid rectangle) are collected until
 // the element ends and then placed as a whole:
 // - solid rectangles over the whole layout (fades, dimming) cover the whole screen;
-// - in the race HUD, elements in the left or right third of the layout move to the edge of the HUD box.
+// - in the race HUD, elements in the left or right third of the layout move to the edge of the HUD box. In two-player
+//   split screen each player's view is a full-width half (one above the other) and gets its HUD drawn in the same
+//   4:3 layout, so its side elements move to the edges of that half the same way.
 
 export module Hud;
 
@@ -68,7 +70,7 @@ export namespace SRSHud
                 vertex[1] = vertex[1] < (top + bottom) * 0.5f ? -Height * 0.5f - 0.5f : Height * 0.5f - 0.5f;
             }
         }
-        else if (Depth > 0 && !SplitScreen.get())
+        else if (Depth > 0)
         {
             const float center = (left + right) * 0.5f;
             const float third = frameWidth / 6.0f;
@@ -158,12 +160,17 @@ export namespace SRSHud
         return result;
     }
 
-    inline void Init(int width, int height)
+    inline void SetSize(int width, int height)
     {
         Width = static_cast<float>(width);
         Height = static_cast<float>(height);
         PictureWidth = Width;
         Scale = (Width / Height) / (4.0f / 3.0f);
+    }
+
+    inline void Init(int width, int height)
+    {
+        SetSize(width, height);
         Group.reserve(4096);
 
         BindLiveSetting("MAIN.FMVWidescreenMode", MovieMode);
@@ -193,8 +200,6 @@ export namespace SRSHud
         auto text = hook::pattern("83 EC 44 53 55 33 C0 56 57 8B F9 8D 4C 24 44 89 44 24 1C");
         TextHook = safetyhook::create_inline(text.get_first(), Text);
 
-        auto split = hook::pattern("A0 ? ? ? ? 84 C0 56 8B F1 74 0E E8 ? ? ? ? C6 86 4C 06 00 00 01");
-        SplitScreen.SetAddress(*split.get_first<uint8_t*>(1));
         auto hud = hook::pattern("8B 8E ? ? ? ? 85 C9 74 10 E8 ? ? ? ? 8B 8E ? ? ? ? E8");
         HudHook = safetyhook::create_inline(injector::GetBranchDestination(hud.get_first(10)).as_int(), Hud);
         HudExtraHook = safetyhook::create_inline(injector::GetBranchDestination(hud.get_first(21)).as_int(), HudExtra);

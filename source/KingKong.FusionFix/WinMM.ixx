@@ -7,6 +7,7 @@ export module WinMM;
 
 import ComVars;
 import Xidi;
+import Pad;
 
 decltype(&joyGetNumDevs) joyGetNumDevsOriginal = nullptr;
 UINT WINAPI joyGetNumDevsHook()
@@ -33,7 +34,8 @@ MMRESULT WINAPI joyGetPosExHook(UINT uJoyID, LPJOYINFOEX pji)
     constexpr DWORD centerY = 0x8000;
     if (ret == JOYERR_NOERROR && pji && (abs((int)pji->dwXpos - (int)centerX) > GAMEPAD_DEADZONE || abs((int)pji->dwYpos - (int)centerY) > GAMEPAD_DEADZONE))
         wasUsingLeftStick = true;
-
+    if (ret == JOYERR_NOERROR && pji)
+        KongPad::Joystick(*pji);
     return ret;
 }
 
@@ -54,6 +56,7 @@ public:
                 std::forward_as_tuple("joyGetPosEx", joyGetPosExHook)
             );
             InitXidi();
+            KongPad::Init();
         };
     }
 } WinMM;

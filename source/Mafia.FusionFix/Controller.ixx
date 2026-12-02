@@ -141,6 +141,8 @@ export namespace MafiaPad
     {
         const int nativeKey = legacyReadKey.stdcall<int>(driver);
         const int padKey = std::exchange(MafiaMenu::padKey, 0);
+        if (nativeKey)
+            padLastUsed = false;
         if (nativeKey || !legacyStack)
             return nativeKey;
         if (*legacyStack)
@@ -151,6 +153,7 @@ export namespace MafiaPad
     {
         auto profile = hook::pattern("8D 0C 40 8D 14 8D ? ? ? ? B9 ? ? ? ? 52 E8 ? ? ? ? 83 C9 FF 85 C0 74 28 8B F8 33 C0 F2 AE F7 D1 2B F9 56 8B F7");
         const auto profileSite = reinterpret_cast<uintptr_t>(profile.get_first());
+        MafiaMenu::keyboardUsed = []() { padLastUsed = false; };
         profileBindings = Field<uintptr_t>(profileSite, 6);
         auto pause = hook::pattern("80 7C 24 ? 01 0F 85 ? ? ? ? 8B 0D ? ? ? ? 8B 49 24 E8 ? ? ? ? 6A 30");
         if (!pause.empty()) // 1.1/1.2 controller layout
@@ -275,6 +278,9 @@ export namespace MafiaPad
         if (pressed & (XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_START)) key = 1;
         else if (pressed & XINPUT_GAMEPAD_A) key = 28;
         else if (pressed & XINPUT_GAMEPAD_Y) key = 59;
+        // The car viewer's show/list mode (H) and the race results' hide (F2)
+        else if (pressed & XINPUT_GAMEPAD_X) key = 35;
+        else if (pressed & XINPUT_GAMEPAD_BACK) key = 60;
         const auto now = GetTickCount();
         if (direction && (direction != previousDirection || static_cast<int32_t>(now - repeatTick) >= 0))
         {

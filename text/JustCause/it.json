@@ -66,5 +66,18 @@
   "FOVFactor.description": "Moltiplica il campo visivo di gioco. 1.0 mantiene l'inquadratura originale; valori più alti allargano la visuale, fino a 150 gradi in orizzontale. Le scene d'intermezzo mantengono la loro inquadratura. Si applica subito.",
   "menu.plugins": "Plugin",
   "menu.restoredefaultshelp": "Riporta le impostazioni di questa pagina ai valori predefiniti.",
-  "menu.restartwarning": "Alcune impostazioni richiedono il riavvio del gioco."
+  "menu.restartwarning": "Alcune impostazioni richiedono il riavvio del gioco.",
+  "GamepadIcons": "Tasti del controller",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "I suggerimenti indicano i tasti del controller se è stato usato per ultimo il controller, altrimenti i tasti di tastiera e mouse. Auto usa i nomi Xbox.",
+  "pad.leftstick": "LEVETTA SINISTRA",
+  "pad.rightstick": "LEVETTA DESTRA",
+  "pad.dpad": "CROCE DIREZIONALE",
+  "pad.up": "SU",
+  "pad.down": "GIÙ",
+  "pad.left": "SINISTRA",
+  "pad.right": "DESTRA"
 }

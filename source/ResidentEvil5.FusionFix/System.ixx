@@ -2,6 +2,7 @@ module;
 
 #include <stdafx.h>
 #include "FixSettings.hpp"
+#include "rawinput.hpp"
 
 export module System;
 
@@ -193,5 +194,8 @@ export namespace System
                 std::forward_as_tuple("ShowWindow", ShowWindowHook)
             );
         }
+
+        // A fast mouse (8 kHz) fills the window's queue with moves: the game's message loop takes one per pass
+        MessagePumpGuard::Install(GetModuleHandleW(nullptr));
     }
 }

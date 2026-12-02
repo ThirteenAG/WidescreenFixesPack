@@ -62,5 +62,9 @@
   "MAIN.RawInputMouse.description": "Uses Windows raw relative mouse movement and removes the game’s horizontal movement bias. Applies immediately.",
   "menu.help": "Help (F1)",
   "menu.help.pad": "Help ({button})",
-  "button.triangle": "Triangle"
+  "button.triangle": "Triangle",
+  "display.FPSLimit": "Frame Rate Limit",
+  "display.FPSLimit.description": "Limits frames per second. The original game runs at 30. 0 is Unlimited; Monitor refresh rate follows the display. Music class keeps the game's own rate. Applies immediately.",
+  "display.FPSLimit.unlimited": "Unlimited",
+  "display.FPSLimit.monitor": "Monitor refresh rate"
 }

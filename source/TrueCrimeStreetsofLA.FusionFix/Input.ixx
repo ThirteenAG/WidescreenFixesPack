@@ -13,6 +13,7 @@ export module Input;
 import ComVars;
 import DeveloperOverlay;
 import FreeCamera;
+import Prompts;
 import Window;
 
 // The game reads keyboard, mouse and pad through DirectInput device states. Its mouse state already carries the raw
@@ -82,6 +83,8 @@ export namespace TrueCrimeInput
                 result = CameraMouse->GetDeviceState(sizeof(state), &state);
         }
         CameraMouseAcquired = SUCCEEDED(result);
+        if (CameraMouseAcquired)
+            TrueCrimePrompts::MouseState(state.lX, state.lY, state.rgbButtons, 4);
         if (continued && CameraMouseActive && CameraMouseAcquired && eligible)
         {
             TrueCrimeFreeCamera::CountsX.fetch_add(state.lX, std::memory_order_relaxed);
@@ -98,6 +101,13 @@ export namespace TrueCrimeInput
         if (FAILED(result) || !data || device == CameraMouse.Get())
             return result;
         const bool mouse = size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2);
+        if (size == 256)
+            TrueCrimePrompts::KeyboardState(static_cast<const uint8_t*>(data), size);
+        else if (mouse)
+        {
+            const auto& state = *static_cast<const DIMOUSESTATE2*>(data);
+            TrueCrimePrompts::MouseState(state.lX, state.lY, state.rgbButtons, size == sizeof(DIMOUSESTATE) ? 4 : 8);
+        }
         if (TrueCrimeOverlay::BlocksInput())
         {
             if (mouse)

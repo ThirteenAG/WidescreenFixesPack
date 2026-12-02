@@ -340,6 +340,8 @@ export namespace MafiaMenu
     std::function<float()> viewportWidth;
     std::string noticeText;
     int padKey = 0;
+    // A key or mouse button in a menu
+    std::function<void()> keyboardUsed;
     HMODULE module = nullptr;
     SafetyHookInline initHook, processHook, destroyHook, drawHook, pageDrawHook, updateHook, pushHook, closeHook;
     std::array<uintptr_t, 32> buttonTable{};
@@ -1376,6 +1378,7 @@ export namespace MafiaMenu
     int __fastcall Process(Page* page, void*, int dx, int dy, int wheel, int buttons, int key, int modifiers, int delta)
     {
         const int controller = std::exchange(padKey, 0);
+        if ((key || buttons) && keyboardUsed) keyboardUsed();
         if (!key && controller) { key = controller; modifiers = 0; }
         if (blocksInput && blocksInput())
             dx = dy = wheel = buttons = key = modifiers = 0;

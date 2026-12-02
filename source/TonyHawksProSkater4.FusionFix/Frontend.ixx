@@ -17,6 +17,8 @@ module;
 #include <map>
 #include <set>
 #include "Shared/RWGTA/UpdateCheck.hpp"
+#include "Shared/RainDroplets.hpp"
+#include <functional>
 
 export module Frontend;
 
@@ -282,27 +284,6 @@ namespace THPS4Menu
         return reinterpret_cast<char (__cdecl*)(const Structure*)>(Game().setProps)(&parameters.value) != 0;
     }
     inline bool Destroy(uint32_t id);
-    inline bool CreateCaption(uint32_t id, uint32_t parentId, const Parameters& parameters)
-    {
-        constexpr auto type = Checksum("TextElement");
-        auto* manager = NativeManager.get();
-        Weak existing, parent;
-        existing.Find(id);
-        parent.Find(parentId);
-        if (!manager || existing.Get()) return false;
-        if (!parent.Get()) return false;
-        WeakSlot slot;
-        reinterpret_cast<WeakSlot* (__thiscall*)(void*, WeakSlot*, uint32_t, uint32_t, const Structure*)>(Game().create)(manager, &slot, type, id, &parameters.value);
-        Weak registered;
-        registered.Find(id);
-        auto exact = slot.element && registered.Get() == slot.element;
-        auto result = exact && parent.Get() && Read<uint32_t>(slot.element, 20) == id
-            && Read<uint32_t>(slot.element, 24) == type && Read<void*>(slot.element, 64) == parent.Get();
-        if (!result && exact) Destroy(id); // Only the exact newly-created node.
-        if (slot.element)
-            reinterpret_cast<void (__thiscall*)(void*, WeakSlot*)>(Game().unlinkWeak)(slot.element, &slot);
-        return result;
-    }
     inline bool Destroy(uint32_t id)
     {
         Weak target;
@@ -322,46 +303,16 @@ namespace THPS4Menu
         return reinterpret_cast<bool (__thiscall*)(void*, uint32_t, uint32_t, uint32_t, Structure*)>(Game().broker)(manager, Checksum(event), target, target, data);
     }
     struct Extent { float width = 0, height = 0; };
-    inline bool Measure(const std::string& literal, Extent& extent)
+    inline bool Measure(const std::string& literal, Extent& extent, uint32_t fontId = Checksum("small"))
     {
         if (literal.size() > 4096 || NativeFontBits.get() > 16 || !NativeFonts.get() || !NativeFontsLoaded.get()) return false;
-        auto* font = reinterpret_cast<void* (__cdecl*)(uint32_t)>(Game().getFont)(Checksum("small"));
+        auto* font = reinterpret_cast<void* (__cdecl*)(uint32_t)>(Game().getFont)(fontId);
         if (Read<uintptr_t>(font) != Game().fontTable) return false;
         auto* platform = Read<void*>(font, 8);
         if (!platform || !Read<uintptr_t>(platform, 8)) return false;
         auto escaped = EscapeNativeText(literal, false);
         reinterpret_cast<void (__thiscall*)(void*, const char*, float*, float*)>(Game().measure)(font, escaped.c_str(), &extent.width, &extent.height);
         return std::isfinite(extent.width) && std::isfinite(extent.height) && extent.width >= 0 && extent.height > 0;
-    }
-}
-
-namespace THPS4Menu
-{
-    inline std::vector<std::string> HelpLines(const std::string& text)
-    {
-        std::vector<std::string> lines;
-        for (size_t offset = 0; offset < text.size();)
-        {
-            size_t count = std::min(size_t(24), text.size() - offset);
-            if (count < text.size() - offset)
-            {
-                auto space = text.rfind(' ', offset + count - 1);
-                if (space != std::string::npos && space > offset)
-                    count = space - offset;
-                else
-                {
-                    while (count && (static_cast<uint8_t>(text[offset + count]) & 0xC0) == 0x80)
-                        --count;
-                }
-            }
-            if (!count)
-                return {};
-            lines.push_back(text.substr(offset, count));
-            offset += count;
-            if (offset < text.size() && text[offset] == ' ')
-                ++offset;
-        }
-        return lines;
     }
 }
 
@@ -396,7 +347,7 @@ namespace THPS4Menu
     constexpr uint32_t entryId = Checksum("wfp_thps4_entry");
     constexpr uint32_t titleId = Checksum("wfp_thps4_title");
     constexpr uint32_t descriptionId = Checksum("wfp_thps4_description");
-    constexpr uint32_t restartId = Checksum("wfp_thps4_restart");
+    constexpr uint32_t scrollId = Checksum("wfp_thps4_scroll");
 
     inline void LogOnce(const std::string& message)
     {
@@ -464,7 +415,8 @@ namespace THPS4Menu
     }
     inline std::string Fit(const std::string& label, const std::string& value, float width)
     {
-        return FitLiteral(NativeText(label), value.empty() ? std::string() : ": " + NativeText(value), width, Measure);
+        return FitLiteral(NativeText(label), value.empty() ? std::string() : ": " + NativeText(value), width,
+            [](const std::string& text, Extent& extent) { return Measure(text, extent); });
     }
 
     struct Host
@@ -473,19 +425,33 @@ namespace THPS4Menu
         uint32_t serial = 0;
         bool pause = false;
     };
-    enum class Kind { Link, Previous, Next, Row, Back, Details, Text };
-    struct Item { Kind kind; size_t index = 0; bool enabled = true; std::string label, value, description; uint32_t id = 0; std::shared_ptr<Weak> native; };
+    // Link: a plugin or category row (index = the page it opens); Row: a setting (index = its place in the page)
+    enum class Kind { Link, Row, Back };
+    struct Item
+    {
+        Kind kind;
+        size_t index = 0;
+        bool enabled = true;
+        std::string label, value, description;
+        uint32_t id = 0;
+        std::shared_ptr<Weak> native;
+        RWGTAMenu::Row row{};
+        std::string key;
+    };
     struct Context
     {
         RWGTAMenu::Model model;
         Weak anchor, menu, window;
         uint32_t serial = 0;
         bool pause = false, retired = false, rebuilding = false, constructing = false, returnPending = false;
-        size_t page = SIZE_MAX, rootStart = 0, rowStart = 0, selected = 0;
-            std::vector<Item> items;
-        bool details = false;
-        size_t detailStart = 0, detailSelection = 0;
-        std::vector<std::string> detailLines;
+        size_t page = RWGTAMenu::Model::RootPage, selected = 0;
+        std::map<size_t, std::string> cameFrom; // a page's row in its parent, selected again on Back
+        std::string focusKey;                   // the row to select once the page is built
+        std::vector<Item> items;
+        std::vector<std::string> helpLines;     // the selected row's help, one line at a time
+        size_t helpLine = 0;
+        ULONGLONG helpTime = 0;                 // when the next help line is due
+        unsigned layout = 0;                    // frames until the scrolling window is fitted to the drawn rows
     };
     inline std::unique_ptr<Host> host;
     inline std::shared_ptr<Context> context;
@@ -494,6 +460,7 @@ namespace THPS4Menu
     inline std::deque<Pending> pending;
     inline std::function<void()> UpdateFrame;
     inline bool focusEntry = false;
+    inline std::string notice;                  // the update notice, shown on the Plugins list
 
     inline bool Modal()
     {
@@ -506,6 +473,12 @@ namespace THPS4Menu
         }
         return false;
     }
+    // The list sits in a scrolling menu inside the anchor (our pages) or straight in the anchor (Options)
+    inline bool InAnchor(void* menu, void* anchor)
+    {
+        auto* parent = Read<void*>(menu, 64);
+        return parent == anchor || (parent && Read<void*>(parent, 64) == anchor);
+    }
     inline bool NativeOwned(const std::shared_ptr<Context>& owner)
     {
         if (!owner || context != owner || !owner->anchor.Get() || !owner->menu.Get() || !owner->window.Get()) return false;
@@ -513,7 +486,7 @@ namespace THPS4Menu
         window.Find(Checksum("root_window"));
         return window.Get() == owner->window.Get()
             && Read<void*>(owner->anchor.Get(), 64) == owner->window.Get()
-            && Read<void*>(owner->menu.Get(), 64) == owner->anchor.Get();
+            && InAnchor(owner->menu.Get(), owner->anchor.Get());
     }
     inline bool Owned(const std::shared_ptr<Context>& owner)
     {
@@ -561,19 +534,6 @@ namespace THPS4Menu
     };
     inline ControlTable textTable{}, containerTable{}, menuTable{};
 
-    inline void Color(uint32_t id, bool selected, bool enabled)
-    {
-        Weak target;
-        target.Find(id);
-        if (!target.Get()) return;
-        // Use the native focus palette without spawning the blur animation.
-        ArrayView rgba(1, enabled ? selected ? std::vector<uint32_t>{127,102,0,100} : std::vector<uint32_t>{88,105,112,128} : std::vector<uint32_t>{70,70,70,120});
-        Parameters parameters;
-        parameters.Name("id", id);
-        parameters.List("rgba", &rgba.value);
-        SetProperties(parameters);
-    }
-
     inline void Retire(const std::shared_ptr<Context>& owner)
     {
         if (!owner || owner->retired) return;
@@ -590,29 +550,89 @@ namespace THPS4Menu
         if (owner && (object == owner->window.Get() || (!owner->rebuilding && (object == owner->anchor.Get() || object == owner->menu.Get())))) Retire(owner);
         destructorHook.thiscall<void>(object);
     }
-    // A long caption line gets a little smaller first (evenly, never squeezed), then shortened to 440 units
-    inline std::string FitCaption(const std::string& text, float& scale)
+    inline void Sound(const char* name)
     {
-        Extent full;
-        if (!text.empty() && Measure(NativeText(text), full) && full.width * scale > 440)
-            scale = std::max(scale * 0.75f, 440 / full.width);
-        return Fit(text, "", 440 / scale);
+        Parameters none;
+        if (ScriptAvailable(name)) Run(name, none);
     }
-    inline bool Caption(uint32_t id, const std::string& text, float x, float y, float scale)
+    // A screen element of the game made directly (as its scripts' CreateScreenElement does), parented to our anchor
+    inline bool Element(const char* type, uint32_t id, const Parameters& parameters)
     {
-        auto native = FitCaption(text, scale);
-        Extent extent;
-        if ((!text.empty() && native.empty()) || !Measure(native, extent)) return false;
-        ArrayView just(13, { Checksum("left"), Checksum("center") });
-        Parameters parameters;
-        parameters.Name("parent", privateAnchor);
-        parameters.Name("font", "small");
-        parameters.Text("text", EscapeNativeText(native, true));
-        parameters.XY("pos", x, y);
-        parameters.List("just", &just.value);
-        parameters.XY("scale", scale, scale);
-        parameters.Flag("not_focusable");
-        return CreateCaption(id, privateAnchor, parameters);
+        auto* manager = NativeManager.get();
+        Weak existing, parent;
+        existing.Find(id);
+        parent.Find(privateAnchor);
+        if (!manager || existing.Get() || !parent.Get()) return false;
+        WeakSlot slot;
+        reinterpret_cast<WeakSlot* (__thiscall*)(void*, WeakSlot*, uint32_t, uint32_t, const Structure*)>(Game().create)(manager, &slot, Checksum(type), id, &parameters.value);
+        const auto result = slot.element && Read<uint32_t>(slot.element, 20) == id && Read<void*>(slot.element, 64) == parent.Get();
+        if (slot.element)
+            reinterpret_cast<void (__thiscall*)(void*, WeakSlot*)>(Game().unlinkWeak)(slot.element, &slot);
+        return result;
+    }
+    // An element's drawn size (its dims times its scale, as GetScreenElementDims reports it)
+    inline Pair Size(uint32_t id)
+    {
+        Weak element;
+        element.Find(id);
+        auto* e = element.Get();
+        return { Read<float>(e, 152) * Read<float>(e, 304), Read<float>(e, 156) * Read<float>(e, 308) };
+    }
+    inline uint32_t PartId(size_t index)
+    {
+        return Checksum(("wfp_thps4_part" + std::to_string(index)).c_str());
+    }
+    inline bool Sprite(size_t& part, const char* texture, float x, float y, float sx, float sy, bool center, uint32_t alpha, int z, bool behind = false)
+    {
+        ArrayView rgba(1, { 128, 128, 128, alpha });
+        ArrayView just(13, { Checksum(center ? "center" : "left"), Checksum("top") });
+        Parameters sprite;
+        sprite.Name("parent", privateAnchor);
+        sprite.Name("texture", texture);
+        sprite.XY("pos", x, y);
+        sprite.XY("scale", sx, sy);
+        sprite.List("just", &just.value);
+        sprite.List("rgba", &rgba.value);
+        sprite.Integer("z_priority", static_cast<uint32_t>(z));
+        if (behind) sprite.Flag("draw_behind_parent");
+        return Element("SpriteElement", PartId(part++), sprite);
+    }
+    // Lines that fit the description line, broken at spaces
+    inline std::vector<std::string> HelpText(const std::string& text, float width)
+    {
+        std::vector<std::string> lines;
+        std::string line;
+        Extent measured;
+        for (size_t offset = 0; offset < text.size();)
+        {
+            auto end = text.find(' ', offset);
+            if (end == std::string::npos) end = text.size();
+            auto word = text.substr(offset, end - offset);
+            offset = end + 1;
+            if (word.empty()) continue;
+            auto candidate = line.empty() ? word : line + " " + word;
+            if (!line.empty() && (!Measure(NativeText(candidate), measured) || measured.width > width))
+            {
+                lines.push_back(std::move(line));
+                line = std::move(word);
+            }
+            else line = std::move(candidate);
+        }
+        if (!line.empty()) lines.push_back(std::move(line));
+        return lines;
+    }
+    constexpr float HelpScale = 0.8f;
+    constexpr float HelpWidth = 440.0f;
+    inline void HelpLine(const std::shared_ptr<Context>& owner)
+    {
+        Weak caption;
+        caption.Find(descriptionId);
+        if (!caption.Get()) return;
+        const auto& text = owner->helpLines.empty() ? std::string(" ") : owner->helpLines[owner->helpLine];
+        Parameters line;
+        line.Name("id", descriptionId);
+        line.Text("text", EscapeNativeText(Fit(text, "", HelpWidth / HelpScale), true));
+        SetProperties(line);
     }
     // Startup settings as the game started with them: the restart line shows while one of them differs
     inline std::map<std::pair<HMODULE, std::string>, std::string> restartBaseline;
@@ -632,54 +652,109 @@ namespace THPS4Menu
         }
         return pending;
     }
-    inline bool Build(const std::shared_ptr<Context>& owner)
+    // The help runs line by line under the list, a line every three seconds; a pending restart puts its line first
+    inline void Help(const std::shared_ptr<Context>& owner, const std::string& text)
     {
+        owner->helpLines = HelpText(text, HelpWidth / HelpScale);
+        if (owner->page != RWGTAMenu::Model::RootPage && RestartPending(owner))
+            owner->helpLines.insert(owner->helpLines.begin(), owner->model.Text("menu.restartwarning"));
+        owner->helpLine = 0;
+        owner->helpTime = GetTickCount64() + 3000;
+        HelpLine(owner);
+    }
+    inline void NextHelpLine(const std::shared_ptr<Context>& owner)
+    {
+        if (owner->helpLines.size() < 2 || GetTickCount64() < owner->helpTime) return;
+        owner->helpLine = (owner->helpLine + 1) % owner->helpLines.size();
+        owner->helpTime = GetTickCount64() + 3000;
+        HelpLine(owner);
+    }
+    inline std::string ItemHelp(const std::shared_ptr<Context>& owner, const Item& item)
+    {
+        return owner->page == RWGTAMenu::Model::RootPage && !notice.empty() ? notice : item.description;
+    }
+    inline std::string Key(const RWGTAMenu::Row& row)
+    {
+        auto result = std::to_string(static_cast<int>(row.kind)) + ":" + std::to_string(row.plugin ? reinterpret_cast<uintptr_t>(row.plugin->module) : 0);
+        if (row.setting) result += ":" + row.setting->id;
+        if (RWGTAMenu::Model::Opens(row)) result += ":" + std::to_string(row.target);
+        return result;
+    }
+    // The rows of the shown page: the plugins, a plugin's page (its settings, or a row per category) or a category
+    inline bool Prepare(const std::shared_ptr<Context>& owner, std::vector<Item>& items)
+    {
+        if (owner->page >= owner->model.Pages().size()) return false;
+        auto rows = Foreign([&] { return owner->model.ListRows(owner->page, false); });
         if (!Current(owner)) return false;
-        RWGTAMenu::Model::Changed().exchange(false);
-        std::vector<Item> items;
-        std::string heading = owner->model.Text("menu.plugins");
-        if (owner->details)
+        for (size_t i = 0; i < rows.size(); ++i)
         {
-            heading = owner->model.Text("menu.details");
-            const auto end = std::min(owner->detailLines.size(), owner->detailStart + 5);
-            for (size_t i = owner->detailStart; i < end; ++i)
-                items.push_back({ Kind::Text, 0, false, owner->detailLines[i] });
-            if (owner->detailStart) items.push_back({ Kind::Previous, 0, true, owner->model.Text("menu.previous") });
-            if (end < owner->detailLines.size()) items.push_back({ Kind::Next, 5, true, owner->model.Text("menu.next") });
-        }
-        else if (owner->page == SIZE_MAX)
-        {
-            auto count = std::min(size_t(5), owner->model.Pages().size() - std::min(owner->rootStart, owner->model.Pages().size()));
-            for (size_t i = 0; i < count; ++i) items.push_back({ Kind::Link, owner->rootStart + i, true, owner->model.Pages()[owner->rootStart + i].title });
-            if (owner->rootStart) items.push_back({ Kind::Previous, 0, true, owner->model.Text("menu.previous") });
-            if (owner->rootStart + count < owner->model.Pages().size()) items.push_back({ Kind::Next, count, true, owner->model.Text("menu.next") });
-        }
-        else
-        {
-            if (owner->page >= owner->model.Pages().size()) return false;
-            heading = owner->model.Pages()[owner->page].title;
-            auto rows = Foreign([&] { return owner->model.VisibleRows(owner->page); });
-            if (!Current(owner)) return false;
-            auto end = std::min(rows.size(), owner->rowStart + 3);
-            for (size_t i = owner->rowStart; i < end; ++i)
+            auto row = *rows[i];
+            if (RWGTAMenu::Model::Opens(row))
             {
-                auto row = *rows[i];
+                items.push_back({ Kind::Link, row.target, true, owner->model.Label(row) });
+            }
+            else
+            {
                 auto enabled = Foreign([&] { return owner->model.Enabled(row, owner->pause); });
                 if (!Current(owner)) return false;
                 auto label = owner->model.Label(row);
                 auto value = enabled ? Foreign([&] { return owner->model.Value(row); }) : owner->model.Text("menu.unavailable");
                 if (!Current(owner)) return false;
-                auto description = owner->model.Help(row);
-                items.push_back({ Kind::Row, i, enabled, std::move(label), std::move(value), std::move(description) });
-                if (!items.back().description.empty())
-                    items.push_back({ Kind::Details, i, true, owner->model.Text("menu.details") });
+                items.push_back({ Kind::Row, i, enabled, std::move(label), std::move(value), owner->model.Help(row) });
             }
-            if (owner->rowStart) items.push_back({ Kind::Previous, 0, true, owner->model.Text("menu.previous") });
-            if (end < rows.size()) items.push_back({ Kind::Next, 3, true, owner->model.Text("menu.next") });
+            items.back().row = row;
+            items.back().key = Key(row);
         }
         items.push_back({ Kind::Back, 0, true, owner->model.Text("menu.back") });
-        const bool restart = RestartPending(owner);
-        if (!Current(owner) || items.size() > 10) return false;
+        items.back().key = "back";
+        return true;
+    }
+    // Title rows are the skateshop menus' bars, pause rows the pause Options' text rows
+    constexpr float TitleRowWidth = 360.0f;
+    constexpr float PauseRowWidth = 300.0f;
+    inline bool RowText(const std::shared_ptr<Context>& owner, const Item& item, std::string& text, float& scale)
+    {
+        const auto width = owner->pause ? PauseRowWidth : TitleRowWidth;
+        text = Fit(item.label, item.value, width * 1.6f);
+        Extent extent;
+        if (text.empty() || !Measure(text, extent)) return false;
+        scale = extent.width > width ? width / extent.width : 1.0f;
+        return true;
+    }
+    // A page title in the game's title font, made smaller when it would run past width
+    inline bool Title(const std::string& title, const std::string& measured, float x, float y, float width)
+    {
+        Extent extent;
+        float scale = 1.4f;
+        if (Measure(measured, extent, Checksum("testtitle")) && extent.width * scale > width)
+            scale = width / extent.width;
+        ArrayView just(13, { Checksum("left"), Checksum("top") });
+        ArrayView color(1, { 128, 128, 128, 98 });
+        Parameters text;
+        text.Name("parent", privateAnchor);
+        text.Name("font", "TestTitle");
+        text.Text("text", title);
+        text.Number("scale", scale);
+        text.XY("pos", x, y + 22 * (1.4f - scale) / 2);
+        text.List("just", &just.value);
+        text.List("rgba", &color.value);
+        text.Flag("not_focusable");
+        text.Integer("z_priority", 5);
+        return Element("TextElement", titleId, text);
+    }
+    constexpr float PauseListTop = 104.0f;   // under the title (y 50, its font at 1.4) with room for the up arrow
+    constexpr float PauseRowHeight = 24.7f;  // the pause Options rows' spacing
+    constexpr size_t TitleRows = 11;        // the title list scrolls from this many rows on, as its Soundtrack list
+    constexpr size_t PauseRows = 9;         // rows the pause page shows above its helper bar
+    // The game's own scrolling menu (VScrollingMenu): on the title in the skateshop box of its Soundtrack page, in
+    // the pause menu on the Options page's panel; arrows only when the list doesn't fit
+    inline bool Build(const std::shared_ptr<Context>& owner)
+    {
+        if (!Current(owner)) return false;
+        RWGTAMenu::Model::Changed().exchange(false);
+        std::vector<Item> items;
+        if (!Prepare(owner, items)) return false;
+        const auto heading = owner->model.Pages()[owner->page].title;
         owner->serial = Serial(); // Row-pool generation rejects queued old-page input.
         owner->rebuilding = true;
         owner->constructing = true;
@@ -692,19 +767,44 @@ namespace THPS4Menu
             owner->rebuilding = false;
             return false;
         }
-        for (auto id : { privateAnchor, privateMenu, titleId, descriptionId, restartId })
+        for (auto id : { privateAnchor, privateMenu, scrollId, titleId, descriptionId })
         {
             Weak occupied;
             occupied.Find(id);
             if (occupied.Get()) return false;
         }
+        const bool pause = owner->pause;
+        const bool scrolling = items.size() >= (pause ? PauseRows + 1 : TitleRows);
+        // The title font has capitals only
+        auto upper = NativeText(heading);
+        CharUpperBuffA(upper.data(), static_cast<DWORD>(upper.size()));
+        const auto title = EscapeNativeText(upper, true);
+        ArrayView internalJust(13, { Checksum("left"), Checksum("top") });
+        ArrayView just(13, { Checksum("center"), Checksum("top") });
         Parameters root;
         root.Name("menu_id", privateAnchor);
         root.Name("vmenu_id", privateMenu);
         root.Name("parent", "root_window");
-        root.XY("pos", 120, 108);
-        root.XY("dims", 440, 280);
-        root.Text("menu_title", "");
+        root.Name("type", "VScrollingMenu");
+        root.Name("scrolling_menu_id", scrollId);
+        root.List("internal_just", &internalJust.value);
+        root.Name("helper_text", "generic_helper_text");
+        if (pause)
+        {
+            // The title stands where make_new_menu puts it (its title font at 1.4) and the list under it
+            root.Text("menu_title", "");
+            root.XY("pos", 230, PauseListTop - 12);
+            root.XY("dims", 200, PauseRowHeight * PauseRows);
+        }
+        else
+        {
+            root.Text("menu_title", "");
+            root.XY("pos", 230, scrolling ? 125.0f : 110.0f);
+            root.XY("dims", 300, 252);
+            root.List("just", &just.value);
+        }
+        // A list that scrolls stops at its ends, as the Soundtrack list does
+        if (scrolling) root.Name("dont_allow_wrap", "dont_allow_wrap");
         Run("make_new_menu", root);
         owner->anchor.Find(privateAnchor);
         owner->menu.Find(privateMenu);
@@ -713,63 +813,213 @@ namespace THPS4Menu
         // Install escape before population; a later font/row failure can still
         // return through the native parent even with only a partial page.
         if (!containerTable.Bind(owner->anchor.Get()) || !menuTable.Bind(owner->menu.Get())) return false;
-        owner->items = std::move(items);
-        owner->selected = std::min(owner->selected, owner->items.size() - 1);
-        if (owner->details && !owner->items[owner->selected].enabled)
+        size_t part = 0;
+        float arrowTop = 0, arrowBottom = 0, arrowX = 320;
+        if (pause)
         {
-            const auto selected = std::find_if(owner->items.begin(), owner->items.end(), [](const Item& item) { return item.enabled; });
-            if (selected == owner->items.end()) return false;
-            owner->selected = static_cast<size_t>(selected - owner->items.begin());
+            Parameters bg;
+            bg.XY("pos", 326, 45);
+            Run("set_sub_bg", bg);
+            Parameters icon;
+            icon.Name("texture", "PA_options");
+            icon.XY("pos", 176, 45);
+            Run("create_icon", icon);
+            if (!Title(title, upper, 230, 50, 360.0f)) return false;
+            arrowX = 326;
+            // The arrows sit in the gaps above and below the rows, as on the main menu list
+            arrowTop = PauseListTop - 18;
+            arrowBottom = PauseListTop + PauseRowHeight * PauseRows + 2;
         }
+        else
+        {
+            // The Soundtrack page's box: its backdrop, title, top piece, stretch of middle pieces, bottom piece and
+            // right edge, sized by the number of rows as that page sizes it
+            const auto n = items.size() - 2;
+            static constexpr float RightScale[] = { 0.29f, 0.475f, 0.475f, 0.535f, 0.66f, 0.72f, 0.845f, 0.905f, 1.04f };
+            const auto repeat = scrolling ? 16 : n == 1 ? 5 : static_cast<int>(n * 3 / 2 + 2);
+            const auto rightScale = scrolling || n >= std::size(RightScale) ? 1.16f : RightScale[n];
+            if (!Sprite(part, "options_bg", 328, 75, 2, 1.1f, true, 128, 3, true)) return false;
+            if (!Title(title, upper, 135, 80, 370.0f)) return false;
+            const auto top = PartId(part);
+            if (!Sprite(part, "level_top_piece", 330, 90, 1.75f, 1, true, 80, 0)) return false;
+            const auto topSize = Size(top);
+            const auto left = 330 - topSize.x / 2;
+            float y = 90 + topSize.y;
+            for (int i = 0; i < repeat; ++i)
+            {
+                const auto mid = PartId(part);
+                if (!Sprite(part, "level_repeat_mid", left, y, 1.75f, 1, false, 80, 0)) return false;
+                y += Size(mid).y;
+            }
+            if (!Sprite(part, "level_bottom_piece", left, y, 1.7f, 0.6f, false, 80, 0)) return false;
+            if (!Sprite(part, "goal_right", 330 + topSize.x / 2 - 25, 90, 0.8f, rightScale, false, 80, 0)) return false;
+            Parameters icon;
+            icon.Name("texture", "PA_options");
+            icon.XY("pos", 85, 75);
+            Run("create_icon", icon);
+            arrowTop = 105;
+            arrowBottom = 372;
+        }
+        if (!Current(owner)) return false;
+        if (scrolling)
+        {
+            // The list's arrows, blinking as it moves (its Soundtrack page's)
+            const uint32_t arrows[] = { Checksum("wfp_thps4_up"), Checksum("wfp_thps4_down") };
+            for (int i = 0; i < 2; ++i)
+            {
+                ArrayView rgba(1, { 128, 128, 128, 128 });
+                ArrayView arrowJust(13, { Checksum("center"), Checksum("top") });
+                Parameters arrow;
+                arrow.Name("parent", privateAnchor);
+                arrow.Name("texture", i ? "down_arrow" : "up_arrow");
+                arrow.XY("pos", arrowX, i ? arrowBottom : arrowTop);
+                arrow.List("just", &arrowJust.value);
+                arrow.List("rgba", &rgba.value);
+                arrow.Integer("z_priority", 3);
+                if (!Element("SpriteElement", arrows[i], arrow)) return false;
+            }
+            Parameters upTarget, downTarget;
+            upTarget.Name("id", arrows[0]);
+            downTarget.Name("id", arrows[1]);
+            Parameters up, down;
+            up.Flag("pad_up");
+            up.Flag("menu_vert_blink_arrow");
+            up.Nested("params", &upTarget.value);
+            down.Flag("pad_down");
+            down.Flag("menu_vert_blink_arrow");
+            down.Nested("params", &downTarget.value);
+            ArrayView handlers(10, { Parameters::Pointer(&down.value), Parameters::Pointer(&up.value) });
+            Parameters blink;
+            blink.Name("id", privateMenu);
+            blink.List("event_handlers", &handlers.value);
+            SetProperties(blink);
+        }
+        owner->items = std::move(items);
+        owner->selected = 0;
+        for (size_t i = 0; i < owner->items.size(); ++i)
+            if (!owner->focusKey.empty() && owner->items[i].key == owner->focusKey) owner->selected = i;
+        owner->focusKey.clear();
         for (size_t i = 0; i < owner->items.size(); ++i)
         {
             auto& item = owner->items[i];
             auto idText = "wfp_thps4_row" + std::to_string(i);
             item.id = Checksum(idText.c_str());
-            auto fitted = item.kind == Kind::Text
-                ? FitLiteral("", NativeText(item.label), 440, Measure) : Fit(item.label, item.value, 440);
-            Extent extent;
-            if (fitted.empty() || !Measure(fitted, extent)) { LogOnce("complete native row value cannot fit"); return false; }
-            auto xScale = extent.width > 440 ? 440 / extent.width : 1.0f;
+            std::string text;
+            float scale;
+            if (!RowText(owner, item, text, scale)) { LogOnce("complete native row value cannot fit"); return false; }
             Weak occupied;
             occupied.Find(item.id);
             if (occupied.Get()) return false;
             Parameters row;
             row.Name("id", item.id);
-            row.Name("parent_menu_id", privateMenu);
-            row.Name("focus_script", "nullscript");
-            row.Name("unfocus_script", "nullscript");
             row.Name("pad_choose_script", "nullscript");
-            row.Text("text", EscapeNativeText(fitted, true));
-            row.Flag("no_choose_sound");
-            if (item.kind == Kind::Text) row.Flag("not_focusable");
-            Run("make_text_sub_menu_item", row);
+            row.Text("text", EscapeNativeText(text, true));
+            if (pause)
+            {
+                row.Name("parent_menu_id", privateMenu);
+                row.Flag("no_choose_sound");
+                Run("make_text_sub_menu_item", row);
+            }
+            else
+            {
+                row.Name("parent", privateMenu);
+                row.Name("text_id", item.id ^ 0x1234ABCD);
+                row.Number("scale", scale);
+                row.XY("highlight_bar_scale", 1.625f, 1.3f);
+                row.Flag("no_sound");
+                Run("main_menu_add_item", row);
+            }
             item.native = std::make_shared<Weak>();
             item.native->Find(item.id);
             auto* created = item.native->Get();
-            if (!created || Read<uintptr_t>(created) != Game().textTable || Read<uint32_t>(created, 24) != Checksum("TextElement")
+            if (!created || Read<uint32_t>(created, 24) != Checksum(pause ? "TextElement" : "ContainerElement")
                 || Read<void*>(created, 64) != owner->menu.Get())
             {
                 if (created && Read<uint32_t>(created, 20) == item.id) Destroy(item.id);
                 return false;
             }
             if (!Current(owner)) return false;
-            Parameters scale;
-            scale.Name("id", item.id);
-            scale.XY("scale", xScale, xScale);
-            if (item.kind == Kind::Text) scale.Flag("not_focusable");
-            if (!SetProperties(scale)) return false;
-            if (!textTable.Bind(item.native->Get())) return false;
-            Color(item.id, i == owner->selected, item.enabled);
+            if (pause)
+            {
+                Parameters size;
+                size.Name("id", item.id);
+                size.XY("scale", scale, scale);
+                if (!SetProperties(size)) return false;
+            }
+            if (!(pause ? textTable : containerTable).Bind(created)) return false;
         }
-        if (!Caption(titleId, heading, 120, 78, 1.2f) || !Current(owner)
-            || !Caption(descriptionId, owner->items[owner->selected].description, 120, 392, 0.8f) || !Current(owner)
-            || !Caption(restartId, restart ? owner->model.Text("menu.restartwarning") : " ", 120, 420, 0.8f)
-            || !Current(owner)) return false;
+        // The description line under the list, in the small font
+        ArrayView captionJust(13, { Checksum("center"), Checksum("center") });
+        ArrayView captionColor(1, { 88, 105, 112, 128 });
+        Parameters caption;
+        caption.Name("parent", privateAnchor);
+        caption.Name("font", "small");
+        caption.Text("text", " ");
+        caption.XY("pos", pause ? 326.0f : 330.0f, pause ? 365.0f : 390.0f);
+        caption.List("just", &captionJust.value);
+        caption.List("rgba", &captionColor.value);
+        caption.XY("scale", HelpScale, HelpScale);
+        caption.Flag("not_focusable");
+        if (!Element("TextElement", descriptionId, caption) || !Current(owner)) return false;
+        Help(owner, ItemHelp(owner, owner->items[owner->selected]));
         Parameters focus;
         focus.Name("child_id", owner->items[owner->selected].id);
         if (!Fire("focus", privateMenu, &focus.value) || !Current(owner)) return false;
         owner->constructing = false;
+        // The game's own entrance of a menu (its sound and zoom); its zoom also fits the scrolling window to the box
+        Parameters animate;
+        animate.Name("id", privateAnchor);
+        animate.Flag("animate_in");
+        sourceHook.call<char>(&animate.value, nullptr);
+        owner->layout = 2;
+        return Current(owner);
+    }
+    // The scrolling window measures its rows when a row takes focus (it follows the focus events of its rows): once
+    // the new rows have their sizes, the selected row takes focus again
+    inline void Layout(const std::shared_ptr<Context>& owner)
+    {
+        if (!owner->layout || --owner->layout || owner->selected >= owner->items.size()) return;
+        Fire("focus", owner->items[owner->selected].id);
+    }
+    // After a value changed: the texts change in place (the list keeps its place); rebuilt only when the rows changed
+    inline bool Refresh(const std::shared_ptr<Context>& owner)
+    {
+        if (!Current(owner)) return false;
+        RWGTAMenu::Model::Changed().exchange(false);
+        std::vector<Item> items;
+        if (!Prepare(owner, items)) return false;
+        bool same = items.size() == owner->items.size();
+        for (size_t i = 0; same && i < items.size(); ++i)
+            same = items[i].key == owner->items[i].key;
+        if (!same)
+        {
+            if (owner->selected < owner->items.size()) owner->focusKey = owner->items[owner->selected].key;
+            return Build(owner);
+        }
+        for (size_t i = 0; i < items.size(); ++i)
+        {
+            auto& item = owner->items[i];
+            if (items[i].label == item.label && items[i].value == item.value && items[i].enabled == item.enabled)
+                continue;
+            item.label = std::move(items[i].label);
+            item.value = std::move(items[i].value);
+            item.description = std::move(items[i].description);
+            item.enabled = items[i].enabled;
+            item.row = items[i].row;
+            std::string text;
+            float scale;
+            if (!RowText(owner, item, text, scale)) return false;
+            Parameters update;
+            update.Name("id", owner->pause ? item.id : item.id ^ 0x1234ABCD);
+            update.Text("text", EscapeNativeText(text, true));
+            update.XY("scale", scale, scale);
+            SetProperties(update);
+            if (!Current(owner)) return false;
+        }
+        for (size_t i = 0; i < items.size(); ++i)
+            owner->items[i].row = items[i].row;
+        if (owner->selected < owner->items.size())
+            Help(owner, ItemHelp(owner, owner->items[owner->selected]));
         return true;
     }
 
@@ -846,6 +1096,8 @@ namespace THPS4Menu
             }
             if (action == Action::Accept && item.kind == Kind::Back) action = Action::Back;
             if (!(action == Action::Back ? QueueBack(owner) : Queue(action, owner->serial, i))) return table->Delegate(object, event);
+            // The row's own focus look (the game's highlight) stays
+            if (action == Action::Focus || action == Action::Unfocus) return table->Delegate(object, event);
             // Never pass handled owned actions to423830's native script handler.
             // Only primitives are queued; accepted Back during a foreign API
             // may logically cancel Model. Native UI mutation remains deferred.
@@ -1006,14 +1258,15 @@ namespace THPS4Menu
         window.Find(Checksum("root_window"));
         if (current.Get() != host->menu.Get() || anchor.Get() != host->anchor.Get() || window.Get() != host->window.Get()
             || Read<uint8_t>(host->menu.Get(), 332) == 0 || Read<uint32_t>(host->menu.Get(), 328) != entryId
-            || !ScriptAvailable(host->pause ? "create_options_menu" : "create_setup_options_menu")) return;
+            || !ScriptAvailable(host->pause ? "create_options_menu" : "create_setup_options_menu")
+            || !ScriptAvailable("set_sub_bg") || !ScriptAvailable("create_icon") || !ScriptAvailable("main_menu_add_item")) return;
         auto sourceMenu = host->menu.Get();
         auto sourceAnchor = host->anchor.Get();
         auto sourceWindow = host->window.Get();
         auto owner = std::make_shared<Context>();
         owner->serial = Serial();
         owner->pause = host->pause;
-        owner->model.OpenPlugins(module, Language(), 4096);
+        owner->model.OpenMenu(module, Language(), 4096);
         if (!owner->model.IsOpen()) return; // Discovery may logically cancel.
         current.Find(Checksum("current_menu"));
         anchor.Find(Checksum("current_menu_anchor"));
@@ -1028,6 +1281,7 @@ namespace THPS4Menu
         owner->menu.Find(Read<uint32_t>(sourceMenu, 20));
         owner->window.Find(Checksum("root_window"));
         context = owner;
+        Sound("generic_menu_pad_choose_sound");
         if (!Build(owner)) Cleanup(owner, true);
     }
     inline void Act(const Pending& action)
@@ -1039,44 +1293,25 @@ namespace THPS4Menu
         {
             if (owner->retired) { Cleanup(owner, true); return; }
             if (!Current(owner) || Read<uint8_t>(owner->menu.Get(), 332) == 0) return;
-            if (owner->details)
-            {
-                owner->details = false;
-                owner->selected = owner->detailSelection;
-                if (!Build(owner)) Cleanup(owner, true);
-            }
-            else if (owner->page != SIZE_MAX)
-            {
-                owner->model.PageShown(owner->page);
-                owner->page = SIZE_MAX;
-                owner->rowStart = 0;
-                owner->selected = 0;
-                if (!Build(owner)) Cleanup(owner, true);
-            }
-            else Cleanup(owner, true);
+            Sound("generic_menu_pad_back_sound");
+            // One level up, to the row the page was opened from; Back on the plugins list leaves the menu
+            const auto parent = owner->model.Back(owner->page);
+            if (parent == SIZE_MAX) { Cleanup(owner, true); return; }
+            owner->focusKey = owner->cameFrom[owner->page];
+            owner->page = parent;
+            if (!Build(owner)) Cleanup(owner, true);
             return;
         }
         if (!Current(owner) || action.index >= owner->items.size()) return;
         auto item = owner->items[action.index];
         if (!item.native || !item.native->Get() || Read<uint32_t>(item.native->Get(), 20) != item.id
             || Read<void*>(item.native->Get(), 64) != owner->menu.Get()) return;
-        if (action.action == Action::Unfocus) { Color(item.id, false, item.enabled); return; }
+        if (action.action == Action::Unfocus) return;
         if (!Active(owner, action.index)) return;
         owner->selected = action.index;
         if (action.action == Action::Focus)
         {
-            Color(item.id, true, item.enabled);
-            Parameters description;
-            description.Name("id", descriptionId);
-            float scale = 0.8f;
-            auto fitted = FitCaption(item.description, scale);
-            Extent extent;
-            if (!Measure(fitted, extent)) return;
-            description.Text("text", EscapeNativeText(fitted, true));
-            description.XY("scale", scale, scale);
-            Weak caption;
-            caption.Find(descriptionId);
-            if (caption.Get()) SetProperties(description);
+            Help(owner, ItemHelp(owner, item));
             return;
         }
         if (!item.enabled) return;
@@ -1090,56 +1325,23 @@ namespace THPS4Menu
         }
         if (item.kind == Kind::Link)
         {
-            owner->page = item.index;
-            owner->rowStart = 0;
-            owner->selected = 0;
-            owner->model.PageShown(item.index);
-        }
-        else if (item.kind == Kind::Previous)
-        {
-            if (owner->details) owner->detailStart -= std::min(owner->detailStart, size_t(5));
-            else if (owner->page == SIZE_MAX) owner->rootStart = owner->rootStart >= 5 ? owner->rootStart - 5 : 0;
-            else owner->rowStart -= std::min(owner->rowStart, size_t(3));
-            owner->selected = 0;
-        }
-        else if (item.kind == Kind::Next)
-        {
-            if (owner->details) owner->detailStart += item.index;
-            else if (owner->page == SIZE_MAX) owner->rootStart += item.index;
-            else owner->rowStart += item.index;
-            owner->selected = 0;
-        }
-        else if (item.kind == Kind::Details)
-        {
-            auto rows = Foreign([&] { return owner->model.VisibleRows(owner->page); });
-            if (!Active(owner, action.index) || item.index >= rows.size()) return;
-            const auto row = *rows[item.index];
-            auto text = owner->model.Label(row) + ": ";
-            if (!Current(owner)) return;
-            text += owner->model.Help(row);
-            if (!Current(owner)) return;
-            owner->detailLines = HelpLines(text);
-            if (owner->detailLines.empty()) return;
-            owner->details = true;
-            owner->detailStart = 0;
-            owner->detailSelection = action.index;
-            owner->selected = 0;
-        }
-        else if (item.kind == Kind::Text)
+            const auto target = owner->model.Enter(item.row);
+            if (target == SIZE_MAX) return;
+            Sound("generic_menu_pad_choose_sound");
+            owner->cameFrom[target] = item.key;
+            owner->page = target;
+            if (!Build(owner)) Cleanup(owner, true);
             return;
-        else
-        {
-            auto rows = Foreign([&] { return owner->model.VisibleRows(owner->page); });
-            if (!Active(owner, action.index) || item.index >= rows.size()
-                || !item.native || item.native->Get() != owner->items[action.index].native->Get()) return;
-            auto row = *rows[item.index];
-            if (!Foreign([&] { return owner->model.Enabled(row, owner->pause); }) || !Active(owner, action.index)
-                || !item.native || item.native->Get() != owner->items[action.index].native->Get()) return;
-            if (!accept && row.kind != RWGTAMenu::RowKind::Setting && row.kind != RWGTAMenu::RowKind::Preset) return;
-            Foreign([&] { return owner->model.Change(row, accept ? 0 : action.action == Action::Left ? -1 : 1, owner->pause); });
-            if (!Current(owner)) return;
         }
-        if (!Build(owner)) Cleanup(owner, true);
+        auto rows = Foreign([&] { return owner->model.ListRows(owner->page, false); });
+        if (!Active(owner, action.index) || item.index >= rows.size() || Key(*rows[item.index]) != item.key) return;
+        auto row = *rows[item.index];
+        if (!Foreign([&] { return owner->model.Enabled(row, owner->pause); }) || !Active(owner, action.index)) return;
+        if (!accept && row.kind != RWGTAMenu::RowKind::Setting && row.kind != RWGTAMenu::RowKind::Preset) return;
+        Sound(accept ? "generic_menu_pad_choose_sound" : "generic_menu_scroll_sideways_sound");
+        Foreign([&] { return owner->model.Change(row, accept ? 0 : action.action == Action::Left ? -1 : 1, owner->pause); });
+        if (!Current(owner)) return;
+        if (!Refresh(owner)) Cleanup(owner, true);
     }
     // The title Options panel is sized for the stock rows; make its background, frame and middle part one row taller
     // for the added Plugins row (the values the script gives the console versions for their extra rows)
@@ -1206,7 +1408,18 @@ namespace THPS4Menu
         auto owner = context;
         if (owner && owner->returnPending && !Modal()) Cleanup(owner, true);
         else if (owner && !Current(owner) && (!Modal() || !Owned(owner))) Cleanup(owner, false);
-        else if (owner && !Modal() && RWGTAMenu::Model::Changed() && !Build(owner)) Cleanup(owner, true);
+        else if (owner && !Modal() && RWGTAMenu::Model::Changed() && !Refresh(owner)) Cleanup(owner, true);
+        if (owner && context == owner && Current(owner))
+        {
+            Layout(owner);
+            NextHelpLine(owner);
+        }
+        // Screen drops stay off the game's menus (title and pause)
+        {
+            Weak menu;
+            menu.Find(Checksum("current_menu_anchor"));
+            RainDroplets::MenuOpen(menu.Get() || Modal());
+        }
         if (UpdateFrame) UpdateFrame();
         return result;
     }
@@ -1240,7 +1453,7 @@ namespace THPS4Updates
     {
         const auto owner = THPS4Menu::context;
         return THPS4Menu::Current(owner) && !THPS4Menu::Modal() && !THPS4Menu::foreignDepth &&
-            !owner->constructing && !owner->rebuilding && !owner->details;
+            !owner->constructing && !owner->rebuilding && owner->page == RWGTAMenu::Model::RootPage;
     }
 
     inline void WINAPI Exit(UINT code)
@@ -1266,18 +1479,12 @@ namespace THPS4Updates
         };
         config.show = [](const std::wstring& text)
         {
+            THPS4Menu::notice = asi_settings::text::Narrow(text);
             if (!Current())
                 return;
             const auto owner = THPS4Menu::context;
-            owner->detailLines = THPS4Menu::HelpLines(asi_settings::text::Narrow(text));
-            if (owner->detailLines.empty())
-                return;
-            owner->detailSelection = owner->selected;
-            owner->details = true;
-            owner->detailStart = 0;
-            owner->selected = 0;
-            if (!THPS4Menu::Build(owner))
-                THPS4Menu::Cleanup(owner, true);
+            if (owner->selected < owner->items.size())
+                THPS4Menu::Help(owner, THPS4Menu::ItemHelp(owner, owner->items[owner->selected]));
         };
         RWGTA::UpdateCheck::Init(std::move(config));
         THPS4Menu::UpdateFrame = []() { RWGTA::UpdateCheck::Tick(); };

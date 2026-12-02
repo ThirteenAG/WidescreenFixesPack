@@ -52,5 +52,9 @@
   "CheckForUpdates": "Nach Updates suchen",
   "CheckForUpdates.description": "Sucht beim Einschalten einmal nach einer neueren Version. Aus: keine Netzwerkanfrage. Der Hinweis erscheint unter Plugins.",
   "update.availablehub": "{name} {version} ist verfügbar. FusionFixHub öffnet sich nach dem Beenden. Mit Bestätigen oder Zurück schließen.",
-  "update.availablesite": "{name} {version} ist auf {page} verfügbar. Mit Bestätigen oder Zurück schließen."
+  "update.availablesite": "{name} {version} ist auf {page} verfügbar. Mit Bestätigen oder Zurück schließen.",
+  "FPSLimit": "Bildratenbegrenzung",
+  "FPSLimit.description": "Begrenzt die Bilder pro Sekunde. Die Bildwiederholrate des Monitors ist das eigene Tempo des Spiels. 0 ist unbegrenzt. Im Vollbild wartet das Spiel weiterhin auf die Bildwiederholung des Monitors. Wirkt sofort.",
+  "FPSLimit.unlimited": "Unbegrenzt",
+  "FPSLimit.monitor": "Bildwiederholrate des Monitors"
 }

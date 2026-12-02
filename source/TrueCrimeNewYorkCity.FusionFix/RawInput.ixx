@@ -14,6 +14,7 @@ export module RawInput;
 
 import ComVars;
 import Overlay;
+import Prompts;
 
 // Raw mouse counts to the game's camera units
 namespace TCRawMouse
@@ -115,6 +116,8 @@ namespace TCDirectInputMouse
         // Consume the device's pending movement even when the overlay owns the mouse.
         DIMOUSESTATE2 state{};
         auto result = mouse->GetDeviceState(sizeof(state), &state);
+        if (SUCCEEDED(result))
+            TCPrompts::MouseMoved(state.lX, state.lY);
         if (enabled && (result == DIERR_INPUTLOST || result == DIERR_NOTACQUIRED))
         {
             if (SUCCEEDED(mouse->Acquire()))

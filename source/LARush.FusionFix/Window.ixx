@@ -28,6 +28,8 @@ export namespace LARushWindow
     inline std::function<void()> CameraFrame;
     inline std::function<void()> HudFrame;
     inline std::function<bool()> IsLowrider;
+    inline std::function<void(int)> Wheel;
+    inline std::function<void(UINT)> Input;
     inline void (__cdecl* NativeExit)(int) = nullptr;
 
     inline void __cdecl Exit(int code)
@@ -84,6 +86,10 @@ export namespace LARushWindow
             UpdateFocusPause();
             return 0;
         }
+        if (message == WM_MOUSEWHEEL && Wheel)
+            Wheel(GET_WHEEL_DELTA_WPARAM(wParam));
+        if (Input)
+            Input(message);
         CursorConfinement::Message(message, wParam);
         LRESULT result = 0;
         if (LARushOverlay::Message(window, message, wParam, lParam, result))

@@ -37,7 +37,7 @@
   "fmv.original": "Originale",
   "fmv.fill": "Riempi lo schermo",
   "windowed": "Modalità finestra",
-  "windowed.description": "Schermo intero, senza bordi o finestra alla risoluzione scelta nel gioco.",
+  "windowed.description": "Schermo intero, una finestra senza bordi che copre il monitor o una finestra con cornice alla risoluzione scelta nel gioco. Finestra e senza bordi cambiano subito; il passaggio da o verso lo schermo intero si applica dopo un riavvio.",
   "windowed.fullscreen": "Schermo intero",
   "windowed.borderless": "Senza bordi",
   "windowed.windowed": "Finestra",
@@ -69,5 +69,18 @@
   "SkipPressStart": "Salta Premi Start",
   "SkipPressStart.description": "Passa dalla schermata del titolo al menu principale. La selezione della lingua e le altre scelte restano disponibili.",
   "AnimatedCutsceneBorders": "Bande animate",
-  "AnimatedCutsceneBorders.description": "Fa scorrere le bande in entrata e uscita in un quarto di secondo. Disattiva per un cambio istantaneo."
+  "AnimatedCutsceneBorders.description": "Fa scorrere le bande in entrata e uscita in un quarto di secondo. Disattiva per un cambio istantaneo.",
+  "GamepadIcons": "Tasti del controller",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.description": "La pagina dei comandi indica i tasti e le levette del controller in questo stile. Auto usa i nomi Xbox.",
+  "pad.leftstick": "Levetta sinistra",
+  "pad.rightstick": "Levetta destra",
+  "pad.dpad": "Croce direzionale",
+  "pad.up": "su",
+  "pad.down": "giù",
+  "pad.left": "sinistra",
+  "pad.right": "destra",
+  "pad.horizontal": "orizzontale",
+  "pad.vertical": "verticale",
+  "menu.padstart": "Premi {button} per INIZIARE"
 }

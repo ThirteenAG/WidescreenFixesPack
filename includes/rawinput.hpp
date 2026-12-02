@@ -281,7 +281,9 @@ public:
             {
                 if (names && IMAGE_SNAP_BY_ORDINAL(names[i].u1.Ordinal))
                     continue;
-                auto name = names ? reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(base + names[i].u1.AddressOfData)->Name : nullptr;
+                // Packed executables can leave bound addresses in the name table too
+                const bool named = names && names[i].u1.AddressOfData < nt->OptionalHeader.SizeOfImage;
+                auto name = named ? reinterpret_cast<IMAGE_IMPORT_BY_NAME*>(base + names[i].u1.AddressOfData)->Name : nullptr;
                 for (const auto& hook : hooks)
                 {
                     if (slots[i] == hook.hook)

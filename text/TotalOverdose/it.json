@@ -63,5 +63,17 @@
   "menu.auto": "Automatica",
   "menu.plugins": "Plugin",
   "menu.restoredefaultshelp": "Riporta le impostazioni di questa pagina ai valori predefiniti.",
-  "menu.restartwarning": "Alcune impostazioni richiedono il riavvio del gioco."
+  "menu.restartwarning": "Alcune impostazioni richiedono il riavvio del gioco.",
+  "GamepadIcons": "Tasti del controller",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Pagine Comandi e suggerimenti dei tasti col controller. Auto: nomi Xbox.",
+  "pad.leftstick": "Levetta sinistra",
+  "pad.dpad": "Croce direzionale",
+  "pad.up": "su",
+  "pad.down": "giù",
+  "pad.left": "sinistra",
+  "pad.right": "destra"
 }

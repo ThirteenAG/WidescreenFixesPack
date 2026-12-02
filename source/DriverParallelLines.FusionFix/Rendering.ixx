@@ -16,7 +16,7 @@ constexpr float baseAspect = 16.0f / 9.0f;
 std::atomic<float> targetHudAspect{ baseAspect };
 std::atomic<float> gameplayFovFactor{ 1.0f };
 std::atomic<bool> hudSettingChanged{ false };
-std::atomic<int> cutsceneBorders{ 2 };
+std::atomic<int> cutsceneBorders{ 3 };  // bit 0: Letterbox, bit 1: Pillarbox
 std::atomic<void*> scriptedCameraController{ nullptr };
 std::atomic<bool> drewCutscene{ false };
 thread_local bool selectingScriptedCamera = false;
@@ -63,10 +63,12 @@ void* __fastcall SetCameraOverride(void* camera, void*, void* controller, int bl
     return result;
 }
 
+// Cutscenes are framed for 16:9: Pillarbox keeps that picture between side bars on wider screens, Letterbox between
+// bars above and below on narrower ones (the 2D overlays already sit in that box there)
 export void DrawCutsceneBorders(IDirect3DDevice9* device)
 {
-    if (!drewCutscene.exchange(false, std::memory_order_relaxed) ||
-        cutsceneBorders.load(std::memory_order_relaxed) != 2 || pCurrentMovieStatus == 1)
+    const auto mode = cutsceneBorders.load(std::memory_order_relaxed);
+    if (!drewCutscene.exchange(false, std::memory_order_relaxed) || !mode || pCurrentMovieStatus == 1)
         return;
 
     IDirect3DSurface9* backbuffer = nullptr;
@@ -78,13 +80,22 @@ export void DrawCutsceneBorders(IDirect3DDevice9* device)
         const auto width = static_cast<LONG>(desc.Width);
         const auto height = static_cast<LONG>(desc.Height);
         const auto pictureWidth = static_cast<LONG>(std::lround(height * baseAspect));
-        if (pictureWidth < width)
+        const auto pictureHeight = static_cast<LONG>(std::lround(width / baseAspect));
+        if ((mode & 2) && pictureWidth < width)
         {
             const LONG left = (width - pictureWidth) / 2;
             const RECT sides[]{ { 0, 0, left, height }, { left + pictureWidth, 0, width, height } };
             for (const auto& side : sides)
                 if (side.left < side.right)
                     device->ColorFill(backbuffer, &side, D3DCOLOR_XRGB(0, 0, 0));
+        }
+        else if ((mode & 1) && pictureHeight < height)
+        {
+            const LONG top = (height - pictureHeight) / 2;
+            const RECT bars[]{ { 0, 0, width, top }, { 0, top + pictureHeight, width, height } };
+            for (const auto& bar : bars)
+                if (bar.top < bar.bottom)
+                    device->ColorFill(backbuffer, &bar, D3DCOLOR_XRGB(0, 0, 0));
         }
     }
     backbuffer->Release();
@@ -316,13 +327,16 @@ public:
             viewFovHook = safetyhook::create_mid(viewFov.get_first(15), [](SafetyHookContext& regs)
             {
                 // Every camera keeps its 16:9 vertical view (Hor+); the multiplier only widens gameplay cameras.
+                // With Letterbox, cutscene cameras on narrower screens keep their 16:9 width instead.
                 auto* value = reinterpret_cast<float*>(regs.esp);
                 auto* camera = reinterpret_cast<const uint8_t*>(regs.ebx);
                 auto* scripted = scriptedCameraController.load(std::memory_order_relaxed);
-                if (scripted && *reinterpret_cast<void* const*>(camera + 200) == scripted)
+                const bool cutscene = scripted && *reinterpret_cast<void* const*>(camera + 200) == scripted;
+                if (cutscene)
                     drewCutscene.store(true, std::memory_order_relaxed);
+                const bool letterbox = cutscene && (cutsceneBorders.load(std::memory_order_relaxed) & 1) && fAspectRatio < baseAspect;
                 const auto factor = GameplayFovFactor(reinterpret_cast<void*>(regs.ebx), gameplayFovFactor.load(std::memory_order_relaxed));
-                *value = BoundViewFov(HorGameplayFov(*value, fAspectRatio) * factor.value_or(1.0f));
+                *value = BoundViewFov(HorGameplayFov(*value, letterbox ? baseAspect : fAspectRatio) * factor.value_or(1.0f));
             });
             auto& settings = FixSettings();
 

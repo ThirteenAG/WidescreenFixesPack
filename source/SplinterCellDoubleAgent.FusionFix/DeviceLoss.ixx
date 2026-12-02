@@ -20,12 +20,29 @@ namespace
         return *reinterpret_cast<IDirect3DDevice9**>(renderDevice + DeviceOffset);
     }
 
+    bool InFront(HWND window)
+    {
+        return GetForegroundWindow() == window && !IsIconic(window);
+    }
+
+    // A fullscreen device is only created for the window in front: each attempt for a window behind another one switches
+    // the display mode and back, so repeated attempts made the screen flicker between the desktop and the game nonstop.
+    // The window is asked to come to the front, and a fullscreen attempt waits for it (within the same 5 seconds).
     void __fastcall CreateForWindow(void* renderer, void*, D3DPRESENT_PARAMETERS* parameters, HWND window)
     {
         const auto requested = *parameters;
         const auto start = GetTickCount64();
+        const bool fullscreen = !requested.Windowed;
+        if (fullscreen && IsWindow(window) && !InFront(window))
+        {
+            if (IsIconic(window))
+                ShowWindow(window, SW_RESTORE);
+            SetForegroundWindow(window);
+        }
         for (;;)
         {
+            while (fullscreen && !InFront(window) && GetTickCount64() - start < 5000 && IsWindow(window))
+                Sleep(50);
             CreateDevice(renderer, nullptr, parameters, window);
             if (Device(reinterpret_cast<uintptr_t>(renderer)) ||
                 (CreateResult != D3DERR_DEVICELOST && CreateResult != D3DERR_NOTAVAILABLE) ||

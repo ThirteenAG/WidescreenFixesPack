@@ -123,6 +123,26 @@ namespace FrameRate
     }
 }
 
+// The camera director's game moment timers (the shot of the cop that spotted the player, following the cop, the end
+// of the shot) count down by the frame time while they're above 0, and the shot ends once a timer is below 0. With a
+// frame time that divides the timer exactly (1/32, 1/64 or 1/128 s) it stopped at exactly 0: the game moment camera
+// never ended and the world stayed frozen. A timer counted down to 0 now ends just below it. The countdown's x87 code
+// is replaced by this; it only runs when the game counts down.
+namespace CameraTimers
+{
+    std::array<ptrdiff_t, 3> Offsets{};
+
+    template<size_t Index>
+    void CountDown(SafetyHookContext& regs)
+    {
+        auto& timer = *reinterpret_cast<float*>(regs.esi + Offsets[Index]);
+        float frameTime = *reinterpret_cast<float*>(regs.esp + 8);
+        timer -= frameTime;
+        if (timer == 0.0f)
+            timer = -std::numeric_limits<float>::min();
+    }
+}
+
 class Misc
 {
 public:
@@ -255,6 +275,20 @@ public:
             static ProtectedGameRef<float> FullSpeedFrameTime;
             FullSpeedFrameTime.SetAddress(hook::pattern("C7 44 24 1C AB AA 2A 3E").count(1).get(0).get<float>(4));
             FullSpeedFrameTime = FrameRate::fStepTime * 10.0f;
+
+            // The camera director's game moment timers: "if (timer > 0) timer -= frameTime", see CameraTimers
+            {
+                auto timers = hook::pattern("D9 86 ? ? 00 00 D8 1D ? ? ? ? DF E0 F6 C4 41 75 10 D9 86 ? ? 00 00 D8 64 24 08 D9 9E ? ? 00 00").count(3);
+                static SafetyHookMid CameraTimerHooks[3];
+                constexpr void (*CountDown[])(SafetyHookContext&) = { CameraTimers::CountDown<0>, CameraTimers::CountDown<1>, CameraTimers::CountDown<2> };
+                for (size_t i = 0; i < 3; ++i)
+                {
+                    auto countDown = timers.get(i).get<uint8_t>(0x13);
+                    CameraTimers::Offsets[i] = *reinterpret_cast<int32_t*>(countDown + 2);
+                    injector::MakeNOP(countDown, 16, true);
+                    CameraTimerHooks[i] = safetyhook::create_mid(countDown, CountDown[i]);
+                }
+            }
 
             // Not while loading: the loading loop services the file transfers once per pass, so waiting
             // there would only make loading slower

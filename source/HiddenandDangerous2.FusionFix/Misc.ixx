@@ -16,6 +16,9 @@ import Movies;
 import Focus;
 import Hud;
 import Cutscene;
+import NativeMenu;
+import Pad;
+import FrameRate;
 
 std::atomic<HHOOK> CursorAttachHook{};
 std::atomic<HWND> CursorAttachWindow{};
@@ -79,6 +82,24 @@ void PlaceWindow(HWND window)
         SetWindowPos(window, nullptr, monitor.rcMonitor.left, monitor.rcMonitor.top, Screen.Width, Screen.Height,
             SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
+}
+
+// A changed Window Mode between a window and borderless applies at once when the window keeps its size (a window at
+// the desktop's resolution): the game's thread restyles it. Other changes need the renderer and the game's layout
+// started again, at the next start.
+std::atomic<int> RequestedWindowMode{ -1 };
+
+void ApplyWindowMode()
+{
+    const int mode = RequestedWindowMode.exchange(-1);
+    const auto window = WindowedModeWrapper::GameHWND;
+    if (mode < 0 || mode == WindowMode || mode == 0 || WindowMode == 0 || !window || IsIconic(window))
+        return;
+    const auto [width, height] = GetDesktopRes();
+    if (Screen.Width != width || Screen.Height != height)
+        return;
+    WindowMode = mode;
+    PlaceWindow(window);
 }
 
 // Camera projection: the horizontal half angle is widened for the screen's aspect (Hor+); cutscene cameras keep the
@@ -353,6 +374,21 @@ namespace HD2Update
                 return out;
             }
         }
+        // "Press space to continue ..." names the controller's button while it was used last
+        if (id == 2040 && HD2Pad::Pad())
+        {
+            const auto result = textHook.thiscall<void**>(table, out, id);
+            const auto text = *reinterpret_cast<HD2Pad::StringData**>(out);
+            std::string line;
+            if (text && HD2Pad::ContinueText(text->text, line))
+            {
+                if (--text->references == 0)
+                    HD2Pad::FreeString(text);
+                *out = nullptr;
+                makeText(out, "%s", line.c_str());
+            }
+            return result;
+        }
         return textHook.thiscall<void**>(table, out, id);
     }
 
@@ -457,6 +493,39 @@ export void InitSettings()
     injector::MakeNOP(second.get_first(), 6, true);
 }
 
+// The menu views place their 4:3 frame in the middle of the screen; the cursor and its movement are shares of
+// that frame, not of the whole screen
+struct CursorFrame
+{
+    float left;
+    float top;
+    float width;
+};
+
+CursorFrame GetCursorFrame(const uint8_t* view)
+{
+    const auto viewWidth = *reinterpret_cast<const float*>(view + 0x24);
+    const auto viewHeight = *reinterpret_cast<const float*>(view + 0x28);
+    const auto width = std::min(viewWidth, viewHeight * (4.0f / 3.0f));
+    return { (viewWidth - width) * 0.5f, (viewHeight - width * 0.75f) * 0.5f, width };
+}
+
+void __fastcall CursorPoint(const uint8_t* view, void*, float* point)
+{
+    const auto frame = GetCursorFrame(view);
+    point[0] = (curs_pos_x.get() - frame.left) / frame.width;
+    point[1] = -(curs_pos_y.get() - frame.top) / frame.width;
+    point[2] = -1.0f;
+}
+
+void __fastcall CursorMove(const uint8_t* view, void*, float* move)
+{
+    const auto frame = GetCursorFrame(view);
+    move[0] = *reinterpret_cast<const float*>(view + 0x14) / frame.width;
+    move[1] = -*reinterpret_cast<const float*>(view + 0x18) / frame.width;
+    move[2] = -1.0f;
+}
+
 void Install()
 {
     hook::pattern pattern;
@@ -465,8 +534,13 @@ void Install()
     InstallLogoSkip();
     HD2Setup::Init();
     HD2Focus::Init(graphics);
+    HD2FrameRate::Init(graphics);
     auto& settings = FixSettings();
     WindowMode = std::clamp(settings.Int("MAIN.WindowMode"), 0, 2);
+    settings.OnChange("MAIN.WindowMode", []()
+    {
+        RequestedWindowMode.store(std::clamp(FixSettings().Int("MAIN.WindowMode"), 0, 2));
+    });
     const auto updateMovieMode = []()
     {
         MovieMode.store(std::clamp(FixSettings().Int("MAIN.FMVWidescreenMode"), 0, 1), std::memory_order_relaxed);
@@ -664,6 +738,7 @@ void Install()
         static std::once_flag once;
         std::call_once(once, []() { WFP::onGameInitEvent().executeAll(); });
         WFP::onGameProcessEvent().executeAll();
+        ApplyWindowMode();
         if (ProjectionDirty.exchange(false, std::memory_order_acq_rel))
         {
             if (auto camera = GameCamera.get())
@@ -723,41 +798,50 @@ void Install()
     // Mouse picking in the 2D scenes, and the cursor drawn with square pixels
     curs_pos_y.SetAddress(*(float**)hook::get_pattern("D9 05 ? ? ? ? D8 71 28 8B 44 24 04 D9 E0", 2)); //0x66A120 //0x840664
     curs_pos_x.SetAddress(curs_pos_y.get_ptr() - 1); //0x840660
-    pattern = hook::pattern("C7 44 24 28 00 00 00 00 52"); //0x66A801
-    struct MouseFix
+    // Every menu control reads the cursor (clicks, drags, sliders, list arrows) through these two
+    auto cursorPoint = hook::pattern("D9 05 ? ? ? ? D8 71 28 8B 44 24 04 D9 E0 DC 0D ? ? ? ? D9 05 ? ? ? ? D8 71 24");
+    injector::MakeJMP(cursorPoint.get_first(), CursorPoint, true);
+    auto cursorMove = hook::pattern("D9 41 18 D8 71 28 8B 44 24 04 D9 E0 DC 0D ? ? ? ? D9 41 14 D8 71 24");
+    injector::MakeJMP(cursorMove.get_first(), CursorMove, true);
+    // The menus find the control under the cursor before they apply the frame's cursor movement, and hover it only on
+    // frames with movement, so after a fast move (a controller pointer, a flick) the control the cursor stopped on never
+    // took the focus and ignored the click (Key setup's category arrows and Standard setup buttons). A changed control
+    // under the cursor counts as movement too.
+    auto pickChange = hook::pattern("8A 47 2D 8B 8F F4 00 00 00 33 DB 89 77 0C");
+    static SafetyHookMid pickChangeHook = safetyhook::create_mid(pickChange.get_first(), [](SafetyHookContext& regs)
     {
-        void operator()(injector::reg_pack& regs)
-        {
-            *(float*)(regs.esp + 0x28) = 0.0f;
-
-            if (Screen.fAspectRatio < 4.0f / 3.0f)
-            {
-                const auto top = (Screen.fHeight - Screen.fWidth * 0.75f) * 0.5f;
-                *(float*)(regs.esp + 0x38 + 0x00) = curs_pos_x.get() / Screen.fWidth;
-                *(float*)(regs.esp + 0x38 + 0x04) = -(curs_pos_y.get() - top) / Screen.fWidth;
-            }
-            else
-            {
-                *(float*)(regs.esp + 0x38 + 0x00) = (curs_pos_x.get() - Screen.fHudOffset) / Screen.fWidth43;
-                *(float*)(regs.esp + 0x38 + 0x04) = (curs_pos_y.get() / Screen.fHeight) * -0.75f;
-            }
-            *(float*)(regs.esp + 0x38 + 0x08) = -1.0f;
-        }
-    }; injector::MakeInline<MouseFix>(pattern.get_first(0), pattern.get_first(8));
+        const auto view = *reinterpret_cast<uint8_t**>(regs.edi + 0xF4);
+        const auto moveX = reinterpret_cast<float*>(view + 0x14);
+        const auto moveY = reinterpret_cast<float*>(view + 0x18);
+        if (*reinterpret_cast<uint32_t*>(regs.edi + 0x0C) != regs.esi && *moveX == 0.0f && *moveY == 0.0f)
+            *moveX = std::numeric_limits<float>::min();
+    });
     pattern = hook::pattern("D9 46 24 D8 0D ? ? ? ? 89 44 24 08 89 4C 24 04");
     injector::WriteMemory<float*>(pattern.get_first<float*>(5), &Screen.fCursorScaleX, true);
 
+    // The damage overlay: a blood movie that fades in when the player is hit. Off keeps it transparent and stopped
+    // (no elapsed time, no opacity), so it never shows.
+    static std::atomic<bool> damageOverlay{ true };
+    const auto updateDamageOverlay = []()
+    {
+        damageOverlay.store(FixSettings().Bool("MAIN.DamageOverlay"), std::memory_order_relaxed);
+    };
+    updateDamageOverlay();
+    settings.OnChange("MAIN.DamageOverlay", updateDamageOverlay);
     pattern = hook::pattern("8B F1 8B 46 04 85 C0 74 5D"); //0x4AD441
-    struct BloodyMoviesFix
+    struct DamageOverlayHook
     {
         void operator()(injector::reg_pack& regs)
         {
             regs.esi = regs.ecx;
             regs.eax = *(uint32_t*)(regs.esi + 0x04);
-
-            *(uint32_t*)(regs.esp + 0x08) = 0;
+            if (!damageOverlay.load(std::memory_order_relaxed))
+            {
+                *(uint32_t*)(regs.esp + 0x08) = 0;
+                *(float*)(regs.esi + 0x28) = 0.0f;
+            }
         }
-    }; injector::MakeInline<BloodyMoviesFix>(pattern.get_first(0));
+    }; injector::MakeInline<DamageOverlayHook>(pattern.get_first(0));
 
     pattern = hook::pattern("8B C7 5F F7 D8 1B C0 5E 25 ? ? ? ? C3"); //0x731C30
     struct InsertKey
@@ -772,6 +856,8 @@ void Install()
     injector::MakeRET(pattern.get_first(13 + 5));
 
     HD2Update::Init();
+    HD2Pad::Init();
+    HD2Menu::Init();
 }
 
 class Misc

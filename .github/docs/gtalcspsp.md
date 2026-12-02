@@ -60,7 +60,7 @@ The settings are stored in `memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/GTALCS.
 
 After updating from an older release, reapply your preferences in FusionFixHub.
 
-## Not covered
+## Known limits
 
 - **Resolution, anti-aliasing, window modes and Alt+Tab** - handled by PPSSPP.
 - **Mouse and keyboard prompts** - PPSSPP maps host input to PSP buttons; the plugin cannot read those host bindings. Configure the two sticks and buttons in PPSSPP, then select matching controller artwork.

@@ -129,8 +129,6 @@ public:
             updateSettings();
             static auto fpslimiter = safetyhook::create_mid(frame.get_first(), [](SafetyHookContext&)
             {
-                if (SignatureUpdateTick)
-                    SignatureUpdateTick();
                 const int requested = requestedRate.load(std::memory_order_relaxed);
                 const int mode = limiterMethod.load(std::memory_order_relaxed) == 2 ? 2 : 1;
                 if (timerPeriod && (requested == 0 || mode != 2))

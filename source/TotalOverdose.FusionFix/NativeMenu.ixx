@@ -12,6 +12,8 @@ module;
 
 export module NativeMenu;
 
+import Pad;
+
 // The Plugins page: one more row, Plugins, in the game's Options list. It opens the game's own Settings page and turns
 // its ten rows into the plugins list, a plugin's page or a category: the game's font, colours, selection bar, value
 // arrows, scroll arrows, sounds and help line. The menu scripts are compiled into the exe; their state is one object.
@@ -204,8 +206,7 @@ export namespace TODMenu
         uintptr_t header = 0;   // the screen's title object
         std::atomic<int> wheel{ 0 };
         MenuList::WheelNotches notches;
-        MenuList::Repeat pageUp, pageDown, stickUp, stickDown, stickLeft, stickRight;
-        MenuList::StickAxis stickX, stickY;
+        MenuList::Repeat pageUp, pageDown;
         bool held[4]{};
         HWND window = nullptr;
     } inline state;
@@ -495,7 +496,7 @@ export namespace TODMenu
     }
 
     // Keys the game's menus don't use: page keys, Home/End, F1, pad shoulders
-    enum Extra { PageUp, PageDown, Home, End, Help, StickUp, StickDown, StickLeft, StickRight };
+    enum Extra { PageUp, PageDown, Home, End, Help };
     inline std::vector<Extra> PollExtra()
     {
         std::vector<Extra> out;
@@ -503,9 +504,8 @@ export namespace TODMenu
         DWORD slot = 0;
         const bool padOn = Focused() && PadInput::Read(pad, slot);
         const auto buttons = padOn ? pad.Gamepad.wButtons : 0;
-        // The fix's controller layout sends the d-pad as arrow and page keys together: those are the arrows
-        const bool pageUp = (Key(VK_PRIOR) && !Key(VK_UP)) || (buttons & XINPUT_GAMEPAD_LEFT_SHOULDER);
-        const bool pageDown = (Key(VK_NEXT) && !Key(VK_DOWN)) || (buttons & XINPUT_GAMEPAD_RIGHT_SHOULDER);
+        const bool pageUp = Key(VK_PRIOR) || (buttons & XINPUT_GAMEPAD_LEFT_SHOULDER);
+        const bool pageDown = Key(VK_NEXT) || (buttons & XINPUT_GAMEPAD_RIGHT_SHOULDER);
         const bool home = Key(VK_HOME), end = Key(VK_END), help = Key(VK_F1);
         const auto now = GetTickCount64();
         // Keys held when the page opened act only after they are let go
@@ -515,13 +515,6 @@ export namespace TODMenu
                 state.armed = true;
             return out;
         }
-        // The left stick moves like the d-pad, at the game's menu rate
-        const int sx = padOn ? state.stickX.Direction(pad.Gamepad.sThumbLX) : 0;
-        const int sy = padOn ? state.stickY.Direction(pad.Gamepad.sThumbLY) : 0;
-        if (state.stickUp.Step(sy > 0, now)) out.push_back(StickUp);
-        if (state.stickDown.Step(sy < 0, now)) out.push_back(StickDown);
-        if (state.stickLeft.Step(sx < 0, now)) out.push_back(StickLeft);
-        if (state.stickRight.Step(sx > 0, now)) out.push_back(StickRight);
         if (state.pageUp.Step(pageUp, now)) out.push_back(PageUp);
         if (state.pageDown.Step(pageDown, now)) out.push_back(PageDown);
         auto edge = [&](int i, bool down) { const bool pressed = down && !state.held[i]; state.held[i] = down; return pressed; };
@@ -656,16 +649,6 @@ export namespace TODMenu
             auto& window = model.Window(state.page);
             switch (extra)
             {
-                case StickUp: window.Move(-1); break;
-                case StickDown: window.Move(1); break;
-                case StickLeft: case StickRight:
-                {
-                    auto rows = model.Shown(state.page, false);
-                    auto row = window.Slot() < rows.size() ? rows[window.Slot()] : nullptr;
-                    if (row && !RWGTAMenu::Model::Opens(*row) && model.Enabled(*row, false) && model.Change(*row, extra == StickLeft ? -1 : 1, false))
-                        Play(90);
-                    break;
-                }
                 case PageUp: window.Page(-1); break;
                 case PageDown: window.Page(1); break;
                 case Home: window.Edge(-1); break;
@@ -741,6 +724,7 @@ export namespace TODMenu
     {
         const auto object = *api.current;
         const auto menu = At(object, 24);
+        TODPad::MenuInput();
         if (state.open && menu == state.menu)
         {
             if (!At<int>(menu, Field::SettingsPage))
@@ -784,6 +768,7 @@ export namespace TODMenu
     // Once per frame
     inline void Frame()
     {
+        TODPad::Frame();
         if (state.open && state.menu)
         {
             if (!At<int>(state.menu, Field::SettingsPage))
@@ -802,12 +787,7 @@ export namespace TODMenu
     inline void Install()
     {
         model.RememberRunningSettings(FixSettings());
-        // The game's menus repeat a held direction about four times a second
-        for (auto repeat : { &state.stickUp, &state.stickDown, &state.stickLeft, &state.stickRight })
-        {
-            repeat->delay = 250;
-            repeat->interval = 250;
-        }
+        TODPad::Init(Language());
 
         auto setIndex = hook::pattern("83 EC 0C 56 8B F1 C7 44 24 08 00 00 00 00");
         auto version = hook::pattern("E8 ? ? ? ? 8B 6C 24 68 8B 8E 94 00 00 00 55 E8 ? ? ? ? 55 E8 ? ? ? ? 83 C4 04 8D 4C 24 20");

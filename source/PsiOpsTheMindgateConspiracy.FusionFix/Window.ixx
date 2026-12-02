@@ -20,6 +20,11 @@ export namespace PsiOpsWindow
     inline IDirect3DDevice9* device = nullptr;
     inline DWORD renderThread = 0;
     inline int appliedMode = 0;
+    inline int configuredWidth = 0, configuredHeight = 0;
+    // A changed Window Mode goes through the renderer's own lost-device reset at the start of a frame
+    inline std::atomic<int> requestedMode{ -1 };
+    inline bool forceReset = false, changedLive = false;
+    inline SafetyHookMid beginFrameHook, cooperativeLevelHook;
     inline std::atomic<bool> confineCursor{ true };
     inline std::atomic<int> fpsLimit{ 60 };
     inline thread_local bool placing = false;
@@ -217,9 +222,24 @@ export namespace PsiOpsWindow
         if (!target)
             return;
         Attach(target);
+        // After a live change the engine's parameters still hold the previous mode's
+        if (!mode && changedLive)
+        {
+            parameters.Windowed = FALSE;
+            if (configuredWidth > 0 && configuredHeight > 0)
+            {
+                parameters.BackBufferWidth = configuredWidth;
+                parameters.BackBufferHeight = configuredHeight;
+            }
+        }
         if (mode)
         {
             parameters.Windowed = TRUE;
+            if (mode == 1 && changedLive && configuredWidth > 0 && configuredHeight > 0)
+            {
+                parameters.BackBufferWidth = configuredWidth;
+                parameters.BackBufferHeight = configuredHeight;
+            }
             parameters.FullScreen_RefreshRateInHz = 0;
             if (mode == 2)
             {
@@ -345,6 +365,8 @@ export namespace PsiOpsWindow
         appliedMode = FixSettings().Int("MAIN.WindowMode");
         width = initialWidth;
         height = initialHeight;
+        configuredWidth = initialWidth;
+        configuredHeight = initialHeight;
         const auto refreshCursor = []() { confineCursor = FixSettings().Bool("MAIN.ConfineCursor"); };
         const auto refreshLimit = []() { fpsLimit = FixSettings().Int("MAIN.FPSLimit"); };
         refreshCursor();
@@ -362,6 +384,27 @@ export namespace PsiOpsWindow
             [](SafetyHookContext& ctx) { ctx.ecx = reinterpret_cast<uintptr_t>(&factoryCalls); });
         resetHook = safetyhook::create_mid(hook::pattern("50 FF 52 40 85 C0 0F 8C ? ? ? ? C6 05 ? ? ? ? 01").get_first(1),
             [](SafetyHookContext& ctx) { ctx.edx = reinterpret_cast<uintptr_t>(&deviceCalls); });
+        // The frame start: a pending Window Mode marks the device lost, and its cooperative level check then asks
+        // for the reset the renderer does after Alt+Tab, which takes the new mode's parameters
+        auto beginFrame = hook::pattern("83 3D ? ? ? ? 00 74 67 8B 0D ? ? ? ? 8B 11 A1 ? ? ? ? 50 FF 52 0C 89 45 F8");
+        static GameRef<int32_t> deviceLost;
+        deviceLost.SetAddress(*beginFrame.get_first<int32_t*>(2));
+        FixSettings().OnChange("MAIN.WindowMode", []() { requestedMode = std::clamp(FixSettings().Int("MAIN.WindowMode"), 0, 2); });
+        beginFrameHook = safetyhook::create_mid(beginFrame.get_first(), [](SafetyHookContext&)
+        {
+            const int mode = requestedMode.exchange(-1);
+            if (mode < 0 || mode == appliedMode || !device)
+                return;
+            appliedMode = mode;
+            changedLive = true;
+            forceReset = true;
+            deviceLost = 1;
+        }); //0x759B4B
+        cooperativeLevelHook = safetyhook::create_mid(beginFrame.get_first(26), [](SafetyHookContext& ctx)
+        {
+            if (std::exchange(forceReset, false) && int32_t(ctx.eax) >= 0)
+                ctx.eax = uint32_t(D3DERR_DEVICENOTRESET);
+        }); //0x759B65
         presentHook = safetyhook::create_mid(hook::pattern("51 FF 50 44 A3 ? ? ? ? 0F B6 15 ? ? ? ? 85 D2").get_first(1),
             [](SafetyHookContext& ctx) { ctx.eax = reinterpret_cast<uintptr_t>(&deviceCalls); });
         // The Sofdec player presents through its own loop and uses the same frame limiter.

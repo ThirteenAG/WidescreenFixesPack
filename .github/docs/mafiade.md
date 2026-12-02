@@ -17,18 +17,18 @@
 
 - **Skip intro** — On by default: the game goes straight on past the middleware logos, the disclaimer page and the 2K and Hangar 13 logo movie. Signing in to the profile and loading still happen as before. Off shows the screens as in the original game. Needs a restart.
 - **Skip "Press Enter"** — On by default: the title goes straight to the main menu, without the "Press Enter to start" screen. Off shows it as in the original game.
+- **Check for updates** — Off by default. When on, the fix asks fusionfix.io once per start whether a newer version is out and names it in the help line of the Plugins list; FusionFixHub opens when you close the game. Off makes no network request.
 
 ---
 
 ## Settings and hub
 
-The fix creates `plugins/MafiaDefinitiveEdition.FusionFix.cfg` on first start. Open FusionFixHub to edit these settings. Vanilla shows the startup screens and the "Press Enter" screen; Recommended and Enhanced skip them. Texts are available in English, French, German, Italian and Spanish. The text language can be selected in the settings editor.
+Options › Plugins, in the main menu and in the pause menu, lists the fix and the other installed plugins in the game's own settings list. A plugin's page has its preset, its settings with their values and Restore defaults; settings marked * apply after a restart, and the line under the list describes the selected one. Up/Down select, Left/Right change the value, Enter opens a plugin's page, Escape goes back to the row it came from, and the game's Reset key and Restore defaults ask the game's own question before resetting the plugin. Page Up/Page Down and Home/End jump through the list. The mouse and a controller work as on the game's other settings pages; in the main menu the shoulder buttons jump a page. fusionfix.io and FusionFixHub change the same settings. The fix creates `plugins/MafiaDefinitiveEdition.FusionFix.cfg` on first start. Vanilla shows the startup screens and the "Press Enter" screen; Recommended and Enhanced skip them. Texts are available in English, French, German, Italian and Spanish. The text language can be selected in the settings editor.
 
 ## Known limits
 
 - The game already has widescreen, its own window modes, resolution list, field of view slider and controller support, so the fix adds nothing there.
 - First-time settings and 2K account screens that need a choice are not skipped.
-- The fix has no page in the game's own settings menu: open FusionFixHub to change its settings.
 
 ## Installation
 

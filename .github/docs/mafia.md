@@ -85,8 +85,8 @@ If **Plugins** is missing from Options, configure the fix in FusionFixHub or on 
 
 - Draw Distance is an absolute distance in metres, rather than a multiplier.
 
-- The title menu retains its original frame clock. The live limiter and frame-rate counter cover gameplay. The game still simulates using integer milliseconds. Unlimited retains a positive one-millisecond engine delta; high frame rates can expose original mission or physics problems.
-- Controller artwork replaces native binding labels, and the tutorial hints that name default keys show the controller buttons while the controller was used last. Other hardcoded keyboard instructions retain their original text. LT uses the original sniper-aim action; the game has no separate ordinary aim-down-sights action.
+- The title menu retains its original frame clock. The live limiter and frame-rate counter cover gameplay. The game simulates in whole milliseconds and originally never ran faster than 62.5 FPS outside races (races were not capped). Game speed stays correct at any limit, but above 60 FPS each frame's step is rounded to a whole millisecond (6 or 7 ms at 144 FPS, 2 ms at 500 FPS), so movement and car physics run in less even steps. Unlimited stops at about 1000 FPS, the engine's one-millisecond minimum.
+- Controller artwork replaces native binding labels; the tutorial hints that name default keys and the screen lines that name menu keys (the car viewer's "H - show mode", where X switches the mode on the controller, and the race results' "F2 to Hide Results", where Back hides them) show the controller buttons while the controller was used last; a key or mouse click switches them back. The key-assignment window keeps "Esc - Exit": there a controller button is assigned rather than closing the window.
 - On versions 1.0, 1.1 and 1.2, open **Options → Plugins** to change settings. All three versions support controller menu navigation and pausing with Start.
 
 ---

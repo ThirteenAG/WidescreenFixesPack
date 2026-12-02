@@ -131,11 +131,15 @@ void SetFrameTimerRate()
     FrameClock.timer = nullptr;
     if (!FrameTimer)
         return;
+    // The native timer steps at most its longest interval per update and repeats such steps to catch up. Up to 60 FPS
+    // that is the game's fixed step. Above it the longest step stays 1/30 s, as unlimited: a limit the PC can't reach
+    // would otherwise run several short updates for every frame and slow the game down to a few frames a second.
+    const float slowest = fFPSLimit > 0.0f && fFPSLimit <= 60.0f ? fFPSLimit : 30.0f;
     injector::WriteMemory<float>(FrameTimer + 10, fFPSLimit > 0.0f ? fFPSLimit : 1000.0f, true);
-    injector::WriteMemory<float>(FrameTimer + 11, fFPSLimit > 0.0f ? fFPSLimit : 30.0f, true);
+    injector::WriteMemory<float>(FrameTimer + 11, slowest, true);
     // Keep a positive update interval so the native timer can emit render-only ticks.
     injector::WriteMemory<float>(FrameTimer + 12, fFPSLimit > 0.0f ? 1.0f / fFPSLimit : 1.0f / 1000.0f, true);
-    injector::WriteMemory<float>(FrameTimer + 13, fFPSLimit > 0.0f ? 1.0f / fFPSLimit : 1.0f / 30.0f, true);
+    injector::WriteMemory<float>(FrameTimer + 13, 1.0f / slowest, true);
 }
 
 void* __fastcall CreateFrameTimer(void* timer, void*, float, float)
@@ -144,7 +148,7 @@ void* __fastcall CreateFrameTimer(void* timer, void*, float, float)
     // Supply the configured rate directly, for both frame-lock modes.
     fFPSLimit = FrameRateLimit();
     auto result = pCreateFrameTimer(timer, fFPSLimit > 0.0f ? fFPSLimit : 1000.0f,
-        fFPSLimit > 0.0f ? fFPSLimit : 30.0f);
+        fFPSLimit > 0.0f && fFPSLimit <= 60.0f ? fFPSLimit : 30.0f);
     FrameTimer = static_cast<float*>(result);
     SetFrameTimerRate();
     return result;

@@ -82,7 +82,7 @@
 
 ## Settings
 
-Open **Options → Plugins → DRIV3R Fusion Fix** from the main menu, or **Pause → Plugins → DRIV3R Fusion Fix** while playing. Press **F1** for the selected option's help; use **Up / Down** to scroll long help and **F1 / Esc** to return. FusionFixHub and fusionfix.io offer the same settings. The first launch creates `scripts/Driv3r.FusionFix.cfg`.
+Open **Options → Plugins → DRIV3R Fusion Fix** from the main menu, or **Pause → Plugins → DRIV3R Fusion Fix** while playing. Each list scrolls with Up and Down, Page Up/Page Down or the shoulder buttons, Home/End, the mouse wheel or the scroll arrows; categories open their own list, and Back returns to the row you came from. Press **F1** for the selected option's help; use **Up / Down** to scroll long help and **F1 / Esc** to return. FusionFixHub and fusionfix.io offer the same settings. The first launch creates `scripts/Driv3r.FusionFix.cfg`.
 
 Window Mode offers Fullscreen, a resizable window that starts centered, and Borderless at the monitor resolution. Restart to apply the setting. Alt+Enter switches between fullscreen and the last window mode. The game remembers the selected resolution and refresh rate.
 
@@ -93,6 +93,13 @@ Pause When Unfocused stops the game while another window is active. Turning it o
 Gamepad Icons offers Xbox, PlayStation and Nintendo artwork; Auto uses Xbox artwork. The bundled Xidi mapper connects XInput controllers to the game's native DirectInput controls. Modern Controls changes defaults for new profiles and Reset; it preserves existing saved bindings. A disconnected controller does not require changing the icon setting.
 
 Check for Updates is optional and disabled by default. When enabled, an available release is announced in the game's Plugins page.
+
+## Known limits
+
+- The fix needs the game's Update 2 executable.
+- Window Mode, SMAA and Xbox 360 Gamma apply after a restart.
+- Modern Controls changes only new profiles and the controls menu's Reset; saved bindings stay as they are.
+- There is no cutscene border setting.
 
 ## Configuration
 

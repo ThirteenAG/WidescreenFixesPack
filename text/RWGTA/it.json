@@ -108,7 +108,7 @@
   "menu.next": "Successivo",
   "page.controls": "Controlli",
   "freecamera": "Telecamera libera",
-  "freecamera.description": "Ruota liberamente la telecamera intorno all'auto e al giocatore con la levetta destra o il mouse, come in San Andreas. A piedi il giocatore cammina dove lo dirigi, sotto la telecamera; tieni premuto il tasto di mira (tasto destro del mouse o LT) per mirare con il mirino. Disattivata mantiene le telecamere fisse del gioco.",
+  "freecamera.description": "Ruota liberamente la telecamera intorno all'auto e al giocatore con la levetta destra o il mouse, come in San Andreas. A piedi il giocatore cammina dove lo dirigi, sotto la telecamera; tieni premuto il tasto di mira (tasto destro del mouse o LT) per mirare sopra la spalla con il mirino. Disattivata mantiene le telecamere fisse del gioco.",
   "moderncontrols": "Controlli moderni",
   "moderncontrols.description": "La disposizione del controller delle versioni più recenti: tieni premuto LT per mirare mentre ti muovi e spari, RT spara, RT e LT accelerano e frenano. Disattivata mantiene la disposizione originale per console.",
   "gamepadicons": "Icone del controller",

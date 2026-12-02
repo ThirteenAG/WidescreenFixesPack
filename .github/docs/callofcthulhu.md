@@ -27,7 +27,7 @@
 
 ## Options
 
-Open **Options → Plugins → Call of Cthulhu Fusion Fix** from the title screen or the pause menu. Choose a row and press Enter for its next value. The line at the bottom explains the selected row and says when a change needs a restart.
+Open **Options → Plugins → Call of Cthulhu Fusion Fix** from the title screen or the pause menu. Choose a row and press Enter for its next value. Each list scrolls with Up and Down, Page Up/Page Down (LB/RB on a controller) and Home/End; the mouse wheel changes the selected value, as on the game's own pages. The lines under the list explain the selected row, moving on a line at a time when the text is longer, and say when a change needs a restart.
 
 | Setting | Values | Default | Applies |
 |---|---|---|---|
@@ -76,8 +76,6 @@ The game reads only the keyboard and mouse. The controller presses the default k
 - The game has no on-screen HUD in play (no health, ammunition or map display); subtitles and messages stay centred, so there's no HUD setting.
 - Button prompts and the Key Configuration menu name keyboard keys and mouse buttons.
 - Aiming, scripted views, camera effects and transitions keep their original framing; the factor changes the normal gameplay view.
-- Long help lines on the in-game page are shortened; FusionFixHub and fusionfix.io show them in full.
-
 ## Installation
 
 1. Download the fix archive from this release.

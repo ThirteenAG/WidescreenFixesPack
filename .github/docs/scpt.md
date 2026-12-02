@@ -38,7 +38,7 @@
 
 Open Options → Plugins to change the fix’s settings in the game. Window Mode is on the Video page, and the added mouse options are on Controls. Each list scrolls with Up and Down, Page Up/Page Down or the shoulder buttons, Home/End, the mouse wheel or the scroll bar; categories open their own list, and Back returns to the row you came from. The selected option's help is shown under the list; F1 (Y on a controller) shows all of it.
 
-Choose the resolution, HUD width, gameplay field of view and video framing in FusionFixHub or on fusionfix.io. Video framing offers the original 4:3 display or Fill, which never cuts the picture.
+Choose the resolution, HUD aspect ratio, gameplay field of view and video framing in FusionFixHub or on fusionfix.io. Video framing offers the original 4:3 display or Fill, which never cuts the picture.
 
 HUD Aspect Ratio, Widescreen Scope and Vision Grain Scaling apply while playing. Shadow, reflection and post-process buffer sizes require a restart because the renderer creates those textures at startup.
 
@@ -47,6 +47,13 @@ Gamepad Icons, Gamepad Camera Speed, Invert Gamepad Y and Vibration are under Op
 Raw Mouse Input has a separate sensitivity multiplier. Raw Mouse Data bypasses Windows mouse speed and acceleration. Sensitivity changes apply while playing and are kept when changing presets. The default frame rate limit is 60 FPS; higher rates can affect AI and physics.
 
 The gameplay FOV multiplier changes the normal following camera and widens it up to 150 degrees across, so very wide screens keep a usable picture. Aiming, gadgets, mirrors and cinematic views keep their own framing. Cutscene Borders sets how cinematics are framed and changes while playing.
+
+## Known limits
+
+- Window mode, resolution, raw mouse input, the startup skips and the shadow, reflection and post-process buffer sizes apply after a restart.
+- Frame rates above 60 FPS can affect AI and physics.
+- The controller prompts assume the supplied Xidi mappings and the default keyboard bindings.
+- The field-of-view multiplier leaves aiming, gadgets, mirrors and cinematic views unchanged.
 
 ## Configuration
 

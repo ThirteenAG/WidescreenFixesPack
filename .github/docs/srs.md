@@ -12,9 +12,9 @@
 
 ## Fixes
 
-- **Resolution** — Renders at the desktop resolution, or at the resolution set in the fix's options (out-of-range values fall back to the desktop).
+- **Resolution** — The game's own Resolution option (Options › Display) lists the monitor's modes in the common shapes (4:3, 16:10, 16:9, 21:9 and the desktop's own), not only 4:3 ones, and the chosen one applies after a restart, as the game says. Until one is chosen the game renders at the desktop resolution. A width and height set in FusionFixHub or the settings file take priority.
 - **Field of view** — Hor+: the view keeps the vertical field of view of the original 4:3 picture and shows more at the sides.
-- **HUD** — The timers, lap and position, the minimap, the rev counter, speed and gear can sit at the screen edges or inside a centred HUD box.
+- **HUD** — The timers, lap and position, the minimap, the rev counter, speed and gear can sit at the screen edges or inside a centred HUD box, also for both players in two-player split screen.
 - **Menus** — Menus, loading screens, the pause pages and the title keep their 4:3 layout without stretching; fades and dimming cover the whole screen. On screens narrower than 4:3 (5:4) the layout gets black bars above and below, so nothing is cut off.
 - **Movies** — The story movies are 16:9 pictures; Original shows them as the game does, inside the 4:3 frame, and Fill shows them as large as the screen allows. Nothing is cropped.
 - **Scripted camera moments** — The start of street events and other scripted camera moments keep their 16:9 framing with borders by your choice.
@@ -23,7 +23,7 @@
 
 ## Options
 
-The settings are in the game under **Options › Plugins**, in FusionFixHub and on fusionfix.io. The page shows a short help line for the selected row.
+The settings are in the game under **Options › Plugins**, in FusionFixHub and on fusionfix.io. The page shows a short help line for the selected row. Each list scrolls a row at a time and stops at its ends; Page Up/Page Down (LB/RB on a controller), the mouse wheel and the scroll marks move it further, and Esc returns to the row you came from.
 
 - **Preset** — Vanilla, Recommended (default) or Enhanced.
 - **Display mode** — Fullscreen, Windowed or Borderless (restart). Borderless uses the desktop resolution.
@@ -37,9 +37,9 @@ The settings are in the game under **Options › Plugins**, in FusionFixHub and 
 - **Pause when inactive** — In Windowed and Borderless modes the game stops while another window is active; turn it off to keep it running. Fullscreen always minimizes and pauses as before.
 - **Field of view** — 0.5–2.0 while driving; 1.0 keeps the intended framing. Scripted camera moments keep theirs. Applies live.
 - **Confine cursor** — Keeps the pointer inside the active game window; applies live.
-- **Gamepad icons** — While a controller is in use, the Enter, Esc, Space, Backspace and arrow key pictures in prompts show the controller's buttons: Automatic (Xbox), Xbox, PlayStation or Nintendo; applies live. Keyboard or mouse input brings back the keys.
+- **Gamepad icons** — While a controller is in use, the Enter, Esc, Space, Backspace and arrow key pictures in prompts show the controller's buttons: Automatic (Xbox), Xbox, PlayStation or Nintendo; applies live. Keyboard or mouse input brings back the keys. With the included controller chosen under **Options › Controls**, the controls screen names its buttons and sticks (A, LB, LS Left...) in the same set instead of button numbers.
 - **Check for updates** — Optional notice at the main menu, off by default.
-- **Resolution width/height** are in FusionFixHub and the settings file.
+- **Resolution width/height** are in FusionFixHub and the settings file; 0 uses the game's Resolution option.
 
 Defaults are the Recommended preset. No preset changes the resolution or the display mode.
 
@@ -60,9 +60,9 @@ Both triggers are analog and can be held together. Choosing the controller under
 
 ## Known limits
 
-- The game's own Resolution option has no effect; the resolution comes from the fix's options.
+- The Resolution list has no scrolling, so it shows as many modes as fit on the screen; on monitors with very many modes the smallest ones are left out. Borderless always uses the desktop resolution.
 - The window size follows the resolution chosen at startup; resizing the window needs a restart.
-- In two-player split screen the HUD keeps its original layout.
+- The frame rate stays at 60 FPS. The game moves cars and physics in fixed steps of 1/60 s and runs at least one step for every frame it draws, so a higher frame rate would make the game faster; the slow-motion stunt camera also slows time by running one shorter step per frame.
 
 ## Installation
 

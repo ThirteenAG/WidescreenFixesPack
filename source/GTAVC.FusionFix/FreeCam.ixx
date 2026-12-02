@@ -20,7 +20,9 @@ import Draw;
 // - On foot (CCam::Process_FollowPed): the right stick or the mouse turns the camera around the player, who walks and
 //   runs where the stick or the keys point, under the camera. The camera goes behind the player on the camera-behind
 //   button and while shooting. Aiming (LT in the modern layout, the target or fire button with the mouse) is the
-//   game's own mouse aiming: the player turns with the camera and fires at the crosshair (see Pad.ixx).
+//   game's own mouse aiming (the player turns with the camera and fires at the crosshair, see Pad.ixx), seen over the
+//   player's right shoulder (CCam::Process_FollowPedWithMouse placed again), eased in and out of the orbit camera.
+//   The scope weapons keep their first-person cameras.
 // - In a vehicle (CCam::Process_Cam_On_A_String and Process_BehindBoat): a chase camera that swings behind the way the
 //   vehicle moves, with distances, heights and limits for each kind of vehicle (cars, bikes, helicopters, planes,
 //   boats, the remote control toys). The right stick, or the mouse when it
@@ -238,6 +240,149 @@ namespace
         return freeCamera && !TheCamera->m_WideScreenOn && TheCamera->WhoIsInControlOfTheCamera == 0;
     }
 
+    // The aim: over the player's right shoulder, eased in from the orbit camera and back out
+    constexpr float ShoulderHeight = 0.55f;     // above the player's position, about the shoulders
+    constexpr float ShoulderSide = 0.5f;        // to the right of the player
+    constexpr float AimBaseDist = 1.0f;         // the distance behind the shoulder: base + angle part * cos(alpha)
+    constexpr float AimAngleDist = 1.4f;
+    constexpr float AimMinDist = 1.2f;          // closer than this behind the shoulder the view rises
+    constexpr float AimLift = 0.8f;
+    constexpr float AimBlendIn = 7.5f;          // time steps (1/50 s) to blend in and out
+    constexpr float AimBlendOut = 10.0f;
+
+    struct AimState
+    {
+        float blend = 0.0f;                     // 0 the orbit camera, 1 the shoulder camera
+        float distance = 0.0f;                  // behind the shoulder after collisions, eased back out
+        bool aiming = false;                    // the last frame was the aim
+        uint32_t lastTime = 0;                  // the last frame either camera ran
+        CVector front;                          // the aim's last view direction
+        CVector pedSource;                      // the orbit camera's own position while the view blends back
+        float orbitDist = 2.0f;                 // the orbit camera's distance before the aim, kept after it
+        CVector lastSource, lastLook;           // the last view, relative to the player
+        CVector fromSource, fromLook;           // the view the blend starts from, relative to the player
+        CVector orbitFront;                     // the orbit camera's direction (its view looks down at the player)
+    } Aim;
+
+    CVector Lerp(const CVector& a, const CVector& b, float t)
+    {
+        return a + (b - a) * t;
+    }
+
+    float SmoothStep(float t)
+    {
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    // The camera follows on from the last frame (not after a cutscene, a vehicle or a scripted camera)
+    bool AimContinues()
+    {
+        return CTimer::m_snTimeInMilliseconds - Aim.lastTime <= 100;
+    }
+
+    // The shoulder view looking along front: the point it looks over and its position, out of walls
+    void ShoulderView(CCam* cam, RwCamera* rwCamera, const CVector& cameraTarget, const CVector& front, bool reset, CVector& source, CVector& pivot)
+    {
+        CVector right = CrossProduct(front, CVector(0.0f, 0.0f, 1.0f));
+        right.Normalise();
+        CVector head = cameraTarget;
+        head.z += ShoulderHeight;
+        pivot = head + right * ShoulderSide;
+
+        // A wall at the player's side: the point comes in from it
+        CColPoint point{};
+        CEntity* entity = nullptr;
+        *pIgnoreEntity = cam->CamTargetEntity;
+        if (ProcessLineOfSight(head, pivot, point, entity, true, true, false, true, false, false, true, false))
+            pivot = head + right * std::max((point.point - head).Magnitude() - 0.2f, 0.0f);
+        *pIgnoreEntity = nullptr;
+
+        float alpha = std::asin(std::clamp(front.z, -1.0f, 1.0f));
+        float distance = AimBaseDist + AimAngleDist * std::cos(alpha);
+        cam->Front = front;
+        cam->Source = pivot - front * distance;
+        ClipSource(cam, rwCamera, pivot, distance, true, true, false, false);
+
+        // Pulled in at once by what comes between, eased back out once it's gone
+        float clipped = (pivot - cam->Source).Magnitude();
+        if (reset || clipped < Aim.distance)
+            Aim.distance = clipped;
+        else
+        {
+            float keep = std::pow(0.9f, CTimer::ms_fTimeStep);
+            Aim.distance = keep * Aim.distance + (1.0f - keep) * clipped;
+        }
+        source = pivot - front * Aim.distance;
+
+        // Pressed up close behind (the player's back to a wall): the view rises over the head instead of into it
+        if (Aim.distance < AimMinDist)
+        {
+            CVector raised = source;
+            raised.z += (AimMinDist - Aim.distance) * AimLift;
+            CColPoint ceiling{};
+            CEntity* hit = nullptr;
+            *pIgnoreEntity = cam->CamTargetEntity;
+            if (ProcessLineOfSight(source, raised, ceiling, hit, true, true, false, true, false, false, true, false))
+                raised.z = std::max(source.z, ceiling.point.z - 0.3f);
+            *pIgnoreEntity = nullptr;
+            source = raised;
+        }
+    }
+
+    // After the game's mouse camera (the aim with the free camera): the angles are the game's, the view goes over the
+    // shoulder. The shots go to the crosshair through this view, and the player turns with it.
+    void ProcessAim(CCam* cam, const CVector& cameraTarget)
+    {
+        auto entity = cam->CamTargetEntity;
+        auto rwCamera = SceneCamera();
+        if (!FreeCameraOn() || Pad::IsGInputLoaded() || !Pad::IsFreeAiming() || !rwCamera || !entity || !entity->IsPed() ||
+            !FindPlayerPed || entity != FindPlayerPed())
+        {
+            Aim.aiming = false;
+            Aim.blend = 0.0f;
+            return;
+        }
+
+        bool continues = AimContinues();
+        bool entering = !Aim.aiming || !continues;
+        if (entering)
+        {
+            Aim.fromSource = Aim.lastSource;
+            Aim.fromLook = Aim.lastLook;
+            // From the last view, or straight over the shoulder after another camera
+            Aim.blend = continues ? 0.0f : 1.0f;
+        }
+        Aim.aiming = true;
+        Aim.blend = std::min(1.0f, Aim.blend + CTimer::ms_fTimeStep / AimBlendIn);
+
+        // The aim starts from the orbit's direction, not from its view down at the player: the mouse camera measures
+        // its angles from the view, which would tilt the aim down a little more on each aim
+        if (entering && continues)
+        {
+            cam->Front = Aim.orbitFront;
+            cam->Alpha = std::asin(std::clamp(cam->Front.z, -1.0f, 1.0f));
+            cam->Beta = std::atan2(-cam->Front.y, -cam->Front.x);
+        }
+        CVector front = cam->Front;
+        front.Normalise();
+        RwCameraSetNearClipPlane(rwCamera, DefaultNear);
+        CVector source, pivot;
+        ShoulderView(cam, rwCamera, cameraTarget, front, entering, source, pivot);
+        Aim.front = front;
+
+        float b = SmoothStep(Aim.blend);
+        cam->Source = Lerp(cameraTarget + Aim.fromSource, source, b);
+        CVector look = Lerp(cameraTarget + Aim.fromLook, pivot, b);
+        cam->m_cvecTargetCoorsForFudgeInter = look;
+        cam->Front = look - cam->Source;
+        cam->Front.Normalise();
+        GetVectorsReadyForRW(cam);
+
+        Aim.lastSource = cam->Source - cameraTarget;
+        Aim.lastLook = look - cameraTarget;
+        Aim.lastTime = CTimer::m_snTimeInMilliseconds;
+    }
+
     // Behind the player on foot, turned by the right stick or the mouse
     bool ProcessPed(CCam* cam, const CVector& cameraTarget, float targetOrientation)
     {
@@ -245,7 +390,25 @@ namespace
         auto rwCamera = SceneCamera();
         // With GInput the pad's camera is GInput's
         if (!FreeCameraOn() || Pad::IsGInputLoaded() || !rwCamera || !entity || !entity->IsPed() || !FindPlayerPed || entity != FindPlayerPed())
+        {
+            Aim.aiming = false;
+            Aim.blend = 0.0f;
             return false;
+        }
+
+        // Back from the aim: the orbit at the distance it had, looking the aim's way, the view easing back from the shoulder
+        bool continues = AimContinues();
+        bool leaving = Aim.aiming && continues;
+        if (leaving)
+        {
+            Aim.fromSource = Aim.lastSource;
+            Aim.fromLook = Aim.lastLook;
+            Aim.blend = 1.0f;
+        }
+        else if (!continues)
+            Aim.blend = 0.0f;
+        bool blending = Aim.blend > 0.0f;
+        Aim.aiming = false;
 
         cam->FOV = DefaultFOV;
         constexpr float MinDist = 2.0f;
@@ -257,7 +420,13 @@ namespace
         targetCoors = DoAverageOnVector(cam, targetCoors);
         targetCoors.z += BaseOffset;
 
-        CVector dist = cam->Source - targetCoors;
+        CVector dist = (blending ? Aim.pedSource : cam->Source) - targetCoors;
+        if (leaving)
+        {
+            dist = Aim.front * -Aim.orbitDist;
+            cam->AlphaSpeed = cam->BetaSpeed = 0.0f;
+            cam->Rotating = false;
+        }
 
         auto weapon = Pad::PlayerWeapon();
         bool shooting = weapon != WEAPON_UNARMED && weapon != WEAPON_DETONATOR && weapon != WEAPON_BASEBALLBAT && Pad::Fire();
@@ -281,6 +450,7 @@ namespace
         else if (camDist > MaxDist)
             dist *= MaxDist / camDist;
         camDist = dist.Magnitude();
+        Aim.orbitDist = camDist;
 
         // Beta 0 looks east, half pi north; alpha positive looks up
         float groundDist = dist.Magnitude2D();
@@ -344,6 +514,7 @@ namespace
             cam->Beta = ATanOfXY(-std::cos(cam->m_fTransitionBeta), -std::sin(cam->m_fTransitionBeta));
 
         cam->Front = CVector(std::cos(cam->Alpha) * std::cos(cam->Beta), std::cos(cam->Alpha) * std::sin(cam->Beta), std::sin(cam->Alpha));
+        Aim.orbitFront = cam->Front;
         cam->Source = targetCoors - cam->Front * camDist;
         targetCoors.z -= BaseOffset;
         cam->m_cvecTargetCoorsForFudgeInter = targetCoors;
@@ -351,6 +522,23 @@ namespace
         cam->Front.Normalise();
 
         ClipSource(cam, rwCamera, targetCoors, camDist, true, true, false, false);
+
+        Aim.pedSource = cam->Source;
+        CVector look = targetCoors;
+        if (Aim.blend > 0.0f)
+        {
+            Aim.blend = std::max(0.0f, Aim.blend - CTimer::ms_fTimeStep / AimBlendOut);
+            float b = SmoothStep(Aim.blend);
+            cam->Source = Lerp(cam->Source, cameraTarget + Aim.fromSource, b);
+            look = Lerp(targetCoors, cameraTarget + Aim.fromLook, b);
+            cam->m_cvecTargetCoorsForFudgeInter = look;
+            cam->Front = look - cam->Source;
+            cam->Front.Normalise();
+        }
+        Aim.lastSource = cam->Source - cameraTarget;
+        Aim.lastLook = look - cameraTarget;
+        Aim.lastTime = CTimer::m_snTimeInMilliseconds;
+
         GetVectorsReadyForRW(cam);
         return true;
     }
@@ -838,7 +1026,13 @@ namespace
         return true;
     }
 
-    SafetyHookInline shProcessCamOnAString, shProcessBehindBoat, shProcessFollowPed;
+    SafetyHookInline shProcessCamOnAString, shProcessBehindBoat, shProcessFollowPed, shProcessFollowPedWithMouse;
+
+    void __fastcall ProcessFollowPedWithMouse(CCam* cam, void* edx, const CVector& target, float orientation, float a, float b)
+    {
+        shProcessFollowPedWithMouse.unsafe_thiscall(cam, &target, orientation, a, b);
+        ProcessAim(cam, target);
+    }
 
     void __fastcall ProcessCamOnAString(CCam* cam, void* edx, const CVector& target, float orientation, float a, float b)
     {
@@ -870,6 +1064,7 @@ public:
             auto sphere = hook::pattern("53 56 57 55 83 EC 38 8B 5C");
             auto water = hook::pattern("D9 05 ? ? ? ? 83 EC 10 8B 54");
             auto followPed = hook::pattern("53 56 57 55 89 CD 81 EC F0 00");
+            auto followPedWithMouse = hook::pattern("53 56 89 CB 57 55 81 EC D8 00 00 00 8B B4 24 EC 00 00 00 C6 44 24 04 00 C6 04 24 00");
             auto onAString = hook::pattern("53 56 89 CB 57 55 81 EC 20");
             auto behindBoat = hook::pattern("53 56 89 CB 57 55 ? ? ? ? 00 00 8B BB B0 01 00 00 8A 47 50 8B 94");
             // CWorld::pIgnoreEntity, set before the line of sight in CCam::Process_FollowPedWithMouse
@@ -889,6 +1084,7 @@ public:
             DisableMouseSteering.SetAddress(*mouseSteering.get_first<bool*>(2));
 
             shProcessFollowPed = safetyhook::create_inline(followPed.get_first(), ProcessFollowPed);
+            shProcessFollowPedWithMouse = safetyhook::create_inline(followPedWithMouse.get_first(), ProcessFollowPedWithMouse);
             shProcessCamOnAString = safetyhook::create_inline(onAString.get_first(), ProcessCamOnAString);
             shProcessBehindBoat = safetyhook::create_inline(behindBoat.get_first(), ProcessBehindBoat);
         };

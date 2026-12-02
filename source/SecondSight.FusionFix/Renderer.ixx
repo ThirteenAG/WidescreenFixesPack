@@ -27,6 +27,8 @@ export namespace SecondSightRenderer
     inline int32_t(__cdecl* SetFont)(int32_t) = nullptr;
     inline void(__cdecl* MeasureText)(float*, float*, const char*, int32_t) = nullptr;
     inline void(__cdecl* DrawText)(float, float, const char*, uint32_t, uint32_t) = nullptr;
+    // The Plugins page: the wheel scrolls its lists
+    inline std::function<void(int)> MenuWheel;
 
     inline std::wstring FormatNotice()
     {
@@ -66,7 +68,7 @@ export namespace SecondSightRenderer
     }
 
     // MAIN.TextLanguage: Automatic follows the language of Windows
-    inline void SelectLanguage()
+    inline std::string Language()
     {
         auto language = FixSettings().String("MAIN.TextLanguage");
         if (language.empty() || language == "auto")
@@ -80,7 +82,12 @@ export namespace SecondSightRenderer
                 default: language = "en"; break;
             }
         }
-        FixSettings().GetTexts().Select(language);
+        return language;
+    }
+
+    inline void SelectLanguage()
+    {
+        FixSettings().GetTexts().Select(Language());
         noticeLanguageChanged.store(true, std::memory_order_release);
     }
 
@@ -171,6 +178,8 @@ export namespace SecondSightRenderer
             }
             if (SecondSightOverlay::Message(window, message, wParam, lParam, result))
                 return true;
+            if (message == WM_MOUSEWHEEL && MenuWheel)
+                MenuWheel(GET_WHEEL_DELTA_WPARAM(wParam));
             if (message == WM_DESTROY)
                 RWGTA::UpdateCheck::OnExit();
             if (refreshActivity && ((message == WM_SHOWWINDOW && wParam) || (message == WM_SIZE && wParam == SIZE_RESTORED)))

@@ -12,7 +12,8 @@ export module SplitScreen;
 // 32:9 screen is a 16:9 view per player.
 // Each player's HUD, prompts, subtitles and pause menu are drawn into that player's view in the 2D layout's units
 // (1280x720 for the whole screen), within the box the game's split layout gives them: 20:9, as high as a top or
-// bottom half. With side by side, that box is scaled to fit the player's half and centred in it.
+// bottom half. With side by side, that box keeps the size it has in a top or bottom half (smaller only where the half
+// is narrower than it) and is centred in the player's half; the HUD spreads from it to the half's edges (Hud).
 
 namespace
 {
@@ -99,7 +100,7 @@ namespace
         float scale = regs.xmm3.f32[0];
         if (SideBySideSetting() && viewW < Field<int32_t>(Screen, 0x50))
         {
-            scale = std::min(float(viewW) / boxW, float(viewH) / boxH);
+            scale = std::min(float(viewW) / boxW, float(Field<int32_t>(Screen, 0x54)) / (boxH * 2.0f));
             const float left = (float(viewW) - boxW * scale) / 2.0f - boxX * scale;
             const float top = (float(viewH) - boxH * scale) / 2.0f;
 
@@ -147,6 +148,16 @@ export namespace SplitScreen
         if (aspect > 0.0f)
             target = std::min(target, ViewHeight.load() * aspect);
         return (target - BoxPixels.load()) / (2.0f * scale);
+    }
+
+    // How far the HUD groups at the top or bottom of a player's HUD box move outwards (layout units) so that they sit
+    // at the top or bottom of the player's view (0 when the box is as high as the view)
+    float HudShiftY()
+    {
+        const float scale = BoxScale.load();
+        if (!IsActive() || !(scale > 0.0f))
+            return 0.0f;
+        return std::max(0.0f, (ViewHeight.load() - 360.0f * scale) / (2.0f * scale));
     }
 
     void Init()

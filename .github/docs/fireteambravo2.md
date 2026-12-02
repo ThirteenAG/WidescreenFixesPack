@@ -40,6 +40,13 @@ If the pause-menu layout cannot hold the Plugins row, the original menu remains 
 
 **Vanilla** keeps the original startup titles, controls and PSP artwork and uses 30 FPS. **Recommended** and **Enhanced** enable startup skipping, dual analog controls and faster loading, use Xbox artwork and select 60 FPS. Other settings retain your values.
 
+## Known limits
+
+- Resolution, anti-aliasing, window modes, display scaling and controller bindings are PPSSPP's own settings; mouse bindings and desktop overlays belong to the emulator.
+- Intro skipping, dual analog controls and faster loading apply after restarting the emulated game.
+- Frame rate is 30 or 60 FPS.
+- The PSP movies use the native 480×272 canvas, so there is no movie zoom setting.
+
 ## PPSSPP settings
 
 For Auto aspect correction, choose the desired display layout in PPSSPP. Force Aspect Ratio can override it with `W:H` or a decimal ratio. Configure controller bindings, rendering resolution, anti-aliasing, window size, display scaling and frame skipping in PPSSPP.

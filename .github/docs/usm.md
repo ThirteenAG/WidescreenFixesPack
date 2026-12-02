@@ -52,7 +52,7 @@
 <tr>
 <td width="58%" valign="middle">
 
-Open **Options → Plugins → Ultimate Spider-Man Fusion Fix**, or use fusionfix.io or FusionFixHub. Press **P** in Options to open Plugins. Use arrows to select and change values, Enter to confirm, F1 for full help and Escape to go back. Up and Down scroll long help. With the bundled controller layout, Y opens Plugins, X opens help, A confirms and B goes back.
+Open **Options → Plugins → Ultimate Spider-Man Fusion Fix**, or use fusionfix.io or FusionFixHub. Press **P** in Options to open Plugins. Use arrows to select and change values, Enter to confirm, F1 or the Details row for full help and Escape to go back. Each list shows seven rows at a time and scrolls with Up and Down, Page Up/Page Down, Home/End, the mouse wheel or the marks above and below it; categories open their own list. Up and Down scroll long help. With the bundled controller layout, Y opens Plugins, X opens help, A confirms and B goes back.
 
 - **HUD Placement** - **Auto** places the HUD toward the screen edges. Use 4:3 for the original placement, or a ratio such as 16:9 or 21:9 to bring it closer to the center
 - **Camera View** - The field of view factor changes how much of the world you see. 1.0 is the default; higher values give a wider view
@@ -74,10 +74,10 @@ Open **Options → Plugins → Ultimate Spider-Man Fusion Fix**, or use fusionfi
 <td width="58%" valign="middle">
 
 - **Draw Distance** - 1.0 keeps the original distance. Raise it up to 2.0 for more distant detail, or above 2.0 up to 10.0 for the experimental extended-distance mode. Higher values can reduce performance, and some objects may still appear as you approach. The extended-distance mode may cause crashes
-- **Frame Rate Limit** - Defaults to 60 (the original game runs at 30; the Vanilla preset keeps 30). Use 0 for unlimited or -1 for the current monitor's refresh rate. Changes apply while the game runs; higher rates still need full gameplay testing
+- **Frame Rate Limit** - Defaults to 60 (the original game runs at 30; the Vanilla preset keeps 30). Use 0 for unlimited or -1 for the current monitor's refresh rate. Changes apply while the game runs
 - **Smoother Edges** - SMAA reduces jagged edges in the game world without smoothing the HUD or menu text. On by default; does not work with MSAA
 - **Console-Style Colors** - Console gamma gives stronger contrast and deeper colors. Off by default
-- **Skip Startup Screens** - Skips the opening logos and copyright screen
+- **Skip startup logos** - Skips the opening logos and copyright screen (on by default; restart to apply)
 
 </td>
 <td width="42%" valign="middle" align="center">
@@ -133,8 +133,8 @@ SMAA, console gamma, cursor confinement, field of view, HUD aspect ratio and win
 
 - Comic cutscenes retain their authored panel layout and borders; there is no separate cutscene-border selector.
 - Vanilla turns SMAA off; Recommended and Enhanced turn it on.
-- The bundled Xidi layout uses the game’s native DirectInput controls: LT web attacks, RT swinging, right stick camera, Start pause and Back the native Back action. Existing saved custom bindings take priority. Right-stick speed is adjustable; the game’s native inversion and deadzones remain in effect. Native controller artwork is unchanged.
-- Keep the default 60 FPS for normal play. Higher frame rates still need broader physics, mission and cutscene testing. Focus-pause and cursor behavior during resizing also need broader in-game checks.
+- The bundled Xidi layout uses the game’s native DirectInput controls: LT web attacks, RT swinging, right stick camera, Start pause and Back the native Back action. Existing saved custom bindings take priority. Right-stick speed is adjustable; the game’s native inversion and deadzones remain in effect. Native controller artwork is unchanged. The Advanced controls page names the controller's column after its sticks, triggers and buttons (L-UP, RT, A ...) instead of DirectInput objects; **Controller buttons** (Camera) picks Xbox, PlayStation or Nintendo names.
+- Above 60 FPS the game clock and Spider-Man's running and jumping keep their speed; a jump is up to about 5% higher than at 60 FPS, about as much as 60 FPS differs from the original 30. Web swinging, mission timers and cutscenes were not measured above 60 FPS, so 60 stays the default. Focus-pause and cursor behavior during resizing also need broader in-game checks.
 
 ---
 

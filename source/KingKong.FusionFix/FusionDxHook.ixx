@@ -10,6 +10,7 @@ export module FusionDxHook;
 
 import ComVars;
 import DeveloperOverlay;
+import Pad;
 
 import <map>;
 import <functional>;
@@ -509,6 +510,7 @@ public:
                             window = parameters.hFocusWindow;
                         CursorConfinement::Suspend(KongOverlay::BlocksInput());
                         KongOverlay::Present(pDevice, window);
+                        KongPad::Update();
                         return PresentOriginal.unsafe_stdcall<HRESULT>(pDevice, pSourceRect, pDestRect, hDestWindowOverride, pDirtyRegion);
                     };
 
@@ -594,9 +596,16 @@ public:
                             tallGrass2PrimitiveCount = -1;
                             tallGrass3PrimitiveCount = -1;
                         }
+                        // Draws with a flat projection (menu and HUD text, which can hold hundreds of letters) are never
+                        // broken scene geometry
+                        auto flat = [pDevice]()
+                        {
+                            D3DMATRIX projection{};
+                            return SUCCEEDED(pDevice->GetTransform(D3DTS_PROJECTION, &projection)) && projection._34 == 0.0f;
+                        };
                         if (isSuspectType && StartVertex == 0 && PrimitiveCount > 300 && g_pCurrentVB && g_CurrentStride >= 12
                             && PrimitiveCount != tallGrassPrimitiveCount && PrimitiveCount != smallGrassPrimitiveCount
-                            && PrimitiveCount != tallGrass2PrimitiveCount && PrimitiveCount != tallGrass3PrimitiveCount)
+                            && PrimitiveCount != tallGrass2PrimitiveCount && PrimitiveCount != tallGrass3PrimitiveCount && !flat())
                         {
                             // The buffer bound now, from the device: a pointer kept from SetStreamSource can be stale after
                             // the game recreates its buffers (minimise/restore, device recreation)

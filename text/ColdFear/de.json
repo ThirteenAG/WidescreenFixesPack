@@ -37,7 +37,7 @@
   "fmv.original": "Original",
   "fmv.fill": "Bildschirm füllen",
   "windowed": "Fenstermodus",
-  "windowed.description": "Vollbild, randlos oder Fenster mit der im Spiel gewählten Auflösung.",
+  "windowed.description": "Vollbild, ein randloses Fenster über den ganzen Monitor oder ein Fenster mit Rahmen in der im Spiel gewählten Auflösung. Fenster und randlos wechseln sofort; der Wechsel zu oder von Vollbild wirkt nach einem Neustart.",
   "windowed.fullscreen": "Vollbild",
   "windowed.borderless": "Randlos",
   "windowed.windowed": "Fenster",
@@ -69,5 +69,18 @@
   "SkipPressStart": "Start-Aufforderung überspringen",
   "SkipPressStart.description": "Vom Titel direkt zum Hauptmenü wechseln. Die Sprachauswahl und andere Entscheidungen bleiben verfügbar.",
   "AnimatedCutsceneBorders": "Animierte Filmbalken",
-  "AnimatedCutsceneBorders.description": "Blendet die Filmbalken innerhalb einer Viertelsekunde ein und aus. Aus zeigt sie sofort."
+  "AnimatedCutsceneBorders.description": "Blendet die Filmbalken innerhalb einer Viertelsekunde ein und aus. Aus zeigt sie sofort.",
+  "GamepadIcons": "Controller-Tasten",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.description": "Die Steuerungsseite benennt die Tasten und Sticks des Controllers in diesem Stil. Auto verwendet Xbox-Namen.",
+  "pad.leftstick": "Linker Stick",
+  "pad.rightstick": "Rechter Stick",
+  "pad.dpad": "Steuerkreuz",
+  "pad.up": "hoch",
+  "pad.down": "runter",
+  "pad.left": "links",
+  "pad.right": "rechts",
+  "pad.horizontal": "horizontal",
+  "pad.vertical": "vertikal",
+  "menu.padstart": "{button} drücken zum STARTEN"
 }

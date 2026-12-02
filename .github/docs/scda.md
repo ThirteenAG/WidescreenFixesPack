@@ -53,7 +53,7 @@
 
 ## Settings
 
-Open Options > Plugins > Splinter Cell Double Agent Fusion Fix in the single-player menu, including from Pause > Options. On/off options show On or Off, while indicator and color choices use names. Each list scrolls with Up and Down, Page Up/Page Down or the shoulder buttons, Home/End or the mouse wheel; categories open their own list, and Back returns to the row you came from. The selected option's help is shown under the list; F1 opens all of it. FusionFixHub and fusionfix.io also configure the fix. HUD width changes apply to the HUD after the next loading screen: Auto puts the HUD at the screen edges, 4:3 keeps the original layout. The gameplay FOV multiplier changes the normal following camera; aiming, cinematic and minimap views keep their own framing.
+Open Options > Plugins > Splinter Cell Double Agent Fusion Fix in the single-player menu, including from Pause > Options. On/off options show On or Off, while indicator and color choices use names. Each list scrolls with Up and Down, Page Up/Page Down or the shoulder buttons, Home/End or the mouse wheel; categories open their own list, and Back returns to the row you came from. The selected option's help is shown under the list; F1 opens all of it. FusionFixHub and fusionfix.io also configure the fix. HUD aspect ratio changes apply to the HUD after the next loading screen: Auto puts the HUD at the screen edges, 4:3 keeps the original layout. The gameplay FOV multiplier changes the normal following camera; aiming, cinematic and minimap views keep their own framing.
 
 Raw Mouse Input has a separate sensitivity multiplier. Raw Mouse Data bypasses Windows mouse speed and acceleration. Sensitivity changes apply while playing and are kept when changing presets. The live frame rate limit defaults to 60 FPS; Monitor follows the display refresh rate up to 60. Higher rates are not offered because AI and physics misbehave above 60 FPS.
 
@@ -65,6 +65,13 @@ Gamepad Icons uses Xbox labels in Auto; PlayStation and Nintendo labels are sele
 
 The fix covers the single-player game only; the multiplayer game (SCDA-Online) is not changed.
 
+## Known limits
+
+- The frame rate is limited to 60 FPS, because AI and physics misbehave above it.
+- The fix covers the single-player game only; SCDA-Online is not changed.
+- HUD aspect ratio changes reach the HUD after the next loading screen.
+- Some custom window sizes are absent from the game's resolution list; set them with the fix's resolution settings. If the display reports fewer than seven modes, some entries can repeat.
+
 ## Configuration
 
 The added settings and help text are available in English, French, German, Italian and Spanish. Choose Text Language in FusionFixHub to override the automatic choice. If the game language cannot be identified, English is used.
@@ -72,8 +79,6 @@ The added settings and help text are available in English, French, German, Itali
 Recommended uses the default setup. Vanilla and Enhanced offer alternative presets. Settings marked for restart take effect on the next launch. If Plugins is unavailable in your game version, use FusionFixHub or the generated `.cfg` file.
 
 Vanilla uses the original shadow, glow and reflection resolutions, the original light brightness and shadow distance, keeps forced walking and disables the added RGB lighting. Single Core Affinity is an experimental compatibility option for loading hangs; it is off by default and can reduce performance.
-
-Some custom window sizes are absent from the game’s resolution dropdown. Use the fix’s Horizontal Resolution and Vertical Resolution controls for those sizes. If the display reports fewer than seven modes, some entries can repeat.
 
 ## Installation
 

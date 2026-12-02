@@ -40,13 +40,15 @@
 - **Broken geometry** — Objects with broken geometry or textures in Gamer's Edition are hidden.
 - **Window modes** — Choose fullscreen, windowed or borderless. The window keeps the size chosen in the settings application.
 - **Skip intro** — Skips the startup logo videos.
+- **Skip title screen** — Goes from the title to the profile menu without waiting for "Press SPACE to continue". On by default; Vanilla keeps the title.
 - **Pause when unfocused** — The game pauses while its window is in the background; turn it off to keep it running.
+- **Confine cursor** — Keeps the cursor inside the active game window (on by default); it is released at once when the game is in the background or the option is off.
 
 ## Settings and rendering
 
-Open **Options → Plugins** for settings and per-plugin presets (Gamer's Edition). Each list scrolls with Up and Down, Page Up/Page Down, Home/End or the mouse wheel; categories open their own list, and Back returns to the row you came from. F1 shows the selected setting's details. In every edition the fix can be configured in FusionFixHub or in `scripts/KingKong.FusionFix.cfg`. Restart the game after changing Window Mode, VSync, Skip Intro, or Raw Input Mouse. Text Language takes effect when the settings menu is reopened. The remaining settings take effect while the game runs.
+Open **Options → Plugins** for settings and per-plugin presets, in the main menu and the pause menu of both editions. Each list scrolls with Up and Down (keys, d-pad or stick), Page Up/Page Down or the shoulder buttons, Home/End or the mouse wheel; categories open their own list, and Back (Esc, B or the Back button) returns to the row you came from. F1 shows the selected setting's details. The fix can also be configured in FusionFixHub or in `scripts/KingKong.FusionFix.cfg`. Restart the game after changing Window Mode, VSync, Skip Intro, or Raw Input Mouse. Text Language takes effect when the settings menu is reopened. The remaining settings take effect while the game runs.
 
-When enabled, update checks run once. Gamer's Edition shows an available update in Plugins. Signature Edition shows a dialog in the game window.
+When enabled, update checks run once and an available update is shown in Plugins.
 
 The frame limiter method can only be changed in the settings file; it applies while playing. A limit of 0 is unlimited; -1 follows the monitor refresh rate. The game no longer needs the fix to restrict it to one CPU core. The fix doesn't write the game's video settings to the registry.
 
@@ -54,13 +56,11 @@ Widescreen, HUD, videos, input, timing and existing Direct3D 9 shader replacemen
 
 ## Known limits
 
-- The Plugins page is only in Gamer's Edition; in Signature Edition use FusionFixHub or the settings file.
 - Signature Edition: on screens wider than about 2.15:1 the dark background of the pause menu doesn't reach the sides of the screen.
 - Signature Edition uses its widescreen view for scripted cameras, including any field-of-view multiplier you apply.
 - The window can't be resized while the game runs (the game draws at the size it started with); choose the size in the settings application.
-- The "Press SPACE to continue" screen after the logos stays; press a key to continue.
 - Long menu entries continue on the next line.
-- Gamer's Edition: a controller works out of the box with an Xbox 360 layout (Jack: A use/help, B magazines, LT arm, RT fire, RB reload, LS crouch, RS precise aim; Kong: A hit, B grab, X jump, Y rage; left stick moves) while no controller bindings are saved; SettingsApplication.exe changes them. Selectable controller prompt sets are not provided.
+- Gamer's Edition: a controller works out of the box with an Xbox 360 layout (Jack: A use/help, B magazines, LT arm, RT fire, RB reload, LS crouch, RS precise aim; Kong: A hit, B grab, X jump, Y rage; left stick moves) while no controller bindings are saved; SettingsApplication.exe changes them. While the controller is in use, the game's texts name its buttons instead of keys ("Press (A) to continue", "(A): Validate"), and switch back to the key names when a key or the mouse is used, also on texts already on screen. **Controller Buttons** (Plugins › Advanced) picks Xbox, PlayStation or Nintendo names for these texts and for the controls page's Default Joystick list.
 - Some small effects, such as swinging chains, still move faster above 60 FPS.
 
 ---

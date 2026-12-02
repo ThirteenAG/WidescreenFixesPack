@@ -51,7 +51,7 @@ The fix creates `memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/GTAVCS.PPSSPP.Fusi
 
 After updating from an older release, reapply your preferences in FusionFixHub.
 
-## Not covered
+## Known limits
 
 - **Resolution, anti-aliasing, window modes and Alt+Tab** - handled by PPSSPP.
 

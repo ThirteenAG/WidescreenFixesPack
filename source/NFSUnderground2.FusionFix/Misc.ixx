@@ -421,6 +421,42 @@ public:
             pattern = hook::pattern("D9 1D ? ? ? ? DD D8 75 05 B8 01 00 00 00");
             injector::WriteMemory<uint8_t>(pattern.get_first(8), 0xEB, true);
 
+            // A blinking car (after a reset, for example) is shown and hidden on alternate frames, so above 60 FPS
+            // it blinked faster and turned into a flicker. It now switches once per 1/60 s, and on every frame below
+            // 60 FPS as before.
+            {
+                auto blink = hook::pattern("8B 35 ? ? ? ? 83 E6 01");
+                static uint32_t* FrameCounter = *blink.get_first<uint32_t*>(2);
+                static auto Phase = []() -> uint32_t
+                {
+                    static uint32_t lastFrame = UINT32_MAX;
+                    static int64_t lastTick = 0;
+                    static uint32_t phase = 0;
+                    if (*FrameCounter != lastFrame)
+                    {
+                        lastFrame = *FrameCounter;
+                        LARGE_INTEGER now, frequency;
+                        QueryPerformanceCounter(&now);
+                        QueryPerformanceFrequency(&frequency);
+                        int64_t tick = now.QuadPart * 60 / frequency.QuadPart;
+                        if (tick != lastTick)
+                        {
+                            lastTick = tick;
+                            phase ^= 1;
+                        }
+                    }
+                    return phase;
+                };
+                static std::vector<SafetyHookMid> BlinkHooks;
+                for (size_t i = 0; i < blink.size(); ++i)
+                {
+                    // mov esi, [eFrameCounter]; and esi, 1
+                    auto site = blink.get(i).get<void>(0);
+                    injector::MakeNOP(site, 9, true);
+                    BlinkHooks.push_back(safetyhook::create_mid(site, [](SafetyHookContext& regs) { regs.esi = Phase(); }));
+                }
+            }
+
             // Steering ignores the opposite direction until the wheels are centred again. The original game has
             // this bug too; higher frame rates and faster input make it more noticeable. Skip the auto-centring check.
             pattern = hook::pattern("DD D8 D9 44 24 18 D9 54 24 1C D9 E1 D8 1D ? ? ? ? DF E0 F6 C4 05");
@@ -479,7 +515,7 @@ public:
             // Movie subtitles, see Subtitles
             Subtitles::Setting = &FixSettings().Int("MAIN.Subtitles");
             pattern = hook::pattern("E8 ? ? ? ? 83 F8 05 75 0C A1 ? ? ? ? 85 C0 74 03 B0 01 C3");
-            auto inlineCheck = hook::pattern("E8 ? ? ? ? 83 F8 05 75 08 39 1D ? ? ? ? 75 26 E8 ? ? ? ? 83 F8 02 75 08 39 1D ? ? ? ? 75 14 E8 ? ? ? ? 83 F8 04 74 0A E8 ? ? ? ? 83 F8 0C 75 0E");
+            auto inlineCheck = hook::pattern("E8 ? ? ? ? 83 F8 05 75 08 39 1D ? ? ? ? 75 26 E8 ? ? ? ? 83 F8 02 75 08 39 1D ? ? ? ? 75 14 E8 ? ? ? ? 83 F8 04 74 0A E8 ? ? ? ? 83 F8 0C");
             static auto shShowSubtitles = safetyhook::create_inline(pattern.get_first(), static_cast<bool(*)()>(Subtitles::Show));
 
             static auto showExit = reinterpret_cast<uintptr_t>(inlineCheck.get_first(0x38));

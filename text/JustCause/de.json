@@ -66,5 +66,18 @@
   "FOVFactor.description": "Multipliziert das Sichtfeld im Spiel. 1.0 behält den ursprünglichen Bildausschnitt; größere Werte erweitern die Sicht bis zu 150 Grad in der Breite. Zwischensequenzen behalten ihren Bildausschnitt. Wirkt sofort.",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Setzt die Einstellungen dieser Seite auf ihre Standardwerte zurück.",
-  "menu.restartwarning": "Einige Einstellungen gelten erst nach einem Neustart des Spiels."
+  "menu.restartwarning": "Einige Einstellungen gelten erst nach einem Neustart des Spiels.",
+  "GamepadIcons": "Controller-Tasten",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Tastenhinweise nennen die Tasten des Controllers, wenn zuletzt der Controller benutzt wurde, sonst die Tasten von Tastatur und Maus. Auto verwendet Xbox-Namen.",
+  "pad.leftstick": "LINKER STICK",
+  "pad.rightstick": "RECHTER STICK",
+  "pad.dpad": "STEUERKREUZ",
+  "pad.up": "HOCH",
+  "pad.down": "RUNTER",
+  "pad.left": "LINKS",
+  "pad.right": "RECHTS"
 }

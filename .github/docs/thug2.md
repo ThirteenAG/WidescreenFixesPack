@@ -14,7 +14,7 @@
 
 Open **Game settings → Plugins → Tony Hawk's Underground 2 Fusion Fix** on the main menu (Plugins sits above Blood), or **Game settings → Plugins** in the pause menu. `Game/scripts/TonyHawksUnderground2.FusionFix.cfg` is created on first start; fusionfix.io and FusionFixHub change the same settings.
 
-Up and Down choose a row, Left and Right change a value, Enter steps it forward. The selected row's description runs line by line in the help bar at the bottom of the screen. **Preset** applies Vanilla, Recommended or Enhanced to this plugin; **Restore defaults** resets it. A restart notice appears when a changed option needs the game to restart, and disappears when the value is set back. **Back** returns to the settings menu with Plugins selected.
+Up and Down choose a row, Left and Right change a value, Enter steps it forward, Back returns one level to the row you came from. The lists use the game's own scrolling box, as its Cheats page does; a long list scrolls with the box's arrows. The fix's page holds **Preset** (Vanilla, Recommended or Enhanced for this plugin), a row per settings group and **Restore defaults**. The selected row's description runs line by line under the box. A restart notice appears when a changed option needs the game to restart, and disappears when the value is set back. Back on the Plugins list returns to the settings menu with Plugins selected.
 
 | Setting | Values | Default |
 |---|---|---|
@@ -45,7 +45,7 @@ Vanilla shows the logos and the intro movie, shows the movies in the game's 4:3 
 - **Keyboard without the launcher:** when the launcher never saved controls, or left an action without a key, the launcher's default key is used for it.
 - **Controllers:** the game reads gamepads through DirectInput; the bundled Xidi presents an Xbox controller to it. When no controller is assigned, the first one found at startup gets the default layout; existing assignments and bindings stay. Button prompts show the chosen icon set while the controller is in use and the keyboard keys again after a key press or mouse use.
 - **Soundtrack:** the random song order works.
-- **Update notice:** with **Check for updates** on, a new version is announced in the help bar of the Plugins list; FusionFixHub opens after the game exits when it is installed.
+- **Update notice:** with **Check for updates** on, a new version is announced under the Plugins list; FusionFixHub opens after the game exits when it is installed.
 
 **Raw mouse input** enables a gameplay mouse camera. Mouse sensitivity and vertical inversion can be changed live; menus retain the game's controls.
 

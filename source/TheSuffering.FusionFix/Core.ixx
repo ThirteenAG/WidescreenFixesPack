@@ -53,19 +53,25 @@ void InitLoadingDeadlockFix()
     injector::WriteMemory<uint32_t>(model.get_first<uint32_t>(27), resourceLock, true); //0x458A37
 }
 
-// Skip intro: the startup logos are the first movie the game makes, before any menu; the movie is asked to end at
-// once (its end request, bit 0 of its flags), as the game's own skip does
+// Skip intro: the startup logos are the first movie the game starts; it is stopped right away the way the game's
+// own skip does (vtable +0x68), so the legal screen follows at once
+SafetyHookInline MovieStartHook;
+
+int __fastcall MovieStart(uintptr_t movie, void*)
+{
+    const auto result = MovieStartHook.unsafe_thiscall<int>(movie);
+    static bool first = true;
+    if (std::exchange(first, false))
+        reinterpret_cast<int(__thiscall*)(uintptr_t)>((*reinterpret_cast<void***>(movie))[26])(movie);
+    return result;
+}
+
 void InitSkipIntro()
 {
     if (!FixSettings().Bool("MAIN.SkipIntro"))
         return;
-    auto pattern = hook::pattern("E8 ? ? ? ? 33 D2 C7 06 ? ? ? ? C7 46 58 ? ? ? ? C7 46 5C ? ? ? ? 89 56 60");
-    static auto MovieCreated = safetyhook::create_mid(pattern.get_first(5), [](SafetyHookContext& regs)
-    {
-        static bool first = true;
-        if (std::exchange(first, false))
-            *reinterpret_cast<uint32_t*>(regs.esi + 0x28) |= 1;
-    }); //0x48683B
+    auto pattern = hook::pattern("56 8B F1 8B 56 28 8B 46 64 83 E2 E1 89 56 28 8B 48 04 8B 46 1C 83 F8 FF 89 8E 00 01 00 00");
+    MovieStartHook = safetyhook::create_inline(pattern.get_first(), MovieStart); //0x486D00
 }
 
 // The game is made for 60 FPS: its physics and timing go wrong above that, so the limit stays between 30 and 60

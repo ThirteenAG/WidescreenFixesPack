@@ -59,8 +59,35 @@ namespace DeviceRecovery
         return false;
     }
 
+    bool InFront(HWND window)
+    {
+        return GetForegroundWindow() == window && !IsIconic(window);
+    }
+
+    // A fullscreen device is only created for the window in front: each attempt for a window behind another one switches
+    // the display mode and back, so repeated attempts made the screen flicker between the desktop and the game nonstop.
+    // The window is asked to come to the front once and given up to 2 seconds before an attempt.
+    void WaitForFront(HWND window)
+    {
+        if (!IsWindow(window) || InFront(window))
+            return;
+        if (IsIconic(window))
+            ShowWindow(window, SW_RESTORE);
+        SetForegroundWindow(window);
+        const auto deadline = GetTickCount64() + 2000;
+        active = true;
+        while (!InFront(window))
+        {
+            const auto now = GetTickCount64();
+            if (now >= deadline || !WaitForRetry(window, std::min(deadline, now + 50)))
+                break;
+        }
+        active = false;
+    }
+
+    // A fullscreen retry only runs while the window is in front, a windowed one every 50 ms
     template <typename Create>
-    void Retry(HWND window, HRESULT status, Create create)
+    void Retry(HWND window, HRESULT status, bool fullscreen, Create create)
     {
         const auto deadline = GetTickCount64() + 2000;
         active = true;
@@ -69,6 +96,8 @@ namespace DeviceRecovery
             const auto now = GetTickCount64();
             if (now >= deadline || !WaitForRetry(window, std::min(deadline, now + 50)))
                 break;
+            if (fullscreen && !InFront(window))
+                continue;
             status = create();
         }
         active = false;
@@ -495,6 +524,15 @@ export void InitD3DDrv()
     // Both native SetRes paths assume creation succeeded. Return through their own failure epilogues.
     pattern = hook::pattern("FF 50 24 5F 5E 5D 5B C2 08 00");
     static const auto creationReturn = reinterpret_cast<uintptr_t>(pattern.get_first(3));
+    // UD3DRenderDevice's device creation(parameters, window): before the first attempt, see DeviceRecovery::Retry
+    pattern = hook::pattern("FF 15 ? ? ? ? 8B 54 24 14 8B 86 40 4D 00 00 8B 08 8D 9E 3C 4D 00 00");
+    static auto BeforeCreateDeviceHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
+    {
+        auto parameters = *reinterpret_cast<D3DPRESENT_PARAMETERS**>(regs.esp + 0x14);
+        if (!parameters->Windowed)
+            DeviceRecovery::WaitForFront(reinterpret_cast<HWND>(regs.ebp));
+    });
+
     pattern = hook::pattern("FF 51 40 8B 86 44 4D 00 00 33 DB 83 F8 02");
     static auto CreateDeviceHook = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
     {
@@ -506,7 +544,7 @@ export void InitD3DDrv()
         auto adapter = *reinterpret_cast<UINT*>(regs.esi + 0x46AC);
         auto window = reinterpret_cast<HWND>(regs.ebp);
         auto parameters = *reinterpret_cast<D3DPRESENT_PARAMETERS**>(regs.esp + 0x14);
-        DeviceRecovery::Retry(window, static_cast<HRESULT>(regs.eax), [&]()
+        DeviceRecovery::Retry(window, static_cast<HRESULT>(regs.eax), !parameters->Windowed, [&]()
         {
             auto result = d3d->CreateDevice(adapter, D3DDEVTYPE_HAL, window,
                 D3DCREATE_HARDWARE_VERTEXPROCESSING | D3DCREATE_PUREDEVICE, parameters, device);

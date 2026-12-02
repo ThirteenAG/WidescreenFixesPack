@@ -6,7 +6,7 @@
 // +0xE0 Alpha, +0xE4 AlphaSpeed, +0xE8 FOV, +0xF0 Beta, +0xF4 BetaSpeed.
 namespace lcs {
 namespace {
-SafetyMipsMid followPedX, followPedY, followCarX, followCarY, firstPersonLook;
+SafetyMipsMid followPedX, followPedY, followPedStickGate, followCarX, followCarY, firstPersonLook;
 SafetyMipsMid scopedX, scopedY, aimLook, freeAim, aimFollow;
 float& Field(uintptr_t cam, unsigned offset) { return *reinterpret_cast<float*>(cam + offset); }
 float Fov(uintptr_t cam) { return console::bounded(Field(cam, 0xE8), 1.0f, 160.0f, 70.0f); }
@@ -32,6 +32,13 @@ void FollowPedY(SafetyMipsContext& regs) {
     const auto cam = uintptr_t(regs.s2);
     regs.f24 = Take(true);
     Field(cam, 0xE4) = 0.0f;
+}
+// The camera follows its angles only while the right stick is off centre
+// (|x| + |y| > 0, shifted to 16 bits by the next two instructions); otherwise it
+// keeps its place and turns to the player, so with the mouse the view stopped
+// once that place was pinned (looking up high enough). Mouse look keeps it open.
+void FollowPedStickGate(SafetyMipsContext& regs) {
+    if (MouseControlsActive()) regs.v1 = 1;
 }
 
 // CCam::Process_FollowCar_SA: after mouse movement, hold the camera where the
@@ -104,6 +111,7 @@ void FreeAim(SafetyMipsContext& regs) {
 void InstallMouseCamera() {
     followPedX = safetymips::create_mid<&FollowPedX>(0x2830B4);
     followPedY = safetymips::create_mid<&FollowPedY>(0x283180);
+    followPedStickGate = safetymips::create_mid<&FollowPedStickGate>(0x281FE0);
     followCarX = safetymips::create_mid<&FollowCarX>(0x2853F0);
     followCarY = safetymips::create_mid<&FollowCarY>(0x2855A8);
     firstPersonLook = safetymips::create_mid<&FirstPersonLook>(0x27B248);

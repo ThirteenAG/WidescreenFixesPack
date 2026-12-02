@@ -21,6 +21,7 @@ import Draw;
 import Cutscenes;
 import DeveloperOverlay;
 import FrameRate;
+import NativeMenu;
 
 // Window modes, focus and the per-frame work on the game's render thread
 namespace MatrixWindow
@@ -44,6 +45,7 @@ namespace MatrixWindow
     bool Sizing = false;
     bool Resizing = false;
     SIZE PendingSize{};
+    std::atomic<int> PendingMode{ -1 };
     D3DPRESENT_PARAMETERS PreviousParameters{};
     HRESULT ResizeResult = D3D_OK;
 
@@ -74,22 +76,25 @@ namespace MatrixWindow
 
     void MouseSample(SafetyHookContext& context)
     {
-        if (!DirectInputRawMouse::Active())
-            return;
         auto* input = *reinterpret_cast<uint8_t**>(context.ebp - 8);
         auto& mouse = *reinterpret_cast<DIMOUSESTATE2*>(input + MouseStateOffset);
-        const auto window = Window.load();
-        const auto state = DirectInputRawMouse::Take();
-        if (!window || window != GetForegroundWindow())
+        if (DirectInputRawMouse::Active())
         {
-            mouse = {};
-            return;
+            const auto window = Window.load();
+            const auto state = DirectInputRawMouse::Take();
+            if (!window || window != GetForegroundWindow())
+                mouse = {};
+            else
+            {
+                mouse.lX = state.x;
+                mouse.lY = state.y;
+                mouse.lZ = state.wheel;
+                for (size_t button = 0; button < 5; ++button)
+                    mouse.rgbButtons[button] = ((state.down | state.pressed) & (1u << button)) ? 0x80 : 0;
+            }
         }
-        mouse.lX = state.x;
-        mouse.lY = state.y;
-        mouse.lZ = state.wheel;
-        for (size_t button = 0; button < 5; ++button)
-            mouse.rgbButtons[button] = ((state.down | state.pressed) & (1u << button)) ? 0x80 : 0;
+        // The Plugins page scrolls with the wheel
+        MatrixMenu::Wheel(mouse.lZ);
     }
 
     void InstallMouse()
@@ -296,10 +301,51 @@ namespace MatrixWindow
             PublishBackBuffer(*NativeDevice);
     }
 
+    // A changed Window Mode: the game's own device reset with the new windowed flag and back buffer size, at the end
+    // of a frame as for a resize
+    void ChangeMode(int mode)
+    {
+        const auto window = Window.load();
+        auto* device = *NativeDevice;
+        if (!window || !device || IsIconic(window))
+            return;
+        PendingMode = -1;
+        const auto [width, height] = mode == 2 ? MonitorSize() : MatrixNativeResolution();
+        const int previous = std::exchange(Mode, mode);
+        PreviousParameters = *NativeParameters;
+        NativeParameters->Windowed = mode != 0;
+        NativeParameters->BackBufferWidth = width;
+        NativeParameters->BackBufferHeight = height;
+        NativeParameters->FullScreen_RefreshRateInHz = 0;
+        bWindowed = mode != 0;
+        if (mode != 0)
+            Place(window, width, height, true);
+        ResizeResult = D3D_OK;
+        Resizing = true;
+        NativeReset();
+        Resizing = false;
+        if (FAILED(ResizeResult))
+        {
+            Mode = previous;
+            bWindowed = previous != 0;
+        }
+        if (Mode != 0)
+        {
+            Place(window, Screen.nWidth, Screen.nHeight, true);
+            PostMessageW(window, FocusSettingsMessage, 0, 0);
+        }
+    }
+
     void ResizeAfterPresent(SafetyHookContext& context)
     {
-        if (context.eax != D3D_OK || Sizing || Resizing ||
-            PendingSize.cx <= 0 || PendingSize.cy <= 0)
+        if (context.eax != D3D_OK || Sizing || Resizing)
+            return;
+        if (const int mode = PendingMode.load(); mode >= 0 && mode != Mode)
+        {
+            ChangeMode(mode);
+            return;
+        }
+        if (PendingSize.cx <= 0 || PendingSize.cy <= 0)
             return;
 
         const auto window = Window.load();
@@ -344,9 +390,6 @@ namespace MatrixWindow
 
     void InstallResize()
     {
-        if (Mode != 1)
-            return;
-
         auto frame = hook::pattern("FF 50 44 3D 68 08 76 88 75 05 E8 ? ? ? ? 8B E5 5D C3 55 8B EC 83 EC ? 56");
         auto reset = hook::pattern("68 ? ? ? ? 8B 15 ? ? ? ? 8B 02 8B 0D ? ? ? ? 51 FF 50 40 85 C0 74 12");
         uint32_t deviceOffset = 7;
@@ -442,6 +485,10 @@ public:
             });
             IATHook::Replace(GetModuleHandleW(nullptr), "USER32.dll", std::forward_as_tuple("AdjustWindowRect", MatrixWindow::AdjustRect));
             MatrixWindow::InstallResize();
+            FixSettings().OnChange("MAIN.WindowMode", []()
+            {
+                MatrixWindow::PendingMode = std::clamp(FixSettings().Int("MAIN.WindowMode"), 0, 2);
+            });
             MatrixOverlay::Init();
             D3D9Options::limitDevice = [](IDirect3DDevice9*) { return D3D9Options::frameLimit > 0; };
             D3D9Options::presentParameters = MatrixWindow::PrepareWindow;

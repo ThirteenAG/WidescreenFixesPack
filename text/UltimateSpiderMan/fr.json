@@ -83,5 +83,8 @@
   "MAIN_CheckForUpdates": "Rechercher les mises à jour",
   "MAIN_CheckForUpdates.description": "Recherche une nouvelle version une fois activée. Un avis apparaît dans Options ; FusionFixHub gère les mises à jour après la fermeture du jeu. Désactivé : aucune requête réseau.",
   "update.availablehub": "Fusion Fix {version} est disponible. Ouvrez FusionFixHub après avoir quitté le jeu.",
-  "update.availablesite": "Fusion Fix {version} est disponible sur {page}."
+  "update.availablesite": "Fusion Fix {version} est disponible sur {page}.",
+  "MAIN_GamepadIcons": "Boutons de manette",
+  "MAIN_GamepadIcons.auto": "Auto",
+  "MAIN_GamepadIcons.description": "La page des commandes avancées nomme les sticks, gâchettes et boutons de la manette dans ce style. Auto : noms Xbox."
 }

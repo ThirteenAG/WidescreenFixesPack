@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include <d3d9.h>
+#include <d3dx9.h>
 
 export module Shadows;
 
@@ -89,6 +90,95 @@ namespace ShadowMap
             return E_FAIL;
         return S_OK;
     }
+
+    // The soft path's pixel shaders compare the depth themselves and add the shadow strength to the shadow term
+    // without clamping it, so lit surfaces got up to 1 + strength of the sun's light: roads, walls and the edge of
+    // the shadowed area were too bright. The sharp path clamps the same sum to 1. The soft path's shaders in the
+    // world effects (in the exe's resources, before the effects are made from them) get the same clamp.
+    namespace SoftShaders
+    {
+        constexpr uint32_t EndToken = 0x0000FFFF;
+        constexpr uint32_t CommentOpcode = 0xFFFE;
+        constexpr uint32_t AddOpcode = 2;
+        constexpr uint32_t ConstRegister = 2;
+        constexpr uint32_t Saturate = 1u << 20;
+
+        uint32_t RegisterType(uint32_t param)
+        {
+            return ((param >> 28) & 7) | ((param >> 8) & 0x18);
+        }
+
+        // The constant register of a parameter, from the shader's constant table (a "CTAB" comment)
+        int ConstantRegister(const uint32_t* comment, uint32_t length, const char* name)
+        {
+            if (length < 8 || comment[0] != MAKEFOURCC('C', 'T', 'A', 'B'))
+                return -1;
+            auto table = reinterpret_cast<const uint8_t*>(comment + 1);
+            auto size = (length - 1) * sizeof(uint32_t);
+            auto header = reinterpret_cast<const D3DXSHADER_CONSTANTTABLE*>(table);
+            if (header->ConstantInfo + header->Constants * sizeof(D3DXSHADER_CONSTANTINFO) > size)
+                return -1;
+            auto info = reinterpret_cast<const D3DXSHADER_CONSTANTINFO*>(table + header->ConstantInfo);
+            for (uint32_t i = 0; i < header->Constants; ++i)
+            {
+                if (info[i].Name < size && std::strcmp(reinterpret_cast<const char*>(table + info[i].Name), name) == 0)
+                    return info[i].RegisterIndex;
+            }
+            return -1;
+        }
+
+        // Every pixel shader 2.x of the effect: "add rN, rM, c[InvShadowStrength]" gets _sat
+        void ClampShadowTerm(const char* resource)
+        {
+            HMODULE exe = GetModuleHandleW(nullptr);
+            HRSRC info = FindResourceA(exe, resource, MAKEINTRESOURCEA(10));
+            if (!info)
+                std::abort();
+            auto data = static_cast<uint32_t*>(LockResource(LoadResource(exe, info)));
+            size_t count = SizeofResource(exe, info) / sizeof(uint32_t);
+            size_t patched = 0;
+            for (size_t i = 0; i < count; ++i)
+            {
+                if ((data[i] & 0xFFFFFF00) != 0xFFFF0200)
+                    continue;
+                int strength = -1;
+                size_t j = i + 1;
+                while (j < count && data[j] != EndToken)
+                {
+                    uint32_t token = data[j];
+                    if ((token & 0xFFFF) == CommentOpcode)
+                    {
+                        uint32_t length = token >> 16;
+                        if (strength < 0)
+                            strength = ConstantRegister(data + j + 1, length, "InvShadowStrength");
+                        j += 1 + length;
+                        continue;
+                    }
+                    uint32_t length = (token >> 24) & 0x0F;
+                    if ((token & 0xFFFF) == AddOpcode && length == 3 && strength >= 0)
+                    {
+                        uint32_t source = data[j + 3];
+                        if (RegisterType(source) == ConstRegister && static_cast<int>(source & 0x7FF) == strength)
+                        {
+                            if (!(data[j + 1] & Saturate))
+                                injector::WriteMemory<uint32_t>(data + j + 1, data[j + 1] | Saturate, true);
+                            ++patched;
+                        }
+                    }
+                    j += 1 + length;
+                }
+                i = j;
+            }
+            if (!patched)
+                std::abort();
+        }
+
+        void Install()
+        {
+            for (auto resource : { "IDI_WORLD_FX", "IDI_WORLDREFLECT_FX", "IDI_WORLDNORMALMAP_FX", "IDI_GLOSSYWINDOW_FX" })
+                ClampShadowTerm(resource);
+        }
+    }
 }
 
 class Shadows
@@ -100,6 +190,8 @@ public:
         {
             ShadowMap::Size = std::clamp(FixSettings().Int("GRAPHICS.ShadowResolution"), 1024, 16384);
             ShadowMap::bSoft = FixSettings().Bool("GRAPHICS.SoftShadows");
+            if (ShadowMap::bSoft)
+                ShadowMap::SoftShaders::Install();
 
             {
                 //dynamic shadow fix that stops them from disappearing when going into tunnels, under bridges, etc.
@@ -146,6 +238,10 @@ public:
                 SlopeScaleDepthBias = SlopeScaleDepthBias * (static_cast<float>(ShadowMap::Size) / 1024.0f);
             }
 
+            // Extra shadow detail: the shadow view's visible set takes more scenery (0x4100 -> 0x6102) and the shadow
+            // pass draws it without its model filter (0x200 -> 0), so buildings, trees and other scenery cast dynamic
+            // shadows too. Off is the original look.
+            if (FixSettings().Bool("GRAPHICS.ExtraShadowDetail"))
             {
                 uint32_t* dword_6E5174 = hook::pattern("68 ? ? ? ? EB ? A1 ? ? ? ? 0D").count(1).get(0).get<uint32_t>(1);
                 injector::WriteMemory(dword_6E5174, 0x00000000, true);

@@ -83,5 +83,8 @@
   "MAIN_CheckForUpdates": "Nach Updates suchen",
   "MAIN_CheckForUpdates.description": "Sucht beim Aktivieren einmal nach einer neueren Version. Ein Hinweis erscheint in den Optionen. FusionFixHub verwaltet Updates nach Spielende. Aus: keine Netzwerkanfragen.",
   "update.availablehub": "Fusion Fix {version} ist verfügbar. Öffne FusionFixHub nach dem Beenden des Spiels.",
-  "update.availablesite": "Fusion Fix {version} ist auf {page} verfügbar."
+  "update.availablesite": "Fusion Fix {version} ist auf {page} verfügbar.",
+  "MAIN_GamepadIcons": "Controller-Tasten",
+  "MAIN_GamepadIcons.auto": "Auto",
+  "MAIN_GamepadIcons.description": "Die erweiterte Steuerungsseite benennt Sticks, Trigger und Tasten des Controllers in diesem Stil. Auto: Xbox-Namen."
 }

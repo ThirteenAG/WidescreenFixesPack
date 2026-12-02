@@ -36,7 +36,7 @@ The page has one Preset row: Vanilla, Recommended or Enhanced. Vanilla keeps the
 | Animated cutscene borders | On | Live |
 | Field of view factor | 1.0 | Live |
 | Skip intro | On | Restart |
-| Window mode | Fullscreen | Restart |
+| Window mode | Fullscreen | Live |
 | Resolution width / height | Desktop | Restart |
 | Confine cursor | On | Live |
 | Pause when unfocused | On | Live |
@@ -69,7 +69,7 @@ While telekinesis is held, the D-pad raises and lowers the object; through the s
 
 - If the installed font lacks an accented letter, menu text uses a readable spelling.
 - The fix uses immediate presentation so the frame limiter can control pacing; the game’s VSync setting is overridden.
-- Window mode and resolution changes require a restart. Alt+Enter and live window resizing are not supported; the native resolution picker keeps its legacy modes. Use the fix's resolution settings for other sizes.
+- Resolution changes require a restart. Alt+Enter and live window resizing are not supported; the native resolution picker keeps its legacy modes. Use the fix's resolution settings for other sizes.
 
 ## Installation
 

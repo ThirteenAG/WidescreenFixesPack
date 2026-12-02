@@ -14,6 +14,7 @@ import DeveloperOverlay;
 import Xidi;
 import ControllerDefaults;
 import Hud;
+import WindowMode;
 
 // Frame limit, cursor confinement, developer overlay and update check on the game's device; focus handling in the
 // game's window procedure.
@@ -58,6 +59,9 @@ export namespace CondemnedRenderer
         D3D9Options::frameLimit = refresh;
     }
 
+    // A changed Window Mode is applied by the window procedure, on the game's thread between frames
+    constexpr UINT ApplyWindowMode = WM_APP + 0x1C0;
+
     // With MAIN.PauseOnFocusLoss off, a window mode keeps running in the background: the game's deactivation shuts
     // its renderer down and pauses the game. The overlay gets the window's messages first.
     inline LRESULT CALLBACK WindowProcedure(HWND target, UINT message, WPARAM wParam, LPARAM lParam)
@@ -66,6 +70,12 @@ export namespace CondemnedRenderer
         InputMessage(message);
         if (message == WM_MOUSEWHEEL) CondemnedMenuNative::WheelMessage(GET_WHEEL_DELTA_WPARAM(wParam));
         LRESULT result = 0;
+        if (message == ApplyWindowMode)
+        {
+            CondemnedWindow::Apply(target, FixSettings().Int("MAIN.WindowMode"));
+            windowMode = CondemnedWindow::Mode;
+            return 0;
+        }
         if (CondemnedOverlay::Message(target, message, wParam, lParam, result))
             return result;
         if (message == WM_ACTIVATEAPP && !wParam && windowMode && !FixSettings().Bool("MAIN.PauseOnFocusLoss"))
@@ -91,6 +101,11 @@ export namespace CondemnedRenderer
         auto procedure = hook::pattern("A1 ? ? ? ? 81 EC 40 02 00 00 85 C0 55 8B AC 24 50 02 00 00");
         windowProcedureHook = safetyhook::create_inline(procedure.get_first(), WindowProcedure); //0x47C530
 
+        FixSettings().OnChange("MAIN.WindowMode", []()
+        {
+            if (const HWND target = window)
+                PostMessageW(target, ApplyWindowMode, 0, 0);
+        });
         UpdateFrameLimit();
         FixSettings().OnChange("MAIN.FPSLimit", UpdateFrameLimit);
         CursorConfinement::SetEnabled(FixSettings().Bool("MAIN.ConfineCursor"));

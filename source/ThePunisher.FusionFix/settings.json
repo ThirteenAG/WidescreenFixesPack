@@ -96,7 +96,7 @@
       "description": "@WindowMode.description",
       "page": "display",
       "visibility": "menu",
-      "apply": "restart"
+      "apply": "live"
     },
     {
       "id": "MAIN.PauseOnFocusLoss",

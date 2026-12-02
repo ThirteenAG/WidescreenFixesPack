@@ -39,7 +39,7 @@
   "menu.restoredefaultshelp": "Riporta le impostazioni di questa pagina ai valori predefiniti.",
   "menu.restartwarning": "Riavvia il gioco per applicare.",
   "WindowMode": "Modalità finestra",
-  "WindowMode.description": "Scegli schermo intero, finestra o senza bordi. Richiede un riavvio; non occorre modificare autoexec.cfg.",
+  "WindowMode.description": "Scegli schermo intero, finestra o senza bordi. Si applica subito.",
   "windowmode.fullscreen": "Schermo intero",
   "windowmode.windowed": "Finestra",
   "windowmode.borderless": "Senza bordi",

@@ -26,13 +26,24 @@ namespace
         auto* target = reinterpret_cast<float*>(actor + offset);
         const std::array<float, 3> linear{ToLinear(colour[0]), ToLinear(colour[1]), ToLinear(colour[2])};
         const auto luminance = [](const auto& rgb) { return rgb[0] * 0.2126f + rgb[1] * 0.7152f + rgb[2] * 0.0722f; };
+        const auto peak = [](const auto& rgb) { return std::max({ rgb[0], rgb[1], rgb[2] }); };
         const float oldLuminance = luminance(target);
         const float newLuminance = luminance(linear);
         if (!std::isfinite(oldLuminance) || oldLuminance < 0.0f)
             return;
         // Unreal lights use physical intensities. Change their chromaticity
         // without replacing exposure, HDR calibration or DE light attenuation.
-        const float scale = newLuminance > 0.000001f ? oldLuminance / newLuminance : 0.0f;
+        float scale = newLuminance > 0.000001f ? oldLuminance / newLuminance : 0.0f;
+        // A dark, saturated colour (the night sky's 0 0 15) brought to the DE luminance would glow: its blue channel
+        // alone has to carry all of it. Dark colours keep the DE light's brightest channel instead, bright ones its
+        // luminance.
+        const float oldPeak = peak(target);
+        const float newPeak = peak(linear);
+        if (scale > 0.0f && newPeak > 0.0f && oldPeak > 0.0f)
+        {
+            const float brightness = std::clamp(std::max({ colour[0], colour[1], colour[2] }), 0.0f, 1.0f);
+            scale = std::pow(oldPeak / newPeak, 1.0f - brightness) * std::pow(scale, brightness);
+        }
         for (size_t channel = 0; channel < 3; ++channel)
             target[channel] = linear[channel] * scale;
     }

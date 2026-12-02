@@ -8,6 +8,7 @@ export module Misc;
 
 import ComVars;
 import Draw;
+import NativeMenu;
 
 namespace Intro
 {
@@ -83,20 +84,8 @@ namespace UpdateNotice
         config.playable = []() { return Intro::Done.load(); };
         config.format = [](const std::string& latest, bool hub)
         {
-            auto language = FixSettings().Get("MAIN.TextLanguage");
-            if (language.empty() || _stricmp(language.c_str(), "auto") == 0)
-            {
-                switch (PRIMARYLANGID(GetUserDefaultUILanguage()))
-                {
-                    case LANG_FRENCH: language = "fr"; break;
-                    case LANG_GERMAN: language = "de"; break;
-                    case LANG_ITALIAN: language = "it"; break;
-                    case LANG_SPANISH: language = "es"; break;
-                    default: language = "en"; break;
-                }
-            }
             auto& texts = FixSettings().GetTexts();
-            texts.Select(language);
+            texts.Select(MatrixMenu::Language());
             auto line = texts.Resolve(hub ? "@update.availablehub" : "@update.availablesite");
             for (auto [key, value] : { std::pair<std::string, std::string>{ "{name}", texts.Resolve(FixSettings().GetDescription().name) },
                 std::pair<std::string, std::string>{ "{version}", latest } })

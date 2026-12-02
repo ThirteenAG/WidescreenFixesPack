@@ -160,6 +160,21 @@
       }
     },
     {
+      "id": "MAIN.SkipPressStart",
+      "type": "bool",
+      "default": 1,
+      "label": "@SkipPressStart",
+      "description": "@SkipPressStart.description",
+      "page": "display",
+      "apply": "live",
+      "visibility": "menu",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.RawInputMouse",
       "type": "bool",
       "default": 1,
@@ -257,6 +272,34 @@
       "page": "display",
       "apply": "live",
       "visibility": "menu"
+    },
+    {
+      "id": "MAIN.GamepadIcons",
+      "type": "choice",
+      "default": 0,
+      "label": "@GamepadIcons",
+      "description": "@GamepadIcons.description",
+      "page": "advanced",
+      "apply": "live",
+      "visibility": "menu",
+      "choices": [
+        {
+          "value": 0,
+          "label": "@GamepadIcons.0"
+        },
+        {
+          "value": 1,
+          "label": "@GamepadIcons.1"
+        },
+        {
+          "value": 2,
+          "label": "@GamepadIcons.2"
+        },
+        {
+          "value": 3,
+          "label": "@GamepadIcons.3"
+        }
+      ]
     },
     {
       "id": "MAIN.PauseOnFocusLoss",

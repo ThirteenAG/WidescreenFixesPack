@@ -58,7 +58,7 @@ The settings are stored in `PLUGINS/GTAVCS.PCSX2F.FusionFix.cfg`, which the fix 
 - **Restore defaults** - resets the display page to its recommended settings, including field of view, HUD size and HUD aspect ratio. Your choices on the Controls page are preserved.
 - **Save states** - after loading a state, the fix reads its settings file again. Missing keys use their startup defaults. Skip Intro keeps the value the game started with.
 
-## Not covered
+## Known limits
 
 - **Resolution, anti-aliasing, window modes and Alt+Tab** - handled by the emulator.
 - **Videos** - the only videos are the logo and intro movies at startup, which Skip Intro skips. They are decoded straight to the screen; PCSX2F's own FMV aspect ratio setting shows them at 4:3.

@@ -35,7 +35,7 @@
   "windowmode.fullscreen": "Schermo intero",
   "windowmode.borderless": "Senza bordi",
   "textlanguage.description": "Lingua dei testi della correzione. Auto segue la lingua del gioco.",
-  "WindowMode.description": "Schermo intero, finestra con bordi alla risoluzione scelta oppure senza bordi alla risoluzione del monitor. Riavvia il gioco dopo aver cambiato modalità.",
+  "WindowMode.description": "Schermo intero, finestra con bordi alla risoluzione scelta oppure senza bordi alla risoluzione del monitor. Si applica subito.",
   "windowmode.windowed": "Finestra",
   "auto": "Auto",
   "textlanguage": "Lingua dei testi",

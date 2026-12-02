@@ -62,5 +62,7 @@
   "checkupdates": "Cerca aggiornamenti",
   "checkupdates.description": "Cerca una versione più recente all’avvio o quando attivi questa opzione nel gioco. Se è disponibile un aggiornamento, in Plugins appare un avviso. FusionFixHub si apre all’uscita dal gioco se è installato. Disattivato non invia richieste di rete.",
   "update.availablehub": "È disponibile un aggiornamento di Tony Hawk Pro Skater 2 Fusion Fix. FusionFixHub si aprirà dopo l'uscita dal gioco.",
-  "update.availablesite": "È disponibile un aggiornamento di Tony Hawk Pro Skater 2 Fusion Fix su {page}"
+  "update.availablesite": "È disponibile un aggiornamento di Tony Hawk Pro Skater 2 Fusion Fix su {page}",
+  "MAIN.GamepadIcons": "Icone del controller",
+  "MAIN.GamepadIcons.description": "Nomi dei pulsanti del controller nella pagina dei comandi del giocatore e nei suggerimenti mentre si usa un controller. Auto usa Xbox; scegli PlayStation o Nintendo per un altro controller. Usando la tastiera tornano i suoi suggerimenti."
 }

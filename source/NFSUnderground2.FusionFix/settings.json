@@ -203,15 +203,25 @@
         {
           "value": 2,
           "label": "@WFP_ICONS_PLAYSTATION"
+        },
+        {
+          "value": 3,
+          "label": "@WFP_OFF"
         }
       ],
       "label": "@WFP_GAMEPADICONS",
       "description": "@WFP_DESC_GAMEPADICONS",
       "page": "camera",
+      "apply": "live",
       "control": [
         "segmented",
         "cycler"
-      ]
+      ],
+      "presets": {
+        "vanilla": 3,
+        "recommended": 0,
+        "enhanced": 0
+      }
     },
     {
       "id": "GAMEPAD.LeftStickDeadzone",

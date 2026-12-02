@@ -72,12 +72,16 @@ export namespace SRSPad
     };
 
     void* (*GetInputAdapter)() = nullptr;
-    void* PlayerOne = nullptr;
+    void** Players = nullptr;   // the players' controllers
     SafetyHookInline ControllerHook, KeyboardDefaultsHook;
 
     // The first Xidi controller among the game's joysticks (devices 2 and up)
     std::optional<GUID> XidiController()
     {
+        // The game keeps its devices for the session
+        static std::optional<GUID> found;
+        if (found)
+            return found;
         auto* adapter = static_cast<uint8_t*>(GetInputAdapter());
         if (!adapter)
             return std::nullopt;
@@ -92,15 +96,37 @@ export namespace SRSPad
             if (FAILED(device->GetDeviceInfo(&info)))
                 continue;
             if (std::string_view(info.tszProductName).find("Xidi") != std::string_view::npos)
-                return info.guidInstance;
+                return found = info.guidInstance;
         }
         return std::nullopt;
+    }
+
+    // A binding's device: the bundled Xidi controller by its instance or product
+    bool IsXidi(const GUID& id)
+    {
+        auto* adapter = static_cast<uint8_t*>(GetInputAdapter());
+        if (!adapter)
+            return false;
+        const int32_t devices = *reinterpret_cast<int32_t*>(adapter + 124);
+        for (int32_t i = 0; i < devices - 2; ++i)
+        {
+            auto* device = *reinterpret_cast<IDirectInputDevice8A**>(adapter + 48 + 20 * i);
+            if (!device)
+                continue;
+            DIDEVICEINSTANCEA info{};
+            info.dwSize = sizeof(info);
+            if (FAILED(device->GetDeviceInfo(&info)))
+                continue;
+            if ((info.guidInstance == id || info.guidProduct == id) && std::string_view(info.tszProductName).find("Xidi") != std::string_view::npos)
+                return true;
+        }
+        return false;
     }
 
     void AddPadBindings(void* controller)
     {
         auto* base = static_cast<uint8_t*>(controller);
-        if (controller != PlayerOne || *reinterpret_cast<int32_t*>(base + DeviceOffset) != KeyboardDevice)
+        if (!controller || !Players || controller != Players[0] || *reinterpret_cast<int32_t*>(base + DeviceOffset) != KeyboardDevice)
             return;
         const auto pad = XidiController();
         if (!pad)
@@ -122,9 +148,6 @@ export namespace SRSPad
     void* __fastcall Controller(void* self, void*)
     {
         auto result = ControllerHook.unsafe_thiscall<void*>(self);
-        // The first controller the game creates is player 1's
-        if (!PlayerOne)
-            PlayerOne = self;
         AddPadBindings(self);
         return result;
     }
@@ -267,7 +290,10 @@ export namespace SRSPad
         GlyphHook.unsafe_thiscall<void>(font, character, x, y, depth, color);
     }
 
-    // Keyboard or mouse input in the game window brings back the keys
+    inline std::atomic<DWORD> PadTime{ 0 };
+
+    // Keyboard or mouse input in the game window brings back the keys. Start also sends Esc through the bundled Xidi:
+    // keys that come with controller input stay with the controller.
     inline void InputMessage(UINT message, LPARAM position)
     {
         static LPARAM lastPosition = -1;
@@ -276,12 +302,84 @@ export namespace SRSPad
             return;
         if (message == WM_KEYDOWN || message == WM_SYSKEYDOWN || message == WM_MOUSEMOVE || message == WM_LBUTTONDOWN
             || message == WM_RBUTTONDOWN || message == WM_MOUSEWHEEL)
-            UsingPad.store(false, std::memory_order_relaxed);
+        {
+            if (int32_t(GetMessageTime() - PadTime.load(std::memory_order_relaxed)) > 300)
+                UsingPad.store(false, std::memory_order_relaxed);
+        }
+    }
+
+    // The controls screen names a controller binding "Button 3" or "X AXIS-" (button number or axis half). For the
+    // bundled Xidi controller the fix names its buttons and sticks instead. Codes 0-9 are the buttons of the bundled
+    // layout, 32-35 the left stick (and d-pad) halves right, left, down, up, 36 LT, 38-41 the right stick halves, 42 RT.
+    inline const char* BindingName(int32_t code)
+    {
+        static constexpr const char* names[3][20] =
+        {
+            { "A", "B", "X", "Y", "LB", "RB", "Back", "Start", "LS", "RS",
+              "LS Right", "LS Left", "LS Down", "LS Up", "LT", "RS Right", "RS Left", "RS Down", "RS Up", "RT" },
+            { "Cross", "Circle", "Square", "Triangle", "L1", "R1", "Share", "Options", "L3", "R3",
+              "L Stick Right", "L Stick Left", "L Stick Down", "L Stick Up", "L2", "R Stick Right", "R Stick Left", "R Stick Down", "R Stick Up", "R2" },
+            { "B", "A", "Y", "X", "L", "R", "-", "+", "LS", "RS",
+              "LS Right", "LS Left", "LS Down", "LS Up", "ZL", "RS Right", "RS Left", "RS Down", "RS Up", "ZR" },
+        };
+        int index = -1;
+        if (code >= PadA && code <= PadRS)
+            index = code;
+        else if (code >= StickRight && code <= TriggerLeft)
+            index = 10 + (code - StickRight);
+        else if (code >= 38 && code <= TriggerRight)
+            index = 15 + (code - 38);
+        if (index < 0)
+            return nullptr;
+        const int family = static_cast<int>(PadInput::ResolveFamily(std::clamp(IconFamily.load(std::memory_order_relaxed), 0, 3))) - 1;
+        return names[family][index];
+    }
+
+    // The game's text object: the text and its flags; a text without format codes formats to itself
+    struct GameText
+    {
+        const char* text;
+        uint8_t flags = 0, extra = 0;
+        int16_t index = -1;
+    };
+    static_assert(sizeof(GameText) == 8);
+
+    inline SafetyHookInline BindStringHook, JoystickNameHook;
+    inline void* (__cdecl* FormatText)(void* out, const GameText* format, ...) = nullptr;
+    inline bool XidiBinding = false;
+
+    // The text of one action's binding on the controls screen
+    inline void* __fastcall BindString(uint8_t* controller, void*, int action)
+    {
+        const auto& binding = *reinterpret_cast<const Binding*>(controller + BindingsOffset + 64 * action);
+        if (binding.enabled)
+            XidiBinding = IsXidi(binding.device);
+        auto result = BindStringHook.unsafe_thiscall<void*>(controller, action);
+        XidiBinding = false;
+        return result;
+    }
+
+    inline uint32_t __stdcall JoystickName(uint32_t code, void* out)
+    {
+        if (XidiBinding)
+        {
+            if (const auto name = BindingName(static_cast<int32_t>(code)))
+            {
+                const GameText format{ name };
+                FormatText(out, &format);
+                return code;
+            }
+        }
+        return JoystickNameHook.stdcall<uint32_t>(code, out);
     }
 
     // Last device used: pad input switches the prompts to the pad
     inline void UpdateDevice()
     {
+        // Player 1's controller is made again when the controls screen is left: it gets the controller's bindings too
+        if (Players)
+            AddPadBindings(Players[0]);
+
         static DWORD packets[XUSER_MAX_COUNT]{};
         static ULONGLONG retry[XUSER_MAX_COUNT]{};
         auto getState = PadInput::XInput().getState;
@@ -305,7 +403,10 @@ export namespace SRSPad
                 || std::abs(int(pad.sThumbLX)) > 12000 || std::abs(int(pad.sThumbLY)) > 12000
                 || std::abs(int(pad.sThumbRX)) > 12000 || std::abs(int(pad.sThumbRY)) > 12000;
             if (packets[slot] && state.dwPacketNumber != packets[slot] && active)
+            {
                 UsingPad.store(true, std::memory_order_relaxed);
+                PadTime.store(GetTickCount(), std::memory_order_relaxed);
+            }
             packets[slot] = state.dwPacketNumber;
         }
     }
@@ -319,6 +420,13 @@ export namespace SRSPad
         auto keyboardDefaults = hook::pattern("83 EC 10 53 55 56 57 8B D9 E8 ? ? ? ? 8B 03 8B CB FF 50 28 A1");
         KeyboardDefaultsHook = safetyhook::create_inline(keyboardDefaults.get_first(), KeyboardDefaults);
         BindLiveSetting("MAIN.GamepadIcons", IconFamily);
+        auto players = hook::pattern("8B 44 24 04 8B 14 85 ? ? ? ? 69 C0 9C 00 00 00 53 55 56 57");
+        Players = *players.get_first<void**>(7);
+        auto bindString = hook::pattern("83 EC 10 53 55 6A 08 8B E9 E8 ? ? ? ? 83 C4 04 85 C0 74 0B 8B C8 E8 ? ? ? ? 8B D8 EB 02 33 DB 8B 44 24 1C C1 E0 06 8A 8C 28 A9 03 00 00");
+        BindStringHook = safetyhook::create_inline(bindString.get_first(), BindString);
+        auto joystickName = hook::pattern("8B 44 24 04 85 C0 7C 2A 83 F8 1F 7F 25 40 68 2D 00 00 05 89 44 24 08 E8 ? ? ? ? 8B 54 24 0C 8D 4C 24 08 51 50 52 E8");
+        FormatText = reinterpret_cast<decltype(FormatText)>(injector::GetBranchDestination(joystickName.get_first(39)).as_int());
+        JoystickNameHook = safetyhook::create_inline(joystickName.get_first(), JoystickName);
         auto glyph = hook::pattern("51 8B 44 24 08 53 56 8B D9 0F B6 74 18 3C 81 FE FF 00 00 00 57 75 04 0F B6 73 3D");
         GlyphHook = safetyhook::create_inline(glyph.get_first(), DrawGlyph);
     }

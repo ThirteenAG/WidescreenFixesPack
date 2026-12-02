@@ -35,7 +35,7 @@
   "windowmode.fullscreen": "Plein écran",
   "windowmode.borderless": "Sans bordure",
   "textlanguage.description": "Langue des textes du correctif. Auto suit la langue du jeu.",
-  "WindowMode.description": "Plein écran, fenêtre avec cadre à la résolution choisie, ou fenêtre sans bordure à la résolution du moniteur. Redémarrez le jeu après un changement de mode.",
+  "WindowMode.description": "Plein écran, fenêtre avec cadre à la résolution choisie, ou fenêtre sans bordure à la résolution du moniteur. S'applique immédiatement.",
   "windowmode.windowed": "Fenêtré",
   "auto": "Auto",
   "textlanguage": "Langue des textes",

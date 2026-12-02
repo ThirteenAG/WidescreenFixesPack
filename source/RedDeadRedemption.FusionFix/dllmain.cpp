@@ -2,6 +2,9 @@
 #include "FixSettings.hpp"
 #include "Shared/PadInput.hpp"
 #include "Shared/WidescreenFixConflict.hpp"
+#include "rawinput.hpp"
+
+import NativeMenu;
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
@@ -75,6 +78,7 @@ namespace MouseCursor
     SafetyHookInline UpdateCursorHook{};
     void __fastcall UpdateCursor(GameWindow* window)
     {
+        RdrMenu::Tick();
         ReadPad();
         if (bPadInUse && window->bActive)
         {
@@ -119,6 +123,12 @@ namespace MouseCursor
 void Init()
 {
     MouseCursor::Init();
+
+    // The window's message loop ran until the queue was empty; with a high polling rate mouse the moves kept coming
+    // and frames stalled for hundreds of milliseconds. The loop now ends after a mouse move (Windows merges the moves
+    // in between), and the game reads the mouse itself, so no movement is lost.
+    MessagePumpGuard::Install(GetModuleHandleW(nullptr));
+    RdrMenu::Init();
 
     bool bSkipIntro = FixSettings().Bool("MAIN.SkipIntro");
 

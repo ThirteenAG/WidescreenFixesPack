@@ -108,7 +108,7 @@
   "menu.next": "Suivant",
   "page.controls": "Commandes",
   "freecamera": "Caméra libre",
-  "freecamera.description": "Tournez librement la caméra autour de la voiture et du joueur avec le stick droit ou la souris, comme dans San Andreas. À pied, le joueur marche là où vous le dirigez, sous la caméra ; maintenez le bouton de visée (clic droit ou LT) pour viser avec un réticule. Désactivée garde les caméras fixes du jeu.",
+  "freecamera.description": "Tournez librement la caméra autour de la voiture et du joueur avec le stick droit ou la souris, comme dans San Andreas. À pied, le joueur marche là où vous le dirigez, sous la caméra ; maintenez le bouton de visée (clic droit ou LT) pour viser par-dessus l'épaule avec un réticule. Désactivée garde les caméras fixes du jeu.",
   "moderncontrols": "Commandes modernes",
   "moderncontrols.description": "La disposition de manette des versions récentes : maintenez LT pour viser tout en vous déplaçant et en tirant, RT tire, RT et LT accélèrent et freinent. Désactivée garde la disposition d'origine de la console.",
   "gamepadicons": "Icônes de manette",

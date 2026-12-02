@@ -16,6 +16,7 @@ module;
 #include <memory>
 #include "Shared/RWGTA/FixMenu.hpp"
 #include "Shared/RWGTA/UpdateCheck.hpp"
+#include "Shared/RainDroplets.hpp"
 
 export module Frontend;
 
@@ -69,6 +70,7 @@ namespace THPS3Menu
             std::memcpy(&bits, &number, sizeof(bits));
             Add(2, Checksum(name), bits);
         }
+        void Integer(const char* name, uint32_t number) { Add(1, Checksum(name), number); }
         void Name(const char* name, uint32_t checksum) { Add(13, Checksum(name), checksum); }
         void Name(const char* name, const char* text) { Name(name, Checksum(text)); }
         void Flag(const char* name) { Add(13, 0, Checksum(name)); }
@@ -106,7 +108,7 @@ namespace THPS3Menu
         uintptr_t initController, attachController, unlinkController, childById, childAt, subscribe, subscribed, launch,
             remove, create, command, drawer, select, setFocus, refresh, setText, updateText, setTextHeight, textWidth;
         uintptr_t recursive, parents, input, task, destroy, removeControllers, removeTree;
-        uint32_t containerTable, menuTable, textTable, managerTable, mainMenuTable, gameMenuTable;
+        uint32_t containerTable, menuTable, scrollTable, textTable, managerTable, mainMenuTable, gameMenuTable;
     };
     inline const Addresses& Game()
     {
@@ -146,6 +148,7 @@ namespace THPS3Menu
             NativeResources.SetAddress(operand("C7 05 ? ? ? ? 00 00 00 00 C7 05 ? ? ? ? 00 00 00 00 5E C3 90 90 90 90 90 90 90 90 90 90 90 8B C1 33 C9 89 08 89 48 04 89 48 0C 89", 2));
             a.containerTable = operand("C7 06 ? ? ? ? C7 46 38 12 13 CC", 2);
             a.menuTable = operand("C7 06 ? ? ? ? C7 46 38 56 AE FC", 2);
+            a.scrollTable = operand("C7 06 ? ? ? ? C7 46 38 8A 4D 4B 48", 2);
             a.textTable = operand("C7 06 ? ? ? ? C7 46 38 7F E7 7A", 2);
             a.managerTable = operand("C7 06 ? ? ? ? C7 86 50 01 00 00", 2);
             a.mainMenuTable = operand("C7 06 ? ? ? ? 89 5E 08 89 5E 10", 2);
@@ -434,7 +437,7 @@ namespace THPS3Menu
         float width, float nativeHeight, Measure measure, std::string& text, float& height)
     {
         if (!std::isfinite(width) || width <= 0.0f || !std::isfinite(nativeHeight) || nativeHeight <= 0.0f) return false;
-        const auto minimum = std::min(nativeHeight, 14.0f);
+        const auto minimum = std::min(nativeHeight, 12.0f);
         text = label + suffix;
         height = nativeHeight;
         auto measured = measure(text, height);
@@ -450,6 +453,7 @@ namespace THPS3Menu
             auto value = measure(candidate, height);
             return std::isfinite(value) && value >= 0.0f && value <= width;
         };
+        if (fits(text)) return true;
         if (!fits("..." + suffix)) return false;
         size_t low = 0, high = label.size();
         while (low < high)
@@ -462,7 +466,9 @@ namespace THPS3Menu
         return fits(text);
     }
 
-    inline bool Fit(void* node, float limit = 420.0f)
+    // Our pages are wider than the stock lists: plugin and setting names are longer than the game's
+    inline constexpr float MenuWidth = 520.0f;
+    inline bool Fit(void* node, float limit = MenuWidth)
     {
         auto found = captions.find(node);
         if (found == captions.end() || !Object(node, Game().textTable) || !Read<uint8_t>(node, 92) || Read<uint8_t>(node, 475)) return false;
@@ -512,7 +518,7 @@ namespace THPS3Menu
         std::vector<std::string> lines;
         for (size_t offset = 0; offset < text.size();)
         {
-            size_t count = std::min(size_t(24), text.size() - offset);
+            size_t count = std::min(size_t(28), text.size() - offset);
             if (count < text.size() - offset)
             {
                 auto space = text.rfind(' ', offset + count - 1);
@@ -543,11 +549,13 @@ namespace THPS3Menu
     inline constexpr uint32_t ChooseEvent = 1880869774;
     inline constexpr uint32_t PressEvent = 281135239;
     inline constexpr uint32_t HandledEvent = 316323547;
-    inline constexpr size_t RootPage = SIZE_MAX;
-    inline constexpr size_t PageRows = 6;
-    inline constexpr size_t SettingRows = 3;
+    inline constexpr size_t RootPage = RWGTAMenu::Model::RootPage;
+    inline constexpr size_t VisibleRows = 9;   // rows the list shows at once, as the Movies list
     inline constexpr uint32_t HelpID = Checksum("wfp_thps3_help");
-    enum class ItemKind { Page, Previous, Next, Back, Value, Details, Text };
+    inline constexpr uint32_t ListID = Checksum("wfp_thps3_list");
+    inline constexpr float HelpY = 300.0f;     // the help line's place under the box, the same on every page
+    // Page: a plugin or category row (page = the page it opens)
+    enum class ItemKind { Page, Back, Value };
     struct Item
     {
         ItemKind kind = ItemKind::Back;
@@ -563,7 +571,7 @@ namespace THPS3Menu
     {
         Command command;
         uint64_t generation;
-        size_t page, start, rowStart, row;
+        size_t page, row;
         uint32_t selectedID;
         void* selectedWidget;
     };
@@ -576,7 +584,8 @@ namespace THPS3Menu
         void* expectedDestroy = nullptr;
         RWGTAMenu::Model model;
         uint64_t generation = 1;
-        size_t page = RootPage, start = 0, rowStart = 0;
+        void* list = nullptr;                   // the scrolling list inside root that holds the rows
+        size_t page = RootPage;
         bool open = false, busy = false, invalid = false, modelOpening = false, nativeBackPending = false, recovering = false;
         bool baseRetiredWhilePrivate = false;
         uint32_t foreignDepth = 0;
@@ -586,10 +595,13 @@ namespace THPS3Menu
         std::vector<Created> created;
         std::vector<std::unique_ptr<Controller>> controllers;
         std::deque<Pending> pending;
-        bool details = false, restoreSelection = false;
-        size_t detailStart = 0;
-        std::vector<std::string> detailLines;
-        Item detailItem;
+        bool restoreSelection = false;
+        Item focusItem;                         // the row to select once the page is built
+        std::map<size_t, Item> cameFrom;        // a page's row in its parent, selected again on Back
+        std::vector<std::string> helpLines;     // the selected row's help, one line at a time
+        size_t helpLine = 0;
+        uint32_t helpRow = 0;
+        ULONGLONG helpTime = 0;
     };
     Host host;
     inline HMODULE module = nullptr;
@@ -597,6 +609,7 @@ namespace THPS3Menu
     inline std::function<void()> UpdateFrame;
     inline std::map<std::pair<HMODULE, std::string>, std::string> restartBaseline;
     inline bool restartPending = false;
+    inline std::string notice;                  // the update notice, shown on the Plugins list
 
     inline std::string Language()
     {
@@ -642,6 +655,11 @@ namespace THPS3Menu
                 && host.context.PrivateCurrent(root);
         }
     };
+    // The selected row: the list's selection (the root holds the heading, the list and the help line)
+    inline uint32_t SelectedRow()
+    {
+        return Object(host.list, Game().scrollTable) && Read<void*>(host.list, 4) == host.root ? Read<uint32_t>(host.list, 420) : 0;
+    }
     inline bool UpdateRestart()
     {
         Snapshot snapshot;
@@ -713,9 +731,13 @@ namespace THPS3Menu
             return true;
         }
         if (host.pending.size() >= 32) return false;
-        auto selected = Read<uint32_t>(host.root, 420);
+        // The list and the root both see a Back: it counts once
+        if (command == Command::Back && std::any_of(host.pending.begin(), host.pending.end(),
+            [](const Pending& value) { return value.command == Command::Back && value.generation == host.generation; }))
+            return true;
+        auto selected = SelectedRow();
         auto* widget = (row < host.items.size()) ? host.items[row].widget : nullptr;
-        host.pending.push_back({ command, host.generation, host.page, host.start, host.rowStart, row, selected, widget });
+        host.pending.push_back({ command, host.generation, host.page, row, selected, widget });
         return true;
     }
     inline void Invalidate()
@@ -765,7 +787,7 @@ namespace THPS3Menu
         // Native widgets accept their own target or broadcast1. A subscribed
         // controller sees foreign-target events too, so retain that same scope
         // before any private root routing or event consumption.
-        if (value->command == Command::Root && event->target != RootID && event->target != 1) return 0;
+        if (value->command == Command::Root && event->target != RootID && event->target != ListID && event->target != 1) return 0;
         if (value->command == Command::Enter)
         {
             if (!host.busy && !host.invalid && event->type == ChooseEvent && (event->target == EntryID || event->target == 1)
@@ -786,7 +808,7 @@ namespace THPS3Menu
             if (value->command == Command::Accept && value->row < host.items.size()
                 && host.items[value->row].kind == ItemKind::Back && event->type == ChooseEvent
                 && (event->target == host.items[value->row].id || event->target == 1) && host.items[value->row].widget == value->native.owner
-                && Read<uint32_t>(host.root, 420) == host.items[value->row].id && RecoveryCurrent())
+                && SelectedRow() == host.items[value->row].id && RecoveryCurrent())
                 host.nativeBackPending = true;
             return 0; // Physical Back goes through the original native route.
         }
@@ -803,7 +825,7 @@ namespace THPS3Menu
                 {
                     if (component->type == 1 && component->name == Checksum("press"))
                     {
-                        auto selected = Read<uint32_t>(host.root, 420);
+                        auto selected = SelectedRow();
                         for (size_t row = 0; row < host.items.size(); ++row)
                             if (host.items[row].id == selected && component->value < 2)
                                 if (Queue(component->value ? Command::Right : Command::Left, row))
@@ -815,7 +837,7 @@ namespace THPS3Menu
             }
         }
         else if (event->type == ChooseEvent && (event->target == Read<uint32_t>(value->native.owner, 52) || event->target == 1)
-            && Read<uint32_t>(host.root, 420) == Read<uint32_t>(value->native.owner, 52) && Read<uint8_t>(value->native.owner, 92)
+            && SelectedRow() == Read<uint32_t>(value->native.owner, 52) && Read<uint8_t>(value->native.owner, 92)
             && Read<uint8_t>(value->native.owner, 93) && Read<uint8_t>(value->native.owner, 94))
             Queue(Command::Accept, value->row);
         return 0;
@@ -881,7 +903,7 @@ namespace THPS3Menu
     inline void DestroyLeaf(uint32_t id)
     {
         auto* node = Lookup(host.context.manager, id);
-        if (!node || Read<void*>(node, 4) != host.root) return;
+        if (!node || (Read<void*>(node, 4) != host.root && (!host.list || Read<void*>(node, 4) != host.list))) return;
         auto* previous = host.expectedDestroy;
         host.expectedDestroy = node;
         reinterpret_cast<void(__thiscall*)(void*, uint32_t)>(Game().remove)(host.context.manager, id);
@@ -926,44 +948,70 @@ namespace THPS3Menu
         return false;
     }
     inline void* Text(uint32_t id, const std::string& label, uint32_t parentID, void* parent, bool enabled,
-        bool heading = false, uint32_t link = 0, const std::string& suffix = {})
+        bool heading = false, uint32_t link = 0, const std::string& suffix = {}, const char* drawer = "main", float lockY = -1.0f)
     {
         if (!parent) return nullptr;
         Parameters params;
         params.Name("type", "textmenuelement");
         params.Name("id", id);
         params.Text("text", FontText(label + suffix));
-        params.Name("drawer", "main");
+        params.Name("drawer", drawer);
         // The private menu briefly has no children during a rebuild. Its
         // intended width stays fixed while stock entries use their own list.
-        const float width = parentID == RootID ? 420.0f : Read<float>(parent, 76);
+        const float width = parentID == RootID || parentID == ListID ? MenuWidth : Read<float>(parent, 76);
         if (!std::isfinite(width) || width <= 0.0f || width > 4096.0f) return nullptr;
         params.Float("w", width);
         params.Flag("lock_width");
         if (!enabled || heading) params.Flag("static");
         if (heading) params.Flag("dont_gray");
         if (link) params.Name("link", link);
+        if (lockY >= 0.0f)
+        {
+            // In a fixed place under the box, without a row's frame (as the game's version line)
+            params.Flag("lock_layout");
+            params.Flag("dontdrawrect");
+            params.Float("x", 0.0f);
+            params.Float("y", lockY);
+        }
         auto node = Create(params, id, Game().textTable, parentID, parent);
         if (node) captions[node] = { FontText(label), FontText(suffix) };
         return node;
     }
+    // The selected row's help in the line under the list, a line every three seconds; a pending restart puts its
+    // line in front
     inline void RefreshHelp()
     {
         auto created = std::find_if(host.created.begin(), host.created.end(), [](const Created& value) { return value.id == HelpID; });
         auto node = created == host.created.end() ? nullptr : created->node;
         auto found = captions.find(node);
         if (found == captions.end() || !host.root) return;
-        std::string text;
-        auto selected = Read<uint32_t>(host.root, 420);
-        for (auto& item : host.items)
-            if (item.id == selected && item.kind == ItemKind::Value) { text = host.model.Help(item.row); break; }
-        if (restartPending) text = host.model.Text("menu.restartwarning") + "  " + text;
+        const auto selected = SelectedRow();
+        const auto now = GetTickCount64();
+        if (selected != host.helpRow || host.helpLines.empty())
+        {
+            host.helpRow = selected;
+            std::string text;
+            for (auto& item : host.items)
+                if (item.id == selected && item.kind == ItemKind::Value) { text = host.model.Help(item.row); break; }
+            if (host.page == RootPage && !notice.empty()) text = notice;
+            host.helpLines = HelpLines(text);
+            if (restartPending) host.helpLines.insert(host.helpLines.begin(), host.model.Text("menu.restartwarning"));
+            if (host.helpLines.empty()) host.helpLines.push_back(" ");
+            host.helpLine = 0;
+            host.helpTime = now + 3000;
+        }
+        else if (host.helpLines.size() > 1 && now >= host.helpTime)
+        {
+            host.helpLine = (host.helpLine + 1) % host.helpLines.size();
+            host.helpTime = now + 3000;
+        }
+        auto text = FontText(host.helpLines[host.helpLine]);
         if (text.empty()) text = " ";
-        text = FontText(text);
         if (found->second.label != text)
         {
             found->second.label = std::move(text);
             found->second.font = nullptr;
+            Fit(node);
         }
     }
     inline void Close(bool nativeBack)
@@ -984,7 +1032,7 @@ namespace THPS3Menu
     }
     inline bool SameItem(const Item& a, const Item& b)
     {
-        return a.kind == b.kind && a.page == b.page && ((a.kind != ItemKind::Value && a.kind != ItemKind::Details)
+        return a.kind == b.kind && a.page == b.page && (a.kind != ItemKind::Value
             || (a.row.kind == b.row.kind && a.row.plugin == b.row.plugin && a.row.setting == b.row.setting));
     }
     inline bool Populate()
@@ -992,74 +1040,47 @@ namespace THPS3Menu
         Snapshot snapshot;
         if (!host.open || !snapshot.Current()) return false;
         std::vector<Item> desired;
-        std::string heading = host.model.Text("menu.plugins");
-        if (host.details)
+        if (host.page >= host.model.Pages().size()) return false;
+        const auto heading = host.model.Pages()[host.page].title;
+        std::vector<const RWGTAMenu::Row*> listed;
+        { ForeignScope call; listed = host.model.ListRows(host.page, false); }
+        if (!snapshot.Current()) return false;
+        std::vector<RWGTAMenu::Row> rows;
+        for (auto* row : listed) rows.push_back(*row);
+        for (const auto& row : rows)
         {
-            heading = host.model.Text("menu.details");
-            const auto end = std::min(host.detailLines.size(), host.detailStart + PageRows);
-            for (size_t line = host.detailStart; line < end; ++line)
-                desired.push_back({ ItemKind::Text, 0, {}, 0, nullptr, host.detailLines[line], false });
-            if (host.detailStart) desired.push_back({ ItemKind::Previous, 0, {}, 0, nullptr, host.model.Text("menu.previous") });
-            if (end < host.detailLines.size()) desired.push_back({ ItemKind::Next, 0, {}, 0, nullptr, host.model.Text("menu.next") });
-        }
-        else if (host.page == RootPage)
-        {
-            auto count = host.model.Pages().size();
-            if (host.start >= count) host.start = 0;
-            for (size_t page = host.start; page < std::min(count, host.start + PageRows); ++page)
+            if (RWGTAMenu::Model::Opens(row))
             {
                 Item item;
                 item.kind = ItemKind::Page;
-                item.page = page;
-                item.label = host.model.Pages()[page].title;
+                item.page = row.target;
+                item.row = row;
+                item.label = host.model.Label(row);
                 desired.push_back(std::move(item));
+                continue;
             }
-            if (host.start) desired.push_back({ ItemKind::Previous, 0, {}, 0, nullptr, host.model.Text("menu.previous") });
-            if (host.start + PageRows < count) desired.push_back({ ItemKind::Next, 0, {}, 0, nullptr, host.model.Text("menu.next") });
-        }
-        else
-        {
-            if (host.page >= host.model.Pages().size()) return false;
-            heading = host.model.Pages()[host.page].title;
-            std::vector<const RWGTAMenu::Row*> visible;
-            { ForeignScope call; visible = host.model.VisibleRows(host.page); }
+            std::string value;
+            { ForeignScope call; value = host.model.Value(row); }
             if (!snapshot.Current()) return false;
-            std::vector<RWGTAMenu::Row> rows;
-            for (auto* row : visible) rows.push_back(*row);
-            auto end = std::min(rows.size(), host.rowStart + SettingRows);
-            for (size_t i = host.rowStart; i < end; ++i)
-            {
-                const auto& row = rows[i];
-                std::string value;
-                { ForeignScope call; value = host.model.Value(row); }
-                if (!snapshot.Current()) return false;
-                bool enabled;
-                { ForeignScope call; enabled = host.model.Enabled(row, host.context.pause); }
-                if (!snapshot.Current()) return false;
-                auto label = host.model.Label(row);
-                if (!snapshot.Current()) return false;
-                std::string suffix;
-                if (!value.empty()) suffix = ": " + value;
-                if (!enabled) suffix += " [" + host.model.Text("menu.unavailable") + "]";
-                desired.push_back({ ItemKind::Value, host.page, row, 0, nullptr, std::move(label), enabled, std::move(suffix) });
-                auto help = host.model.Help(row);
-                if (!snapshot.Current()) return false;
-                if (!help.empty())
-                    desired.push_back({ ItemKind::Details, host.page, row, 0, nullptr, host.model.Text("menu.details"), true });
-            }
-            if (host.rowStart) desired.push_back({ ItemKind::Previous, 0, {}, 0, nullptr, host.model.Text("menu.previous") });
-            if (end < rows.size()) desired.push_back({ ItemKind::Next, 0, {}, 0, nullptr, host.model.Text("menu.next") });
+            bool enabled;
+            { ForeignScope call; enabled = host.model.Enabled(row, host.context.pause); }
+            if (!snapshot.Current()) return false;
+            auto label = host.model.Label(row);
+            if (!snapshot.Current()) return false;
+            std::string suffix;
+            if (!value.empty()) suffix = ": " + value;
+            if (!enabled) suffix += " [" + host.model.Text("menu.unavailable") + "]";
+            desired.push_back({ ItemKind::Value, host.page, row, 0, nullptr, std::move(label), enabled, std::move(suffix) });
         }
         desired.push_back({ ItemKind::Back, 0, {}, 0, nullptr, host.model.Text("menu.back") });
-        if (desired.size() > PageRows + 3) return false;
         Item selected;
         bool haveSelection = false;
-        const auto selectedID = Read<uint32_t>(host.root, 420);
+        const auto selectedID = SelectedRow();
         for (const auto& item : host.items)
             if (item.id == selectedID) { selected = item; haveSelection = true; break; }
         if (host.restoreSelection)
         {
-            selected = host.detailItem;
+            selected = host.focusItem;
             haveSelection = true;
             host.restoreSelection = false;
         }
@@ -1075,23 +1096,48 @@ namespace THPS3Menu
             DestroyLeaf(id);
             if (!snapshot.Current()) return false;
         }
+        if (host.list)
+        {
+            DestroyLeaf(ListID);
+            host.list = nullptr;
+            if (!snapshot.Current()) return false;
+        }
         host.items.clear();
+        // The game's own list layout (its Movies page): the title in the menu's title bar, then a scrolling list of
+        // the rows with the game's arrows, then the help line
         constexpr uint32_t headingID = Checksum("wfp_thps3_heading");
-        auto* title = Text(headingID, heading, RootID, host.root, false, true);
+        auto* title = Text(headingID, heading, RootID, host.root, false, true, 0, {}, "title");
         if (!title || !snapshot.Current()) { Diagnostic("private heading construction/owner refused"); return false; }
         host.leaves.push_back(headingID);
+        {
+            Parameters params;
+            params.Name("type", "scrollingmenu");
+            params.Name("id", ListID);
+            params.Integer("num_visible", uint32_t(std::min(desired.size(), VisibleRows)));
+            params.Flag("just_left_x");
+            params.Flag("just_center_y");
+            params.Flag("not_rounded");
+            params.Float("x", 0.0f);
+            params.Float("y", 0.0f);
+            params.Float("w", MenuWidth);
+            params.Float("h", 0.0f);
+            host.list = Create(params, ListID, Game().scrollTable, RootID, host.root);
+            if (!host.list || !snapshot.Current()) { Diagnostic("private list construction/owner refused"); return false; }
+            // The list has focus: its Back and Left/Right come to us as the root's do
+            Attach(host.list, Command::Root);
+            if (!snapshot.Current()) return false;
+        }
         for (size_t row = 0; row < desired.size(); ++row)
         {
             auto& item = desired[row];
             item.id = Checksum(("wfp_thps3_row_" + std::to_string(row)).c_str());
-            item.widget = Text(item.id, item.kind == ItemKind::Text ? "" : item.label, RootID, host.root, item.enabled,
-                false, 0, item.kind == ItemKind::Text ? item.label : item.suffix);
+            item.widget = Text(item.id, item.label, ListID, host.list, item.enabled, false, 0, item.suffix);
             if (!item.widget || !snapshot.Current()) { Diagnostic("private item construction/owner refused"); return false; }
             host.leaves.push_back(item.id);
             Attach(item.widget, Command::Accept, row);
             if (!snapshot.Current()) return false;
         }
-        auto help = Text(HelpID, " ", RootID, host.root, false, true);
+        auto help = Text(HelpID, " ", RootID, host.root, false, true, 0, {}, "main", HelpY);
         if (!help || !snapshot.Current()) { Diagnostic("private help construction/owner refused"); return false; }
         host.leaves.push_back(HelpID);
         host.items = std::move(desired);
@@ -1108,9 +1154,11 @@ namespace THPS3Menu
             if (!choice) choice = item.id;
             if (haveSelection && SameItem(item, selected)) { choice = item.id; break; }
         }
+        reinterpret_cast<uint8_t(__thiscall*)(void*, uint32_t)>(Game().select)(host.root, ListID);
         if (choice)
-            reinterpret_cast<uint8_t(__thiscall*)(void*, uint32_t)>(Game().select)(host.root, choice);
+            reinterpret_cast<uint8_t(__thiscall*)(void*, uint32_t)>(Game().select)(host.list, choice);
         if (!snapshot.Current()) return false;
+        host.helpLines.clear();
         RefreshHelp();
         for (auto id : host.leaves)
         {
@@ -1124,6 +1172,7 @@ namespace THPS3Menu
             }
             if (!snapshot.Current()) return false;
         }
+        reinterpret_cast<void(__thiscall*)(void*)>(Game().refresh)(host.list);
         reinterpret_cast<void(__thiscall*)(void*)>(Game().refresh)(host.root);
         return snapshot.Current();
     }
@@ -1140,21 +1189,28 @@ namespace THPS3Menu
             // Discovery calls foreign FindLoadedPlugins/Subscribe while the
             // shared model builds its member vector. Retire invalidates native
             // ownership immediately, but defers Close for this one operation.
-            host.model.OpenPlugins(module, Language(), 4096);
+            host.model.OpenMenu(module, Language(), 4096);
         }
         if (!snapshot.Current()) { host.model.Close(); return; }
         host.open = true;
         host.page = RootPage;
-        host.start = 0;
-        host.rowStart = 0;
-        host.details = host.restoreSelection = false;
-        host.detailStart = 0;
-        host.detailLines.clear();
+        host.restoreSelection = false;
+        host.cameFrom.clear();
         ++host.generation;
         for (auto& value : host.controllers)
             if (!value->retired) value->generation = host.generation;
         if (!UpdateRestart()) return;
         if (!Populate()) { Diagnostic("private row publication refused; native return retained"); Close(true); }
+    }
+    // Back one level, to the row the page was opened from; false: Back on the plugins list left the menu
+    inline bool Leave()
+    {
+        const auto parent = host.model.Back(host.page);
+        if (parent == SIZE_MAX) { Close(true); return false; }
+        host.focusItem = host.cameFrom[host.page];
+        host.restoreSelection = true;
+        host.page = parent;
+        return true;
     }
     inline void Activate(size_t index, int direction)
     {
@@ -1166,52 +1222,22 @@ namespace THPS3Menu
         switch (item.kind)
         {
             case ItemKind::Page:
-                host.page = item.page;
-                host.rowStart = 0;
-                host.model.PageShown(host.page);
+            {
+                const auto target = host.model.Enter(item.row);
+                if (target == SIZE_MAX) return;
+                host.cameFrom[target] = item;
+                host.page = target;
                 break;
-            case ItemKind::Previous:
-                if (host.details) host.detailStart -= std::min(host.detailStart, PageRows);
-                else if (host.page == RootPage) host.start -= std::min(host.start, PageRows);
-                else host.rowStart -= std::min(host.rowStart, SettingRows);
-                break;
-            case ItemKind::Next:
-                if (host.details) host.detailStart += PageRows;
-                else if (host.page == RootPage) host.start += PageRows;
-                else host.rowStart += SettingRows;
-                break;
+            }
             case ItemKind::Back:
-                if (host.details)
-                {
-                    host.details = false;
-                    host.restoreSelection = true;
-                    break;
-                }
-                if (host.page == RootPage) { Close(true); return; }
-                host.model.PageShown(host.page);
-                host.page = RootPage;
-                host.rowStart = 0;
+                if (!Leave()) return;
                 break;
             case ItemKind::Value:
                 { ForeignScope call; host.model.Change(item.row, direction, host.context.pause); }
                 if (!snapshot.Current()) return;
                 if (!UpdateRestart()) return;
+                host.helpLines.clear();
                 break;
-            case ItemKind::Details:
-            {
-                auto text = host.model.Label(item.row) + ": ";
-                if (!snapshot.Current()) return;
-                text += host.model.Help(item.row);
-                if (!snapshot.Current()) return;
-                host.detailItem = item;
-                host.detailLines = HelpLines(text);
-                if (host.detailLines.empty()) return;
-                host.details = true;
-                host.detailStart = 0;
-                break;
-            }
-            case ItemKind::Text:
-                return;
         }
         if (!Populate()) Close(true);
     }
@@ -1300,10 +1326,12 @@ namespace THPS3Menu
         Parameters params;
         params.Name("type", "verticalmenu");
         params.Name("id", RootID);
-        params.Float("x", 110.0f);
+        params.Float("x", 320.0f - MenuWidth / 2);
         params.Float("y", 60.0f);
-        params.Float("w", 420.0f);
+        params.Float("w", MenuWidth);
         params.Float("h", 400.0f);
+        // The title bar of the game's menus
+        params.Flag("blue_top");
         host.root = Create(params, RootID, Game().menuTable, ParentID, context.parent);
         if (!host.root || host.invalid || !context.StockCurrent())
         {
@@ -1343,6 +1371,12 @@ namespace THPS3Menu
     inline void Frame()
     {
         if (!installed || Unwind::depth) return;
+        // Screen drops stay off the game's menus (the front end's menu container is shown)
+        {
+            auto* manager = Manager();
+            auto* menus = manager ? Lookup(manager, ParentID) : nullptr;
+            RainDroplets::MenuOpen(Object(menus, Game().containerTable) && Read<uint8_t>(menus, 92) && Read<uint8_t>(menus, 94));
+        }
         Collect();
         if (host.invalid)
         {
@@ -1366,11 +1400,11 @@ namespace THPS3Menu
                         for (auto& item : host.items)
                         {
                             if (Lookup(host.context.manager, item.id) != item.widget || !Object(item.widget, Game().textTable)
-                                || Read<void*>(item.widget, 4) != host.root) continue;
+                                || Read<void*>(item.widget, 4) != host.list) continue;
                             if (item.kind == ItemKind::Back) back = item.id;
                             else { Write(item.widget, 95, uint8_t(1)); Write(item.widget, 93, uint8_t(0)); }
                         }
-                        if (back) reinterpret_cast<uint8_t(__thiscall*)(void*, uint32_t)>(Game().select)(host.root, back);
+                        if (back) reinterpret_cast<uint8_t(__thiscall*)(void*, uint32_t)>(Game().select)(host.list, back);
                         Log("stock owner retired; native Back retained, settings disabled");
                     }
                     Collect();
@@ -1384,6 +1418,7 @@ namespace THPS3Menu
             {
                 host.root = host.entry = nullptr;
                 host.items.clear(); host.leaves.clear();
+                host.list = nullptr;
                 host.context = {};
                 host.invalid = false;
                 host.recovering = false;
@@ -1435,11 +1470,11 @@ namespace THPS3Menu
         host.pending.clear();
         for (const auto& request : pending)
         {
-            if (request.generation != host.generation || request.page != host.page || request.start != host.start || request.rowStart != host.rowStart
+            if (request.generation != host.generation || request.page != host.page
                 || !host.context.PrivateCurrent(host.root)) continue;
             if ((request.command == Command::Accept || request.command == Command::Left || request.command == Command::Right)
                 && (request.row >= host.items.size() || host.items[request.row].widget != request.selectedWidget
-                    || host.items[request.row].id != request.selectedID || Read<uint32_t>(host.root, 420) != request.selectedID
+                    || host.items[request.row].id != request.selectedID || SelectedRow() != request.selectedID
                     || !Object(request.selectedWidget, Game().textTable) || !Read<uint8_t>(request.selectedWidget, 94))) continue;
             switch (request.command)
             {
@@ -1447,27 +1482,20 @@ namespace THPS3Menu
                 case Command::Left: Activate(request.row, -1); break;
                 case Command::Right: Activate(request.row, 1); break;
                 case Command::Back:
-                    if (host.details)
-                    {
-                        host.details = false;
-                        host.restoreSelection = true;
-                        if (!Populate()) Close(true);
-                    }
-                    else if (host.page == RootPage) Close(true);
-                    else
-                    {
-                        host.model.PageShown(host.page);
-                        host.page = RootPage;
-                        host.rowStart = 0;
-                        if (!Populate()) Close(true);
-                    }
+                    if (Leave() && !Populate()) Close(true);
                     break;
                 default: break;
             }
         }
         if (host.nativeBackPending) { Close(true); return; }
         if (host.open && host.context.PrivateCurrent(host.root) && RWGTAMenu::Model::Changed().exchange(false))
+        {
+            host.focusItem = {};
+            const auto selected = SelectedRow();
+            for (const auto& item : host.items)
+                if (item.id == selected) { host.focusItem = item; host.restoreSelection = true; }
             if (UpdateRestart() && !Populate()) Close(true);
+        }
         if (host.open && host.context.PrivateCurrent(host.root))
         {
             Snapshot snapshot;
@@ -1500,7 +1528,7 @@ namespace THPS3Updates
     inline bool Current()
     {
         const auto& host = THPS3Menu::host;
-        return host.open && !host.busy && !host.details && !host.foreignDepth && THPS3Menu::Snapshot().Current();
+        return host.open && !host.busy && !host.foreignDepth && host.page == THPS3Menu::RootPage && THPS3Menu::Snapshot().Current();
     }
 
     inline void WINAPI Exit(UINT code)
@@ -1525,22 +1553,8 @@ namespace THPS3Updates
         };
         config.show = [](const std::wstring& text)
         {
-            if (!Current())
-                return;
-            auto& host = THPS3Menu::host;
-            host.detailLines = THPS3Menu::HelpLines(asi_settings::text::Narrow(text));
-            if (host.detailLines.empty())
-                return;
-            const auto selected = THPS3Menu::Read<uint32_t>(host.root, 420);
-            for (const auto& item : host.items)
-            {
-                if (item.id == selected)
-                    host.detailItem = item;
-            }
-            host.details = true;
-            host.detailStart = 0;
-            if (!THPS3Menu::Populate())
-                THPS3Menu::Close(true);
+            THPS3Menu::notice = asi_settings::text::Narrow(text);
+            THPS3Menu::host.helpLines.clear();
         };
         RWGTA::UpdateCheck::Init(std::move(config));
         THPS3Menu::UpdateFrame = []() { RWGTA::UpdateCheck::Tick(); };

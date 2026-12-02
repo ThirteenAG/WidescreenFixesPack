@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include <cstdint>
 #include "common.h"
+#include "Shared/RWGTA/RasterLockGuard.hpp"
 
 export module Skeleton;
 
@@ -112,6 +113,17 @@ public:
 
             pattern = hook::pattern("A1 ? ? ? ? 53 ? ? 6A ? FF 74 24");
             pD3D8Device.SetAddress(*pattern.get_first<IUnknown**>(1));
+
+            // The D3D8 driver's raster lock and unlock (see RasterLockGuard.hpp)
+            static SafetyHookInline lock, unlock;
+            auto& guard = RWGTA::RasterLockGuard::Get();
+            pattern = hook::pattern("53 56 57 55 83 EC 60 8B 44 24 74 8B 5C 24 78 89 44 24 08 83 7B 04 00 74 0A 31 C0 83 C4 60 5D 5F 5E 5B C3 89 D8 89 1C 24 03 05");
+            guard.extOffset = *pattern.get_first<int32_t*>(42);
+            lock = safetyhook::create_inline(pattern.get_first(), RWGTA::RasterLockGuard::Lock);
+            guard.lock = lock.original<RWGTA::RasterLockGuard::LockFn>();
+            pattern = hook::pattern("53 56 57 55 83 EC 20 8B 74 24 38 83 7E 04 00 75 0F 31 C0 83 C4 20 5D 5F 5E 5B C3");
+            unlock = safetyhook::create_inline(pattern.get_first(), RWGTA::RasterLockGuard::Unlock);
+            guard.unlock = unlock.original<RWGTA::RasterLockGuard::UnlockFn>();
         };
     }
 } Skeleton;

@@ -15,6 +15,7 @@ export namespace HD2Focus
     inline std::atomic<DWORD> messageThread{};
     inline SafetyHookMid waitBranch;
     inline SafetyHookMid activationBranches[2];
+    inline SafetyHookMid restoreStates;
     inline bool pausedTitle{};
 
     inline DWORD WINAPI SuspendWorker(HANDLE thread)
@@ -80,6 +81,22 @@ export namespace HD2Focus
                 context.eflags |= 0x40;
             }
         });
+        // After a device loss the renderer resets the device and then sets all its render states again, even when the
+        // device was lost once more during the reset (another program taking the screen). Direct3D 8 crashes in
+        // SetRenderState then. While the device isn't ready the states wait: the next frame finds it lost and resets it again.
+        auto lostReset = hook::module_pattern(graphics, "A1 ? ? ? ? 8B 08 50 FF 51 0C 3D 69 08 76 88 75 ? 68 ? ? ? ? E8 ? ? ? ? "
+            "83 C4 04 B1 01 E8 ? ? ? ? 85 C0 7C ? 8B 0D ? ? ? ? F7 C1 00 00 10 00 74 05 E8 ? ? ? ? 8B CE E8");
+        static void** device = *lostReset.get_first<void**>(1);
+        // the short jump past the device-lost handling
+        static uintptr_t skipStates = reinterpret_cast<uintptr_t>(lostReset.get_first(18)) + *lostReset.get_first<int8_t>(17);
+        restoreStates = safetyhook::create_mid(lostReset.get_first(61), [](SafetyHookContext& context)
+        {
+            using TestCooperativeLevel = HRESULT(__stdcall*)(void*);
+            auto* d3d8 = *device;
+            if (reinterpret_cast<TestCooperativeLevel>((*reinterpret_cast<void***>(d3d8))[3])(d3d8) != S_OK)
+                context.eip = skipStates;
+        });
+
         FixSettings().OnChange("MAIN.PauseOnFocusLoss", []()
         {
             pauseOnFocusLoss.store(FixSettings().Bool("MAIN.PauseOnFocusLoss"), std::memory_order_relaxed);

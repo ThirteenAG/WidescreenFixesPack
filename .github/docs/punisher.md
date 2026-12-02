@@ -31,7 +31,7 @@ A plugin's settings are one list, or a row per category that opens its own list.
 | Video framing | Original aspect or Fill; live | Fill |
 | Text language | Auto follows the Windows display language, or choose English, French, German, Italian or Spanish; Hub/settings file | Auto |
 | Skip intro | On or Off; restart | On |
-| Window mode | Fullscreen, Windowed or Borderless; restart | Fullscreen |
+| Window mode | Fullscreen, Windowed or Borderless; applies at once (Borderless with a resolution other than the desktop's: restart) | Fullscreen |
 | Pause when unfocused | On pauses while another window is active; live | On |
 | Confine cursor | On keeps the cursor inside the active game window; live | On |
 | Cutscene borders | Off, Letterbox, Pillarbox or Both; live | Both |
@@ -73,7 +73,7 @@ Mouse input is read in batches on a separate thread. The game still applies its 
 ## Known limits
 
 - The field-of-view multiplier also affects scripted gameplay cameras outside cutscenes. Portraits and other menu views keep their original framing.
-- Window mode changes require a restart; live resizing and Alt+Enter switching are unavailable.
+- Live resizing and Alt+Enter switching are unavailable; change Window Mode in the menu instead.
 - Anti-aliasing options are unavailable.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

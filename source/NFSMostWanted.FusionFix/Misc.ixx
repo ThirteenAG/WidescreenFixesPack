@@ -212,6 +212,23 @@ namespace GameBugs
         written = *pSimTime;
     }
 
+    // The camera director's game moment timers (the shot of the cop that spotted the player, then following the cop)
+    // count down by the frame time while they're above 0, and the shot ends once a timer is below 0. With a frame time
+    // that divides the timer exactly (1/32, 1/64 or 1/128 s) it stopped at exactly 0: the game moment camera never
+    // ended and the world stayed frozen. A timer counted down to 0 now ends just below it. The countdown's x87 code is
+    // replaced by this; it only runs when the game counts down.
+    std::array<ptrdiff_t, 2> CameraTimers{};
+
+    template<size_t Index>
+    void CountDownCameraTimer(SafetyHookContext& regs)
+    {
+        auto& timer = *reinterpret_cast<float*>(regs.esi + CameraTimers[Index]);
+        float frameTime = *reinterpret_cast<float*>(regs.esp + 8);
+        timer -= frameTime;
+        if (timer == 0.0f)
+            timer = -std::numeric_limits<float>::min();
+    }
+
     // Attrib::StringToLowerCaseKey: the key of a name, 0 for an empty name. Some callers pass names they looked
     // up, which can be missing (null), and it read the null string.
     SafetyHookInline shStringToLowerCaseKey = {};
@@ -493,6 +510,20 @@ public:
                 {
                     GameBugs::OnSimStep(*reinterpret_cast<float*>(regs.esi + 0x1C));
                 });
+            }
+
+            // The camera director's game moment timers: "if (timer > 0) timer -= frameTime", see GameBugs::CameraTimers
+            {
+                pattern = hook::pattern("D9 86 ? ? 00 00 D8 1D ? ? ? ? DF E0 F6 C4 41 75 10 D9 86 ? ? 00 00 D8 64 24 08 D9 9E ? ? 00 00").count(2);
+                static SafetyHookMid CameraTimerHooks[2];
+                constexpr void (*CountDown[])(SafetyHookContext&) = { GameBugs::CountDownCameraTimer<0>, GameBugs::CountDownCameraTimer<1> };
+                for (size_t i = 0; i < 2; ++i)
+                {
+                    auto countDown = pattern.get(i).get<uint8_t>(0x13);
+                    GameBugs::CameraTimers[i] = *reinterpret_cast<int32_t*>(countDown + 2);
+                    injector::MakeNOP(countDown, 16, true);
+                    CameraTimerHooks[i] = safetyhook::create_mid(countDown, CountDown[i]);
+                }
             }
 
             pattern = hook::pattern("81 EC 00 01 00 00 56 57 8B BC 24 0C 01 00 00 8A 07 84 C0");

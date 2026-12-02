@@ -52,5 +52,9 @@
   "CheckForUpdates": "Buscar actualizaciones",
   "CheckForUpdates.description": "Busca una vez una versión más reciente al activar. Desactivado: ninguna solicitud de red. El aviso aparece en Plugins.",
   "update.availablehub": "{name} {version} está disponible. FusionFixHub se abrirá al salir del juego. Pulsa Aceptar o Atrás para cerrar.",
-  "update.availablesite": "{name} {version} está disponible en {page}. Pulsa Aceptar o Atrás para cerrar."
+  "update.availablesite": "{name} {version} está disponible en {page}. Pulsa Aceptar o Atrás para cerrar.",
+  "FPSLimit": "Límite de fotogramas",
+  "FPSLimit.description": "Limita los fotogramas por segundo. La frecuencia del monitor es el ritmo propio del juego. 0 es ilimitado. En pantalla completa el juego sigue esperando al refresco del monitor. Se aplica al instante.",
+  "FPSLimit.unlimited": "Ilimitado",
+  "FPSLimit.monitor": "Frecuencia del monitor"
 }

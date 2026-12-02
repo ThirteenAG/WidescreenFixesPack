@@ -1,8 +1,10 @@
 {
   "MAIN.CutsceneBorders": "Barras en las cinemáticas",
-  "MAIN.CutsceneBorders.description": "Las barras laterales conservan el encuadre 16:9 de las cinemáticas del juego en pantallas más anchas. Sin barras, la vista ocupa todo el ancho.",
+  "MAIN.CutsceneBorders.description": "Las cinemáticas están encuadradas en 16:9. Letterbox mantiene esa imagen entre barras arriba y abajo en pantallas más estrechas; Barras laterales la mantiene entre barras a los lados en pantallas más anchas; Ambas hace las dos cosas y muestra el encuadre original en todas partes; No llena la pantalla. Se aplica al instante.",
   "MAIN.CutsceneBorders.0": "No",
+  "MAIN.CutsceneBorders.1": "Letterbox",
   "MAIN.CutsceneBorders.2": "Barras laterales",
+  "MAIN.CutsceneBorders.3": "Ambas",
   "plugin.name": "Driver Parallel Lines Fusion Fix",
   "page.display": "Pantalla",
   "page.graphics": "Gráficos",

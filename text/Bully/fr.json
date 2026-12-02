@@ -62,5 +62,9 @@
   "MAIN.RawInputMouse.description": "Utilise les mouvements relatifs bruts de Windows et supprime le décalage horizontal du jeu. Effet immédiat.",
   "menu.help": "Aide (F1)",
   "menu.help.pad": "Aide ({button})",
-  "button.triangle": "Triangle"
+  "button.triangle": "Triangle",
+  "display.FPSLimit": "Limite d'images par seconde",
+  "display.FPSLimit.description": "Limite les images par seconde. Le jeu d'origine tourne à 30. 0 : illimité ; Fréquence du moniteur suit l'écran. Le cours de musique garde le rythme d'origine du jeu. Application immédiate.",
+  "display.FPSLimit.unlimited": "Illimitée",
+  "display.FPSLimit.monitor": "Fréquence du moniteur"
 }

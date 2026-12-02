@@ -11,7 +11,7 @@ import ComVars;
 // The gameplay HUD is one scene drawn in a 4:3 frame. Its groups are moved to the screen edges (or the edges of the
 // chosen HUD box) right after the engine builds their world matrices, so animations, children and the texts placed
 // on them follow. The bottom panel is split: soldiers on the left, the weapon panel on the right. The scope
-// masks keep the 4:3 frame with black sides.
+// masks keep the 4:3 frame with black sides; the damage overlay fills the screen.
 
 // Nesting depth of the game functions that build 2D scenes (menus, loading screens, HUD)
 
@@ -22,6 +22,8 @@ export namespace HD2Hud
     inline uint8_t* owner{};
     inline uint8_t* panel{};
     inline float shift{};
+    inline float fill{ 1.0f };
+    inline uint8_t* injury{};
     inline std::atomic<float> boxAspect{};
     inline std::atomic<bool> dirty{};
     inline std::vector<std::pair<uint8_t*, int8_t>> anchors;
@@ -81,13 +83,24 @@ export namespace HD2Hud
     {
         worldMatrixHook.thiscall<void>(frame);
         auto model = Model();
-        if (!model || shift == 0.0f)
+        if (!model || (shift == 0.0f && fill == 1.0f))
             return;
         auto parent = *reinterpret_cast<uint8_t**>(frame + 264);
         if (parent != model && (!panel || parent != panel))
             return;
+        auto matrix = reinterpret_cast<float*>(frame + 64);
+        if (frame == injury)
+        {
+            // The damage overlay covers the whole screen at its own aspect ratio, cropped above and below
+            for (int i = 0; i < 3; ++i)
+            {
+                matrix[i] *= fill;
+                matrix[4 + i] *= fill;
+            }
+            return;
+        }
         if (const auto anchor = AnchorOf(frame, parent == panel))
-            reinterpret_cast<float*>(frame + 64)[12] += anchor * shift;
+            matrix[12] += anchor * shift;
     }
 
     // Scene units the side groups move outwards: the 4:3 frame is 1.0 wide
@@ -96,9 +109,11 @@ export namespace HD2Hud
         const auto box = boxAspect.load(std::memory_order_relaxed);
         const auto width = box > 0.0f ? std::min(screenAspect, box) : screenAspect;
         const auto value = std::max(0.0f, (width / (4.0f / 3.0f) - 1.0f) * 0.5f);
-        if (value != shift)
+        const auto cover = std::max(1.0f, screenAspect / (4.0f / 3.0f));
+        if (value != shift || cover != fill)
         {
             shift = value;
+            fill = cover;
             dirty.store(true, std::memory_order_release);
         }
     }
@@ -183,6 +198,7 @@ export namespace HD2Hud
         auto find = reinterpret_cast<uint8_t*(__stdcall*)(uint8_t*, const char*, int)>(table[31]);
         masks[0] = find(scene, "sniper", 0xFFFF);
         masks[1] = find(scene, "scope", 0xFFFF);
+        injury = find(scene, "injury", 0xFFFF);
         if (!renderHook)
             renderHook = safetyhook::create_inline(reinterpret_cast<void*>(table[30]), Render);
         return result;
@@ -194,6 +210,7 @@ export namespace HD2Hud
         {
             owner = nullptr;
             std::fill(std::begin(masks), std::end(masks), nullptr);
+            injury = nullptr;
             panel = nullptr;
             anchors.clear();
         }

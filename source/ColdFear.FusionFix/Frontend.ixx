@@ -45,6 +45,8 @@ export namespace ColdFearMenu
     constexpr float FirstRowCode = 7002.0f;
     constexpr float BackCode = 7020.0f;
     constexpr float NoticeCode = 7030.0f;
+    constexpr int StartPage = 3;
+    constexpr int StartPromptItem = 1;          // "Click to START"
     constexpr float DescriptionCode = 17.0f;    // the game's help line
     constexpr int RowCount = 6;
     constexpr int BelowItem = RowCount + 2;         // the line below the rows: the mark of rows below
@@ -56,11 +58,12 @@ export namespace ColdFearMenu
     // A page of the menu (the code's "this") and its items
     namespace PageField
     {
-        constexpr ptrdiff_t Count = 8, Items = 12, Selected = 50572, Index = 50580;
+        constexpr ptrdiff_t Count = 8, Items = 12, Selected = 50572, Index = 50580, Width = 50592;
     }
     namespace ItemField
     {
-        constexpr ptrdiff_t Size = 1264, Selectable = 24, Visible = 25, Text = 92, Width = 636, Code = 1248;
+        constexpr ptrdiff_t Size = 1264, Selectable = 24, Visible = 25, Text = 92, X = 620, Width = 636,
+            KeyText = 1184, Code = 1248;
         constexpr size_t TextLength = 250;  // wchar_t, the item's own text ends before its layout
     }
 
@@ -79,6 +82,11 @@ export namespace ColdFearMenu
         HWND window = nullptr;
         bool details = false;
         bool helpKeyDown = false;
+        bool padLast = false;               // the controller was used last, not the keyboard or the mouse
+        std::string padStart;               // the title's prompt for the controller
+        bool startSaved = false;            // the game's title prompt and its place, while the controller's shows
+        int32_t startKeyText = -1, startX = 0;
+        bool padHelpDown = false;           // the controller's button for the details, during the front end's frame
         int helpSelection = 0;
         size_t helpPage = 0;
         std::wstring helpTitle;
@@ -91,6 +99,7 @@ export namespace ColdFearMenu
         void(__fastcall* playSound)(void* sound, void* edx, int32_t id) = nullptr;
         void* sound = nullptr;
         uint8_t* language = nullptr;        // dword_876918: the texts of menu.lng and their character map
+        float(__fastcall* textWidth)(void* language, void* edx, const wchar_t* text) = nullptr;  // sub_461960
     };
 
     inline State& Get()
@@ -246,13 +255,13 @@ export namespace ColdFearMenu
         return L'?';
     }
 
-    inline void SetText(uint8_t* item, const std::wstring& text)
+    // Text in the font's codes into a buffer of capacity characters
+    inline void WriteText(wchar_t* target, size_t capacity, const std::wstring& text)
     {
-        auto target = (wchar_t*)(item + ItemField::Text);
         size_t length = 0;
         for (auto c : text)
         {
-            if (length + 1 >= ItemField::TextLength)
+            if (length + 1 >= capacity)
                 break;
             if (auto code = ToFont(c))
                 target[length++] = code;
@@ -260,6 +269,11 @@ export namespace ColdFearMenu
                 target[length++] = plain;
         }
         target[length] = 0;
+    }
+
+    inline void SetText(uint8_t* item, const std::wstring& text)
+    {
+        WriteText((wchar_t*)(item + ItemField::Text), ItemField::TextLength, text);
     }
 
     inline void Sound(int32_t id)
@@ -409,12 +423,44 @@ export namespace ColdFearMenu
     {
         auto& s = Get();
         int index = *(int32_t*)(page + PageField::Index);
-        if (index == 3 && FixSettings().Bool("MAIN.SkipPressStart") && !s.startSkipped && s.skipStart)
+        if (index == StartPage)
+        {
+            // The title's "Click to START" names the controller's button while it was used last: the item draws its own
+            // text instead of its key's text, centred as the page's setup centres an item after its text
+            auto prompt = ItemAt(page, StartPromptItem);
+            auto& keyText = *(int32_t*)(prompt + ItemField::KeyText);
+            auto& x = *(int32_t*)(prompt + ItemField::X);
+            if (s.padLast && s.textWidth)
+            {
+                if (!s.startSaved)
+                {
+                    s.startSaved = true;
+                    s.startKeyText = keyText;
+                    s.startX = x;
+                }
+                keyText = -1;
+                auto text = (wchar_t*)(prompt + ItemField::Text);
+                // Between the codes the game's prompt has around its text, which make it blink
+                text[0] = L'\xFF05';
+                WriteText(text + 1, ItemField::TextLength - 2, Wide(s.padStart));
+                const size_t length = std::wcslen(text);
+                text[length] = L'\xFF06';
+                text[length + 1] = 0;
+                x = int32_t((*(float*)(page + PageField::Width) - s.textWidth(s.language, nullptr, text)) * 0.5f);
+            }
+            else if (s.startSaved)
+            {
+                keyText = s.startKeyText;
+                x = s.startX;
+                s.startSaved = false;
+            }
+        }
+        if (index == StartPage && FixSettings().Bool("MAIN.SkipPressStart") && !s.startSkipped && s.skipStart)
         {
             s.startSkipped = true;
             s.skipStart(page);
         }
-        else if (index != 3)
+        else if (index != StartPage)
             s.startSkipped = false;
         if (index != PageSlot)
         {
@@ -448,7 +494,8 @@ export namespace ColdFearMenu
         if (pages.empty())
             return;
 
-        const bool helpDown = s.window && GetForegroundWindow() == s.window && (GetAsyncKeyState(VK_F1) & 0x8000);
+        const bool helpDown = s.padHelpDown ||
+            (s.window && GetForegroundWindow() == s.window && (GetAsyncKeyState(VK_F1) & 0x8000));
         if (helpDown && !s.helpKeyDown)
             OpenHelp(page);
         s.helpKeyDown = helpDown;

@@ -27,6 +27,7 @@ export namespace KnightRider2Hud
 
     inline float BoxWidth(float width, float height)
     {
+        // The cockpit's HUD sits on its windscreen and dashboard, which keep their place in the middle.
         if (CockpitActive || KnightRider2Camera::UseCinematicViewport(width / height))
             return std::min(width, height * KnightRider2Camera::NativeAspect);
         const auto ratio = Constraint.load(std::memory_order_relaxed);
@@ -125,6 +126,32 @@ export namespace KnightRider2Hud
         return false;
     }
 
+    // Lines of the cockpit mesh at its outer ends, as fractions of the picture height: the lower edge of the roof
+    // lining and the top of the dashboard where it meets the door.
+    inline constexpr float CockpitRoofLine = 0.085f;
+    inline constexpr float CockpitDoorLine = 0.69f;
+    inline constexpr D3DCOLOR CockpitTrim = 0xFF080808;
+
+    inline void FillCockpitSides(uint8_t* camera, float width, float height)
+    {
+        const auto renderer = *reinterpret_cast<uint8_t**>(camera + 392);
+        const auto device = renderer ? *reinterpret_cast<IDirect3DDevice7**>(renderer + 48) : nullptr;
+        D3DVIEWPORT7 previous{};
+        if (!device || FAILED(device->GetViewport(&previous)))
+            return;
+        D3DVIEWPORT7 full{ 0, 0, static_cast<DWORD>(width), static_cast<DWORD>(height), 0.0f, 1.0f };
+        if (FAILED(device->SetViewport(&full)))
+            return;
+        const LONG right = static_cast<LONG>(width), bottom = static_cast<LONG>(height);
+        D3DRECT trim[2]
+        {
+            { 0, 0, right, std::lround(height * CockpitRoofLine) },
+            { 0, std::lround(height * CockpitDoorLine), right, bottom },
+        };
+        device->Clear(2, trim, D3DCLEAR_TARGET, CockpitTrim, 1.0f, 0);
+        device->SetViewport(&previous);
+    }
+
     inline void __fastcall Scene(uint8_t* owner, void*)
     {
         if (Anchor != 2 && Anchor != 3)
@@ -148,12 +175,16 @@ export namespace KnightRider2Hud
         const float span = (originalRight - originalLeft) * width / designWidth;
         if (Anchor == 3)
         {
-            // The native interior cannot cover a wider view without exposing or reflecting geometry.
-            const int marginX = static_cast<int>(std::lround((width - designWidth) * 0.5f));
-            const int marginY = static_cast<int>(std::lround((height - designHeight) * 0.5f));
-            KnightRider2Camera::ClearBorders(camera, marginX, marginY);
-            viewport[0] = static_cast<float>(marginX) / width;
-            viewport[1] = 1.0f - viewport[0];
+            // The cockpit widens like the world. Its mesh ends near the 4:3 frame: the roof lining and the doors
+            // continue it behind the mesh on wider screens, with the side windows open between them.
+            frustum[0] = center - span * 0.5f;
+            frustum[1] = center + span * 0.5f;
+            viewport[0] = 0.0f;
+            viewport[1] = 1.0f;
+            if (width > designWidth)
+                FillCockpitSides(camera, width, height);
+            else
+                KnightRider2Camera::ClearBorders(camera, 0, static_cast<int>(std::lround((height - designHeight) * 0.5f)));
             auto& planes = *reinterpret_cast<uint32_t*>(camera + 408);
             const auto previousPlanes = planes;
             planes = 0;
@@ -161,6 +192,8 @@ export namespace KnightRider2Hud
             SceneHook.thiscall<void>(owner);
             InfoScene = false;
             planes = previousPlanes;
+            frustum[0] = originalLeft;
+            frustum[1] = originalRight;
             std::copy(std::begin(originalViewport), std::end(originalViewport), viewport);
             return;
         }

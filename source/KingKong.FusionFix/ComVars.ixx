@@ -29,7 +29,6 @@ export bool wasUsingLeftStick = false;
 export uint32_t gCurrentLevel = 0;
 export std::atomic<uint32_t> gMenuTick = 0;
 export std::atomic<int> nMenuWheel = 0;      // the mouse wheel's movement since the fix's menu last read it
-export void (*SignatureUpdateTick)() = nullptr;
 
 // Input
 export GameRef<float> aMouseX;
@@ -47,7 +46,7 @@ export GameRef<char> szAspectRatioLabel;            // the aspect ratio option's
 export using XeUncompressTextureFn = int(__cdecl*)(void*, int, void*);
 export GameRef<XeUncompressTextureFn> pXeTexture_UncompressTexture;
 
-// Native menu (Gamer's Edition)
+// Native menu
 export GameRef<void*> pCurrentBehavior;
 export GameRef<void*> pCurrentMenuOwner;
 export GameRef<int> nMenuState;

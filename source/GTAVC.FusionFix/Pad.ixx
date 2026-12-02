@@ -872,6 +872,12 @@ export namespace Pad
         return ModernAiming;
     }
 
+    // The aim with the mouse or the modern layout's LT: the game's mouse camera, the crosshair and the shots to it
+    bool IsFreeAiming()
+    {
+        return ModernAiming || MouseAiming;
+    }
+
     enum class Seat { Foot, Vehicle, Aircraft };
 
     Seat PlayerSeat()

@@ -59,7 +59,7 @@
 
 ## Settings and hub
 
-Open **Options → Plugins → Far Cry Fusion Fix** from the title or pause menu. Each list scrolls with Up and Down, Page Up/Page Down, Home/End, the mouse wheel or its scroll bar; categories open their own list, and Back returns to the row you came from. The selected option's whole help is shown in the box under the list; a longer text moves through it a line at a time. Vanilla, Recommended and Enhanced presets are available. Changes that need a restart show a notice until their original value is restored or the game is restarted.
+Open **Options → Plugins → Far Cry Fusion Fix** from the title or pause menu. Each list scrolls with Up and Down, Page Up/Page Down (LB/RB on a controller), Home/End, the mouse wheel or its scroll bar; categories open their own list, and Back returns to the row you came from. The selected option's whole help is shown in the box under the list; a longer text moves through it a line at a time. Vanilla, Recommended and Enhanced presets are available. Changes that need a restart show a notice until their original value is restored or the game is restarted.
 
 The native Plugins menu supports English, French, German, Italian and Spanish. Select the text language in FusionFixHub or the CFG and reopen Plugins.
 

@@ -1,8 +1,10 @@
 {
   "MAIN.CutsceneBorders": "Bande nei filmati in tempo reale",
-  "MAIN.CutsceneBorders.description": "Le bande laterali mantengono l'inquadratura 16:9 dei filmati in tempo reale sugli schermi più larghi. Disattivandole, la visuale occupa tutto lo schermo.",
+  "MAIN.CutsceneBorders.description": "I filmati in tempo reale sono inquadrati in 16:9. Letterbox mantiene l'immagine tra bande sopra e sotto sugli schermi più stretti; Bande laterali la mantiene tra bande ai lati sugli schermi più larghi; Entrambe fa entrambe le cose e mostra ovunque l'inquadratura originale; Disattivate riempie lo schermo. Si applica subito.",
   "MAIN.CutsceneBorders.0": "Disattivate",
+  "MAIN.CutsceneBorders.1": "Letterbox",
   "MAIN.CutsceneBorders.2": "Bande laterali",
+  "MAIN.CutsceneBorders.3": "Entrambe",
   "plugin.name": "Driver Parallel Lines Fusion Fix",
   "page.display": "Schermo",
   "page.graphics": "Grafica",

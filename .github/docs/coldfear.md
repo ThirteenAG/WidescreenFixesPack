@@ -50,11 +50,11 @@
 
 - **HUD** — Keep the HUD at the screen edges or in a centred box such as 4:3, 16:9 or 21:9.
 
-- **Cutscene borders** — Off, Letterbox (the black bars above and below of in-engine cutscenes), Pillarbox (black bars at the sides, the cutscenes at their original 4:3) or Both.
+- **Cutscene borders** — Off, Letterbox (the black bars above and below of in-engine cutscenes), Pillarbox (black bars at the sides, the cutscenes at their original 4:3) or Both. **Animated cutscene borders** slides the bars in and out over a quarter of a second; off shows them at once.
 
 - **Videos** — Original keeps the videos' 4:3 picture; Fill enlarges the story movies past their black bars until the wide picture fits the screen, never cutting the picture.
 
-- **Window mode** — Fullscreen, a framed window at the chosen resolution, or borderless at the desktop resolution.
+- **Window mode** — Fullscreen, a framed window at the chosen resolution, or borderless at the desktop resolution. Windowed and borderless switch at once.
 
 - **Menu language** — Select English, French, German, Italian or Spanish in FusionFixHub. Automatic uses English; reopen Plugins after changing the language.
 
@@ -66,7 +66,7 @@
 
 
 
-**Window Mode** offers Fullscreen, Windowed and Borderless. Borderless uses the desktop resolution; a framed window keeps its size at high display scaling. **Skip Intro** skips the publisher, Darkworks and RenderWare logos; the story movies stay.
+**Window Mode** offers Fullscreen, Windowed and Borderless. Borderless uses the desktop resolution; a framed window keeps its size at high display scaling. Windowed and Borderless switch at once, also while playing; switching to or from Fullscreen applies after a restart. **Skip Intro** skips the publisher, Darkworks and RenderWare logos; the story movies stay.
 
 
 
@@ -78,7 +78,7 @@
 
 
 
-**Skip Press Start** goes straight from the title prompt to the main menu; the language and difficulty choices stay. Fast mouse movements are no longer lost. Controllers: the retail version uses updated default control mappings and reads Xbox-compatible controllers through the included Xidi; bind the buttons in the game's Controls page. The digital version keeps its own controller support.
+**Skip Press Start** goes straight from the title prompt to the main menu; the language and difficulty choices stay. Fast mouse movements are no longer lost. Controllers: the retail version uses updated default control mappings and reads Xbox-compatible controllers through the included Xidi; bind the buttons in the game's Controls page. The digital version keeps its own controller support. The Controls page names the controller's buttons and sticks (A, Right stick vertical, ...) instead of device and button numbers; **Controller Buttons** picks Xbox, PlayStation or Nintendo names. The controller also works in the menus, the inventory and the Yes/No boxes: the D-pad or left stick moves, A selects, B goes back, Y shows the full description of a Plugins setting.
 
 
 
@@ -86,9 +86,7 @@
 
 
 
-- Resolution and window-mode changes require a restart.
-
-- The PC interface uses its original button labels and has no controller icon-family selector.
+- Resolution changes, and switching to or from Fullscreen, require a restart.
 
 - The frame rate stays at 120 fps or below, the limit the game was made for.
 

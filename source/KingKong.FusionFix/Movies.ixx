@@ -275,6 +275,24 @@ namespace KongMovies
     }
 }
 
+// MAIN.SkipPressStart: the title's "Press SPACE to continue" waits for the accept action or the Space/Escape keys; its
+// first check (the accept action) answers pressed, so the title goes on to the main menu as when the player presses it
+namespace KongTitle
+{
+    int (__cdecl* Pressed)(int) = nullptr;
+
+    int __cdecl TitlePressed(int action)
+    {
+        return FixSettings().Bool("MAIN.SkipPressStart") ? 1 : Pressed(action);
+    }
+
+    void Install()
+    {
+        auto pattern = hook::pattern("6A 09 E8 ? ? ? ? 83 C4 04 85 C0 75 ? 6A 01 E8 ? ? ? ? 83 C4 04 85 C0 75 ? 6A 39 E8");
+        Pressed = reinterpret_cast<decltype(Pressed)>(injector::MakeCALL(pattern.get_first(2), TitlePressed, true).as_int());
+    }
+}
+
 class Movies
 {
 public:
@@ -284,6 +302,7 @@ public:
         {
             KongMovies::InstallFraming();
             KongMovies::InstallPlayback();
+            KongTitle::Install();
         };
     }
 } Movies;

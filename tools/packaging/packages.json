@@ -209,7 +209,9 @@
           "sign": true
         }
       ],
-      "files": [],
+      "files": [
+        { "source": "data/DeerAvenger4.FusionFix/Xidi.ini", "destination": "Xidi.ini" }
+      ],
       "dependencies": [
         {
           "id": "loader-x86",

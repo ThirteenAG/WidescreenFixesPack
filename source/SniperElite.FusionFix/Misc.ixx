@@ -16,6 +16,9 @@ import Cursor;
 import Window;
 import DeveloperOverlay;
 import Updates;
+import NativeMenu;
+import Mouse;
+import Pad;
 
 std::atomic<int> FrameLimit{ 60 };
 
@@ -56,12 +59,14 @@ public:
             });
             asi_settings::LiveLink::Start();
             SniperCursor::Initialize();
+            SniperMouse::Install();
             UpdateFrameLimit();
             settings.OnChange("MAIN.FPSLimit", UpdateFrameLimit);
             D3D8Compatibility::Initialize(false, false, []() { return FrameLimit.load(std::memory_order_relaxed); });
             SniperOverlay::Init();
             WFP::onGameProcessEvent() += []() { RWGTA::UpdateCheck::Tick(); };
             SniperOverlay::Tick = []() { WFP::onGameProcessEvent().executeAll(); };
+            SniperPad::Init();
             if (settings.Bool("MAIN.SkipIntro"))
                 InstallIntroSkip();
             Screen.Width = settings.Int("MAIN.ResX");
@@ -230,6 +235,8 @@ public:
                 UI::PixelClip = safetyhook::create_inline(fontClip, UI::GetPixelClip);
                 UI::PrintText = safetyhook::create_inline(printText, UI::Print);
                 SniperUpdates::Init(reinterpret_cast<decltype(SniperUpdates::Print)>(&UI::Print));
+                SniperMenu::Install();
+                SniperWindow::Wheel = SniperMenu::Wheel;
 
                 const auto cutsceneSubtitles = hook::get_pattern<uint8_t>("A1 ? ? ? ? 83 ? ? 85 ? 74 ? 8A"); //5DB9C0
                 UI::RedirectWidth(cutsceneSubtitles, cutsceneSubtitles + 0xC4, nativeWidth, &Screen.Width43); //cutscenes font scale follows height

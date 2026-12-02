@@ -13,7 +13,7 @@
 ## Fixes
 
 - **Resolution and aspect ratio** — Supports custom resolutions, including render targets wider than the original 2048-pixel limit. The 3D view widens at the sides while keeping its original height, and visibility follows the corrected camera.
-- **HUD** — Side elements follow the chosen HUD box while centered elements stay centered. The normal HUD and cockpit retain their proportions. The cockpit keeps its original centered 4:3 view with black side areas on wider displays; its embedded instruments remain aligned with that view.
+- **HUD** — Side elements follow the chosen HUD box while centered elements stay centered. The normal HUD and cockpit retain their proportions. The cockpit view widens at the sides like the other views: the roof lining and the doors continue past the original dashboard, with the side windows between them. The cockpit's own displays stay on its windscreen and dashboard.
 - **Frame rate** — Replaces both native frame caps with one adjustable limiter. Game time follows real time at higher frame rates.
 - **Window modes** — Fullscreen, framed windowed and borderless modes, with a DPI-aware client area. Resolution and mode changes require restarting: scene cameras retain the DirectDraw renderer, and its native reset rejects outstanding references. The game has no renderer reset for dragging the window edges.
 - **Intro skip** — Skips the startup logos and legal screen. Story scenes remain available.

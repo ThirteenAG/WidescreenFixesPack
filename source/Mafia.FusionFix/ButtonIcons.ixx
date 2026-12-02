@@ -292,6 +292,50 @@ export namespace MafiaIcons
         std::array<char, 1024> text{};
     };
     std::array<HintText, std::size(hints)> hintTexts;
+
+    // Menu and screen lines that name the menu keys ("Enter-Select, Esc-Exit", "Press a key to continue"): the keys
+    // become the pad's menu buttons (A accept, B back, X the car viewer's mode, Back the race results' hide, Start
+    // pause, the D-pad) while the pad is the device used last
+    struct KeyLine
+    {
+        uint32_t id;
+        std::array<std::pair<const char*, unsigned int>, 2> keys;
+    };
+    constexpr KeyLine keyLines[] =
+    {
+        { 154, { { { "Enter", 0 }, { nullptr, 0 } } } }, { 163, { { { "Enter", 0 }, { nullptr, 0 } } } },
+        { 177, { { { "Enter", 0 }, { "Esc", 1 } } } },
+        { 559, { { { "H", 2 }, { nullptr, 0 } } } }, { 560, { { { "Cursor", 16 }, { "H", 2 } } } },
+        { 718, { { { "<ESC>", 11 }, { nullptr, 0 } } } }, { 719, { { { "<F2>", 10 }, { nullptr, 0 } } } },
+        { 1102, { { { "a key", 0 }, { nullptr, 0 } } } }, { 1107, { { { "a key", 0 }, { nullptr, 0 } } } },
+    };
+    struct KeyLineText
+    {
+        std::string original;
+        bool pad = false;
+        std::array<char, 512> text{};
+    };
+    std::array<KeyLineText, std::size(keyLines)> keyLineTexts;
+    void RefreshKeyLine(size_t index, bool textChanged = false)
+    {
+        auto& entry = keyLineTexts[index];
+        const bool pad = MafiaPad::padLastUsed && atlasAvailable.load();
+        if (!textChanged && pad == entry.pad) return;
+        entry.pad = pad;
+        std::string text = entry.original;
+        if (pad)
+        {
+            for (const auto& [key, icon] : keyLines[index].keys)
+            {
+                if (!key) continue;
+                const auto at = text.find(key);
+                if (at != std::string::npos) text.replace(at, std::strlen(key), Labels()[icon].data());
+            }
+        }
+        const size_t length = std::min(text.size(), entry.text.size() - 1);
+        std::memcpy(entry.text.data(), text.data(), length);
+        entry.text[length] = 0;
+    }
     SafetyHookInline textHook, optionalTextHook;
     void RefreshHint(size_t index, bool textChanged = false)
     {
@@ -349,6 +393,15 @@ export namespace MafiaIcons
             RefreshHint(index, changed);
             return entry.text.data();
         }
+        for (size_t index = 0; index < std::size(keyLines); ++index)
+        {
+            if (keyLines[index].id != id) continue;
+            auto& entry = keyLineTexts[index];
+            const bool changed = entry.original != text;
+            if (changed) entry.original = text;
+            RefreshKeyLine(index, changed);
+            return entry.text.data();
+        }
         return text;
     }
 
@@ -358,6 +411,8 @@ export namespace MafiaIcons
         UpdateAtlas();
         for (size_t index = 0; index < hintTexts.size(); ++index)
             if (!hintTexts[index].original.empty()) RefreshHint(index);
+        for (size_t index = 0; index < keyLineTexts.size(); ++index)
+            if (!keyLineTexts[index].original.empty()) RefreshKeyLine(index);
     }
 
     void Install()

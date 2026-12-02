@@ -15,6 +15,7 @@ module;
 #include <map>
 #include <memory>
 #include "Shared/RWGTA/UpdateCheck.hpp"
+#include "Shared/RainDroplets.hpp"
 
 export module Frontend;
 
@@ -306,8 +307,12 @@ namespace THUG2Menu
     inline unsigned taskDepth = 0;
     inline DWORD nativeThread = 0;
     inline uint32_t nextSerial = 0;
-    constexpr uint32_t privateAnchor = Checksum("wfp_thug2_anchor");
-    constexpr uint32_t privateMenu = Checksum("wfp_thug2_vmenu");
+    // The themed scrolling list's own ids (make_new_themed_scrolling_menu names its box and list)
+    constexpr uint32_t privateAnchor = Checksum("sub_menu");
+    constexpr uint32_t privateMenu = Checksum("sub_vmenu");
+    constexpr float RowWidth = 330.0f;      // the text column, in the small font's own size
+    constexpr size_t ListRows = 9;          // rows the box shows at once
+    constexpr float ListRowHeight = 23.0f;
     constexpr uint32_t entryId = Checksum("wfp_thug2_entry");
     inline std::string notice;                  // the update notice, shown on the Plugins list
     inline std::function<void()> updateFrame;
@@ -385,7 +390,8 @@ namespace THUG2Menu
         uint32_t serial = 0;
         bool pause = false;
     };
-    enum class Kind { Link, Previous, Next, Row, Info, Back };
+    // Link: a plugin or category row (index = the page it opens); Row: a setting (index = its place in the page's rows)
+    enum class Kind { Link, Row, Info, Back };
     struct Item
     {
         Kind kind;
@@ -394,6 +400,8 @@ namespace THUG2Menu
         std::string label, value, description;
         uint32_t id = 0;
         const RWGTAMenu::Row* displayedRow = nullptr;
+        RWGTAMenu::Row row{};
+        std::string key;
     };
     struct Context
     {
@@ -401,7 +409,11 @@ namespace THUG2Menu
         Weak anchor, menu, window;
         uint32_t serial = 0;
         bool pause = false, retired = false, rebuilding = false, constructing = false, returnPending = false;
-        size_t page = SIZE_MAX, rootStart = 0, selected = 0;
+        size_t page = RWGTAMenu::Model::RootPage, selected = 0;
+        bool fits = false;                      // every row shows: the box's scroll arrows go
+        bool windowSet = false;                 // the scrolling window was fitted to the finished box
+        std::map<size_t, std::string> cameFrom; // a page's row in its parent, selected again on Back
+        std::string focusKey;                   // the row to select once the page is built
         uint32_t focused = 0;
         std::string language;
         std::vector<Item> items;
@@ -483,20 +495,6 @@ namespace THUG2Menu
         if (Intercept(type)) return 1;
         return launch(manager, type, target, source, parameters, flag, time);
     }
-    inline void Color(uint32_t id, bool selected, bool enabled)
-    {
-        Weak target;
-        target.Find(id);
-        if (!target.Get()) return;
-        // Native skutils do_scale_up/down palette, without their spawned blur
-        // loop. These remain the game's own text-control colors and renderer.
-        ArrayView rgba(1, enabled ? selected ? std::vector<uint32_t>{127,102,0,100} : std::vector<uint32_t>{88,105,112,128} : std::vector<uint32_t>{70,70,70,120});
-        Parameters parameters;
-        parameters.Name("id", id);
-        parameters.List("rgba", &rgba.value);
-        SetProperties(parameters);
-    }
-
     inline void Retire(const std::shared_ptr<Context>& owner)
     {
         if (!owner || owner->retired) return;
@@ -512,7 +510,7 @@ namespace THUG2Menu
         if (owner && (object == owner->window.Get() || (!owner->rebuilding && (object == owner->anchor.Get() || object == owner->menu.Get())))) Retire(owner);
         destructorHook.thiscall<void>(object);
     }
-    // Lines that fit the helper text bar, broken at spaces
+    // Lines that fit the description line, broken at spaces
     inline std::vector<std::string> Lines(const std::string& text, float width)
     {
         std::vector<std::string> lines;
@@ -536,25 +534,45 @@ namespace THUG2Menu
         if (!line.empty()) lines.push_back(std::move(line));
         return lines;
     }
+    // One line in the game's description line under the menu (its PlayHelperDesc text)
     inline bool Line(const std::shared_ptr<Context>& owner, const std::string& text)
     {
         if (!Current(owner)) return false;
-        const auto native = Fit(text, "", 500);
+        Weak desc;
+        desc.Find(Checksum("current_helper_desc_string"));
+        if (!desc.Get())
+        {
+            Parameters create;
+            if (owner->pause) create.Flag("use_bg");
+            Run("PlayHelperDesc", create);
+            if (!Current(owner)) return false;
+        }
         Parameters line;
-        line.Text("text", EscapeNativeText(native, true));
-        ArrayView lines(10, { Parameters::Pointer(&line.value) });
-        Parameters parameters;
-        parameters.List("helper_text_elements", &lines.value);
-        Run("create_helper_text", parameters);
+        line.Name("id", "current_helper_desc_string");
+        line.Text("text", EscapeNativeText(Fit(text, "", 560), true));
+        SetProperties(line);
+        Parameters morph;
+        morph.Name("id", "current_helper_desc_string");
+        morph.Number("alpha", 0.5f);
+        morph.Number("time", 0.0f);
+        Function("DoScreenElementMorph", morph);
         return Current(owner);
     }
-    // The help runs line by line in the helper text bar, a line every three seconds, repeated
+    // The help runs line by line in the description line, a line every three seconds, repeated
     inline bool Help(const std::shared_ptr<Context>& owner, const std::string& text)
     {
-        owner->helpLines = Lines(text, 500);
+        // The description line draws the small font 1.2 times as wide
+        owner->helpLines = Lines(text, 460);
         owner->helpLine = 0;
         owner->helpTime = GetTickCount64() + 3000;
-        return Line(owner, owner->helpLines.empty() ? std::string() : owner->helpLines.front());
+        if (owner->helpLines.empty())
+        {
+            Parameters stop;
+            Run("StopHelperDesc", stop);
+            Destroy(Checksum("current_helper_desc"));
+            return Current(owner);
+        }
+        return Line(owner, owner->helpLines.front());
     }
     inline void NextHelpLine(const std::shared_ptr<Context>& owner)
     {
@@ -588,60 +606,79 @@ namespace THUG2Menu
     }
     inline std::string ItemHelp(const std::shared_ptr<Context>& owner, const Item& item)
     {
-        return owner->page == SIZE_MAX && !notice.empty() ? notice : item.description;
+        return owner->page == RWGTAMenu::Model::RootPage && !notice.empty() ? notice : item.description;
     }
+    inline std::string Key(const RWGTAMenu::Row& row)
+    {
+        auto result = std::to_string(static_cast<int>(row.kind)) + ":" + std::to_string(row.plugin ? reinterpret_cast<uintptr_t>(row.plugin->module) : 0);
+        if (row.setting) result += ":" + row.setting->id;
+        if (RWGTAMenu::Model::Opens(row)) result += ":" + std::to_string(row.target);
+        return result;
+    }
+    // The rows of the shown page: the plugins, a plugin's page (its settings, or a row per category) or a category
+    inline bool Prepare(const std::shared_ptr<Context>& owner, std::vector<Item>& items)
+    {
+        if (owner->page >= owner->model.Pages().size()) return false;
+        auto rows = owner->model.ListRows(owner->page, false);
+        if (!Current(owner)) return false;
+        for (size_t i = 0; i < rows.size(); ++i)
+        {
+            auto row = *rows[i];
+            if (RWGTAMenu::Model::Opens(row))
+            {
+                items.push_back({ Kind::Link, row.target, true, owner->model.Label(row) });
+                items.back().displayedRow = rows[i];
+                items.back().row = row;
+                items.back().key = Key(row);
+                continue;
+            }
+            auto enabled = owner->model.Enabled(row, owner->pause);
+            if (!Current(owner)) return false;
+            auto label = owner->model.Label(row);
+            auto value = enabled ? owner->model.Value(row) : owner->model.Text("menu.unavailable");
+            if (!Current(owner)) return false;
+            auto description = owner->model.Help(row);
+            items.push_back({ Kind::Row, i, enabled, std::move(label), std::move(value), std::move(description) });
+            items.back().displayedRow = rows[i];
+            items.back().row = row;
+            items.back().key = Key(row);
+        }
+        if (owner->page != RWGTAMenu::Model::RootPage && RestartPending(owner))
+        {
+            items.push_back({ Kind::Info, 0, false, owner->model.Text("menu.restartwarning") });
+            items.back().key = "restart";
+        }
+        if (!Current(owner)) return false;
+        items.push_back({ Kind::Back, 0, true, owner->model.Text("menu.back") });
+        items.back().key = "back";
+        return true;
+    }
+    // A row's text and the scale that keeps it inside the box
+    inline bool RowText(const Item& item, std::string& text, float& scale)
+    {
+        text = NativeText(item.label);
+        if (!item.value.empty())
+            text += ": " + NativeText(item.value);
+        Extent extent;
+        if (!Measure(text, extent))
+            return false;
+        scale = extent.width > RowWidth ? RowWidth / extent.width : 1.0f;
+        return true;
+    }
+    inline std::string RowTextId(size_t index)
+    {
+        return "wfp_thug2_row" + std::to_string(index) + "_text";
+    }
+    // The game's themed scrolling list (its Cheats and Restart pages, title and pause menu alike): every list scrolls
+    // inside the box with the box's own arrows
     inline bool Build(const std::shared_ptr<Context>& owner)
     {
         if (!Current(owner))
             return false;
         RWGTAMenu::Model::Changed().exchange(false);
         std::vector<Item> items;
-        std::string heading = owner->model.Text("menu.plugins");
-        if (owner->page == SIZE_MAX)
-        {
-            auto count = std::min(size_t(5), owner->model.Pages().size() - std::min(owner->rootStart, owner->model.Pages().size()));
-            for (size_t i = 0; i < count; ++i)
-            {
-                const auto& full = owner->model.Pages()[owner->rootStart + i].title;
-                auto label = full;
-                std::string number;
-                const auto suffix = label.rfind(" (");
-                if (suffix != std::string::npos && label.back() == ')')
-                {
-                    number = label.substr(suffix + 2, label.size() - suffix - 3);
-                    label.resize(suffix);
-                }
-                items.push_back({ Kind::Link, owner->rootStart + i, true, std::move(label), std::move(number), full });
-            }
-            if (owner->rootStart) items.push_back({ Kind::Previous, 0, true, owner->model.Text("menu.previous") });
-            if (owner->rootStart + count < owner->model.Pages().size()) items.push_back({ Kind::Next, count, true, owner->model.Text("menu.next") });
-        }
-        else
-        {
-            if (owner->page >= owner->model.Pages().size()) return false;
-            heading = owner->model.Pages()[owner->page].title;
-            auto rows = owner->model.VisibleRows(owner->page);
-            if (!Current(owner))
-                return false;
-            for (size_t i = 0; i < rows.size(); ++i)
-            {
-                auto row = *rows[i];
-                auto enabled = owner->model.Enabled(row, owner->pause);
-                if (!Current(owner))
-                    return false;
-                auto label = owner->model.Label(row);
-                auto value = enabled ? owner->model.Value(row) : owner->model.Text("menu.unavailable");
-                if (!Current(owner))
-                    return false;
-                auto description = owner->model.Help(row);
-                items.push_back({ Kind::Row, i, enabled, std::move(label), std::move(value), std::move(description) });
-                items.back().displayedRow = rows[i];
-            }
-            if (RestartPending(owner))
-                items.push_back({ Kind::Info, 0, false, owner->model.Text("menu.restartwarning") });
-        }
-        items.push_back({ Kind::Back, 0, true, owner->model.Text("menu.back") });
-        if (!Current(owner) || items.size() > 8) return false;
+        if (!Prepare(owner, items)) return false;
+        const auto heading = owner->model.Pages()[owner->page].title;
         owner->serial = Serial(); // Row-pool generation rejects queued old-page input.
         owner->rebuilding = true;
         owner->constructing = true;
@@ -654,80 +691,75 @@ namespace THUG2Menu
             owner->rebuilding = false;
             return false;
         }
-        Parameters root;
-        root.Name("menu_id", privateAnchor);
-        root.Name("vmenu_id", privateMenu);
         const auto title = NativeText(heading);
         const auto escapedTitle = EscapeNativeText(title, true);
-        root.Flag("no_helper_text");
-        if (owner->pause)
-        {
-            root.XY("pos", 120, 108);
-            root.XY("dims", 440, 252);
-        }
-        else
-        {
-            root.Text("title", escapedTitle);
-            root.Number("title_scale", std::min(2.0f, 44.0f / std::max(1.0f, static_cast<float>(escapedTitle.size()))));
-            root.XY("dims", 300, 252);
-        }
-        Run(owner->pause ? "make_new_roundbar_menu" : "make_new_themed_sub_menu", root);
-        // The themed title script owns a parts container outside the menu itself.
-        // Its current anchor alias is the lifetime/cleanup root for both styles.
+        Parameters root;
+        root.Text("title", escapedTitle);
+        // A short list gets a box of its own height (no scrolling, no arrows), a long one the full box
+        owner->fits = items.size() <= ListRows;
+        owner->windowSet = false;
+        root.XY("dims", 600, owner->fits ? ListRowHeight * items.size() + 8.0f : 208.0f);
+        root.XY("pos", 229, 80);
+        Run("make_new_themed_scrolling_menu", root);
         owner->anchor.Find(Checksum("current_menu_anchor"));
         owner->menu.Find(privateMenu);
         owner->rebuilding = false;
         if (!Current(owner) || Read<uint32_t>(owner->menu.Get(), 24) != Checksum("VMenu") || Read<uintptr_t>(owner->menu.Get()) != Game().menuTable)
             return false;
-        if (owner->pause)
+        // A long title (a plugin's name) is drawn smaller to stay inside the screen
+        Extent extent;
+        if (!Measure(title, extent, Checksum("testtitle")))
+            return false;
+        const auto titleScale = std::min(1.9f, 560.0f / std::max(1.0f, extent.width));
+        if (titleScale < 1.9f)
         {
-            // Keep the right-aligned title inside the frame as settings rebuild the page.
-            Extent extent;
-            if (!Measure(title, extent, Checksum("testtitle")))
-                return false;
             Parameters subtitle;
             subtitle.Text("title", escapedTitle);
-            subtitle.Number("title_scale", std::min(1.9f, 560.0f / std::max(1.0f, extent.width)));
+            subtitle.Number("title_scale", titleScale);
             Run("build_theme_sub_title", subtitle);
             if (!Current(owner))
                 return false;
+            // Lower by what the smaller glyphs lose, so the title still stands on the bar under it
             Parameters position;
             position.Name("id", "title_text");
-            position.XY("pos", 600.0f, 40.0f);
-            position.Number("time", 0.0f);
+            position.XY("pos", 600.0f, 40.0f + 17.0f * (1.9f - titleScale));
+            position.Number("time", 0.3f);
             if (!Function("DoScreenElementMorph", position) || !Current(owner))
                 return false;
         }
         owner->items = std::move(items);
-        owner->selected = std::min(owner->selected, owner->items.size() - 1);
+        owner->selected = 0;
+        for (size_t i = 0; i < owner->items.size(); ++i)
+        {
+            if (!owner->focusKey.empty() && owner->items[i].key == owner->focusKey)
+                owner->selected = i;
+        }
+        owner->focusKey.clear();
+        if (!owner->items[owner->selected].enabled) owner->selected = owner->items.size() - 1;
+        // first_item/last_item: the box's arrows hide at the ends, as the game's lists do
+        size_t first = 0;
+        while (first < owner->items.size() && !owner->items[first].enabled) ++first;
         for (size_t i = 0; i < owner->items.size(); ++i)
         {
             auto& item = owner->items[i];
             auto idText = "wfp_thug2_row" + std::to_string(i);
             item.id = Checksum(idText.c_str());
-            // Measured in the font's own size; the rows draw it larger, so the text column is kept inside the bar
-            const auto width = owner->pause ? 360.0f : 280.0f;
-            auto fitted = NativeText(item.label);
-            if (!item.value.empty())
-                fitted += ": " + NativeText(item.value);
-            Extent extent;
-            if (!Measure(fitted, extent))
+            std::string text;
+            float rowScale;
+            if (!RowText(item, text, rowScale))
                 return false;
-            const auto rowScale = extent.width > width ? width / extent.width : 1.0f;
             // The stock row keeps its own focus visuals; input is taken in Intercept
             Parameters row;
             row.Name("id", item.id);
-            row.Name("parent", privateMenu);
-            row.Name("text_id", Checksum((idText + "_text").c_str()));
-            row.Text("text", EscapeNativeText(fitted, true));
+            row.Name("text_id", Checksum(RowTextId(i).c_str()));
+            row.Text("text", EscapeNativeText(text, true));
             row.Flag("no_choose_sound");
-            if (!owner->pause)
-            {
-                row.Flag("centered");
-                row.Flag("no_bg");
-            }
+            row.Flag("centered");
+            row.Flag("no_bg");
             if (!item.enabled) row.Flag("not_focusable");
-            Run(owner->pause ? "add_roundbar_menu_item" : "theme_menu_add_item", row);
+            if (i == first) row.Flag("first_item");
+            else if (i + 1 == owner->items.size()) row.Flag("last_item");
+            Run("theme_menu_add_item", row);
             if (!Current(owner))
                 return false;
             Weak created;
@@ -740,12 +772,12 @@ namespace THUG2Menu
             if (!SetProperties(scale))
                 return false;
         }
-        if (owner->items[owner->selected].kind == Kind::Info) owner->selected = owner->items.size() - 1;
         if (!Help(owner, ItemHelp(owner, owner->items[owner->selected])))
             return false;
+        // One box width on every page, as the game's Cheats and Restart lists keep theirs
         Parameters finish;
-        finish.Name("menu", privateAnchor);
-        if (!Spawn(owner->pause ? "roundbar_menu_finish" : "finish_themed_sub_menu", finish, Checksum("wfp_thug2_finish")))
+        finish.Number("bg_width", 4.5f);
+        if (!Spawn("finish_themed_scrolling_menu", finish, Checksum("wfp_thug2_finish")))
             return false;
         if (!Current(owner))
             return false;
@@ -755,6 +787,54 @@ namespace THUG2Menu
         if (!Fire("focus", privateMenu, &focus.value) || !Current(owner))
             return false;
         owner->constructing = false;
+        return true;
+    }
+    // After a value changed: the texts change in place; the page is built again only when its rows changed
+    inline bool Refresh(const std::shared_ptr<Context>& owner)
+    {
+        if (!Current(owner))
+            return false;
+        RWGTAMenu::Model::Changed().exchange(false);
+        std::vector<Item> items;
+        if (!Prepare(owner, items)) return false;
+        bool same = items.size() == owner->items.size();
+        for (size_t i = 0; same && i < items.size(); ++i)
+            same = items[i].key == owner->items[i].key && items[i].enabled == owner->items[i].enabled;
+        if (!same)
+        {
+            const auto selected = Read<uint32_t>(owner->menu.Get(), 380);
+            for (const auto& item : owner->items)
+                if (item.id == selected) owner->focusKey = item.key;
+            return Build(owner);
+        }
+        for (size_t i = 0; i < items.size(); ++i)
+        {
+            items[i].id = owner->items[i].id;
+            if (items[i].label == owner->items[i].label && items[i].value == owner->items[i].value)
+                continue;
+            std::string text;
+            float rowScale;
+            if (!RowText(items[i], text, rowScale))
+                return false;
+            Parameters update;
+            update.Name("id", Checksum(RowTextId(i).c_str()));
+            update.Text("text", EscapeNativeText(text, true));
+            SetProperties(update);
+            Parameters scale;
+            scale.Name("id", items[i].id);
+            scale.XY("scale", rowScale, rowScale);
+            SetProperties(scale);
+            if (!Current(owner))
+                return false;
+        }
+        owner->items = std::move(items);
+        const auto selected = Read<uint32_t>(owner->menu.Get(), 380);
+        for (size_t i = 0; i < owner->items.size(); ++i)
+        {
+            if (owner->items[i].id != selected) continue;
+            owner->selected = i;
+            return Help(owner, ItemHelp(owner, owner->items[i]));
+        }
         return true;
     }
 
@@ -867,7 +947,7 @@ namespace THUG2Menu
         owner->serial = Serial();
         owner->pause = host->pause;
         owner->language = Language();
-        owner->model.OpenPlugins(module, owner->language, 5);
+        owner->model.OpenMenu(module, owner->language, 64);
         current.Find(Checksum("current_menu"));
         anchor.Find(Checksum("current_menu_anchor"));
         window.Find(Checksum("root_window"));
@@ -892,13 +972,12 @@ namespace THUG2Menu
         {
             if (owner->retired) { Cleanup(owner, true); return; }
             if (!Current(owner) || Read<uint8_t>(owner->menu.Get(), 384) == 0) return;
-            if (owner->page != SIZE_MAX)
-            {
-                owner->page = SIZE_MAX;
-                owner->selected = 0;
-                if (!Build(owner)) Cleanup(owner, true);
-            }
-            else Cleanup(owner, true);
+            // One level up, to the row the page was opened from; Back on the plugins list leaves the menu
+            const auto parent = owner->model.Back(owner->page);
+            if (parent == SIZE_MAX) { Cleanup(owner, true); return; }
+            owner->focusKey = owner->cameFrom[owner->page];
+            owner->page = parent;
+            if (!Build(owner)) Cleanup(owner, true);
             return;
         }
         if (!Active(owner, action.index)) return;
@@ -921,23 +1000,14 @@ namespace THUG2Menu
         }
         if (item.kind == Kind::Link)
         {
-            owner->page = item.index;
-            owner->selected = 0;
-            owner->model.PageShown(item.index);
-        }
-        else if (item.kind == Kind::Previous)
-        {
-            owner->rootStart = owner->rootStart >= 5 ? owner->rootStart - 5 : 0;
-            owner->selected = 0;
-        }
-        else if (item.kind == Kind::Next)
-        {
-            owner->rootStart += item.index;
-            owner->selected = 0;
+            const auto target = owner->model.Enter(item.row);
+            if (target == SIZE_MAX) return;
+            owner->cameFrom[target] = item.key;
+            owner->page = target;
         }
         else
         {
-            auto rows = owner->model.VisibleRows(owner->page);
+            auto rows = owner->model.ListRows(owner->page, false);
             if (!Current(owner)) return;
             if (item.index >= rows.size() || rows[item.index] != item.displayedRow)
             {
@@ -949,6 +1019,8 @@ namespace THUG2Menu
             if (!accept && row.kind != RWGTAMenu::RowKind::Setting && row.kind != RWGTAMenu::RowKind::Preset) return;
             owner->model.Change(row, accept ? 0 : action.action == Action::Left ? -1 : 1, owner->pause);
             if (!Current(owner)) return;
+            if (!Refresh(owner)) Cleanup(owner, true);
+            return;
         }
         if (!Build(owner)) Cleanup(owner, true);
     }
@@ -961,7 +1033,9 @@ namespace THUG2Menu
         // parent scripts are observed running in Entry before a page can open.
         if (ready && !registered && ScriptAvailable("make_new_themed_sub_menu") && ScriptAvailable("make_new_roundbar_menu")
             && ScriptAvailable("finish_themed_sub_menu") && ScriptAvailable("roundbar_menu_finish")
-            && ScriptAvailable("theme_menu_add_item") && ScriptAvailable("add_roundbar_menu_item")) registered = true;
+            && ScriptAvailable("theme_menu_add_item") && ScriptAvailable("add_roundbar_menu_item")
+            && ScriptAvailable("make_new_themed_scrolling_menu") && ScriptAvailable("finish_themed_scrolling_menu")
+            && ScriptAvailable("PlayHelperDesc")) registered = true;
         auto result = taskHook.call<int>(task);
         --taskDepth;
         if (!ready || taskDepth || draining) return result;
@@ -1016,11 +1090,41 @@ namespace THUG2Menu
             }
         }
         if (owner && Current(owner) && !Modal())
+        {
             NextHelpLine(owner);
+            Weak arrow;
+            arrow.Find(Checksum("scrolling_menu_down_arrow"));
+            if (arrow.Get() && owner->fits)
+            {
+                Destroy(Checksum("scrolling_menu_up_arrow"));
+                Destroy(Checksum("scrolling_menu_down_arrow"));
+            }
+            else if (arrow.Get() && !owner->windowSet && !owner->constructing)
+            {
+                // The finished box moved the list under its top arrow: the window is laid out again there, with the
+                // selected row in it
+                owner->windowSet = true;
+                Parameters window;
+                window.Name("id", "sub_scrolling_menu");
+                window.Flag("reset_window_top");
+                SetProperties(window);
+                const auto selected = Read<uint32_t>(owner->menu.Get(), 380);
+                Fire("unfocus", privateMenu);
+                Parameters focus;
+                focus.Name("child_id", selected);
+                Fire("focus", privateMenu, &focus.value);
+            }
+        }
+        // Screen drops stay off the game's menus (title and pause)
+        {
+            Weak menu;
+            menu.Find(Checksum("current_menu_anchor"));
+            RainDroplets::MenuOpen(menu.Get() || Modal());
+        }
         if (updateFrame) updateFrame();
         if (owner && owner->returnPending && !Modal()) Cleanup(owner, true);
         else if (owner && !Current(owner) && (!Modal() || !Owned(owner))) Cleanup(owner, false);
-        else if (owner && !Modal() && RWGTAMenu::Model::Changed() && !Build(owner)) Cleanup(owner, true);
+        else if (owner && !Modal() && RWGTAMenu::Model::Changed() && !Refresh(owner)) Cleanup(owner, true);
         draining = false;
         return result;
     }
@@ -1032,7 +1136,7 @@ namespace THUG2Menu
     inline bool ListShown()
     {
         auto owner = context;
-        return owner && owner->page == SIZE_MAX && !owner->constructing && Current(owner);
+        return owner && owner->page == RWGTAMenu::Model::RootPage && !owner->constructing && Current(owner);
     }
     inline void ShowNotice(const std::string& text)
     {

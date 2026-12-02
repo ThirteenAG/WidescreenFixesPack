@@ -61,7 +61,7 @@
 - **Controllers** - Xbox and other XInput controllers work without extra mods, in the menus too, with vibration (Vibration setting). While a controller is used, the controls screen shows its buttons. **Modern Controls** (Enhanced preset) use the Definitive Edition's default layout: hold LT to aim over the shoulder and walk or run while shooting (the sniper rifle and rocket launcher use their scope, the left stick zooms), RT fires, B attacks, A sprints, X jumps, Y enters, LB takes the next weapon, RB puts the camera behind you, R3 looks behind; in vehicles RT accelerates, LT brakes, A fires the vehicle's weapon, RB is the handbrake, X/B look left/right, L3 is the horn, d-pad up starts a side mission, d-pad right changes the radio station, d-pad left sets off a car bomb. The PC game has no weapon or radio wheel, so those are single presses, and d-pad left on foot takes the previous weapon. Off keeps the original PS2 layout. With GInput installed, the fix leaves controllers to GInput
 - **Mouse** - raw relative movement, always on, keeps the game's sensitivity and inverted-axis settings. Buttons, wheel and menu cursor keep their native behavior; GInput handles its own input when installed. Window modes come from the III.VC.SA.WindowedMode plugin.
 - **Button Icons** - prompts and help texts show the buttons of the device you used last: controller icons (Auto uses Xbox; PlayStation or Nintendo can be selected manually) and keyboard and mouse keys as icons; they switch as soon as you change device
-- **Free Camera** (on in the Enhanced preset) - the rotating cameras of the later games, for the right stick and the mouse alike. On foot the camera turns freely around the player, who walks and runs where you steer, under the camera; it goes behind the player on the camera-behind button and while shooting. Hold the aim button (the right mouse button, or LT with Modern Controls) or fire a gun to aim: the player turns with the camera and shoots at the crosshair. In vehicles a chase camera swings behind the way you drive, with its own distance and height for each kind of vehicle; the right stick, or the mouse when it doesn't steer, turns it, and the tank's turret and the fire truck's water cannon follow it. Camera speed and inverted look are adjustable
+- **Free Camera** (on in the Enhanced preset) - the rotating cameras of the later games, for the right stick and the mouse alike. On foot the camera turns freely around the player, who walks and runs where you steer, under the camera; it goes behind the player on the camera-behind button and while shooting. Hold the aim button (the right mouse button, or LT with Modern Controls) or fire a gun to aim: the camera moves over the player's right shoulder, the player turns with it and the shots go where the crosshair points; the scope weapons keep their scope. In vehicles a chase camera swings behind the way you drive, with its own distance and height for each kind of vehicle; the right stick, or the mouse when it doesn't steer, turns it, and the tank's turret and the fire truck's water cannon follow it. Camera speed and inverted look are adjustable
 - **Update Notice** - optional, off by default: tells you once in game when a newer version of the fix is out
 
 </td>
@@ -143,6 +143,14 @@
 |:---:|
 
 </div>
+
+---
+
+## Known limits
+
+- There is no built-in window mode or cursor confinement: window modes and playing on while the game is in the background come from the separate III.VC.SA.WindowedMode plugin, which adds its own page under **Options > Plugins**.
+- The menu's Frame Limiter goes up to 240 FPS; higher values, up to 1000, are set in the settings file, on fusionfix.io or in FusionFixHub.
+- The field-of-view multiplier leaves cutscenes, scopes, first-person aiming and scripted cameras unchanged.
 
 ---
 

@@ -62,5 +62,9 @@
   "MAIN.RawInputMouse.description": "Usa il movimento relativo grezzo di Windows e rimuove l’errore orizzontale del gioco. Si applica subito.",
   "menu.help": "Aiuto (F1)",
   "menu.help.pad": "Aiuto ({button})",
-  "button.triangle": "Triangolo"
+  "button.triangle": "Triangolo",
+  "display.FPSLimit": "Limite fotogrammi",
+  "display.FPSLimit.description": "Limita i fotogrammi al secondo. Il gioco originale gira a 30. 0 è illimitato; Frequenza del monitor segue lo schermo. La lezione di musica mantiene il ritmo originale del gioco. Si applica subito.",
+  "display.FPSLimit.unlimited": "Illimitato",
+  "display.FPSLimit.monitor": "Frequenza del monitor"
 }

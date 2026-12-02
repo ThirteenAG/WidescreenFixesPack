@@ -300,6 +300,42 @@ public:
             pattern = hook::pattern("D9 1D ? ? ? ? DD D8 75 05 B8 01 00 00 00");
             injector::WriteMemory<uint8_t>(pattern.get_first(8), 0xEB, true);
 
+            // A blinking car (after a reset, for example) is shown and hidden on alternate frames, so above 60 FPS
+            // it blinked faster and turned into a flicker. It now switches once per 1/60 s, and on every frame below
+            // 60 FPS as before.
+            {
+                auto blink = hook::pattern("8B 35 ? ? ? ? 83 E6 01");
+                static uint32_t* FrameCounter = *blink.get_first<uint32_t*>(2);
+                static auto Phase = []() -> uint32_t
+                {
+                    static uint32_t lastFrame = UINT32_MAX;
+                    static int64_t lastTick = 0;
+                    static uint32_t phase = 0;
+                    if (*FrameCounter != lastFrame)
+                    {
+                        lastFrame = *FrameCounter;
+                        LARGE_INTEGER now, frequency;
+                        QueryPerformanceCounter(&now);
+                        QueryPerformanceFrequency(&frequency);
+                        int64_t tick = now.QuadPart * 60 / frequency.QuadPart;
+                        if (tick != lastTick)
+                        {
+                            lastTick = tick;
+                            phase ^= 1;
+                        }
+                    }
+                    return phase;
+                };
+                static std::vector<SafetyHookMid> BlinkHooks;
+                for (size_t i = 0; i < blink.size(); ++i)
+                {
+                    // mov esi, [eFrameCounter]; and esi, 1
+                    auto site = blink.get(i).get<void>(0);
+                    injector::MakeNOP(site, 9, true);
+                    BlinkHooks.push_back(safetyhook::create_mid(site, [](SafetyHookContext& regs) { regs.esi = Phase(); }));
+                }
+            }
+
             // EAXSound::Update(RealTimeElapsed) in MainLoop
             pattern = hook::pattern("52 E8 ? ? ? ? 8B 2D ? ? ? ? BF");
             FrameRate::EAXSoundUpdate = injector::GetBranchDestination(pattern.get_first(1)).get();

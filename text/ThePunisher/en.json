@@ -63,7 +63,7 @@
   "WindowMode.fullscreen": "Fullscreen",
   "WindowMode.windowed": "Windowed",
   "WindowMode.borderless": "Borderless",
-  "WindowMode.description": "Choose fullscreen, a centered window with the exact rendering size, or a borderless window covering the monitor. Borderless uses the desktop resolution. Requires a restart.",
+  "WindowMode.description": "Choose fullscreen, a centered window with the exact rendering size, or a borderless window covering the monitor. Applies at once; Borderless with a resolution other than the desktop's applies after a restart.",
   "PauseOnFocusLoss": "Pause when unfocused",
   "PauseOnFocusLoss.description": "Pause while another window is active. Turn off to keep the game running in the background. Applies immediately.",
   "ConfineCursor": "Confine cursor",

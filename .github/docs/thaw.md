@@ -14,7 +14,7 @@
 
 Open **Options → Plugins → Tony Hawk's American Wasteland Fusion Fix** on the main menu (Plugins is the last row), or **Game Options → Plugins** in the pause menu. **HUD aspect ratio** also sits in the game's **Display Options**. `Game/scripts/TonyHawksAmericanWasteland.FusionFix.cfg` is created on first start; fusionfix.io and FusionFixHub change the same settings.
 
-Up and Down choose a row, Left and Right change a value. The selected row's description runs line by line in the help bar at the bottom of the screen. **Preset** applies Vanilla, Recommended or Enhanced to this plugin. A restart notice appears in the help bar when a changed option needs the game to restart, and disappears when the value is set back. **Back** returns to the options menu with Plugins selected.
+Up and Down choose a row, Left and Right change a value, Back returns one level to the row you came from. The fix's page holds **Preset** (Vanilla, Recommended or Enhanced for this plugin), a row per settings group and **Restore defaults**; long lists scroll with the game's arrows. The selected row's description fades in line by line above the help bar. A restart notice appears there when a changed option needs the game to restart, and disappears when the value is set back. Back on the Plugins list returns to the options menu with Plugins selected.
 
 | Setting | Values | Default |
 |---|---|---|
@@ -46,7 +46,7 @@ Vanilla shows the logos and the intro movie, shows the movies in the game's 4:3 
 - **Mouse camera:** raw mouse movement turns the gameplay camera, with its own sensitivity and vertical inversion.
 - **Controllers:** the game reads gamepads through DirectInput; the bundled Xidi presents an Xbox controller to it. When no controller is assigned, the first one found at startup gets the default layout; existing assignments and bindings stay. Button prompts switch between keyboard keys and the chosen icon set as you use each device.
 - **Soundtrack:** the random song order works.
-- **Update notice:** with **Check for updates** on, a new version is announced in the help bar of the Plugins list; FusionFixHub opens after the game exits when it is installed.
+- **Update notice:** with **Check for updates** on, a new version is announced above the help bar of the Plugins list; FusionFixHub opens after the game exits when it is installed.
 
 **Frame rate limit** defaults to 60 FPS and can be changed live; the game itself runs at no more than 60 FPS, so the limit can only lower that. 0 removes the limit and -1 follows the monitor refresh rate.
 

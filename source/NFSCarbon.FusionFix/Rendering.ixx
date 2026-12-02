@@ -114,13 +114,16 @@ public:
                 }
             }; injector::MakeInline<RainDropletsYScaleHook>(pattern.get_first(36), pattern.get_first(36 + 8)); //0x722E9C
 
-            // Motion blur off: the blur pass is skipped (jnz -> jmp), the other screen effects stay
+            // Motion blur off: the blur pass is skipped (jnz -> jmp), the other screen effects stay. While the game is
+            // paused (menus, messages) the world stands still, but the camera keeps the speed of the last frame before
+            // the pause, so the frozen picture got a blur that depended on that one frame and so on the frame rate.
+            // There's no motion blur while paused.
             {
                 static ProtectedGameRef<uint8_t> MotionBlurBranch;
                 MotionBlurBranch.SetAddress(hook::pattern("D9 87 B4 00 00 00 D8 1D ? ? ? ? DF E0 F6 C4 41 75 76").count(1).get(0).get<uint8_t>(17)); //0x0071356B
                 auto update = []()
                 {
-                    uint8_t opcode = *pDisableMotionBlur ? 0xEB : 0x75;
+                    uint8_t opcode = *pDisableMotionBlur || GameFlowManager::IsPaused() ? 0xEB : 0x75;
                     if (MotionBlurBranch != opcode)
                         MotionBlurBranch = opcode;
                 };

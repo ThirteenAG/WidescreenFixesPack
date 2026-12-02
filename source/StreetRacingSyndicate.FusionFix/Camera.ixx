@@ -169,10 +169,15 @@ export namespace SRSCamera
         return result;
     }
 
-    inline void Init(int width, int height)
+    inline void SetSize(int width, int height)
     {
         Width = width;
         Height = height;
+    }
+
+    inline void Init(int width, int height)
+    {
+        SetSize(width, height);
         BindLiveSetting("MAIN.AnimatedCutsceneBorders", AnimatedBorders);
         BindLiveSetting("MAIN.CutsceneBorders", BorderMode);
         BindLiveSetting("MAIN.FOVFactor", DrivingFovFactor);

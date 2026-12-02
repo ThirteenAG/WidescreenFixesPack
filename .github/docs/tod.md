@@ -21,7 +21,7 @@
 
 ## Options
 
-- **Controller** — An Xbox-style (XInput) controller works without setup: the bundled Xidi turns it into the game's default keys and mouse. Left stick moves, right stick looks, RT fires, LT aims at the head, A jumps (and confirms in menus), B shootdodges (and skips tutorial texts), X reloads, Y uses vehicles and objects, LB/RB switch weapons, LS uses the Loco Move, RS honks, Back rewinds, Start pauses, the D-pad moves through menus and cycles Loco Moves (left/right) and forklift forks (up/down). Prompts keep showing keyboard keys.
+- **Controller** — An Xbox-style (XInput) controller works without setup: the bundled Xidi turns it into the game's default keys and mouse. Left stick moves, right stick looks, RT fires, LT aims at the head, A jumps (and confirms in menus), B shootdodges (and skips tutorial texts), X reloads, Y uses vehicles and objects, LB/RB switch weapons, LS uses the Loco Move, RS honks, Back rewinds, Start pauses, the D-pad cycles Loco Moves (left/right) and forklift forks (up/down). In the menus the D-pad or left stick moves, A confirms, B goes back and Y restores the defaults of a Controls page. While the controller is in use, the Controls pages, the menus' key hints and the tutorial texts name its buttons; after a key or mouse button they show the keys again. **Controller buttons** (Game) picks Xbox, PlayStation or Nintendo names.
 - **HUD aspect ratio** — Auto (default) keeps the HUD at the screen's edges; a ratio such as 16:9 or 4:3 keeps it in a centred box of that shape, the left part at the box's left edge and the right part at its right edge. Applies at once.
 - **Video mode** — How the story videos are shown: Fill (default) shows each video as large as the screen allows, Original shows it as the game does, inside its 4:3 frame. Both keep the video's own shape and show the whole picture. Applies at once.
 - **Field of view factor** — A multiplier (0.5–2.0, default 1.0) on the gameplay camera, limited to 150 degrees across. Applies at once.
@@ -38,7 +38,7 @@
 
 ## Settings and hub
 
-Options › Plugins, in the main menu and in the pause menu, lists the fix and the other installed plugins on the game's own settings page. A plugin's page has its preset, a row per category (Game, Camera, Display) and Restore defaults; a category lists its settings with their values beside them. Settings marked * apply after a restart. The line under the list describes the selected setting. Up/Down select (holding repeats), Left/Right change the value, Enter opens a category, Escape goes back to the row it came from; Page Up/Page Down and Home/End jump through long lists, and the mouse wheel and the list's arrows scroll them. The mouse selects and clicks rows and the value arrows. A controller works the same way: d-pad or left stick, A, Start to go back, and the shoulder buttons for a page. F1 shows the whole help text when it is longer than the line under the list.
+Options › Plugins, in the main menu and in the pause menu, lists the fix and the other installed plugins on the game's own settings page. A plugin's page has its preset, a row per category (Game, Camera, Display) and Restore defaults; a category lists its settings with their values beside them. Settings marked * apply after a restart. The line under the list describes the selected setting. Up/Down select (holding repeats), Left/Right change the value, Enter opens a category, Escape goes back to the row it came from; Page Up/Page Down and Home/End jump through long lists, and the mouse wheel and the list's arrows scroll them. The mouse selects and clicks rows and the value arrows. A controller works the same way: d-pad or left stick, A, B to go back, and the shoulder buttons for a page. F1 shows the whole help text when it is longer than the line under the list.
 
 The fix creates `scripts/TotalOverdose.FusionFix.cfg` on first start. FusionFixHub can change live settings while the game runs, and fusionfix.io can export a config. Vanilla shows the startup logos and title screen, plays videos in the game's 4:3 frame and leaves the frame rate unlimited. Recommended and Enhanced skip the logos and title screen, fit videos to the screen and limit the game to 60 FPS. Auto is the default HUD aspect ratio and the value in all three presets exported by the site. Window mode and resolution remain player choices. Texts are available in English, French, German, Italian and Spanish.
 
@@ -46,7 +46,7 @@ The fix creates `scripts/TotalOverdose.FusionFix.cfg` on first start. FusionFixH
 
 - The title picture and the menu pictures are 4:3 art and stay 4:3 in the middle of the screen.
 - The fix supports the unprotected `TOD.exe` of the digital release (GOG); the SecuROM-protected disc `TOD.exe` is not supported.
-- Button prompts and the Controls menu show keyboard keys, also while you play with a controller; the controller follows the default key bindings, so rebinding keys moves controller buttons with them.
+- The controller follows the default key bindings, so rebinding keys moves controller buttons with them.
 
 ## Installation
 

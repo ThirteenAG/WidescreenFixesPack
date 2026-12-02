@@ -14,7 +14,7 @@
 
 Open **Options → Plugins → Tony Hawk's Pro Skater 3 Fusion Fix** for the fix's settings and presets. Plugins is the last row of the Options menu on the main menu (the in-game pause menu has no options page). `scripts/TonyHawksProSkater3.FusionFix.cfg` is created on first start; fusionfix.io and FusionFixHub change the same settings.
 
-Left and Right change a value, Enter steps it forward. **Details** below a setting shows its full description; **More pages** and **Previous pages** move through the list and **Back** returns. Presets apply only to this plugin. A restart notice appears when a changed option needs the game to restart, and disappears when the value is set back.
+Up and Down choose a row, Left and Right change a value, Enter steps it forward, Escape returns one level to the row you came from. The lists scroll inside the menu with the game's arrows, as its Movies list does. The fix's page holds **Preset** (applies only to this plugin), a row per settings group and **Restore defaults**. The selected row's description runs line by line under the list. A restart notice appears there when a changed option needs the game to restart, and disappears when the value is set back.
 
 | Setting | Values | Default |
 |---|---|---|

@@ -25,7 +25,7 @@
 
 ## Camera
 
-- **Overhead camera** — Like GTA3's top-down camera, the view stays on the player while the game's look-ahead and height changes are smoothed in real time. **Field of view** widens the view (1.0, the original, by default); the extra zoom fades out as the game raises the camera with vehicle speed.
+- **Overhead camera** — Like GTA3's top-down camera, the view stays on the player while the game's look-ahead and height changes are smoothed in real time. **Field of view** widens the view (1.0, the original, by default); the extra zoom fades out as the game raises the camera with vehicle speed. On wider screens, pedestrians and traffic appear and disappear outside the picture instead of popping up at its sides, and pedestrians are as dense as in the original 4:3 view.
 - **Rotating camera** — Like Chinatown Wars, the view turns so the player's vehicle faces the top of the screen, with arrows and labels turning with the world and the HUD staying upright. On foot the view keeps its last orientation by default. Movement controls follow the turned view. **Rotation smoothing** sets how quickly the view catches up; C or the right stick button (R3) toggles the rotation (the key can be changed; F6 is the game's own pause key).
 
 ## Controls
@@ -54,7 +54,7 @@ Vehicle throttle uses RT/LT by default; the left stick and D-pad only steer. Ena
 
 ## Settings integration
 
-Settings changed on fusionfix.io or in FusionFixHub apply while the game runs. In-game options, resolution changes and Alt+Enter are saved to the settings file. The Options screen has one Plugins row, listing this fix first and other plugins after it; each plugin has its own preset and Restore Defaults. Settings that can't be changed while paused are marked. Resume, P/F6 and the controller's Start button resume the game; plain F6 still shows the original Game Paused text. The menu text follows the game's language; choose another language in FusionFixHub.
+Settings changed on fusionfix.io or in FusionFixHub apply while the game runs. In-game options, resolution changes and Alt+Enter are saved to the settings file. The Options screen has one Plugins row, listing this fix first and other plugins after it; each plugin has its own preset and Restore Defaults. Every list scrolls a row at a time: Up and Down wrap at its ends, Page Up/Page Down and the shoulder buttons move by a screen, Home/End go to the ends, and small arrows mark rows above and below. Esc returns to the row a list was opened from. Settings that can't be changed while paused are marked. Resume, P/F6 and the controller's Start button resume the game; plain F6 still shows the original Game Paused text. The menu text follows the game's language; choose another language in FusionFixHub.
 
 The resolution picker includes reported display modes, including ultrawide modes, and keeps the configured size. Resolution and bindings are outside the built-in presets.
 
@@ -63,6 +63,8 @@ The resolution picker includes reported display modes, including ultrawide modes
 - Button names instead of button pictures (the game's fonts have no symbols for them).
 - The native font supports a limited Latin alphabet. Other characters use a question mark; punctuation is normalized.
 - The original F11 mode list remains bounded by its native fixed records; the Display page provides the expanded picker.
+- No skip intro option: the game starts at its menu without logos or an intro video (the Rockstar Classics and London executables have the intro video switched off).
+- No frame rate limit option: the game draws one frame per step of its simulation, which runs at its original 23.3 steps per second (three ticks of its 70 Hz timer); more frames would only repeat the same picture.
 
 ## Compatibility
 

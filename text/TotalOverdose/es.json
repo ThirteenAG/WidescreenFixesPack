@@ -63,5 +63,17 @@
   "menu.auto": "Automático",
   "menu.plugins": "Plugins",
   "menu.restoredefaultshelp": "Restablece los ajustes de esta página.",
-  "menu.restartwarning": "Reinicia el juego para aplicar algunos ajustes."
+  "menu.restartwarning": "Reinicia el juego para aplicar algunos ajustes.",
+  "GamepadIcons": "Botones del mando",
+  "GamepadIcons.auto": "Auto",
+  "GamepadIcons.xbox": "Xbox",
+  "GamepadIcons.playstation": "PlayStation",
+  "GamepadIcons.nintendo": "Nintendo",
+  "GamepadIcons.description": "Páginas de Controles y avisos de teclas con el mando. Auto: nombres de Xbox.",
+  "pad.leftstick": "Stick izquierdo",
+  "pad.dpad": "Cruceta",
+  "pad.up": "arriba",
+  "pad.down": "abajo",
+  "pad.left": "izquierda",
+  "pad.right": "derecha"
 }

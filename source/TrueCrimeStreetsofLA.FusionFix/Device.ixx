@@ -49,6 +49,15 @@ export namespace TrueCrimeDevice
             return PresentHook.stdcall<HRESULT>(device, source, destination, window, dirty);
         if (Frame)
             Frame(device);
+        // The window and the layout follow the back buffer the game presents, whichever way the game changed it
+        if (Resolution)
+        {
+            Microsoft::WRL::ComPtr<IDirect3DSwapChain9> chain;
+            D3DPRESENT_PARAMETERS presented{};
+            if (SUCCEEDED(device->GetSwapChain(0, chain.GetAddressOf())) && SUCCEEDED(chain->GetPresentParameters(&presented)))
+                Resolution(int(presented.BackBufferWidth), int(presented.BackBufferHeight));
+            TrueCrimeWindow::KeepSize();
+        }
         const int limit = FrameLimit ? FrameLimit() : 0;
         static LARGE_INTEGER frequency = []()
         {
@@ -107,8 +116,8 @@ export namespace TrueCrimeDevice
     {
         if (CreatedGameDevice.load() != device)
             return ResetHook.stdcall<HRESULT>(device, parameters);
-        const auto game = RenderDevice();
-        if (!game || game.Get() != device)
+        // The renderer may have let go of its device for the reset; only another current device is left alone
+        if (const auto game = RenderDevice(); game && game.Get() != device)
             return ResetHook.stdcall<HRESULT>(device, parameters);
         WFP::onBeforeReset().executeAll();
         const auto [width, height] = Parameters(parameters);

@@ -360,6 +360,9 @@ int Install() {
             const auto object = uintptr_t(regs.s0);
             if (!object) return;
             if (*reinterpret_cast<const int*>(object + 1212) != 0 || *reinterpret_cast<const uint8_t*>(object + 1284)) return;
+            // Target lock (R) aims the camera at the target this frame; replacing that with
+            // the stick angles made the view jump between both every few frames.
+            if (*reinterpret_cast<const uint8_t*>(object + 1236)) return;
             const float gain = sensitivity.fun(int(object)) * console::bounded(regs.f20, 0, 0.2f, 1.0f / 30.0f) * 3.0f;
             float vertical = rightStick.y;
             const auto options = preferences ? *reinterpret_cast<const uintptr_t*>(preferences) : 0;

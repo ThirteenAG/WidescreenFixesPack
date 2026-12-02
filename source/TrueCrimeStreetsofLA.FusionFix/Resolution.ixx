@@ -14,9 +14,12 @@ import Device;
 // game runs, and the game keeps it in TrueCrime.INI. Borderless always uses the desktop resolution.
 export namespace TrueCrimeResolution
 {
-    // The options menu has room for 16 entries
-    inline constexpr int MaximumModes = 16;
+    // The options menu kept its rows and their texts in room for 16 entries; they live here instead
+    inline constexpr int MaximumModes = 40;
+    inline constexpr int LabelSize = 128;
     inline int Modes[MaximumModes][2]{};
+    inline void* Rows[MaximumModes]{};
+    inline char Labels[2][MaximumModes][LabelSize]{};
     inline int ModeCount = 0;
     inline uint8_t Mode[0x40]{};
     inline SafetyHookInline FindModeHook;
@@ -191,6 +194,26 @@ export namespace TrueCrimeResolution
             injector::WriteMemory<uint8_t>(windowed.get_first(6), 0xEB, true);
             injector::WriteMemory<uint8_t>(windowed.get_first(0x13), 0xEB, true);
         }
+
+        // The Resolution list: its rows (+0x1264) and the two texts of each row (+0x12A4, +0x1AA4, 16 x 128 bytes),
+        // built in the options' constructor and read when the list opens
+        auto build = hook::pattern("8D 96 64 12 00 00 8D 8E A4 1A 00 00 89 54 24 18 89 4C 24 10");
+        auto site = build.get_first<uint8_t>();
+        injector::WriteMemory<uint8_t>(site, 0xBA, true); // mov edx, Rows
+        injector::WriteMemory(site + 1, &Rows[0], true);
+        injector::MakeNOP(site + 5, 1, true);
+        injector::WriteMemory<uint8_t>(site + 6, 0xB9, true); // mov ecx, the second texts
+        injector::WriteMemory(site + 7, &Labels[1][0][0], true);
+        injector::MakeNOP(site + 11, 1, true);
+        constexpr int32_t firstTexts = -MaximumModes * LabelSize;
+        injector::WriteMemory(hook::range_pattern(reinterpret_cast<uintptr_t>(site), reinterpret_cast<uintptr_t>(site) + 0x100,
+            "81 C1 00 F8 FF FF 50 51 E8").get_first<uint8_t>(2), firstTexts, true);
+        injector::WriteMemory(hook::range_pattern(reinterpret_cast<uintptr_t>(site), reinterpret_cast<uintptr_t>(site) + 0x100,
+            "05 00 F8 FF FF 50 8D 8E 0C 05 00 00 E8").get_first<uint8_t>(1), firstTexts, true);
+        auto open = hook::pattern("8D BE 64 12 00 00 BB FF FE FF FF EB").get_first<uint8_t>();
+        injector::WriteMemory<uint8_t>(open, 0xBF, true); // mov edi, Rows
+        injector::WriteMemory(open + 1, &Rows[0], true);
+        injector::MakeNOP(open + 5, 1, true);
 
         FindModeHook = safetyhook::create_inline(hook::pattern("8B 41 1C 85 C0 56 74 21 8B 4C 24 10").get_first(), FindMode);
 

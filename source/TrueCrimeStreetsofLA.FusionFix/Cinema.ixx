@@ -67,11 +67,15 @@ export namespace TrueCrimeCinema
     }
 
     // Aspect ratio for the camera: Hor+ outside story scenes and with the borders off, otherwise the original
-    // horizontal view across the picture area.
+    // horizontal view across the picture area. Letterbox alone keeps the original picture height on screens wider
+    // than the original picture and shows more at the sides, so nothing is cut off above or below.
     inline float CameraAspect(float aspect)
     {
         if (!Active())
             return aspect;
+        const int borders = Borders();
+        if (borders == 1)
+            return 4.0f / 3.0f * std::max(1.0f, aspect / CinemaAspect);
         const float picture = Width();
         if (picture <= 0.0f)
             return aspect;

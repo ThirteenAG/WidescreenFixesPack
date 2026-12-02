@@ -100,7 +100,7 @@
   "MAIN.SaveLocation.documents": "Documents",
   "MAIN.SaveLocation.programdata": "ProgramData (original)",
   "MAIN.GamepadIcons": "Gamepad Icons",
-  "MAIN.GamepadIcons.description": "Button names on the Joystick page of the Controls menu. Auto uses Xbox names.",
+  "MAIN.GamepadIcons.description": "Button names on the Joystick page of the Controls menu, in loading screen tips and in co-op training messages. Auto uses Xbox names.",
   "MAIN.Vibration": "Vibration",
   "MAIN.Vibration.description": "Lets the pad rumble with shots, explosions and hits. Applies immediately.",
   "update.availablehub": "{name} {version} is available. FusionFixHub opens when you close the game.",

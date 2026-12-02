@@ -1,8 +1,10 @@
 {
   "MAIN.CutsceneBorders": "Balken in Zwischensequenzen",
-  "MAIN.CutsceneBorders.description": "Seitenbalken erhalten den 16:9-Bildausschnitt gerenderter Zwischensequenzen auf breiteren Bildschirmen. Aus nutzt die volle Breite.",
+  "MAIN.CutsceneBorders.description": "Zwischensequenzen sind für 16:9 gestaltet. Letterbox zeigt dieses Bild auf schmaleren Bildschirmen zwischen Balken oben und unten, Seitenbalken auf breiteren Bildschirmen zwischen Balken links und rechts; Beides tut beides und zeigt überall den originalen Bildausschnitt; Aus füllt den Bildschirm. Wirkt sofort.",
   "MAIN.CutsceneBorders.0": "Aus",
+  "MAIN.CutsceneBorders.1": "Letterbox",
   "MAIN.CutsceneBorders.2": "Seitenbalken",
+  "MAIN.CutsceneBorders.3": "Beides",
   "plugin.name": "Driver Parallel Lines Fusion Fix",
   "page.display": "Anzeige",
   "page.graphics": "Grafik",

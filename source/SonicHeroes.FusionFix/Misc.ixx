@@ -21,6 +21,8 @@ import Updates;
 import Cursor;
 import Hud;
 import Intro;
+import NativeMenu;
+import Pad;
 
 namespace Shadows
 {
@@ -222,6 +224,7 @@ public:
             Resolution::Init(Windowed::CoversMonitor());
             Windowed::Init();
             Widescreen::Init();
+            SonicMenu::Init();
             Canvas::Init();
             Shadows::Init();
             SaveFolder::Init();
@@ -230,6 +233,7 @@ public:
 
             SonicHud::Init(&Screen.fWidth, &Screen.fHeight, &Screen.fHudScale, &GameplayFov::Factor, &GameplayFov::ProjectionAdjusted);
             SonicIntro::Init();
+            SonicPad::Init();
             InitUpdates();
         };
     }

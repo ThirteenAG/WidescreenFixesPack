@@ -24,6 +24,7 @@ export namespace TrueCrimeFrontend
     inline SafetyHookInline DrawHook, BatchHook, OpenHook, UpdateHook, DisplayHook, ViewerHook;
     inline thread_local int Depth = 0;
     inline std::atomic_bool Active{ false };
+    inline void (*MenuTick)(){};
 
     struct Layout
     {
@@ -184,6 +185,8 @@ export namespace TrueCrimeFrontend
     inline int __fastcall Update(uintptr_t manager, void*)
     {
         Scope scope;
+        if (MenuTick)
+            MenuTick();
         return UpdateHook.thiscall<int>(manager);
     }
 

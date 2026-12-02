@@ -22,7 +22,7 @@
 ### Input and compatibility
 
 - **Mouse input** - Use raw mouse input with a separate sensitivity multiplier, and choose whether Windows mouse speed and acceleration apply.
-- **Gamepad** — Support controllers through [Xidi](https://github.com/ThirteenAG/Xidi). Choose Xbox, PlayStation or Nintendo button labels for the Joystick page of the Controls menu; Auto uses Xbox. Vibration can be disabled independently. Camera sensitivity and inversion use the game’s own Joystick options. The d-pad moves through the interaction list (up and down) and the quick inventory instead of switching vision modes while they are open.
+- **Gamepad** — Support controllers through [Xidi](https://github.com/ThirteenAG/Xidi). Choose Xbox, PlayStation or Nintendo button labels for the Joystick page of the Controls menu; Auto uses Xbox. While the controller was used last, loading screen tips and co-op training messages name its buttons and sticks instead of keys and the mouse, in every language. Vibration can be disabled independently. Camera sensitivity and inversion use the game’s own Joystick options. The d-pad moves through the interaction list (up and down) and the quick inventory instead of switching vision modes while they are open.
 - **Audio** — Restore EAX support through [DSOAL](https://github.com/kcat/dsoal).
 - **Saved settings** — Prevent settings from resetting on each launch.
 - **High frame rates** — Camera hit, tilt and shake effects, ledge grabs while falling, cloth and animated textures keep their normal speed above 60 FPS.
@@ -50,7 +50,7 @@ Open **Settings → Plugins** to configure this fix and other installed plugins.
 
 **Window Mode** sits below Resolution on the native Display page. Choose fullscreen, windowed or borderless, then restart when prompted. The Display page's Default button also resets Window Mode.
 
-Choose the resolution, HUD width and gameplay field of view in FusionFixHub or on fusionfix.io. The gameplay FOV multiplier changes the normal following camera; aiming, gadgets and cinematic views keep their own framing. Extra widening stops at 150 degrees across, while 1.0 preserves the intended framing.
+Choose the resolution, HUD aspect ratio and gameplay field of view in FusionFixHub or on fusionfix.io. The gameplay FOV multiplier changes the normal following camera; aiming, gadgets and cinematic views keep their own framing. Extra widening stops at 150 degrees across, while 1.0 preserves the intended framing.
 
 Video Widescreen Mode offers Original aspect (the game's centred 4:3 frame) and Fill (the default, the whole screen); both show the whole video. Story videos use the same setting. Video framing and gameplay FOV changes apply while playing.
 
@@ -65,6 +65,13 @@ Pause When Unfocused pauses through the game’s own pause and sound handling. T
 Check for Updates is off by default. When enabled, a newer release is announced in a native menu page; Back returns to the previous menu.
 
 The added settings menu is for single-player. Co-op and multiplayer use their own menus. Versus runs from its own executable (Versus\System\SCCT_Versus.exe), which the fix does not cover.
+
+## Known limits
+
+- The fix covers single-player; co-op and multiplayer use their own menus, and Versus (`SCCT_Versus.exe`) is not covered.
+- Window mode, resolution, raw mouse input, the startup skips and shadow options apply after a restart.
+- Some videos have black bars in the video itself; they stay visible.
+- The field-of-view multiplier leaves aiming, gadgets and cinematic views unchanged.
 
 ## Configuration
 

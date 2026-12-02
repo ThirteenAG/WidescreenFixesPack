@@ -17,7 +17,6 @@ module;
 #include <unordered_map>
 #include "Shared/RWGTA/UpdateCheck.hpp"
 #include "Shared/RainDroplets.hpp"
-#include "Shared/PadInput.hpp"
 #include <set>
 
 export module Frontend;
@@ -1692,7 +1691,6 @@ export namespace DeerMenu
         bool requested = false;
         bool retired = false;
         bool entryPainted = false;
-        bool padBack = false;
         std::string notice;
         uint64_t paintedGeneration = 0, paintedSerial = 0;
 
@@ -1820,13 +1818,6 @@ export namespace DeerMenu
             }
             else if (session && session->open)
                 session->Frame();
-            // The pad's back button goes up a level in our pages, as Esc does
-            XINPUT_STATE pad{};
-            DWORD slot = 0;
-            const bool back = PadInput::Read(pad, slot) && (pad.Gamepad.wButtons & XINPUT_GAMEPAD_B);
-            if (back && !padBack && Private())
-                Key(128);
-            padBack = back;
         }
 
         // The pause page in the game's menu sprites: its panel and words with Plugins added between its second and

@@ -22,7 +22,7 @@
 - **Background** — The game can keep running while another window is active; the cursor stays inside the game window while the game is active.
 - **Skip intro** — The Avalanche and Eidos logo videos are skipped at startup.
 - **Frame rate limit** — An even frame rate limit, 60 FPS by default.
-- **Controller** — The bundled Xidi presents an Xbox controller to the game's own controller support.
+- **Controller** — The PC game reads only keyboard and mouse; the fix lets the controller press the keys bound to each action in Controls, so keys you change there apply to the controller too. Layout in play: left stick move, right stick look, RT fire, LT aim, A use and enter, B jump, X reload, Y stunt position, LB walk and climb, RB grenade, D-pad left/right weapons, D-pad down zoom out, D-pad up horn, RS vehicle camera, Back map, Start pause; in menus the D-pad or left stick, A or Start accept, B back, Y default settings. While the controller was used last, the menu key lines, the action prompts in play, the title screen and the Controls page name its buttons; after keyboard or mouse input they name the keys again.
 - **Update notice** — With update checks on, a newer version is announced in one line on the game's menu screens.
 - **Display scaling** — The game gets the full resolution on scaled desktops.
 
@@ -41,6 +41,7 @@ Settings › Plugins, in the main menu and in the pause menu, lists the fix and 
 | Frame rate limit | Unlimited, monitor refresh rate, 30–1000 FPS | 60 | while playing |
 | Field of view factor | 0.5–2.0 | 1.0 | while playing |
 | Cutscene borders | Off, Letterbox, Pillarbox, Both | Both | while playing |
+| Controller buttons | Auto (Xbox), Xbox, PlayStation, Nintendo | Auto | while playing |
 | Check for updates | On, Off | Off | while playing |
 | Text language | Auto, English, French, German, Italian, Spanish | Auto | while playing |
 
@@ -48,7 +49,7 @@ Presets: Vanilla keeps the original cinematic bars, shows the logo videos and le
 
 ## Known limits
 
-- The controller uses the game's own controller bindings; button prompts show keyboard keys.
+- The number keys for single weapons have no controller button; the D-pad cycles the weapons.
 
 ## Installation
 

@@ -1,8 +1,10 @@
 {
   "MAIN.CutsceneBorders": "Cutscene Borders",
-  "MAIN.CutsceneBorders.description": "Pillarbox keeps the 16:9 framing of rendered cutscenes on wider screens. Off fills the screen with a wider view.",
+  "MAIN.CutsceneBorders.description": "Cutscenes are framed for 16:9. Letterbox keeps that picture between bars above and below on narrower screens; Pillarbox keeps it between side bars on wider screens; Both does both and shows the original framing everywhere; Off fills the screen. Applies immediately.",
   "MAIN.CutsceneBorders.0": "Off",
+  "MAIN.CutsceneBorders.1": "Letterbox",
   "MAIN.CutsceneBorders.2": "Pillarbox",
+  "MAIN.CutsceneBorders.3": "Both",
   "plugin.name": "Driver Parallel Lines Fusion Fix",
   "page.display": "Display",
   "page.graphics": "Graphics",

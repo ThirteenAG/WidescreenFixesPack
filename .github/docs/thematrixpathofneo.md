@@ -12,7 +12,7 @@
 
 ## Fixes
 
-- **Resolution** — Renders at the desktop resolution, or at the resolution set in the fix's options, instead of the game's short list of 4:3 modes.
+- **Resolution** — Renders at the desktop resolution until you pick another one. The game's own Resolution option (Options › Video) steps through your monitor's modes instead of its short list of old modes; the chosen one applies when the game restarts, as in the original.
 - **Aspect ratio and field of view** — Gameplay keeps the original vertical view and shows more at the sides (Hor+); at 4:3 it is unchanged.
 - **HUD** — Health, Focus, the weapon and ammunition display and the allies' portraits sit in the top left corner of the screen, the operator's radio and the counters in the top right corner, without being stretched; the aiming reticle, prompts and subtitles stay in the middle.
 - **Menus and 2D screens** — Menus, the copyright screen and the pause screen keep their 4:3 layout in the middle of the screen.
@@ -20,7 +20,7 @@
 - **Movies** — The full-motion videos keep their proportions.
 - **Stability** — A crash that could happen right at start-up (the loading screen thread starting too early) is avoided.
 - **Display scaling** — The game stays sharp on scaled (high-DPI) desktops.
-- **Controller** — The bundled Xidi presents an Xbox-compatible controller to the game's own DirectInput controller support. Native menus and tutorial button labels follow the last input device. Use the D-pad to navigate, B to select and X to go back.
+- **Controller** — The bundled Xidi presents an Xbox-compatible controller to the game's own DirectInput controller support. While the controller is in use, the menu legends, notices, tutorial lessons and the Controls page name its buttons and sticks; keyboard or mouse input brings the key names back. Use the D-pad to navigate, B to select and X to go back.
 
 ## Options
 
@@ -32,19 +32,20 @@
 - **Skip intro** — On by default: the copyright screen at start-up is skipped. Needs a restart.
 - **Pause in background** — On by default: in a window mode the game pauses while another window is active. Off keeps it running.
 - **Confine cursor** — Keeps the mouse cursor inside the game window while the game is active.
+- **Controller buttons** — Names the controller's buttons in Xbox, PlayStation or Nintendo style. Auto uses Xbox names. Applies at once.
 - **Check for updates** — Off by default. When on, the fix asks fusionfix.io once per start whether a newer version is out and shows a notice in the game's menus; FusionFixHub opens when you close the game.
-- **Resolution width / height** — Only in the cfg and FusionFixHub's text editor. 0 uses the desktop resolution.
+- **Resolution width / height** — Set by the game's Resolution option, also in the cfg and FusionFixHub's text editor. 0 uses the desktop resolution.
 
 ---
 
 ## Settings and hub
 
-Open **Options → Plugins** from the title screen or pause menu to change settings for the fix and other installed plugins that provide a settings page. The fix creates `scripts/TheMatrixPathOfNeo.FusionFix.cfg` on first start. FusionFixHub and fusionfix.io can also change settings while the game runs. When a changed setting needs a restart, the game's menus say so at the top of the screen. Vanilla keeps the copyright screen, the game's own cutscene bars and the movies with black bars. Recommended and Enhanced skip the copyright screen, keep the original cutscene framing with side bars on wider screens and fill the screen with the movies. The presets preserve your window, resolution and input settings. Texts are available in English, French, German, Italian and Spanish.
+Open **Options → Plugins** from the title screen or pause menu to change settings for the fix and other installed plugins that provide a settings page. Each list scrolls with Up and Down, Page Up/Page Down, Home/End or the mouse wheel; categories open their own list, and Cancel returns to the row you came from. The fix creates `scripts/TheMatrixPathOfNeo.FusionFix.cfg` on first start. FusionFixHub and fusionfix.io can also change settings while the game runs. When a changed setting needs a restart, the game's menus say so at the top of the screen. Vanilla keeps the copyright screen, the game's own cutscene bars and the movies with black bars. Recommended and Enhanced skip the copyright screen, keep the original cutscene framing with side bars on wider screens and fill the screen with the movies. The presets preserve your window, resolution and input settings. Texts are available in English, French, German, Italian and Spanish.
 
 ## Known limits
 
 - The game runs at 30 frames per second, as it always has. Its world moves in fixed steps of 1/30 second and every frame shows one of those steps, so a higher frame rate would only repeat pictures; the fix keeps the original rate.
-- The resolution list in the game's own options has only its original modes and is built by the game's scripts; the fix uses the desktop resolution or the one set in its options instead, so a choice in that list has no effect.
+- Borderless always uses the desktop resolution; the Resolution option applies to Fullscreen and Windowed.
 - The window can't be resized by dragging; pick the size in the fix's options.
 - The startup logo screens are already skipped by the game itself; Skip intro removes the copyright screen.
 - The fix collects raw mouse reports in batches on a separate thread and passes the accumulated movement to the game's DirectInput path. The game's mouse sensitivity still applies.

@@ -83,5 +83,8 @@
   "MAIN_CheckForUpdates": "Cerca aggiornamenti",
   "MAIN_CheckForUpdates.description": "Cerca una nuova versione una volta quando attivato. Un avviso appare in Opzioni; FusionFixHub gestisce gli aggiornamenti dopo l’uscita dal gioco. Disattivato non effettua richieste di rete.",
   "update.availablehub": "Fusion Fix {version} è disponibile. Apri FusionFixHub dopo aver chiuso il gioco.",
-  "update.availablesite": "Fusion Fix {version} è disponibile su {page}."
+  "update.availablesite": "Fusion Fix {version} è disponibile su {page}.",
+  "MAIN_GamepadIcons": "Tasti del controller",
+  "MAIN_GamepadIcons.auto": "Auto",
+  "MAIN_GamepadIcons.description": "La pagina dei comandi avanzati indica levette, grilletti e tasti del controller in questo stile. Auto: nomi Xbox."
 }

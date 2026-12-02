@@ -39,7 +39,7 @@
   "menu.restoredefaultshelp": "Setzt die Einstellungen dieser Seite auf ihre Standardwerte zurück.",
   "menu.restartwarning": "Zum Anwenden das Spiel neu starten.",
   "WindowMode": "Fenstermodus",
-  "WindowMode.description": "Vollbild, Fenster oder randlos wählen. Neustart erforderlich; autoexec.cfg muss nicht geändert werden.",
+  "WindowMode.description": "Vollbild, Fenster oder randlos wählen. Wirkt sofort.",
   "windowmode.fullscreen": "Vollbild",
   "windowmode.windowed": "Fenster",
   "windowmode.borderless": "Randlos",

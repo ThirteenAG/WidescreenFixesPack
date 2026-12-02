@@ -5,6 +5,8 @@ module;
 
 export module Frontend;
 
+import Pad;
+
 // Menus, the title and other screen-space 2D: an 800x600 space with a centered 4:3 layout. Banners span the screen
 // horizontally while keeping their vertical alignment with the labels. Outer masks extend to the screen edges.
 namespace ScreenSpace
@@ -123,6 +125,8 @@ export void InstallScreenSpace()
         context.xmm2.f32[0] -= scale.OffsetX();
         *reinterpret_cast<float*>(context.esp + 0x10) -= scale.OffsetY();
         context.xmm0.f32[0] = context.xmm1.f32[0] = scale.Square();
+        // Only menus test their boxes against the cursor
+        TODPad::MenuInput();
     });
 }
 

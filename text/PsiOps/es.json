@@ -35,7 +35,7 @@
   "windowmode.fullscreen": "Pantalla completa",
   "windowmode.borderless": "Sin bordes",
   "textlanguage.description": "Idioma de los textos de la corrección. Auto sigue el idioma del juego.",
-  "WindowMode.description": "Pantalla completa, ventana con marco a la resolución elegida o sin bordes a la resolución del monitor. Reinicia el juego después de cambiar el modo.",
+  "WindowMode.description": "Pantalla completa, ventana con marco a la resolución elegida o sin bordes a la resolución del monitor. Se aplica al instante.",
   "windowmode.windowed": "Ventana",
   "auto": "Auto",
   "textlanguage": "Idioma de los textos",

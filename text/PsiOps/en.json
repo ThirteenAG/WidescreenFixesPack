@@ -35,7 +35,7 @@
   "windowmode.fullscreen": "Fullscreen",
   "windowmode.borderless": "Borderless",
   "textlanguage.description": "Language of the fix's own texts. Auto follows the game's language.",
-  "WindowMode.description": "Fullscreen, a framed window at the chosen resolution, or borderless at the monitor resolution. Restart the game to apply a window mode change.",
+  "WindowMode.description": "Fullscreen, a framed window at the chosen resolution, or borderless at the monitor resolution. Applies at once.",
   "windowmode.windowed": "Windowed",
   "auto": "Auto",
   "textlanguage": "Text Language",

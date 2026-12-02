@@ -108,7 +108,7 @@
   "menu.next": "Weiter",
   "page.controls": "Steuerung",
   "freecamera": "Freie Kamera",
-  "freecamera.description": "Mit dem rechten Stick oder der Maus frei um das Auto und die Spielfigur schauen, wie in San Andreas. Zu Fuß läuft die Figur dorthin, wohin du steuerst, unabhängig von der Kamera; halte die Zieltaste (rechte Maustaste oder LT), um mit Fadenkreuz zu zielen. Aus behält die festen Kameras des Spiels.",
+  "freecamera.description": "Mit dem rechten Stick oder der Maus frei um das Auto und die Spielfigur schauen, wie in San Andreas. Zu Fuß läuft die Figur dorthin, wohin du steuerst, unabhängig von der Kamera; halte die Zieltaste (rechte Maustaste oder LT), um über die Schulter mit Fadenkreuz zu zielen. Aus behält die festen Kameras des Spiels.",
   "moderncontrols": "Moderne Steuerung",
   "moderncontrols.description": "Die Controller-Belegung der neueren Ausgaben: LT halten, um beim Laufen zu zielen und zu schießen, RT feuert, RT und LT geben Gas und bremsen. Aus behält die ursprüngliche Konsolenbelegung.",
   "gamepadicons": "Controller-Symbole",

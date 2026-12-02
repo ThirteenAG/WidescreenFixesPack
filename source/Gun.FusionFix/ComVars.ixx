@@ -31,3 +31,5 @@ export GameRef<IDirect3D9*> Direct3D;
 export GameRef<void*> MenuManager;
 export GameRef<void*> MenuSymbols;
 export GameRef<int> MenuLanguage;
+// Every screen element the game lays out this frame
+export inline void (*ElementPlaced)(void*) = nullptr;
