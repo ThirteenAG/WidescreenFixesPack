@@ -307,6 +307,36 @@
       }
     },
     {
+      "id": "GRAPHICS.IncreaseLOD",
+      "type": "bool",
+      "default": 1,
+      "label": "@IncreaseLOD",
+      "description": "@IncreaseLOD.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "GRAPHICS.DepthOfField",
+      "type": "bool",
+      "default": 1,
+      "label": "@DepthOfField",
+      "description": "@DepthOfField.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 1,
+        "recommended": 1,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "MAIN.ModernControls",
       "type": "bool",
       "default": 0,

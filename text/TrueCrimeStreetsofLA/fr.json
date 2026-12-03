@@ -35,7 +35,7 @@
   "video.fill": "Remplir",
   "page.game": "Jeu",
   "CutsceneBorders": "Bandes des cinématiques",
-  "CutsceneBorders.description": "Les deux conserve le cadrage cinématique original avec des bandes à tous les formats. Désactivé remplit l’écran et élargit la vue sur les écrans larges. Les autres modes ne gardent que les bandes indiquées.",
+  "CutsceneBorders.description": "Les deux conserve le cadrage cinématique original à tous les formats, avec des bandes en haut et en bas et, sur les écrans plus larges, sur les côtés. Letterbox garde des bandes aussi hautes que dans l’original et élargit la vue sur les écrans plus larges. Pillarbox affiche l’image 4:3 originale entre des bandes latérales. Désactivé retire les bandes, remplit l’écran et élargit la vue.",
   "borders.off": "Désactivé",
   "borders.letter": "Letterbox",
   "borders.pillar": "Pillarbox",

@@ -22,14 +22,82 @@ namespace
         if (filter && !colorFilter)
             *reinterpret_cast<uint8_t*>(filter + GradeEnable) = 0;
     }
+
+    // GRAPHICS.IncreaseLOD (live): every model picks one of three detail levels by its distance in the view, compared
+    // with the two distances its model file gives; the game's LOD option shifts the levels. Each of the game's model
+    // draw paths compares the distance at one of these sites (register or loaded right before); with the setting on
+    // the distance counts as the nearest, so models keep the closest level of the LOD option at any distance.
+    template <uint32_t SafetyHookContext::* Distance>
+    void NearestLod(SafetyHookContext& regs)
+    {
+        regs.*Distance = 0x80000000u;
+    }
+
+    struct LodSite
+    {
+        const char* pattern;
+        ptrdiff_t offset;
+        void (*hook)(SafetyHookContext&);
+    };
+    constexpr LodSite LodSites[] =
+    {
+        { "8B 5C 24 44 3B 5F 04 7E 0A C7 44 24 20 04 00 00 00 EB 14 3B 1F", 4, NearestLod<&SafetyHookContext::ebx> },
+        { "8B 54 24 18 3B 53 04 7E 07 B8 04 00 00 00 EB 0A 3B 13 7F", 4, NearestLod<&SafetyHookContext::edx> },
+        { "8B 5C 24 18 3B 43 04 7E 07 B8 04 00 00 00 EB 10 3B 03", 4, NearestLod<&SafetyHookContext::eax> },
+        { "7D 1F 3B 41 04 7E 0A C7 44 24 20 04 00 00 00 EB 14 3B 01", 2, NearestLod<&SafetyHookContext::eax> },
+        { "8B 5C 24 40 3B 7B 04 7E 0B 8B 7C 24 20 B9 04 00 00 00", 4, NearestLod<&SafetyHookContext::edi> },
+        { "8B 5C 24 1C 3B 5F 04 7E 0A C7 44 24 20 04 00 00 00 EB 14 3B 1F", 4, NearestLod<&SafetyHookContext::ebx> },
+        { "8B 5C 24 60 3B 43 04 7E 0B 8B 44 24 20 BA 04 00 00 00", 4, NearestLod<&SafetyHookContext::eax> },
+        { "7D 1F 3B 41 04 7E 0A C7 44 24 28 04 00 00 00 EB 14 3B 01", 2, NearestLod<&SafetyHookContext::eax> },
+        { "8B 5C 24 14 3B 59 04 7E 0A C7 44 24 10 04 00 00 00 EB 14 3B 19", 4, NearestLod<&SafetyHookContext::ebx> },
+        { "8B 5C 24 4C 3B 53 04 7E 07 BA 04 00 00 00 EB 10 3B 13", 4, NearestLod<&SafetyHookContext::edx> },
+        { "7D 1F 3B 5F 04 7E 0A C7 44 24 1C 04 00 00 00 EB 14 3B 1F", 2, NearestLod<&SafetyHookContext::ebx> },
+        { "8B 4C 24 0C 3B 4E 04 7E 0A 5F B8 04 00 00 00 5E C2 04 00 3B 0E", 4, NearestLod<&SafetyHookContext::ecx> },
+    };
+    SafetyHookMid LodHooks[std::size(LodSites)];
+
+    void ApplyLod()
+    {
+        const bool on = FixSettings().Int("GRAPHICS.IncreaseLOD") != 0;
+        for (auto& hook : LodHooks)
+            (void)(on ? hook.enable() : hook.disable());
+    }
+
+    // GRAPHICS.DepthOfField (live): the depth of field filter (cutscenes and some gameplay moments). Off skips its
+    // draw, as the game does itself when the filter isn't set up; the hook is only in place while the setting is off.
+    SafetyHookInline DofDrawHook;
+    void __fastcall DofDraw(void*, void*, void*)
+    {
+    }
+
+    void ApplyDof()
+    {
+        const bool off = FixSettings().Int("GRAPHICS.DepthOfField") == 0;
+        (void)(off ? DofDrawHook.enable() : DofDrawHook.disable());
+    }
 }
 
 export namespace Graphics
 {
     void Init()
     {
-        auto pattern = hook::pattern("55 8B EC 83 E4 F0 8B 45 08 83 EC 14 85 C0 53 56 57 8B D1 0F 84 ? ? ? ? 80 7A 14 00");
+        // The window's largest client size (its maximum track size) was 4096x4096: wider or taller resolutions (5120
+        // wide screens, 8K, supersampled modes) were cut down to it. Raised to the largest D3D9 render target size.
+        auto pattern = hook::pattern("B8 00 10 00 00 89 4E 4C 8B C8");
+        injector::WriteMemory<uint32_t>(pattern.get_first(1), 16384, true);
+
+        pattern = hook::pattern("55 8B EC 83 E4 F0 8B 45 08 83 EC 14 85 C0 53 56 57 8B D1 0F 84 ? ? ? ? 80 7A 14 00");
         CopyCorrectorsHook = safetyhook::create_inline(pattern.get_first(), CopyCorrectors);
+
+        for (size_t i = 0; i < std::size(LodSites); ++i)
+            LodHooks[i] = safetyhook::create_mid(hook::pattern(LodSites[i].pattern).get_first(LodSites[i].offset), LodSites[i].hook, SafetyHookMid::StartDisabled);
+        ApplyLod();
+        FixSettings().OnChange("GRAPHICS.IncreaseLOD", [] { ApplyLod(); });
+
+        pattern = hook::pattern("A1 ? ? ? ? 83 B8 D4 68 00 00 01 75 09 8B 44 24 04 E8");
+        DofDrawHook = safetyhook::create_inline(pattern.get_first(), DofDraw, SafetyHookInline::StartDisabled);
+        ApplyDof();
+        FixSettings().OnChange("GRAPHICS.DepthOfField", [] { ApplyDof(); });
 
         // GRAPHICS.ShadowResolution: the shadow map size the game picks for its High shadow quality (1024); Low and
         // Medium keep their sizes

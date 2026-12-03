@@ -35,7 +35,7 @@
   "video.fill": "Ausfüllen",
   "page.game": "Spiel",
   "CutsceneBorders": "Ränder in Zwischensequenzen",
-  "CutsceneBorders.description": "Beide erhält den ursprünglichen Bildausschnitt mit Balken bei jedem Seitenverhältnis. Aus füllt den Bildschirm und zeigt auf breiten Bildschirmen seitlich mehr. Die anderen Modi behalten nur die genannten Balken.",
+  "CutsceneBorders.description": "Beide erhält den ursprünglichen Bildausschnitt bei jedem Seitenverhältnis, mit Balken oben und unten und auf breiteren Bildschirmen auch seitlich. Letterbox behält die Balken so hoch wie im Original und zeigt auf breiteren Bildschirmen seitlich mehr. Pillarbox zeigt das ursprüngliche 4:3-Bild zwischen seitlichen Balken. Aus entfernt die Balken, füllt den Bildschirm und zeigt seitlich mehr.",
   "borders.off": "Aus",
   "borders.letter": "Letterbox",
   "borders.pillar": "Pillarbox",

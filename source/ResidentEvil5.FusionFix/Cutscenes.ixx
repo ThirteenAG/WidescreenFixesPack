@@ -84,6 +84,23 @@ export namespace Cutscenes
             rect = CinemaView(*reinterpret_cast<int32_t*>(Screen + 0x50), *reinterpret_cast<int32_t*>(Screen + 0x54), *pBorders);
         });
 
+        // On screens up to 16:9 the cinema layout adds an edge mask: two thin black lines (3 of 720 units) over the
+        // top and bottom edges of the view. The bottom one sits 545 units below the view's top, the height of the
+        // game's 2.35:1 view on a 16:9 screen; on narrower screens it falls into the bottom bar. A taller view (no
+        // letterbox) would get it across the lower part of the picture, so there the mask isn't drawn
+        pattern = hook::pattern("83 EC 18 53 55 8B 6C 24 24 8B 45 08 56 57 8B F9 8B 88 FC 01 00 00");
+        static SafetyHookInline EdgeMaskHook = safetyhook::create_inline(pattern.get_first(), static_cast<void(__fastcall*)(void*, void*, void*)>(
+            [](void* mask, void*, void* context)
+        {
+            if (!Screen)
+                return;
+            const auto height = *reinterpret_cast<int32_t*>(Screen + 0x54);
+            const auto view = CinemaView(*reinterpret_cast<int32_t*>(Screen + 0x50), height, *pBorders);
+            if (float(view.top) + 545.0f * float(height) / 720.0f < float(view.bottom) - 1.0f)
+                return;
+            EdgeMaskHook.unsafe_thiscall(mask, context);
+        }));
+
         // The cutscene cameras' projection: with the horizontal field of view flag (+0x104) the game scales the
         // matrix by the view's aspect (+0x20); the fix keeps the vertical extent of the 2.35:1 view
         pattern = hook::pattern("F3 0F 59 46 20 F3 0F 11 47 14 5F 5E");

@@ -35,7 +35,7 @@
   "video.fill": "Rellenar",
   "page.game": "Juego",
   "CutsceneBorders": "Bordes de las cinemáticas",
-  "CutsceneBorders.description": "Ambas conserva el encuadre cinematográfico original con bandas en cualquier formato. Desactivadas llena la pantalla y muestra más a los lados en pantallas anchas. Los otros modos conservan solo las bandas indicadas.",
+  "CutsceneBorders.description": "Ambos conserva el encuadre cinematográfico original en cualquier formato, con bandas arriba y abajo y, en pantallas más anchas, a los lados. Letterbox mantiene las bandas tan altas como en el original y muestra más a los lados en pantallas más anchas. Pillarbox muestra la imagen 4:3 original entre bandas laterales. Desactivado quita las bandas, llena la pantalla y muestra más a los lados.",
   "borders.off": "Desactivado",
   "borders.letter": "Letterbox",
   "borders.pillar": "Pillarbox",

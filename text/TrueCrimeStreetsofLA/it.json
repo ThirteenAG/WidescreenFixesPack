@@ -35,7 +35,7 @@
   "video.fill": "Riempi",
   "page.game": "Gioco",
   "CutsceneBorders": "Bordi dei filmati",
-  "CutsceneBorders.description": "Entrambe conserva l’inquadratura cinematografica originale con bande a ogni formato. Disattivate riempie lo schermo e mostra più scena ai lati sugli schermi larghi. Gli altri modi mantengono solo le bande indicate.",
+  "CutsceneBorders.description": "Entrambi conserva l’inquadratura cinematografica originale a ogni formato, con bande sopra e sotto e, sugli schermi più larghi, ai lati. Letterbox mantiene le bande alte come nell’originale e mostra più scena ai lati sugli schermi più larghi. Pillarbox mostra l’immagine 4:3 originale tra bande laterali. Disattivato rimuove le bande, riempie lo schermo e mostra più scena ai lati.",
   "borders.off": "Disattivato",
   "borders.letter": "Letterbox",
   "borders.pillar": "Pillarbox",

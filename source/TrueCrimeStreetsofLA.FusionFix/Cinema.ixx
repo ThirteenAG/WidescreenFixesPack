@@ -12,8 +12,8 @@ import Window;
 export namespace TrueCrimeCinema
 {
     // Story scenes draw black bars whose picture height follows the screen width: 312 of 640 at full slide-in, so the
-    // original 4:3 screen showed a 640:312 picture. The picture keeps that framing at any aspect ratio: on wider
-    // screens it gets side bars (Pillarbox), and the borders setting can drop either pair of bars.
+    // original 4:3 screen showed a 640:312 picture. Both keeps that framing at any aspect ratio (side bars on wider
+    // screens), Pillarbox keeps the 4:3 view, Letterbox keeps the 4:3 bar height and widens the view.
     inline constexpr float CinemaAspect = 640.0f / 312.0f;
     inline constexpr int FullSlide = 68;
 
@@ -67,15 +67,12 @@ export namespace TrueCrimeCinema
     }
 
     // Aspect ratio for the camera: Hor+ outside story scenes and with the borders off, otherwise the original
-    // horizontal view across the picture area. Letterbox alone keeps the original picture height on screens wider
-    // than the original picture and shows more at the sides, so nothing is cut off above or below.
+    // horizontal view across the picture area. Letterbox keeps the Hor+ view: its bars cover the same share of the
+    // height as at 4:3, so the picture between them shows the original height and more at the sides.
     inline float CameraAspect(float aspect)
     {
-        if (!Active())
+        if (!Active() || Borders() == 1)
             return aspect;
-        const int borders = Borders();
-        if (borders == 1)
-            return 4.0f / 3.0f * std::max(1.0f, aspect / CinemaAspect);
         const float picture = Width();
         if (picture <= 0.0f)
             return aspect;
@@ -118,17 +115,24 @@ export namespace TrueCrimeCinema
             else if (box[1] == 2)
                 box[2] = 1;
         }
-        // The bar height is derived from the width the game reads; give it the picture width, or a width that makes
-        // the bars empty when they are off.
+        // The bar height is derived from the width the game reads: picture height = width * visible / 640. Letterbox
+        // gives it the 4:3 width so the bars cover the same share of the height as in the original, Both the picture
+        // width. Bars thinner than a pixel, or switched off, are moved off screen (an empty bar still draws a row).
         const int borders = Borders();
         const int state = box[1];
         const int slide = std::clamp(box[2] + (state == 1 ? 1 : state == 2 ? -1 : 0),
             0, FullSlide);
         const float visible = 448.0f - 2.0f * static_cast<float>(slide);
+        const auto height = static_cast<float>(TrueCrimeWindow::Height);
+        const int hidden = static_cast<int>(std::ceil((height + 4.0f) * 640.0f / visible));
         if (borders == 0 || borders == 2)
-            PictureWidth = static_cast<int>(std::ceil(static_cast<float>(TrueCrimeWindow::Height) * 640.0f / visible));
+            PictureWidth = hidden;
+        else if (borders == 1)
+            PictureWidth = static_cast<int>(std::lround(height * (4.0f / 3.0f)));
         else
             PictureWidth = static_cast<int>(std::lround(Width()));
+        if (static_cast<float>(PictureWidth) * visible / 640.0f > height - 2.0f)
+            PictureWidth = std::max(PictureWidth, hidden);
         const int result = LetterboxHook.thiscall<int>(box, pass, a2, a3, a4);
         PictureWidth = 0;
         if (state != 2 || slide > 0)

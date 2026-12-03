@@ -562,8 +562,11 @@ export namespace Controls
         // traces the gun's line (LaserTrace): the aim point ends on the first wall, object or enemy, the enemy is marked
         // as aimed at, and the result (1 enemy, 2 object) makes the laser draw its dot there. For keyboard/mouse it
         // skips the trace and passes the crosshair's result instead (esp + 0x14, copied right after), so the forced
-        // laser ran on past the target and no dot was drawn. With the laser forced the pad's trace runs here as well;
-        // the mouse shot point it also writes (+0x2700) is kept, so shots still go where the mouse aims.
+        // laser ran on past the target and no dot was drawn. With the laser forced the pad's trace runs here as well.
+        // Mouse shots fly from the shot origin (+0x26F0) through the point under the crosshair to the shot point
+        // (+0x2700), while the gun's line follows the arm's pose and points a little beside it; the laser is aimed
+        // along the shots' line first, so it ends where the shots land. The mouse shot point the trace also writes is
+        // kept. The trace's result 3 (level geometry) gets the dot too, so the laser shows where it hits everywhere.
         pattern = hook::pattern("83 B8 98 00 00 00 00 75 ? 8B 54 24 ? 89 54 24 ? EB ? 8B CE E8");
         static auto LaserTrace = (int(__fastcall*)(uintptr_t, void*))injector::GetBranchDestination(pattern.get_first(21)).as_int();
         static auto LaserTraceHook = safetyhook::create_mid(pattern.get_first(9), [](SafetyHookContext& regs)
@@ -572,10 +575,26 @@ export namespace Controls
             auto ch = regs.esi;
             if (!forceLaser || !PlayerFor(ch) || !KeyboardPlayer(ch))
                 return;
-            float shot[3];
-            std::memcpy(shot, reinterpret_cast<void*>(ch + 0x2700), sizeof(shot));
-            *reinterpret_cast<int*>(regs.esp + 0x14) = LaserTrace(ch, nullptr);
-            std::memcpy(reinterpret_cast<void*>(ch + 0x2700), shot, sizeof(shot));
+            auto origin = reinterpret_cast<float*>(ch + 0x26F0);
+            auto shotPoint = reinterpret_cast<float*>(ch + 0x2700);
+            auto aimPoint = reinterpret_cast<float*>(ch + 0x2720);
+            float shot[3], toShot[3], toAim[3];
+            std::memcpy(shot, shotPoint, sizeof(shot));
+            for (int i = 0; i < 3; ++i)
+            {
+                toShot[i] = shot[i] - origin[i];
+                toAim[i] = aimPoint[i] - origin[i];
+            }
+            const float shotLength = std::sqrt(toShot[0] * toShot[0] + toShot[1] * toShot[1] + toShot[2] * toShot[2]);
+            const float aimLength = std::sqrt(toAim[0] * toAim[0] + toAim[1] * toAim[1] + toAim[2] * toAim[2]);
+            if (shotLength > 1.0f && aimLength > 1.0f)
+            {
+                for (int i = 0; i < 3; ++i)
+                    aimPoint[i] = origin[i] + toShot[i] * ((std::max)(aimLength, shotLength) / shotLength);
+            }
+            auto result = LaserTrace(ch, nullptr);
+            *reinterpret_cast<int*>(regs.esp + 0x14) = result == 3 ? 2 : result;
+            std::memcpy(shotPoint, shot, sizeof(shot));
         });
 
         // The keyboard/mouse crosshair: the HUD cockpit (character +0x2640, its character at +0x1A0) shows its reticle

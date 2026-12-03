@@ -2,7 +2,7 @@
 
 <img src="https://thirteenag.github.io/screens/re5/main2.jpg" width="760" alt="Resident Evil 5 Fusion Fix">
 
-**Resident Evil 5 Fusion Fix** puts the HUD at the edges of wide screens, fixes camera near clipping in co-op and the menus' side panels, and adds modern controls, a knife parry, a colour filter switch, a field of view setting, a side-by-side split screen layout, intro skipping, window modes, play in the background and Logitech RGB lighting.
+**Resident Evil 5 Fusion Fix** puts the HUD at the edges of wide screens, fixes camera near clipping in co-op and the menus' side panels, and adds modern controls, a knife parry, a colour filter switch, more detailed distant models, a depth of field switch, a field of view setting, a side-by-side split screen layout, intro skipping, window modes, play in the background and Logitech RGB lighting.
 
 [Website](https://thirteenag.github.io/wfp#re5) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/ResidentEvil5.FusionFix/dllmain.cpp)
 
@@ -16,6 +16,8 @@
 - **Co-op camera** — Correct near clipping that lets the camera see through walls.
 - **Widescreen HUD** — On screens wider than 16:9 the game keeps its whole HUD in a centred 16:9 box. The fix moves the life gauges, ammo, partner status, action buttons, prompts (boxes and their text together) and the saving notice to the screen's edges, keeping their size. The inventory, map and menus stay centred as the game draws them; markers placed over characters and items stay on them.
 - **Menu side panels** — The black panels beside the 16:9 menus covered only part of the sides at most resolutions; they now cover them fully.
+- **Resolution limit** — The game's window could not be larger than 4096x4096, so wider or taller resolutions (5120x1440, 7680x2160, supersampled modes) were cut down to 4096. Larger sizes now work.
+- **Cutscene edge line** — With cutscene borders off a thin black line crossed the lower part of cutscenes and the opening movie. It is gone.
 - **Opening movie** — On screens between 16:9 and 2.35:1 (e.g. 21:9) the game enlarged the 2.35:1 opening movie past the screen's sides; it now shows the whole picture.
 
 ## Options
@@ -35,6 +37,8 @@
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Shadow resolution** — Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024. Needs a restart.
 - **Colour filter** — Off removes the yellow-orange colour grade of the levels; the game's own Special Settings filters still work.
+- **Increase level of detail** — Characters, objects and scenery keep their most detailed models at any distance (the most detailed of the game's LOD option) instead of switching to simpler ones far away.
+- **Depth of field** — Off keeps the whole picture sharp in cutscenes and the gameplay scenes that blur the background or foreground.
 - **Modern controls** — Controls like Resident Evil 6, for pad and keyboard/mouse:
   - A free over-the-shoulder camera: the right stick or the mouse turns it around the character and it stays where you leave it. It uses the game's own camera rig and wall handling; the mouse turns the view 1:1 in the same frame (the game's camera smoothing stays for the pad).
   - Movement relative to the camera; walking, running and stopping are the game's own.
@@ -44,7 +48,7 @@
   - Quick turn: A with the stick toward the camera (keyboard: the quick turn key); the camera swings behind.
   - Dodges: while aiming, A with the stick to a side or back (keyboard: the quick turn key with a direction) plays the game's avoid actions (the dodges of the QTEs): a side roll or a jump back.
 - **Controller icons** — Auto, Xbox, PlayStation or Nintendo button symbols in the prompts and the action buttons; Auto and Xbox keep the game's own.
-- **Laser sight with keyboard/mouse** — Keyboard/mouse aiming looks exactly like the pad's: the weapon's laser sight shows and the crosshair is hidden (the sniper scope keeps its reticle).
+- **Laser sight with keyboard/mouse** — Keyboard/mouse aiming shows the weapon's laser sight instead of the crosshair (the sniper scope keeps its reticle). The laser ends where the shots land and its dot shows there on walls, the ground and objects as well as on enemies.
 - **Turn speed while moving** — How fast the character turns while walking and running, with the mouse or a stick. The game turns much slower on the move than standing still, slowest while running; 1.0x keeps the game's speed, higher values turn faster. With modern controls the camera turns freely, so this doesn't apply there.
 - **Knife parry** — Raise or swing the knife just before a Majini's melee attack or grab lands to block it: no damage (a grab doesn't latch on), the character plays the game's guard reaction (or keeps swinging) and the enemy reels as from a head shot, which opens the usual melee prompt for a follow-up.
 
@@ -63,7 +67,7 @@ The game's Options menu (at the title screen and in the pause menu) has the fix'
 Field of view, Modern controls, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
 to default resets them too), and the added **PLUGINS** row lists the fix and every other loaded plugin with settings.
 Each plugin's page has its preset, its settings or a row per category that opens them, and Restore defaults for that page. The lists scroll, also with the mouse wheel, and Back returns to the row you came from. FusionFixHub and fusionfix.io change
-the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them; **Enhanced** also turns off the colour filter. Modern controls, laser sight, turn speed while moving and knife parry remain player choices. The field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, modern
+the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field. Modern controls, laser sight, turn speed while moving and knife parry remain player choices. The field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
 controls, laser sight, turn speed while moving, knife parry and update check apply at once. Reopen the Plugins page after changing its language;
 window mode, intro skipping and RGB lighting apply after a restart. The window mode and update check are the player's choice.
 
