@@ -37,9 +37,81 @@ namespace ctw
             }
         } hint;
 
-        // Sprite type byte: 0x0E is a text string, 0x10 its drop shadow, which is
-        // parented (+8) to the string it follows.
-        inline constexpr uint8_t textSprite = 0x0E, textShadow = 0x10;
+        // Sprite type byte: 0x0E is a text string drawn as a black shadow; its
+        // coloured copy is parented (+8) to it.
+        inline constexpr uint8_t textSprite = 0x0E;
+
+        // Text sprites (+21 kind 2 or 3) only hold a translation; their glyph quads
+        // are laid out around it, so a right-aligned string can sit far from the
+        // sprite's own position. Its glyph vertices (16 bytes, s16 x/y at +8/+10)
+        // follow per-run vertex counts.
+        struct TextBounds
+        {
+            int left, right, bottom, top;
+        };
+        bool GlyphBounds(uintptr_t instance, TextBounds& bounds)
+        {
+            const uint8_t kind = at<uint8_t>(instance + 21);
+            if (kind != 2 && kind != 3)
+                return false;
+            uintptr_t text = at<uintptr_t>(instance + 72);
+            if (kind == 3)
+                text = Guest(text, 20) ? at<uintptr_t>(text + 16) : 0;
+            if (!Guest(text, 100))
+                return false;
+            const auto runs = text + 12;
+            unsigned count = 0;
+            for (unsigned run = 0; run != 40; ++run)
+            {
+                const unsigned vertices = at<uint16_t>(runs + 2 + run * 2);
+                if (!vertices)
+                    break;
+                count += vertices;
+            }
+            const auto vertices = at<uintptr_t>(runs + 84);
+            if (!count || count > 4096 || !Guest(vertices, count * 16))
+                return false;
+            bounds = { 32767, -32768, 32767, -32768 };
+            for (unsigned i = 0; i != count; ++i)
+            {
+                const int x = at<int16_t>(vertices + i * 16 + 8), y = at<int16_t>(vertices + i * 16 + 10);
+                bounds.left = std::min(bounds.left, x);
+                bounds.right = std::max(bounds.right, x);
+                bounds.bottom = std::min(bounds.bottom, y);
+                bounds.top = std::max(bounds.top, y);
+            }
+            return true;
+        }
+
+        // A text copy uses the sprite it is parented to, so shadow and string stay
+        // together.
+        uintptr_t TextOwner(uintptr_t instance)
+        {
+            const auto parent = at<uintptr_t>(instance + 8);
+            if (Guest(parent, 76) && (at<uint8_t>(instance + 21) == 2 || at<uint8_t>(instance + 21) == 3) &&
+                (at<uint8_t>(parent + 21) == 2 || at<uint8_t>(parent + 21) == 3))
+                return parent;
+            return instance;
+        }
+
+        // Native position of a sprite: its own coordinates, or the middle of its
+        // glyphs for text.
+        HudAnchor SpritePosition(uintptr_t instance, TextBounds* glyphs = nullptr)
+        {
+            float x = float(at<int16_t>(instance + 26) + at<int16_t>(instance + 30));
+            float y = float(272 + at<int16_t>(instance + 32) - at<int16_t>(instance + 28));
+            TextBounds bounds;
+            if (GlyphBounds(instance, bounds))
+            {
+                if (glyphs)
+                    *glyphs = { int(x) + bounds.left, int(x) + bounds.right, int(y) + bounds.bottom, int(y) + bounds.top };
+                x += 0.5f * float(bounds.left + bounds.right);
+                y += 0.5f * float(bounds.bottom + bounds.top);
+            }
+            else if (glyphs)
+                *glyphs = { int(x), int(x), int(y), int(y) };
+            return { x, y };
+        }
 
         // The button-help bar shown under gameplay overlays such as weapon select
         // ("Navigate  Select  Cancel") is one bottom-row text line starting at the
@@ -48,26 +120,21 @@ namespace ctw
         // whole line centred, like the same bar on PDA and apartment screens.
         bool HelpBarText(uintptr_t instance)
         {
-            if (at<uint8_t>(instance + 19) == textShadow)
-            {
-                const auto parent = at<uintptr_t>(instance + 8);
-                if (!Guest(parent, 76))
-                    return false;
-                instance = parent;
-            }
             if (at<uint8_t>(instance + 19) != textSprite)
                 return false;
-            const int x = at<int16_t>(instance + 26) + at<int16_t>(instance + 30);
+            TextBounds glyphs;
+            SpritePosition(instance, &glyphs);
             const int y = 272 + at<int16_t>(instance + 32) - at<int16_t>(instance + 28);
-            return x >= 0 && x <= 8 && y >= 0 && y <= 24;
+            return glyphs.left >= 0 && glyphs.left <= 8 && y >= 0 && y <= 24;
         }
 
         HudAnchor SpriteAnchor(uintptr_t instance)
         {
+            instance = TextOwner(instance);
             if (HelpBarText(instance))
                 return {240.0f, 0.0f};
-            const float x = float(at<int16_t>(instance + 26) + at<int16_t>(instance + 30));
-            const float y = float(272 + at<int16_t>(instance + 32) - at<int16_t>(instance + 28));
+            const auto position = SpritePosition(instance);
+            const float x = position.x, y = position.y;
             return {x <= 120 ? 0.0f : x >= 360 ? 480.0f
                                                : 240.0f,
                     y <= 96 ? 0.0f : y >= 176 ? 272.0f

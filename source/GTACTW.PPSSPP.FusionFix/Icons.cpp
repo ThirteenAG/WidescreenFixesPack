@@ -20,8 +20,9 @@ namespace ctw
         constexpr auto folder = "ms0:/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/";
         constexpr unsigned side = 256;
         // The original font texture: its colours and the 48 glyph rows (6 swizzled
-        // block rows of 128-byte lines).
-        constexpr uint32_t paletteHash = 0x772EB874u, glyphHash = 0x7F3440D9u;
+        // block rows of 128-byte lines). The Japanese release redraws the face and
+        // shoulder button glyphs in the same cells.
+        constexpr uint32_t paletteHash = 0x772EB874u, glyphHashes[] = { 0x7F3440D9u, 0x246A48ADu };
         constexpr unsigned glyphBytes = 6 * 8 * 128;
         alignas(64) uint8_t texture[16 + side * side + 256 * 4];
         alignas(4) uint8_t setData[8 * 1024];
@@ -123,7 +124,8 @@ namespace ctw
                 return false;
             if (header == verified)
                 return true;
-            if (Hash(header + 16, glyphBytes) != glyphHash)
+            const uint32_t glyphHash = Hash(header + 16, glyphBytes);
+            if (glyphHash != glyphHashes[0] && glyphHash != glyphHashes[1])
                 return false;
             verified = header;
             return true;
