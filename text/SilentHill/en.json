@@ -25,7 +25,7 @@
   "displaymode.borderless": "Borderless",
   "displaymode.windowed": "Window",
   "cinematicbars": "Cinematic Bars",
-  "cinematicbars.description": "Black bars in cutscenes, as on the PS2",
+  "cinematicbars.description": "Black bars in cutscenes",
   "movies": "Movies",
   "movies.description": "Original shows the movies as the game does, whole inside its centred 4:3 frame with black bars around them. Fill Screen fits the whole movie to the screen, without cutting anything off or stretching it.",
   "movies.original": "Original",

@@ -27,7 +27,7 @@
   "MAIN.CursorSensitivity": "Zeigerempfindlichkeit",
   "MAIN.CursorSensitivity.description": "Faktor für die Mauszeigergeschwindigkeit im Menü.",
   "GRAPHICS.ConsoleGamma": "Konsolen-Gamma",
-  "GRAPHICS.ConsoleGamma.description": "Gamma-Kurve mit stärkerem Kontrast und kräftigeren Farben, ähnlich GTA IV auf Xbox 360. Neustart erforderlich.",
+  "GRAPHICS.ConsoleGamma.description": "Gamma-Kurve mit stärkerem Kontrast und kräftigeren Farben. Neustart erforderlich.",
   "GRAPHICS.AntiAliasing": "SMAA",
   "GRAPHICS.AntiAliasing.description": "Aktiviert SMAA-Kantenglättung. Nicht mit MSAA kombinierbar. Neustart erforderlich.",
   "MAIN.FOVFactor": "Sichtfeld-Multiplikator im Spiel",

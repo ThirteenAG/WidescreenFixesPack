@@ -38,7 +38,7 @@
     "antialiasing": "Anti-Aliasing",
     "antialiasing.description": "SMAA smooths the edges of each picture. Needs d3d8to9.",
     "consolegamma": "Console Gamma",
-    "consolegamma.description": "Deeper contrast and colors, like the Xbox 360 version. Needs d3d8to9.",
+    "consolegamma.description": "Deeper contrast and colors. Needs d3d8to9.",
     "TCNYC.RawInputMouse": "Mouse camera",
     "TCNYC.RawInputMouse.description": "The mouse turns the camera on foot and in vehicles; after 5 seconds without mouse movement the game's camera takes over again. Restart the game after changing this option.",
     "TCNYC.InvertMouseY": "Invert mouse look",

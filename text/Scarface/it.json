@@ -28,7 +28,7 @@
   "RestoreCharacterBlood": "Sangue sui personaggi",
   "RestoreCharacterBlood.description": "Ripristina il sangue sui personaggi della versione PS2.",
   "RestoreWindowDamage": "Danni ai finestrini",
-  "RestoreWindowDamage.description": "Ripristina il vetro incrinato dei finestrini delle auto danneggiate delle versioni console.",
+  "RestoreWindowDamage.description": "Mostra il vetro incrinato dei finestrini delle auto danneggiate, che la versione PC non mostra mai.",
   "ConsoleGamma": "Gamma console",
   "ConsoleGamma.description": "Usa la curva gamma della console per colori più intensi e più contrasto.",
   "camera.fovfactor": "Campo visivo",

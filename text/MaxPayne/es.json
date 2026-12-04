@@ -55,7 +55,7 @@
   "antialiasing": "Antialiasing",
   "antialiasing.description": "SMAA suaviza los bordes de la imagen. Necesita d3d8to9 y el antialiasing del juego desactivado.",
   "consolegamma": "Gamma de consola",
-  "consolegamma.description": "Contraste y colores más intensos, como GTA IV en Xbox 360. Necesita d3d8to9.",
+  "consolegamma.description": "Contraste y colores más intensos. Necesita d3d8to9.",
   "vsync": "Sincronización vertical",
   "vsync.description": "Espera a la pantalla en pantalla completa. En ventana nunca espera.",
   "mousesmoothing": "Suavizado del ratón",

@@ -13,7 +13,7 @@
 ## Visual Improvements
 
 * **Character LOD** - forces the highest character LOD models
-* **Xbox Shadows and Water Shader** - restores these effects from the original Xbox version
+* **Shadow Buffers and Water Shader** - restores the game's shadow-buffer shadows and water shader
 * **Widescreen Scope** - optional: the sniper scope frame sits at the screen edges instead of the 4:3 edges
 * **Goggles Light Color** - optional: recolors the lights of Sam's goggles and OPSAT with the Ops Suit Light colors from Splinter Cell Blacklist
 * **Shadow Resolution** - shadow resolution can now be increased past the default values

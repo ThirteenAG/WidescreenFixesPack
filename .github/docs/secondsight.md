@@ -16,7 +16,7 @@
 - **Aspect ratio and field of view** — Correct widescreen projection for gameplay, cutscenes and the 3D menus, with the original tuned framing; it follows a resolution change.
 - **Menus** — The menus stay in their 4:3 frame in the middle of the screen.
 - **Display scaling** — The game gets the full resolution on scaled desktops.
-- **Controller** — The PC version reads only the keyboard and mouse. The fix comes with Xidi, which turns an Xbox-compatible controller into the game's default keys and mouse, laid out like the console version: left stick move, right stick look, RT fire, LT aim, A, B, X, Y, LB, RB and the D-pad on the console buttons' keys, stick clicks crouch and zoom, Start the in-game menu. The layout is in `Xidi.ini`; keep the game's default controls for it.
+- **Controller** — The PC version reads only the keyboard and mouse. The fix comes with Xidi, which turns an Xbox-compatible controller into the game's default keys and mouse: left stick move, right stick look, RT fire, LT aim, A, B, X, Y, LB, RB and the D-pad on the console buttons' keys, stick clicks crouch and zoom, Start the in-game menu. The layout is in `Xidi.ini`; keep the game's default controls for it.
 
 ## Options
 

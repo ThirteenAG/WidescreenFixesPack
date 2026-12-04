@@ -57,7 +57,7 @@
 - **Motion Blur** - turn motion blur off without losing other effects such as screen flashes or light trails; while the game is paused (menus, messages) the frozen picture behind them has no motion blur, so it looks the same at any frame rate
 - **Contrails** - turn off the wind trails behind fast cars
 - **Rain Droplet Size** - adjusts the size of the on-screen rain droplets
-- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors, similar to how GTA IV looked on the Xbox 360; off by default, on in the Enhanced preset
+- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors; off by default, on in the Enhanced preset
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect; on by default, off in the Vanilla preset
 - **AA Artifact Fix** - hides the 1px lines at the screen edges caused by MSAA (top and left, or all sides)
 <br clear="both">

@@ -27,7 +27,7 @@
   "MAIN.CursorSensitivity": "Sensibilidad del cursor",
   "MAIN.CursorSensitivity.description": "Multiplica la velocidad del cursor del ratón en los menús.",
   "GRAPHICS.ConsoleGamma": "Gamma de consola",
-  "GRAPHICS.ConsoleGamma.description": "Curva gamma con más contraste y colores intensos, como GTA IV en Xbox 360. Es necesario reiniciar.",
+  "GRAPHICS.ConsoleGamma.description": "Curva gamma con más contraste y colores intensos. Es necesario reiniciar.",
   "GRAPHICS.AntiAliasing": "SMAA",
   "GRAPHICS.AntiAliasing.description": "Activa suavizado SMAA. Incompatible con MSAA. Es necesario reiniciar.",
   "MAIN.FOVFactor": "Multiplicador del campo de visión",

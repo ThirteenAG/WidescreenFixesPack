@@ -28,7 +28,7 @@
   "RestoreCharacterBlood": "Blut an Figuren",
   "RestoreCharacterBlood.description": "Stellt das Blut an den Figuren aus der PS2-Version wieder her.",
   "RestoreWindowDamage": "Fensterschäden",
-  "RestoreWindowDamage.description": "Stellt das gesplitterte Glas an beschädigten Autofenstern aus den Konsolenversionen wieder her.",
+  "RestoreWindowDamage.description": "Zeigt das gesplitterte Glas an beschädigten Autofenstern, das die PC-Version nie darstellt.",
   "ConsoleGamma": "Konsolen-Gamma",
   "ConsoleGamma.description": "Verwendet die Gammakurve der Konsole für tiefere Farben und mehr Kontrast.",
   "camera.fovfactor": "Sichtfeld",

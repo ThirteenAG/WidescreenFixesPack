@@ -64,7 +64,7 @@
 - **Registry-Free Settings** - optionally saves all game settings to `settings.ini` instead of the registry
 - **Shadow Resolution** - configurable dynamic shadow resolution (1024 / 2048 / 4096 / 8192 in the menu, up to 16384 on fusionfix.io or in FusionFixHub)
 - **Motion Blur** - turn motion blur off without affecting the other World FX
-- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors, similar to how GTA IV looked on the Xbox 360 (off by default, on in Enhanced)
+- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors (off by default, on in Enhanced)
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect (Off or SMAA), listed next to the game's own anti-aliasing; on by default, off in the Vanilla preset
 - **AA Artifact Fix** - hides the 1px lines at the screen edges caused by MSAA (top and left, or all sides)
 <br clear="both">

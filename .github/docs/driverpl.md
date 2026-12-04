@@ -44,7 +44,7 @@ SMAA requires the game's MSAA setting to be disabled.
 - **Controller Icons** - Xbox, PlayStation or Nintendo artwork on native binding names. Auto uses Xbox. Native XInput controls remain in use; deadzone and vibration are configurable.
 - **Check for Updates** - optional and off by default; an available release is announced in Plugins.
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors, similar to GTA IV on the Xbox 360
+- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **Confine cursor** - Keeps the pointer inside the active game window and releases it when the game loses focus.
 ---
 

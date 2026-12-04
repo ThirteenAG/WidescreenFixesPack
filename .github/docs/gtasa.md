@@ -84,7 +84,7 @@
 <td width="58%" valign="middle">
 
 - **Transparent Menu** - makes the menu background transparent with a blur
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors, similar to GTA IV on the Xbox 360
+- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **AA Artifact Fix** - hides the 1px lines at the top and left of the screen caused by MSAA
 - **Anti-Aliasing** - Off or SMAA
 

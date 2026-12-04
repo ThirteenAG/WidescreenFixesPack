@@ -25,7 +25,7 @@
   "displaymode.borderless": "Sans bordure",
   "displaymode.windowed": "Fenêtre",
   "cinematicbars": "Bandes noires",
-  "cinematicbars.description": "Bandes noires pendant les scènes, comme sur PS2",
+  "cinematicbars.description": "Bandes noires pendant les scènes",
   "movies": "Vidéos",
   "movies.description": "Original affiche les vidéos comme le jeu, en entier dans son cadre 4:3 centré avec des bandes noires autour. Plein écran adapte la vidéo entière à l'écran, sans rien couper ni étirer.",
   "movies.original": "Original",

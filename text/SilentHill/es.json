@@ -25,7 +25,7 @@
   "displaymode.borderless": "Sin bordes",
   "displaymode.windowed": "Ventana",
   "cinematicbars": "Bandas negras",
-  "cinematicbars.description": "Bandas negras en las escenas, como en PS2",
+  "cinematicbars.description": "Bandas negras en las escenas",
   "movies": "Vídeos",
   "movies.description": "Original muestra los vídeos como el juego, completos dentro de su marco 4:3 centrado con franjas negras alrededor. Pantalla llena ajusta el vídeo entero a la pantalla, sin cortar ni estirar nada.",
   "movies.original": "Original",

@@ -18,7 +18,7 @@
   "MAIN.RightStickDeadzone": "Right Stick Deadzone",
   "MAIN.RightStickDeadzone.description": "Right stick deadzone in percent.",
   "GRAPHICS.ConsoleGamma": "Console Gamma",
-  "GRAPHICS.ConsoleGamma.description": "A gamma curve like the console versions of GTA IV.",
+  "GRAPHICS.ConsoleGamma.description": "A gamma curve with deeper contrast and colors.",
   "GRAPHICS.AntiAliasing": "SMAA",
   "GRAPHICS.AntiAliasing.description": "Smooths jagged edges at a small cost.",
   "GRAPHICS.Water": "Water",

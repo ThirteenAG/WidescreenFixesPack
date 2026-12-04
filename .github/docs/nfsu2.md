@@ -69,7 +69,7 @@ Menu Text Language is on fusionfix.io and in FusionFixHub, on the Compatibility 
 
 <img src="https://thirteenag.github.io/screens/nfsu2/race3.jpg" width="360" align="left" style="margin: 0 24px 0px 0;" alt="Racing">
 
-- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors, similar to how GTA IV looked on the Xbox 360; off by default, on in the Enhanced preset
+- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors; off by default, on in the Enhanced preset
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect; on by default, off in the Vanilla preset
 - **AA Artifact Fix** - hides the 1px lines at the screen edges caused by MSAA (top and left, or all sides)
 <br clear="both">

@@ -39,7 +39,7 @@ Raw mouse input uses mouse movement directly, with a separate multiplier for the
 
 ## Other features
 
-Optional SMAA, console-style gamma, PS2 character blood and the console cracked glass on damaged car windows use the native Direct3D 9 renderer. Skip Intro skips startup legal screens, logos and the single-button load-success notice. Skip Press Start separately bypasses the start screen. Weapons use their real maximum recoil.
+Optional SMAA, console-style gamma, PS2 character blood and cracked glass on damaged car windows use the native Direct3D 9 renderer. Skip Intro skips startup legal screens, logos and the single-button load-success notice. Skip Press Start separately bypasses the start screen. Weapons use their real maximum recoil.
 
 Check for Updates defaults to Off and makes no request while disabled. When enabled, a newer fix version produces a notice in Options. FusionFixHub opens on the update after the game exits when it is installed.
 

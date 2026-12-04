@@ -18,7 +18,7 @@
   "MAIN.RightStickDeadzone": "Rechte Stick-Totzone",
   "MAIN.RightStickDeadzone.description": "Totzone des rechten Sticks in Prozent.",
   "GRAPHICS.ConsoleGamma": "Konsolen-Gamma",
-  "GRAPHICS.ConsoleGamma.description": "Gammakurve ähnlich den Konsolenversionen von GTA IV.",
+  "GRAPHICS.ConsoleGamma.description": "Gammakurve mit tieferem Kontrast und kräftigeren Farben.",
   "GRAPHICS.AntiAliasing": "SMAA",
   "GRAPHICS.AntiAliasing.description": "Glättet Kanten bei geringer Mehrbelastung.",
   "GRAPHICS.Water": "Wasser",

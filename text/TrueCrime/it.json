@@ -38,7 +38,7 @@
     "antialiasing": "Antialiasing",
     "antialiasing.description": "SMAA smussa i bordi di ogni fotogramma. Richiede d3d8to9.",
     "consolegamma": "Gamma console",
-    "consolegamma.description": "Contrasto e colori più profondi, come su Xbox 360. Richiede d3d8to9.",
+    "consolegamma.description": "Contrasto e colori più profondi. Richiede d3d8to9.",
     "TCNYC.RawInputMouse": "Telecamera col mouse",
     "TCNYC.RawInputMouse.description": "Il mouse ruota la telecamera a piedi e sui veicoli; dopo 5 secondi senza movimento torna la telecamera del gioco. Riavvio richiesto.",
     "TCNYC.InvertMouseY": "Inverti visuale mouse",

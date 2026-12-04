@@ -55,7 +55,7 @@
   "antialiasing": "Anticrénelage",
   "antialiasing.description": "Le SMAA lisse les contours de l’image. Nécessite d3d8to9 et la désactivation de l’anticrénelage du jeu.",
   "consolegamma": "Gamma console",
-  "consolegamma.description": "Contraste et couleurs plus profonds, comme GTA IV sur Xbox 360. Demande d3d8to9.",
+  "consolegamma.description": "Contraste et couleurs plus profonds. Demande d3d8to9.",
   "vsync": "Synchronisation verticale",
   "vsync.description": "Attend l'écran en plein écran. Le mode fenêtré n'attend jamais.",
   "mousesmoothing": "Lissage de la souris",

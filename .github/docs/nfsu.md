@@ -56,7 +56,7 @@ Menu Text Language (the language of the Plugins menu) is on fusionfix.io and in 
 <img src="https://thirteenag.github.io/screens/nfsu/drift.jpg" width="360" align="right" style="margin: 0 24px 0px 0;" alt="Resolution selector in the menu">
 
 - **Custom Save Directory** - redirect user files to any subfolder in game directory
-- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors, similar to how GTA IV looked on the Xbox 360; off by default, on in the Enhanced preset
+- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors; off by default, on in the Enhanced preset
 - **Anti-Aliasing** - SMAA (the default) or off
 - **AA Artifact Fix** - hides the 1px lines at the screen edges caused by MSAA (top and left, or all sides)
 <br clear="both">

@@ -55,7 +55,7 @@
   "antialiasing": "Kantenglättung",
   "antialiasing.description": "SMAA glättet die Kanten des Bildes. Benötigt d3d8to9 und die ausgeschaltete Kantenglättung des Spiels.",
   "consolegamma": "Konsolen-Gamma",
-  "consolegamma.description": "Tieferer Kontrast und kräftigere Farben, wie GTA IV auf der Xbox 360. Braucht d3d8to9.",
+  "consolegamma.description": "Tieferer Kontrast und kräftigere Farben. Braucht d3d8to9.",
   "vsync": "Vertikale Synchronisation",
   "vsync.description": "Wartet im Vollbild auf den Bildschirm. Im Fenstermodus wird nie gewartet.",
   "mousesmoothing": "Mausglättung",

@@ -33,7 +33,7 @@
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect; restart to change
 - **Frame Rate Limit** - choose a limit from 30 to 1000 FPS, follow the monitor refresh rate, or use Unlimited. The default is 60 FPS; demanding scenes may run below the selected limit.
 - **Anisotropic Filtering** - sharper textures at steep viewing angles, up to 16x
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors, similar to GTA IV on the Xbox 360; restart to change
+- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors; restart to change
 - **Confine Cursor** - keeps the mouse cursor inside the game window
 - **Pause on Focus Loss** - pauses the game while another window is active; off keeps it running in the background
 - **Raw Mouse Input** - keeps every bit of mouse movement between controller updates, for smoother mouse look and menu cursor

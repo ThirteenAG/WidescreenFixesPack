@@ -18,7 +18,7 @@
   "MAIN.RightStickDeadzone": "Zone morte du stick droit",
   "MAIN.RightStickDeadzone.description": "Zone morte du stick droit, en pourcentage.",
   "GRAPHICS.ConsoleGamma": "Gamma console",
-  "GRAPHICS.ConsoleGamma.description": "Courbe gamma proche des versions console de GTA IV.",
+  "GRAPHICS.ConsoleGamma.description": "Courbe gamma avec plus de contraste et des couleurs plus profondes.",
   "GRAPHICS.AntiAliasing": "SMAA",
   "GRAPHICS.AntiAliasing.description": "Lisse les contours avec un faible coût.",
   "GRAPHICS.Water": "Eau",

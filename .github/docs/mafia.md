@@ -40,7 +40,7 @@
 - **Portable engine settings** - Mafia reads its initial engine configuration from Setup.exe and saves subsequent engine settings in the fix's configuration file.
 - **Window Mode** - fullscreen, framed window or borderless; the chosen mode applies at startup. Alt+Enter switches between fullscreen and the last window mode and keeps the framed window's position. The framed window keeps the chosen resolution on high-DPI displays
 - **Stick Deadzones** - configurable deadzones for the left and right stick (otherwise the camera just spins on its own)
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors, similar to GTA IV on the Xbox 360
+- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect
 
 ---

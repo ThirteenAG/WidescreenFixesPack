@@ -38,7 +38,7 @@
     "antialiasing": "Antialiasing",
     "antialiasing.description": "SMAA suaviza los bordes de cada imagen. Requiere d3d8to9.",
     "consolegamma": "Gamma de consola",
-    "consolegamma.description": "Contraste y colores más intensos, como en Xbox 360. Requiere d3d8to9.",
+    "consolegamma.description": "Contraste y colores más intensos. Requiere d3d8to9.",
     "TCNYC.RawInputMouse": "Cámara con el ratón",
     "TCNYC.RawInputMouse.description": "El ratón gira la cámara a pie y en vehículos; tras 5 segundos sin moverlo vuelve la cámara del juego. Requiere reiniciar.",
     "TCNYC.InvertMouseY": "Invertir vista del ratón",

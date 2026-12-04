@@ -38,7 +38,7 @@
     "antialiasing": "Kantenglättung",
     "antialiasing.description": "SMAA glättet die Kanten jedes Bildes. Benötigt d3d8to9.",
     "consolegamma": "Konsolen-Gamma",
-    "consolegamma.description": "Stärkerer Kontrast und kräftigere Farben wie auf Xbox 360. Benötigt d3d8to9.",
+    "consolegamma.description": "Stärkerer Kontrast und kräftigere Farben. Benötigt d3d8to9.",
     "TCNYC.RawInputMouse": "Mauskamera",
     "TCNYC.RawInputMouse.description": "Die Maus dreht die Kamera zu Fuß und in Fahrzeugen; nach 5 Sekunden ohne Mausbewegung übernimmt wieder die Kamera des Spiels. Neustart erforderlich.",
     "TCNYC.InvertMouseY": "Mausblick umkehren",

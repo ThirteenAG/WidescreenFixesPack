@@ -28,7 +28,7 @@
   "RestoreCharacterBlood": "Character Blood",
   "RestoreCharacterBlood.description": "Restore the blood on characters from the PS2 version.",
   "RestoreWindowDamage": "Window Damage",
-  "RestoreWindowDamage.description": "Restore the cracked glass on damaged car windows from the console versions.",
+  "RestoreWindowDamage.description": "Shows the cracked glass on damaged car windows, which the PC version never draws.",
   "ConsoleGamma": "Console Gamma",
   "ConsoleGamma.description": "Use the console gamma curve for deeper colors and more contrast.",
   "camera.fovfactor": "Field of View",

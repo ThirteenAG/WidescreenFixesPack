@@ -27,7 +27,7 @@
   "MAIN.CursorSensitivity": "Cursor Sensitivity",
   "MAIN.CursorSensitivity.description": "Multiplier for the menu mouse cursor speed.",
   "GRAPHICS.ConsoleGamma": "Console Gamma",
-  "GRAPHICS.ConsoleGamma.description": "A custom gamma curve that creates a more contrasted image with deeper colors, similar to how GTA IV looked on the Xbox 360. Restart required.",
+  "GRAPHICS.ConsoleGamma.description": "A custom gamma curve that creates a more contrasted image with deeper colors. Restart required.",
   "GRAPHICS.AntiAliasing": "SMAA",
   "GRAPHICS.AntiAliasing.description": "Enables SMAA post-processing antialiasing. Does not work with MSAA. Restart required.",
   "MAIN.FOVFactor": "Gameplay FOV Multiplier",

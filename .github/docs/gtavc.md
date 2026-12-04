@@ -98,7 +98,7 @@
 <tr>
 <td width="58%" valign="middle">
 
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors, similar to GTA IV on the Xbox 360
+- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **Widescreen Menu Background** - fills the screen with the menu background; turn it off to show the whole background with black borders. Transparent Menu takes precedence
 - **Transparent Menu** - makes the menu background transparent with a blur
 

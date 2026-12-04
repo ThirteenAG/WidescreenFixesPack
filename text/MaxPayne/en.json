@@ -55,7 +55,7 @@
   "antialiasing": "Anti-Aliasing",
   "antialiasing.description": "SMAA smooths the edges of the picture. Needs d3d8to9 and the game’s own anti-aliasing off.",
   "consolegamma": "Console Gamma",
-  "consolegamma.description": "Deeper contrast and colors, like GTA IV on the Xbox 360. Needs d3d8to9.",
+  "consolegamma.description": "Deeper contrast and colors. Needs d3d8to9.",
   "vsync": "Vertical Sync",
   "vsync.description": "Waits for the display in full screen. Windowed mode never waits.",
   "mousesmoothing": "Mouse Smoothing",

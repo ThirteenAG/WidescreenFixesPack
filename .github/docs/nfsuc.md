@@ -66,7 +66,7 @@
 - **Extra Scenery Detail** - shows the last scenery detail step too, for more scenery in the distance (World Detail menu)
 - **Precomputed Culling** - turn off the precomputed visibility, which hides some scenery that can be seen (World Detail menu)
 - **Thorough Scenery Culling** - checks every scenery section instead of the visibility tree: less missing scenery, but slower (World Detail menu)
-- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors, similar to how GTA IV looked on the Xbox 360 (off by default, on in Enhanced)
+- **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors (off by default, on in Enhanced)
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect (on by default, off in the Vanilla preset)
 - **AA Artifact Fix** - hides the 1px lines at the screen edges caused by MSAA (top and left, or all sides)
 <br clear="both">

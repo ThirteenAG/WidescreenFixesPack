@@ -28,7 +28,7 @@
   "RestoreCharacterBlood": "Sangre en los personajes",
   "RestoreCharacterBlood.description": "Restaura la sangre en los personajes de la versión de PS2.",
   "RestoreWindowDamage": "Daños en las ventanillas",
-  "RestoreWindowDamage.description": "Restaura el cristal agrietado de las ventanillas de los coches dañados de las versiones de consola.",
+  "RestoreWindowDamage.description": "Muestra el cristal agrietado en las ventanillas de los coches dañados, que la versión de PC nunca dibuja.",
   "ConsoleGamma": "Gamma de consola",
   "ConsoleGamma.description": "Usa la curva gamma de la consola para colores más intensos y más contraste.",
   "camera.fovfactor": "Campo de visión",

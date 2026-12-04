@@ -38,7 +38,7 @@
     "antialiasing": "Anticrénelage",
     "antialiasing.description": "SMAA lisse les bords de chaque image. Exige d3d8to9.",
     "consolegamma": "Gamma console",
-    "consolegamma.description": "Contraste et couleurs plus profonds, comme sur Xbox 360. Nécessite d3d8to9.",
+    "consolegamma.description": "Contraste et couleurs plus profonds. Nécessite d3d8to9.",
     "TCNYC.RawInputMouse": "Caméra à la souris",
     "TCNYC.RawInputMouse.description": "La souris fait tourner la caméra à pied et en véhicule ; après 5 secondes sans mouvement, la caméra du jeu reprend la main. Redémarrage requis.",
     "TCNYC.InvertMouseY": "Inverser la vue à la souris",
