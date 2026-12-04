@@ -11,6 +11,7 @@ export module FrameRate;
 
 import ComVars;
 import Camera;
+import Characters;
 
 // Above 30 frames per second the game shows its frames between the 30 Hz physics ticks. A few things weren't made
 // for that, and are fixed here, together with the frame rate unlock and limit.
@@ -171,78 +172,45 @@ namespace
         out[15] = 1.0f;
     }
 
-    struct VehiclePose
-    {
-        uintptr_t entity = 0;
-        const float* transform = nullptr;
-    };
-
-    VehiclePose GetLocalVehiclePose(const uintptr_t* managerAddress)
-    {
-        const auto manager = managerAddress ? *managerAddress : 0;
-        const auto player = manager ? *reinterpret_cast<const uintptr_t*>(manager + 0xBC) : 0;
-        const auto vehicle = player ? *reinterpret_cast<const uintptr_t*>(player + 0x320) : 0;
-        const auto data = vehicle ? *reinterpret_cast<const uint8_t* const*>(vehicle + 0x1C) : nullptr;
-        if (!data)
-            return {};
-
-        // The vehicle render list takes its chassis transform from this active entity slot.
-        const bool streamed = (*reinterpret_cast<const uint32_t*>(vehicle + 8) & 0x20000) != 0;
-        return { vehicle, reinterpret_cast<const float*>(data + (streamed ? 0x10 + 80 * data[6] : 0)) };
-    }
-
     using Transform = std::array<float, 16>;
 
-    Transform CameraInVehicleSpace(const float* camera, const float* vehicle)
+    float Distance(const float* a, const float* b)
     {
-        Transform relative{};
-        for (int row = 0; row < 4; ++row)
-        {
-            const auto* v = camera + 4 * row;
-            const float x = row == 3 ? v[0] - vehicle[12] : v[0];
-            const float y = row == 3 ? v[1] - vehicle[13] : v[1];
-            const float z = row == 3 ? v[2] - vehicle[14] : v[2];
-            for (int axis = 0; axis < 3; ++axis)
-                relative[4 * row + axis] = x * vehicle[4 * axis] + y * vehicle[4 * axis + 1] + z * vehicle[4 * axis + 2];
-        }
-        relative[15] = 1.0f;
-        return relative;
+        return std::hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
     }
 
-    void PlaceVehicleCamera(const Transform& relative, const float* vehicle, float* output)
+    // Cutscene ticks simulated to their end, as at 30 frames per second, with the frames drawn between them
+    struct WholeTicks
     {
-        for (int row = 0; row < 4; ++row)
-        {
-            const auto* v = relative.data() + 4 * row;
-            for (int axis = 0; axis < 3; ++axis)
-                output[4 * row + axis] = v[0] * vehicle[axis] + v[1] * vehicle[4 + axis] + v[2] * vehicle[8 + axis]
-                    + (row == 3 ? vehicle[12 + axis] : 0.0f);
-            output[4 * row + 3] = v[3];
-        }
-    }
+        bool active = false;                // the current ticks are simulated to their end
+        bool inTick = false;                // the simulation of such a tick is running
+        float alpha = 1.0f;                 // the place between the ticks of the frame with the ticks
+        const float* frameAlpha = nullptr;  // the place between the ticks of the frame being made
+        uint32_t tick = 0;                  // the ticks simulated to their end
+    };
+    WholeTicks Cutscene;
 
-    using UpdateAnimationParent = void(__thiscall*)(uintptr_t);
-
-    void UpdateDashboardAttachments(uintptr_t vehicle, const uintptr_t* updaterAddress, UpdateAnimationParent updateParent)
+    // A light's place as given at its last two ticks
+    struct LightTicks
     {
-        const auto updater = updaterAddress && updateParent ? *updaterAddress : 0;
-        if (!updater)
-            return;
+        Transform previous{}, current{};
+        uint32_t tick = 0;          // the tick of the current place
+        uint32_t seen = 0;          // the tick it was last placed in
+        uint32_t calls = 0;         // placed in the frames of that tick
+        uint32_t moves = 0;         // moved in the frames of that tick
+        bool tickOnly = false;      // moves on the ticks only
+    };
+    std::unordered_map<uintptr_t, LightTicks> LightPoses;
 
-        const auto* first = *reinterpret_cast<const uintptr_t* const*>(updater + 0xC);
-        const auto* last = *reinterpret_cast<const uintptr_t* const*>(updater + 0x10);
-        constexpr uint32_t DashboardMarker = 161;
-        for (auto item = first; item != last; ++item)
-        {
-            const auto entity = *item;
-            if (!entity || *reinterpret_cast<const uint8_t*>(entity + 0x40))
-                continue;
-            const auto parent = *reinterpret_cast<const uintptr_t* const*>(entity + 0x3C);
-            const auto config = *reinterpret_cast<const uintptr_t*>(entity + 0x14);
-            if (parent && *parent == vehicle + 4 && config && *reinterpret_cast<const uint32_t*>(config + 0xA8) == DashboardMarker)
-                updateParent(entity);
-        }
-    }
+    // A car's physics poses at its last two ticks
+    struct VehicleTicks
+    {
+        Transform previous{}, current{};
+        uint32_t seen = 0;
+    };
+    std::unordered_map<uintptr_t, VehicleTicks> VehiclePoses;
+    uint32_t VehicleFrame = 0;
+
 }
 
 export void ApplyFrameRateLimit(bool loading)
@@ -495,6 +463,31 @@ public:
                         std::copy_n(physics, moved.size(), moved.begin());
                         regs.eax = reinterpret_cast<uintptr_t>(moved.data());
                     }
+
+                    // With a cutscene's ticks simulated to their end a car stays at its last physics pose until the next
+                    // tick. It's drawn between its last two instead.
+                    if (!Cutscene.active || !Cutscene.frameAlpha)
+                        return;
+                    static std::mutex mutex;
+                    const std::lock_guard lock(mutex);
+                    if (++VehicleFrame % 1024 == 0)
+                        std::erase_if(VehiclePoses, [](const auto& entry) { return VehicleFrame - entry.second.seen > 1024; });
+                    auto [it, added] = VehiclePoses.try_emplace(regs.esi);
+                    auto& poses = it->second;
+                    poses.seen = VehicleFrame;
+                    if (added || !std::equal(physics, physics + 16, poses.current.begin()))
+                    {
+                        poses.previous = poses.current;
+                        std::copy_n(physics, 16, poses.current.begin());
+                        if (added)
+                            poses.previous = poses.current;
+                    }
+                    const float alpha = *Cutscene.frameAlpha;
+                    if (Cutscene.inTick || !(alpha >= 0.0f && alpha < 1.0f) || Distance(poses.previous.data(), poses.current.data()) > 15.0f)
+                        return;
+                    static thread_local Transform between{};
+                    BlendTransform(poses.previous.data(), poses.current.data(), alpha, between.data());
+                    regs.eax = reinterpret_cast<uintptr_t>(between.data());
                 });
             }
 
@@ -506,88 +499,99 @@ public:
                     uintptr_t activeCamera = 0;
                     uint64_t tick = 0, fovTick = 0, lastCutTick = 0;
                     float previousFov = 0.0f, currentFov = 0.0f;
-                    float displayFov = 0.0f, outgoingFov = 0.0f;
+                    float displayFov = 0.0f;
                     float alpha = 1.0f;
                     bool cinebot = false, blend = false, snapCut = false;
                 };
                 static CameraState state;
 
-                struct VehicleCameraSample
+                // A tick of the simulation is given the frame's place between the ticks. The entities' updates in the
+                // tick place them at that place between their last two physics poses, as the frame is drawn, and the
+                // scene's camera and characters are placed against them there. The frames between the ticks then carry
+                // on from those places as if they were the ticks' own: the camera and the characters of a scene in a car
+                // stay behind the car by most of a tick of its travel, by a different amount every time the scene plays,
+                // depending on the frame rate. At 30 frames per second each tick is simulated to its end. A cutscene
+                // simulates its ticks to their end as well, and the frame with the ticks is drawn between them like the
+                // frames without ticks.
+                auto simulation = hook::pattern("55 8B EC 83 E4 F0 83 EC 54 53 56 8B F1 8B 4E 30 57 85 C9 74 05 E8 ? ? ? ? 8B 7D 08");
+                static auto SimulationTickHook = safetyhook::create_mid(simulation.get_first(), [](SafetyHookContext& regs)
                 {
-                    uintptr_t camera = 0, vehicle = 0;
-                    uint32_t source = 0;
-                    uint64_t tick = 0;
-                    std::array<float, 3> authoredEye{};
-                    Transform body{};
-                };
-                static std::array<VehicleCameraSample, 4> vehicleShots;
-                struct VehicleView
-                {
-                    uintptr_t camera = 0, vehicle = 0;
-                    uint32_t source = 0;
-                    uint64_t tick = 0;
-                    Transform relative{};
-                    float fov = 0.0f;
-                };
-                static VehicleView vehicleView;
-                enum class VehicleLens { Native, Store, Hold, HoldOutgoing };
-                static VehicleLens vehicleLens = VehicleLens::Native;
-                static uintptr_t sampledVehicle = 0;
-                static std::array<float, 3> sampledPosition{};
-                static uint64_t relocatedTick = 0;
-                static uintptr_t lastParentedVehicle = 0;
-                static Transform lastParentedTransform{};
-
-                auto playerVehicle = hook::pattern("80 7A 64 00 74 ? 8B 0D ? ? ? ? E8 ? ? ? ? 85 C0 0F 84 ? ? ? ? 8B 80 20 03 00 00 85 C0 0F 84");
-                static const auto playerManager = *playerVehicle.get_first<const uintptr_t*>(8);
-                auto antCamera = hook::pattern("8B 8B 48 02 00 00 E8 ? ? ? ? 89 86 ? ? 00 00 5F 5E 5B 8B E5 5D C3");
-                static const auto antSourceOffset = *antCamera.get_first<uint32_t>(13);
-                static auto AntCameraHook = safetyhook::create_mid(antCamera.get_first(11), [](SafetyHookContext& regs)
-                {
-                    if (!state.cinebot || regs.esi != state.activeCamera)
+                    // +0x08: the frame's place between the ticks, +0x0C: the place of the frame before
+                    auto* info = *reinterpret_cast<float**>(regs.esp + 4);
+                    const bool driving = fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
+                    Cutscene.active = !driving && state.cinebot && info[2] < 1.0f;
+                    if (!Cutscene.active)
                         return;
-                    const auto body = fb::Vehicle::InRaceWithoutControl() ? GetLocalVehiclePose(playerManager) : VehiclePose{};
-                    if (!body.transform)
-                    {
-                        sampledVehicle = 0;
-                        return;
-                    }
-                    const auto position = body.transform + 12;
-                    const float movement = std::hypot(position[0] - sampledPosition[0],
-                        position[1] - sampledPosition[1], position[2] - sampledPosition[2]);
-                    const bool moved = sampledVehicle != body.entity || movement > 0.02f;
-                    // A tick's travel far beyond any driving speed: the scene put the car somewhere else.
-                    if (sampledVehicle == body.entity && movement > 4.0f)
-                        relocatedTick = state.tick;
-                    sampledVehicle = body.entity;
-                    std::copy_n(position, 3, sampledPosition.begin());
-                    if (!moved)
-                        return;
-
-                    const auto authoredEye = reinterpret_cast<const float*>(regs.esi + antSourceOffset - 0x8C) + 12;
-                    const float x = authoredEye[0] - body.transform[12];
-                    const float y = authoredEye[1] - body.transform[13];
-                    const float z = authoredEye[2] - body.transform[14];
-                    const auto& previous = vehicleShots.front();
-                    const bool continuing = previous.camera == regs.esi && previous.vehicle == body.entity && previous.source == regs.eax;
-                    const float range = continuing ? 12.0f : 3.0f;
-                    if (x * x + y * y + z * z < range * range)
-                    {
-                        std::move_backward(vehicleShots.begin(), vehicleShots.end() - 1, vehicleShots.end());
-                        auto& sample = vehicleShots.front();
-                        sample = { regs.esi, body.entity, regs.eax, state.tick,
-                            { authoredEye[0], authoredEye[1], authoredEye[2] }, {} };
-                        std::copy_n(body.transform, 16, sample.body.begin());
-                    }
+                    Cutscene.inTick = true;
+                    ++Cutscene.tick;
+                    Cutscene.alpha = info[2];
+                    info[2] = info[3] = 1.0f;
                 });
 
-                // Dashboard props use the simulation pose for their native parenting. Reapply that
-                // attachment with the drawn chassis during the moving shot.
-                auto parenting = hook::pattern("8B 3D ? ? ? ? 85 FF 75 3C 6A 10 6A 4C B9 ? ? ? ? E8 ? ? ? ? 8B F8 85 FF 74 20 6A 64 68 ? ? ? ? 53 6A 00 8B CF E8 ? ? ? ? C7 47 48 ? ? ? ? C7 07 ? ? ? ?");
-                static const auto parentingUpdater = *parenting.get_first<const uintptr_t*>(2);
-                const auto* methods = *parenting.get_first<const uint8_t* const*>(56);
-                static const auto updateParent = reinterpret_cast<UpdateAnimationParent>(
-                    injector::GetBranchDestination(reinterpret_cast<uintptr_t>(methods[2] + 34)).as_int());
+                // After the frame's ticks: the update of a frame without ticks, at the frame's place between them
+                auto frameOnly = hook::pattern("52 F3 0F 11 44 24 ? E8 ? ? ? ? 8B 43 08 8B 4E 20 8B 7E 30 50 E8");
+                static const auto updateBetweenTicks = reinterpret_cast<void(__thiscall*)(uintptr_t, const float*)>(
+                    injector::GetBranchDestination(frameOnly.get_first(7)).as_int());
+                auto frameAlpha = hook::pattern("8B 74 24 1C F3 0F 10 46 04 57 F3 0F 11 05");
+                Cutscene.frameAlpha = *frameAlpha.get_first<const float*>(14);
+                static auto FrameAfterTicksHook = safetyhook::create_mid(frameOnly.get_first(12), [](SafetyHookContext& regs)
+                {
+                    if (!std::exchange(Cutscene.inTick, false))
+                        return;
+                    // the frame's time, its place between the ticks, the place it's moved on from; the game in +0x30
+                    const float frame[3] = { *reinterpret_cast<const float*>(regs.ebx + 4), Cutscene.alpha, Cutscene.alpha };
+                    updateBetweenTicks(*reinterpret_cast<const uintptr_t*>(regs.esi + 0x30), frame);
+                });
+
+                // A scene's own lights (the key and fill lights around the characters in a car) are placed again on
+                // every frame, but from where their parent was at the end of the last tick. The frames between the
+                // ticks draw the car and the characters further back, so the lights and their shadows sit up to a
+                // tick's travel ahead of them, and the faces' lighting changes from frame to frame. A light that
+                // moves on the ticks only is put between its last two places instead, like the car.
+                static SafetyHookInline shSetLightTransform = {};
+                struct LightTransform
+                {
+                    static void __fastcall Set(uintptr_t light, void*, const float* transform)
+                    {
+                        if (!Cutscene.active || Cutscene.inTick || !Cutscene.frameAlpha)
+                            return shSetLightTransform.unsafe_thiscall(light, transform);
+
+                        static std::mutex mutex;
+                        static Transform between{};
+                        const std::lock_guard lock(mutex);
+                        const auto tick = Cutscene.tick;
+                        if (LightPoses.size() > 256)
+                            std::erase_if(LightPoses, [tick](const auto& entry) { return tick - entry.second.seen > 30; });
+                        auto [it, added] = LightPoses.try_emplace(light);
+                        auto& poses = it->second;
+                        if (poses.seen != tick)
+                        {
+                            // Placed on more than one frame of the last tick, and moved on its first one at most
+                            poses.tickOnly = !added && poses.calls > 1 && poses.moves <= 1 && tick - poses.seen == 1;
+                            poses.calls = poses.moves = 0;
+                            poses.seen = tick;
+                        }
+                        ++poses.calls;
+                        if (added || !std::equal(transform, transform + 16, poses.current.begin()))
+                        {
+                            ++poses.moves;
+                            poses.previous = poses.current;
+                            std::copy_n(transform, 16, poses.current.begin());
+                            if (added || tick - poses.tick > 1)
+                                poses.previous = poses.current;
+                            poses.tick = tick;
+                        }
+                        const float alpha = *Cutscene.frameAlpha;
+                        if (!poses.tickOnly || poses.tick != tick || !(alpha >= 0.0f && alpha < 1.0f) ||
+                            Distance(poses.previous.data(), poses.current.data()) > 15.0f)
+                            return shSetLightTransform.unsafe_thiscall(light, transform);
+                        for (size_t i = 0; i < between.size(); ++i)
+                            between[i] = std::lerp(poses.previous[i], poses.current[i], alpha);
+                        shSetLightTransform.unsafe_thiscall(light, between.data());
+                    }
+                };
+                auto lightTransform = hook::pattern("83 EC 10 56 8B 74 24 18 8B C1 80 B8 80 00 00 00 00 57 8D 78 20 B9 10 00 00 00 F3 A5 5F 5E 75 35");
+                shSetLightTransform = safetyhook::create_inline(lightTransform.get_first(), LightTransform::Set);
 
                 // The newer Cinebot blends the incoming shot with the outgoing one before committing it.
                 // Commit the complete incoming shot and lens on every evaluation. The incoming shot
@@ -630,7 +634,7 @@ public:
                 static auto CameraFrameHook = safetyhook::create_mid(frameUpdate.get_first(5), [](SafetyHookContext& regs)
                 {
                     state.blend = false;
-                    vehicleLens = VehicleLens::Native;
+                    const bool driving = fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
                     const auto camera = regs.edi;
                     const bool switched = camera != state.activeCamera;
                     const bool nativeCut = std::ranges::find(state.cuts, camera) != state.cuts.end();
@@ -645,7 +649,6 @@ public:
                     {
                         state.lastCutTick = state.tick;
                         state.snapCut = nativeCut && !switched;
-                        state.outgoingFov = state.displayFov;
                         state.previousFov = state.currentFov = 0.0f;
                     }
 
@@ -663,94 +666,9 @@ public:
                     const bool recentCut = state.tick - state.lastCutTick <= 1;
                     // Look-back switches and scene cuts both use the native cut flag. Keep the whole simulation pose
                     // until both endpoints can be blended in the new shot.
-                    const bool driving = fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
-                    const auto placeVehicleShot = [&](bool interpolate)
-                    {
-                        if (driving || !state.cinebot)
-                            return false;
-                        const auto body = GetLocalVehiclePose(playerManager);
-                        if (!body.transform)
-                            return false;
-
-                        const auto source = *reinterpret_cast<const uint32_t*>(camera + antSourceOffset);
-                        if (!source)
-                            return false;
-                        // When the scene puts the car somewhere else at a cut, the new rig can publish while the
-                        // chassis is still traversing its old and new positions. Carry the outgoing rig with the
-                        // drawn chassis through that cut tick. Ordinary cuts show the incoming rig at once.
-                        const bool hasVehicleView = vehicleView.camera == camera && vehicleView.vehicle == body.entity &&
-                            state.tick - vehicleView.tick <= 2;
-                        const bool relocated = relocatedTick && state.tick - relocatedTick <= 2;
-                        const bool hold = recentCut && state.snapCut && hasVehicleView && vehicleView.source != source && relocated;
-                        // The finalized camera can lag the latest ANT publication by a tick. Pair each
-                        // endpoint with its closest authored eye, then retain the finalized rig and lens aim.
-                        const auto match = [&](const float* pose) -> const VehicleCameraSample*
-                        {
-                            const VehicleCameraSample* nearest = nullptr;
-                            float distanceSquared = 2.25f;
-                            for (const auto& sample : vehicleShots)
-                            {
-                                if (sample.camera != camera || sample.vehicle != body.entity || state.tick - sample.tick > 3 ||
-                                    sample.source != source)
-                                    continue;
-                                const float x = pose[12] - sample.authoredEye[0];
-                                const float y = pose[13] - sample.authoredEye[1];
-                                const float z = pose[14] - sample.authoredEye[2];
-                                const float distance = x * x + y * y + z * z;
-                                if (distance < distanceSquared)
-                                {
-                                    distanceSquared = distance;
-                                    nearest = &sample;
-                                }
-                            }
-                            return nearest;
-                        };
-                        const auto* anchor = hold ? nullptr : match(current);
-                        if (!hold && !anchor)
-                            return false;
-                        // On a long cut into the car, the native driver and the interpolating chassis
-                        // can occupy different positions for the first tick. Keep the exterior shot until
-                        // the incoming camera and its scene have both advanced.
-                        if (!hasVehicleView && anchor && state.snapCut && state.tick == state.lastCutTick &&
-                            std::hypot(previous[12] - anchor->body[12], previous[13] - anchor->body[13], previous[14] - anchor->body[14]) > 12.0f)
-                        {
-                            memcpy(output, previous, 0x40);
-                            vehicleLens = VehicleLens::HoldOutgoing;
-                            return true;
-                        }
-                        auto relative = hold ? vehicleView.relative : CameraInVehicleSpace(current, anchor->body.data());
-                        if (interpolate)
-                        {
-                            if (const auto* earlier = match(previous); earlier && earlier != anchor)
-                            {
-                                const auto prior = CameraInVehicleSpace(previous, earlier->body.data());
-                                Transform blended{};
-                                BlendTransform(prior.data(), relative.data(), alpha, blended.data());
-                                relative = blended;
-                            }
-                        }
-                        Transform drawn{};
-                        std::copy_n(body.transform, drawn.size(), drawn.begin());
-                        if (lastParentedVehicle != body.entity || drawn != lastParentedTransform)
-                        {
-                            lastParentedVehicle = body.entity;
-                            lastParentedTransform = drawn;
-                            UpdateDashboardAttachments(body.entity, parentingUpdater, updateParent);
-                        }
-                        PlaceVehicleCamera(relative, drawn.data(), output);
-                        if (hold)
-                            vehicleLens = VehicleLens::Hold;
-                        else
-                        {
-                            vehicleView = { camera, body.entity, source, state.tick, relative, vehicleView.fov };
-                            vehicleLens = VehicleLens::Store;
-                        }
-                        return true;
-                    };
                     if (recentCut && state.snapCut)
                     {
-                        if (!placeVehicleShot(false))
-                            memcpy(output, current, 0x40);
+                        memcpy(output, current, 0x40);
                         return;
                     }
 
@@ -771,14 +689,14 @@ public:
 
                     state.alpha = alpha;
                     state.blend = true;
-                    if (!placeVehicleShot(true))
-                        BlendTransform(previous, current, alpha, output);
+                    BlendTransform(previous, current, alpha, output);
                 });
 
                 auto afterUpdate = hook::pattern("8B 0D ? ? ? ? D9 1C 24 E8 ? ? ? ? D9 43 04 51 D9 1C 24");
                 static auto pManager = *afterUpdate.get_first<uintptr_t*>(2);
                 static auto CameraFovHook = safetyhook::create_mid(afterUpdate.get_first(14), [](SafetyHookContext&)
                 {
+                    SnapshotCharacters();
                     const auto manager = *pManager;
                     if (!state.activeCamera || !manager)
                         return;
@@ -792,11 +710,7 @@ public:
                         state.currentFov = own;
                     }
                     float displayFov = own;
-                    if (vehicleLens == VehicleLens::Hold && vehicleView.fov > 0.0f)
-                        displayFov = vehicleView.fov;
-                    else if (vehicleLens == VehicleLens::HoldOutgoing && state.outgoingFov > 0.0f)
-                        displayFov = state.outgoingFov;
-                    else if (state.blend && state.previousFov > 0.0f)
+                    if (state.blend && state.previousFov > 0.0f)
                     {
                         const float previousFocal = 1.0f / std::tan(state.previousFov * 0.5f);
                         const float currentFocal = 1.0f / std::tan(state.currentFov * 0.5f);
@@ -804,8 +718,6 @@ public:
                         if (focal > 0.0f)
                             displayFov = 2.0f * std::atan(1.0f / focal);
                     }
-                    if (vehicleLens == VehicleLens::Store)
-                        vehicleView.fov = displayFov;
                     state.displayFov = displayFov;
                     if (displayFov != own)
                     {

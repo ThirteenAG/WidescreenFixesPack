@@ -24,6 +24,7 @@ namespace
     uint32_t Tick = 0;
     uint32_t Frame = 0;
     bool bInTick = false;
+    bool bMatricesPending = false;      // a tick's bone matrices aren't kept yet
     bool bInterpolation = false;        // frames between the ticks are drawn at all
     std::shared_mutex PosesMutex;       // the bones are asked for on other threads too
 
@@ -143,14 +144,14 @@ namespace
         }
     }
 
-    // After the animation of a tick: the new poses are kept with the one before
-    void SnapshotPoses()
+    // The new poses of a tick are kept with the ones before: the bone transforms right after the animation, the bone
+    // matrices once the frame's update has placed everything
+    void SnapshotPoses(bool matricesPass, bool transformsPass)
     {
         std::unique_lock lock(PosesMutex);
-        ++Tick;
-        auto interpolation = fb::Settings::Field<bool>("ClientSettings", "VisualFrameInterpolation");
-        bInterpolation = interpolation && *interpolation;
-        ForEachSlot([](uintptr_t skeleton, uintptr_t block, uint32_t index, uintptr_t result)
+        if (transformsPass)
+            ++Tick;
+        ForEachSlot([=](uintptr_t skeleton, uintptr_t block, uint32_t index, uintptr_t result)
         {
             auto bones = *(uint32_t*)(skeleton + 0x04);
             auto transformsSize = *(uint32_t*)(skeleton + 0x1C);
@@ -159,12 +160,12 @@ namespace
                 return;
 
             auto matrices = *(uintptr_t*)(result + 0x08);
-            if (matrices && matricesSize == bones * BoneSize && matrices == *(uintptr_t*)(block + 0x08) + index * matricesSize)
+            if (matricesPass && matrices && matricesSize == bones * BoneSize && matrices == *(uintptr_t*)(block + 0x08) + index * matricesSize)
                 Snapshot(Poses[matrices], matrices, matricesSize / sizeof(float), { 3, 7, 11 }, BoneSize / sizeof(float));
 
             // Only a slot's own bone transforms of this skeleton: exactly its bone count is read and given back
             auto transforms = *(uintptr_t*)(result + 0x14);
-            if (!transforms || transformsSize != bones * TransformSize)
+            if (!transformsPass || !transforms || transformsSize != bones * TransformSize)
                 return;
             for (auto buffer : { 0x00, 0x04, 0x0C, 0x10 })
             {
@@ -181,16 +182,30 @@ namespace
         std::erase_if(Transforms, [](const auto& entry) { return Tick - entry.second.seenTick > 30; });
     }
 
+    // The bone matrices of the last tick. A tick's animation places the bones against where the parents (the car a
+    // character sits in) were, and the frame's update places them again once the parents have moved. Kept before that,
+    // the characters in a moving car are drawn ahead of their seats.
+    void SnapshotMatrices()
+    {
+        if (!std::exchange(bMatricesPending, false))
+            return;
+        SnapshotPoses(true, false);
+    }
+
     // The animation update of a physics tick: arg +8 = the place of the frame between the ticks
     SafetyHookInline shTickAnimation = {};
     void __stdcall TickAnimation(float* info)
     {
         Alpha = info[2];
         ++Frame;
+        auto interpolation = fb::Settings::Field<bool>("ClientSettings", "VisualFrameInterpolation");
+        bInterpolation = interpolation && *interpolation;
+        SnapshotMatrices();
         bInTick = true;
         shTickAnimation.unsafe_stdcall(info);
-        SnapshotPoses();
+        SnapshotPoses(false, true);
         bInTick = false;
+        bMatricesPending = true;
     }
 
     // The animation update of a frame between the ticks: only its place between the ticks (+4) is taken
@@ -278,6 +293,12 @@ namespace
             return transforms;
         return Blended(Transforms, animation + ResultInAnimatable, transforms, BlendTransforms);
     }
+}
+
+// After the frame's update, before anything is drawn
+export void SnapshotCharacters()
+{
+    SnapshotMatrices();
 }
 
 class Characters
