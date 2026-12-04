@@ -12,6 +12,7 @@ export module Window;
 
 import ComVars;
 import DeveloperOverlay;
+import Mouse;
 
 // Window modes (UWindowsClient +B4h, WindowStyleFinal in videoSettings.ini): 0 windowed, 1 exclusive fullscreen, 2 borderless.
 // The main window is made by UWindowsClient::CreateMainWindow, UWindowsViewport::OpenWindow sets the resolution (UD3DRenderDevice::SetRes)
@@ -342,9 +343,6 @@ namespace Window
 
     LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR sizing)
     {
-        if (window == WindowHandle && (message == WM_KILLFOCUS || message == WM_NCDESTROY ||
-            (message == WM_ACTIVATE && LOWORD(wParam) == WA_INACTIVE) || (message == WM_ACTIVATEAPP && !wParam)))
-            ResetShoulderKey.store(true);
         if (message == WM_NCDESTROY)
         {
             RemoveWindowSubclass(window, WndProc, id);
@@ -352,6 +350,7 @@ namespace Window
         }
         if (window != WindowHandle)
             return DefSubclassProc(window, message, wParam, lParam);
+        ShoulderKeyMessage(window, message, wParam, lParam);
         if (message == WM_KEYDOWN && wParam == VK_F1 && !(lParam & (1LL << 30)) && NativeMenuOpen.load())
         {
             NativeHelpRequested.store(true);

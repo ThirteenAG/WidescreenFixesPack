@@ -161,6 +161,50 @@ public:
                 fArrestBlur = (1.0f / 640.0f) * ((4.0f / 3.0f) / fAspectRatio);
             };
 
+            // Car shadows: the shadow under each car is a 4x4 grid of points set 2 cm above the collision mesh.
+            // The drawn sidewalks, curbs and road markings sit a little above that mesh, and between the points
+            // the grid cut through curbs, so parts of the shadow went under the visible surface and vanished,
+            // changing from frame to frame as the car moved. Each point is raised to the highest of its
+            // neighbours that is within curb height of the car's ground, with a few centimetres more clearance.
+            {
+                static GameRef<int> GameFlowState;
+                GameFlowState.SetAddress(*hook::pattern("8B 15 ? ? ? ? D9 83 80 03 00 00").count(1).get(0).get<int*>(2));
+                static auto ShadowHeights = safetyhook::create_mid(hook::pattern("8B 4D 14 D9 41 28 D9 E1 D9 05").count(1).get(0).get<void>(0), [](SafetyHookContext& regs)
+                {
+                    constexpr int FrontEnd = 3;
+                    constexpr float CurbHeight = 0.35f;
+                    constexpr float Clearance = 0.03f;
+                    if (GameFlowState == FrontEnd)
+                        return;
+
+                    // The grid's points (x, y, z, w) are on the stack from esp+0x150, the car's ground height at +0x13D4
+                    auto z = [&](int row, int column) -> float& { return *reinterpret_cast<float*>(regs.esp + 0x158 + (row * 4 + column) * 16); };
+                    float ground = *reinterpret_cast<float*>(regs.ebx + 0x13D4);
+
+                    float heights[4][4];
+                    for (int row = 0; row < 4; ++row)
+                        for (int column = 0; column < 4; ++column)
+                            heights[row][column] = z(row, column);
+
+                    for (int row = 0; row < 4; ++row)
+                    {
+                        for (int column = 0; column < 4; ++column)
+                        {
+                            float height = heights[row][column];
+                            for (int r = std::max(row - 1, 0); r <= std::min(row + 1, 3); ++r)
+                            {
+                                for (int c = std::max(column - 1, 0); c <= std::min(column + 1, 3); ++c)
+                                {
+                                    if (std::fabs(heights[r][c] - ground) < CurbHeight)
+                                        height = std::max(height, heights[r][c]);
+                                }
+                            }
+                            z(row, column) = height + Clearance;
+                        }
+                    }
+                });
+            }
+
             //Water Reflections fix
             {
                 static uint32_t n768 = 768;

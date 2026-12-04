@@ -55,5 +55,7 @@
   "set.PS4": "PlayStation 4",
   "set.PS5": "PlayStation 5",
   "set.SWI": "Nintendo Switch",
-  "set.DEK": "Steam Deck"
+  "set.DEK": "Steam Deck",
+  "lockradio": "Radiosender behalten",
+  "lockradio.description": "Jedes Fahrzeug mit Radio spielt den Sender, den du zuletzt gehört hast, statt seines eigenen. Polizeifunk und von Missionen gewählte Sender bleiben unverändert."
 }

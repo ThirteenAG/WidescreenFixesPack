@@ -12,6 +12,8 @@
     "ButtonIcons.cpp",
     "Menu.cpp",
     "VehicleLights.cpp",
+    "Radio.cpp",
+    "Timing.cpp",
     "../../external/injector/include/ps2/log.c",
     "../../external/injector/include/ps2/memalloc.c",
     "../../external/injector/include/ps2/patterns.c",

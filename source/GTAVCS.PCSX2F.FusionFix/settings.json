@@ -44,6 +44,21 @@
       }
     },
     {
+      "id": "MAIN.LockRadioStation",
+      "type": "bool",
+      "default": 0,
+      "label": "@lockradio",
+      "description": "@lockradio.description",
+      "page": "advanced",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "MAIN.FPSLimit",
       "type": "choice",
       "default": 30,

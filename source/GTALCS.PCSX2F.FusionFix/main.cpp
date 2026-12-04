@@ -111,6 +111,7 @@ void ReadSettings() {
     settings.padCameraSpeed = config::Number(16, 1.0f, 0.25f, 4.0f);
     settings.invertPad = config::Boolean(17, false);
     settings.holdVehicleCamera = config::Boolean(18, false);
+    settings.lockRadioStation = config::Boolean(19, false);
 }
 bool RefreshSettings()
 {
@@ -153,6 +154,8 @@ extern "C" void init() {
     InstallHud();
     InstallFrontend();
     InstallVehicleLights();
+    InstallRadio();
+    InstallTiming();
     serviceAudio.bind(0x2380B0);
     audioService.bind(AudioService);
     injector::MakeCALL(0x2A1E04, audioService.address());

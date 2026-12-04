@@ -26,6 +26,7 @@
 - **Hold vehicle camera** - when you turn the camera with the right stick in a vehicle, it stays there and swings back two seconds after you let go. Off by default; the Enhanced preset turns it on.
 - **Keyboard and mouse** - mouse camera and aim, rebindable actions, key pictures in help text and menu footers, and typed cheats. A pad keeps working next to them: the device used last drives the game and its prompts.
 - **Vehicle lights** - lit headlights, tail, brake and reverse lights on car and bike bodies. Vehicle Lights is on by default and switches at once; the Vanilla preset turns it off.
+- **Keep radio station** (off in every preset) - every vehicle with a radio plays the station you listened to last (or keeps the radio off), instead of a station of its own; police radios, the bikes that always play Lips 106, vehicles without a radio and stations set by a mission stay as they are. The row is in the Audio menu, above Radio Station
 - **Button icons** - Xbox or Nintendo button pictures in help text and menu footers while you play with a pad; Auto uses Xbox buttons; PlayStation keeps the game's own PlayStation 2 buttons. The emulator can't tell which pad you hold, so choose the set yourself.
 
 <details>

@@ -126,5 +126,7 @@
   "controls.invertgamepady": "Inverti gamepad Y",
   "controls.invertgamepady.description": "Inverte la direzione verticale della visuale con la levetta destra.",
   "controls.holdvehiclecamera": "Mantieni telecamera del veicolo",
-  "controls.holdvehiclecamera.description": "Quando ruoti la telecamera con lo stick destro in un veicolo, resta in quella posizione, così puoi guardare indietro mentre guidi. Torna dietro al veicolo due secondi dopo aver rilasciato lo stick. Off mantiene la telecamera originale, che torna dietro al veicolo mentre guidi."
+  "controls.holdvehiclecamera.description": "Quando ruoti la telecamera con lo stick destro in un veicolo, resta in quella posizione, così puoi guardare indietro mentre guidi. Torna dietro al veicolo due secondi dopo aver rilasciato lo stick. Off mantiene la telecamera originale, che torna dietro al veicolo mentre guidi.",
+  "lockradio": "Mantieni stazione",
+  "lockradio.description": "Ogni veicolo con la radio trasmette l'ultima stazione che hai ascoltato, invece della propria. La radio della polizia e le stazioni scelte dalle missioni non cambiano."
 }

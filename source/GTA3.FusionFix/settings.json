@@ -695,6 +695,19 @@
       }
     },
     {
+      "id": "MAIN.LockRadioStation",
+      "type": "bool",
+      "default": 0,
+      "label": "@lockradio",
+      "description": "@lockradio.description",
+      "page": "game",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "MAIN.CheckForUpdates",
       "type": "bool",
       "default": 0,

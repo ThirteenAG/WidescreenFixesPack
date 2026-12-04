@@ -127,5 +127,7 @@
   "controls.gamepadcameraspeed": "Gamepad-Kameratempo",
   "controls.gamepadcameraspeed.description": "Tempo der Kamera mit dem rechten Stick, zu Fuß und in Fahrzeugen. 1.0 ist das Originaltempo.",
   "controls.invertgamepady": "Gamepad Y umkehren",
-  "controls.invertgamepady.description": "Kehrt die vertikale Kamerarichtung des rechten Sticks um."
+  "controls.invertgamepady.description": "Kehrt die vertikale Kamerarichtung des rechten Sticks um.",
+  "lockradio": "Radiosender behalten",
+  "lockradio.description": "Jedes Fahrzeug mit Radio spielt den Sender, den du zuletzt gehört hast, statt seines eigenen. Polizeifunk und von Missionen gewählte Sender bleiben unverändert."
 }

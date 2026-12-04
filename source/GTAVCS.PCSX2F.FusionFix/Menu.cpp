@@ -44,7 +44,7 @@ enum Option { HudSize = 0x100, FastLoading, MouseSensitivity, InvertMouse, Frame
     DisplayOptions, ControlOptions, Bindings, NextBindings, Back, CutsceneBorders,
     PcControls, ResetBindings, Preset, ApplyPreset, VehicleLights, FixPage, FixDefaults,
     FieldOfView, HudAspect, SkipIntro, ModernControls, GamepadIcons, HoldCamera,
-    PadCameraSpeed, InvertPad, OptionEnd, Binding = 0x200 };
+    PadCameraSpeed, InvertPad, LockRadio, OptionEnd, Binding = 0x200 };
 constexpr unsigned widgetCount = OptionEnd - HudSize;
 constexpr unsigned maxItems = 32, maxPages = 4;
 constexpr char keys[4][16] = {"WF_HUD_SIZE", "WF_FAST_LOADING", "WF_MOUSE_SPEED", "WF_INVERT_MOUSE"};
@@ -53,12 +53,12 @@ constexpr unsigned extraCount = OptionEnd - FrameRate;
 constexpr char extraKeys[extraCount][20] = {"WF_FRAME_RATE", "WF_DISPLAY_OPTIONS", "WF_CONTROL_OPTIONS", "WF_BINDINGS",
     "WF_NEXT_BINDINGS", "WF_BACK", "WF_CUTSCENE_BORDERS", "WF_PC_CONTROLS", "WF_RESET_BINDINGS", "WF_PRESET", "WF_APPLY_PRESET", "WF_LIGHTS",
     "WF_FIX_PAGE", "WF_FIX_DEFAULTS", "WF_FOV", "WF_HUD_ASPECT", "WF_SKIP_INTRO", "WF_MODERN", "WF_ICONS", "WF_HOLD_CAMERA",
-    "WF_PAD_CAMERA", "WF_INVERT_PAD"};
+    "WF_PAD_CAMERA", "WF_INVERT_PAD", "WF_LOCK_RADIO"};
 constexpr char16_t extraText[extraCount][24] = {u"Frame rate", u"Plugins", u"Controls", u"Key bindings",
     u"Next page", u"Back", u"Cutscene borders", u"Keyboard and mouse", u"Reset to defaults", u"Preset", u"Apply preset",
     u"Vehicle lights", u"Fusion Fix", u"Restore defaults", u"Field of view", u"HUD aspect ratio",
     u"Skip intro", u"Modern controls", u"Button icons", u"Hold vehicle camera",
-    u"Pad camera speed", u"Invert pad Y"};
+    u"Pad camera speed", u"Invert pad Y", u"Keep radio station"};
 // One line of help per row, shown under the menu (nullptr: none).
 const char* Help(unsigned option) {
     switch (option) {
@@ -87,6 +87,7 @@ const char* Help(unsigned option) {
     case HoldCamera: return "The vehicle camera stays where the right stick turned it.";
     case PadCameraSpeed: return "Speed of the right stick camera.";
     case InvertPad: return "Inverts the vertical right stick camera.";
+    case LockRadio: return "Vehicles play the station you listened to last.";
     default: return nullptr;
     }
 }
@@ -183,15 +184,16 @@ int selectedPreset = 0;
 bool confirmPreset = false, confirmDefaults = false;
 // The descriptor's presets: 1 vanilla, 2 recommended (the defaults), 3 enhanced (0 = custom).
 // The HUD box is Auto in all three presets.
-struct PresetValues { bool unthrottle, skipIntro, vehicleLights, sixtyFPS, modernControls, holdVehicleCamera; int cutsceneBorders, gamepadIcons; };
-constexpr PresetValues presetValues[4] = {{}, {false, false, false, false, false, false, 1, 2},
-    {true, true, true, false, true, false, 3, 0}, {true, true, true, true, true, true, 3, 0}};
+struct PresetValues { bool unthrottle, skipIntro, vehicleLights, sixtyFPS, modernControls, holdVehicleCamera, lockRadioStation; int cutsceneBorders, gamepadIcons; };
+constexpr PresetValues presetValues[4] = {{}, {false, false, false, false, false, false, false, 1, 2},
+    {true, true, true, false, true, false, false, 3, 0}, {true, true, true, true, true, true, true, 3, 0}};
 constexpr int recommendedPreset = 2;
 bool PageMatches(const PresetValues& preset)
 {
     return settings.unthrottle == preset.unthrottle && settings.skipIntro == preset.skipIntro &&
         settings.vehicleLights == preset.vehicleLights && settings.sixtyFPS == preset.sixtyFPS &&
-        settings.cutsceneBorders == preset.cutsceneBorders && settings.gamepadIcons == preset.gamepadIcons;
+        settings.cutsceneBorders == preset.cutsceneBorders && settings.gamepadIcons == preset.gamepadIcons &&
+        settings.lockRadioStation == preset.lockRadioStation;
 }
 bool PresetMatches(int preset)
 {
@@ -218,12 +220,14 @@ void TrackChanges(const Settings& previous)
     if (settings.padCameraSpeed != previous.padCameraSpeed) dirtyOptions |= OptionBit(PadCameraSpeed);
     if (settings.invertPad != previous.invertPad) dirtyOptions |= OptionBit(InvertPad);
     if (settings.modernControls != previous.modernControls) dirtyOptions |= OptionBit(ModernControls);
+    if (settings.lockRadioStation != previous.lockRadioStation) dirtyOptions |= OptionBit(LockRadio);
 }
 void SetPageValues(const PresetValues& preset)
 {
     settings.unthrottle = preset.unthrottle;
     settings.skipIntro = preset.skipIntro;
     settings.vehicleLights = preset.vehicleLights;
+    settings.lockRadioStation = preset.lockRadioStation;
     settings.cutsceneBorders = preset.cutsceneBorders;
     settings.gamepadIcons = preset.gamepadIcons;
     if (settings.sixtyFPS != preset.sixtyFPS)
@@ -326,6 +330,7 @@ int Value(unsigned option) {
     case HoldCamera: return settings.holdVehicleCamera;
     case PadCameraSpeed: return int(settings.padCameraSpeed * 100.0f + 0.5f);
     case InvertPad: return settings.invertPad;
+    case LockRadio: return settings.lockRadioStation;
     default: return 0;
     }
 }
@@ -370,6 +375,7 @@ void SetValue(MenuItem* item, int value) {
     case HoldCamera: settings.holdVehicleCamera = value != 0; break;
     case PadCameraSpeed: settings.padCameraSpeed = console::bounded(float((value + 12) / 25 * 25) * 0.01f, 0.25f, 4.0f, 1.0f); break;
     case InvertPad: settings.invertPad = value != 0; break;
+    case LockRadio: settings.lockRadioStation = value != 0; break;
     case PcControls:
         if (settings.pcControls == (value != 0)) return;
         settings.pcControls = value != 0;
@@ -532,7 +538,7 @@ void OpenSubmenu(PageExtension& extension, unsigned mode) {
         option(ModernControls); option(PadCameraSpeed); option(InvertPad); option(HoldCamera); option(PcControls); option(MouseSensitivity); option(InvertMouse); option(Bindings);
     } else if (mode == 5) {
         option(Preset); option(ApplyPreset); option(FrameRate); option(FieldOfView); option(HudSize); option(HudAspect);
-        option(CutsceneBorders); option(FastLoading); option(SkipIntro); option(VehicleLights);
+        option(CutsceneBorders); option(FastLoading); option(SkipIntro); option(VehicleLights); option(LockRadio);
         option(GamepadIcons); option(ControlOptions); option(FixDefaults);
     } else {
         // The plugin list.
@@ -580,7 +586,7 @@ void Attach(MenuPage* page) {
     // Own boolean controls must not inherit the game's translated value keys.
     for (unsigned option=HudSize; option<OptionEnd; ++option)
         if (option == FastLoading || option == InvertMouse || option == PcControls || option == SkipIntro || option == ModernControls ||
-            option == VehicleLights || option == HoldCamera || option == InvertPad) {
+            option == VehicleLights || option == HoldCamera || option == InvertPad || option == LockRadio) {
             auto& widget = WidgetFor(*extension, option);
             widget.toggle.strings = {extension->boolValues,extension->boolValues+2,0,extension->boolValues+2};
             widget.toggle.count = 2;
@@ -830,6 +836,7 @@ void SaveSettings() {
     set(InvertPad, "MAIN", "InvertGamepadY", settings.invertPad ? "1" : "0");
     number[0] = char('0' + (settings.gamepadIcons & 3)); number[1] = 0; set(GamepadIcons, "MAIN", "GamepadIcons", number);
     set(VehicleLights, "MAIN", "VehicleLights", settings.vehicleLights ? "1" : "0");
+    set(LockRadio, "MAIN", "LockRadioStation", settings.lockRadioStation ? "1" : "0");
     if (request.count) flush();
     if (status == PCSX2F_SETTINGS_OK && bindingsSaved) { OSDText[1][0] = 0; }
     else std::strcpy(OSDText[1], status == PCSX2F_SETTINGS_UNSUPPORTED

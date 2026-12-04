@@ -127,5 +127,7 @@
   "controls.gamepadcameraspeed": "Gamepad camera speed",
   "controls.gamepadcameraspeed.description": "Speed of the right stick camera on foot and in vehicles. 1.0 is the original speed.",
   "controls.invertgamepady": "Invert gamepad Y",
-  "controls.invertgamepady.description": "Reverses the vertical right stick camera direction."
+  "controls.invertgamepady.description": "Reverses the vertical right stick camera direction.",
+  "lockradio": "Keep radio station",
+  "lockradio.description": "Every vehicle with a radio plays the station you listened to last, instead of its own. Police radios and stations set by missions stay as they are."
 }

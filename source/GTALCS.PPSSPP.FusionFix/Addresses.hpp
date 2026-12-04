@@ -243,12 +243,46 @@ inline constexpr uint8_t menuSpriteMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
 // RenderOneXLUSprite: the CHud weapon icon and aiming dots.
 inline constexpr uint32_t xluSpriteWords[]={0x27BDFF80u,0xAFB00058u,0x309000FFu,0xAFB30064u,0x00079C00u,0x3C043F00u,0xE7B40054u,0xAFB1005Cu,0xAFB20060u,0xAFB40068u,0x4484A000u,0x30B100FFu};
 inline constexpr uint8_t xluSpriteMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
-inline constexpr std::array<console::AddressRule,108> rules={{
+inline constexpr uint32_t burnoutTurnWords[]={0xC66D00D4u,0x3C05BB44u,0x34A59BA6u,0x44857000u,0x460E6B42u,0x460C6B02u,0xC66F0248u,0x460C7B02u,0x44056000u,0x48E5001Cu,0xDA600000u,0x651C8000u};
+inline constexpr uint8_t burnoutTurnMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t timeStepWords[]={0x9205007Fu,0x10A0001Fu,0x3C040000u,0xC60D0050u,0xC48E0000u,0xC60F0030u,0x460E6B42u,0xC6100054u,0xC6110034u,0xC6120058u,0x46146B42u,0x460D7B40u};
+inline constexpr uint8_t timeStepMasks[]={0,0,1,0,1,0,0,0,0,0,0,0};
+inline constexpr uint32_t missionWords[]={0x24840008u,0x00002825u,0x0C000000u,0x00063080u,0x0C000000u,0x02202025u,0x1000049Bu,0x00001025u,0x3C110000u,0x26320000u,0x26050018u,0x02002025u};
+inline constexpr uint8_t missionMasks[]={0,0,2,0,2,0,0,0,1,1,0,0};
+inline constexpr uint32_t scriptSpaceWords[]={0x02003025u,0x02202025u,0x3C100000u,0x8E050000u,0x3C110000u,0x8E270000u,0x0C000000u,0x00A72821u,0x0C000000u,0x8E240000u,0x0C000000u,0x00408825u};
+inline constexpr uint8_t scriptSpaceMasks[]={0,0,1,1,1,1,2,0,2,1,2,0};
+inline constexpr uint32_t rotateObjectWords[]={0x02002025u,0x34060004u,0x0C000000u,0x26270000u,0x8E250000u,0x3C040000u,0x0C000000u,0x8C840000u,0x00409025u,0x44806800u,0xC6540010u,0x4600A507u};
+inline constexpr uint8_t rotateObjectMasks[]={0,0,2,1,1,1,2,1,0,0,0,0};
+inline constexpr uint32_t slideObjectWords[]={0x02002025u,0x34060008u,0x0C000000u,0x02603825u,0x3C040000u,0x8C840000u,0x0C000000u,0x8E250000u,0x00409025u,0x26440030u,0xD8800000u,0x27A40050u};
+inline constexpr uint8_t slideObjectMasks[]={0,0,2,0,1,1,2,1,0,0,0,0};
+inline constexpr uint32_t scriptCommandWords[]={0x27BDFE80u,0xE7B40158u,0xE7B6015Cu,0xE7B80160u,0xAFB00164u,0xAFB10168u,0xAFB2016Cu,0xAFB30170u,0xAFBF0174u,0x2CA60064u,0x10C00E77u,0x00808025u};
+inline constexpr uint8_t scriptCommandMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioPoliceWords[]={0x84A40058u,0x28850093u,0x10A0000Du,0x2885009Fu,0x2885FC2Bu,0x10A00006u,0x3405008Au,0x2884FC2Au,0x10800012u,0x00000000u,0x10000014u,0x00001025u};
+inline constexpr uint8_t radioPoliceMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioVehicleWords[]={0xA2000398u,0x00408825u,0x0C000000u,0x02402025u,0x92040356u,0xA2000356u,0xA2040357u,0x3C040000u,0x8C840000u,0x24840000u,0x2C850011u,0x10A0000Au};
+inline constexpr uint8_t radioVehicleMasks[]={0,0,2,0,0,0,0,1,1,1,0,0};
+inline constexpr uint32_t radioScriptAWords[]={0x34040018u,0xA204034Du,0x10000005u,0x8E040348u,0x92040345u,0xA204034Du,0xA26402A0u,0x8E040348u,0x10920008u,0x00000000u,0x9205034Du,0x00A53021u};
+inline constexpr uint8_t radioScriptAMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioNextWords[]={0x92050003u,0x10A00014u,0x9204034Du,0x0080B025u,0x0C000000u,0x02002025u,0xA202034Du,0x9204034Du,0x12C4000Au,0x3405000Au,0x12C50003u,0x00000000u};
+inline constexpr uint8_t radioNextMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioScriptBWords[]={0x34040018u,0xA204034Du,0x10000005u,0x8E130348u,0x92040345u,0xA204034Du,0xA26402A0u,0x8E130348u,0x12710008u,0x00000000u,0x9204034Du,0x00842821u};
+inline constexpr uint8_t radioScriptBMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioStartWords[]={0xAC93001Cu,0xAC800020u,0x10000026u,0xA2000344u,0x0C000000u,0x02002025u,0x10000022u,0xA202034Du,0x34040008u,0x1000001Fu,0xA204034Du,0x92040009u};
+inline constexpr uint8_t radioStartMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
+inline constexpr std::array<console::AddressRule,123> rules={{
+    {0x08822BF8u,0x08822BE8u,burnoutTurnWords,burnoutTurnMasks,12,5,16,0,0,console::AddressKind::Code},
     {0x088646F4u,0x088646F4u,words0,masks0,24,10,0,0,0,console::AddressKind::Code},
     {0x0886ACF4u,0x0886ACE4u,words1,masks1,12,8,16,0,0,console::AddressKind::Code},
     {0x0886AD10u,0x0886AD00u,words2,masks2,12,12,16,0,0,console::AddressKind::Code},
     {0x0886AD18u,0x0886AD08u,words3,masks3,12,4,16,0,0,console::AddressKind::Code},
     {0x0887BB90u,0x0887BB80u,words4,masks4,12,24,16,0,0,console::AddressKind::Code},
+    {0x088BBEFCu,0x088BBEFCu,radioPoliceWords,radioPoliceMasks,12,0,0,0,0,console::AddressKind::Code},
+    {0x088BDD5Cu,0x088BDD4Cu,radioVehicleWords,radioVehicleMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x088BE14Cu,0x088BE13Cu,radioScriptAWords,radioScriptAMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x088BE2C0u,0x088BE2B0u,radioNextWords,radioNextMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x088BE3B0u,0x088BE3A0u,radioScriptBWords,radioScriptBMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x088BE3ECu,0x088BE3DCu,radioStartWords,radioStartMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x088E5008u,0x088E4FF8u,missionWords,missionMasks,12,2,16,0,0,console::AddressKind::Code},
     {0x088EBAD8u,0x088EBAD8u,freeAimAboveWords,freeAimAboveMasks,12,4,0,0,0,console::AddressKind::Code},
     {0x088F35CCu,0x088F35BCu,words5,masks5,12,19,16,0,0,console::AddressKind::Code},
     {0x088F496Cu,0x088F4954u,followCarSwingWords,followCarSwingMasks,12,12,24,0,0,console::AddressKind::Code},
@@ -261,6 +295,7 @@ inline constexpr std::array<console::AddressRule,108> rules={{
     {0x0894A4A0u,0x0894A490u,words10,masks10,12,7,16,0,0,console::AddressKind::Code},
     {0x0894A4A2u,0x0894A490u,words11,masks11,12,7,18,0,0,console::AddressKind::Code},
     {0x0894D97Cu,0x0894D96Cu,words12,masks12,12,21,16,0,0,console::AddressKind::Code},
+    {0x08958D50u,0x08958D50u,scriptCommandWords,scriptCommandMasks,12,36,0,0,0,console::AddressKind::Code},
     {0x089870BCu,0x089870ACu,words15,masks15,12,38,16,0,0,console::AddressKind::Code},
     {0x08987568u,0x08987558u,words16,masks16,12,38,16,0,0,console::AddressKind::Code},
     {0x08987B94u,0x08987B94u,hudMoneyWords,hudMoneyMasks,12,13,0,0,0,console::AddressKind::Code},
@@ -279,6 +314,8 @@ inline constexpr std::array<console::AddressRule,108> rules={{
     {0x089C4E70u,0x089C4E60u,words27,masks27,12,39,16,0,0,console::AddressKind::Code},
     {0x089D57B4u,0x089D57A4u,words28,masks28,12,2,16,0,0,console::AddressKind::Code},
     {0x089D58B0u,0x089D58A0u,words29,masks29,12,40,16,0,0,console::AddressKind::Code},
+    {0x089E33E4u,0x089E33D4u,rotateObjectWords,rotateObjectMasks,12,6,16,0,0,console::AddressKind::Code},
+    {0x089E39D0u,0x089E39C0u,slideObjectWords,slideObjectMasks,12,6,16,0,0,console::AddressKind::Code},
     {0x08A26024u,0x08A26024u,xluSpriteWords,xluSpriteMasks,12,21,0,0,0,console::AddressKind::Code},
     {0x08A5619Cu,0x08A5618Cu,words30,masks30,12,42,16,0,0,console::AddressKind::Code},
     {0x08A569A0u,0x08A56990u,words31,masks31,12,36,16,0,0,console::AddressKind::Code},
@@ -344,13 +381,17 @@ inline constexpr std::array<console::AddressRule,108> rules={{
     {0x08B30D6Fu,0x088EE7D0u,fadeAlphaWords,fadeAlphaMasks,12,20,16,12,0,console::AddressKind::Absolute},
     {0x08B316B4u,0x08AE09A8u,menuScreensWords,menuScreensMasks,12,40,16,12,0,console::AddressKind::Absolute},
     {0x08B3607Cu,0x08AE0B58u,textLiveWords,textLiveMasks,12,44,16,8,0,console::AddressKind::Absolute},
+    {0x08B38D7Cu,0x088E4F98u,scriptSpaceWords,scriptSpaceMasks,12,1,12,8,0,console::AddressKind::Absolute},
     {0x08B490E4u,0x089C1524u,words86,masks86,12,44,16,8,0,console::AddressKind::Absolute},
     {0x08B56ACCu,0x088266ACu,words87,masks87,12,40,16,12,0,console::AddressKind::Absolute},
     {0x08B56AD0u,0x0882A934u,words88,masks88,12,36,16,0,0,console::AddressKind::Absolute},
     {0x08B56C7Cu,0x0880EAE0u,words89,masks89,12,0,16,12,0,console::AddressKind::Absolute},
     {0x08B5E144u,0x08807828u,words90,masks90,12,28,16,12,0,console::AddressKind::Absolute},
+    {0x08B5E148u,0x08807898u,timeStepWords,timeStepMasks,12,38,16,8,0,console::AddressKind::Absolute},
+    {0x08B5E4BCu,0x088E4F98u,scriptSpaceWords,scriptSpaceMasks,12,1,20,16,0,console::AddressKind::Absolute},
     {0x08B833A0u,0x089C2BC4u,cameraWords,cameraMasks,12,7,16,8,0,console::AddressKind::Absolute},
     {0x08B8EE20u,0x0882B9B0u,words91,masks91,12,30,16,12,0,console::AddressKind::Absolute},
+    {0x08DCF550u,0x088E4FF8u,missionWords,missionMasks,12,2,36,32,0,console::AddressKind::Absolute},
     {0x08E4C460u,0x08968F78u,words92,masks92,12,28,16,0,0,console::AddressKind::Absolute},
 }};
 }

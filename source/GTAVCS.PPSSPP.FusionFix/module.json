@@ -11,6 +11,7 @@
     "Aim.cpp",
     "Movie.cpp",
     "VehicleLights.cpp",
+    "Radio.cpp",
     "GamepadIcons.cpp",
     "../../external/injector/include/psp/injector.c",
     "../../external/injector/include/psp/log.c",

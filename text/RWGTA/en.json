@@ -69,6 +69,8 @@
   "fullscreenmap.description": "Shows the map of the pause menu on the whole screen. It ignores the menu aspect ratio.",
   "pausefocus": "Pause on Focus Loss",
   "pausefocus.description": "The game pauses when its window loses the focus. Off keeps it running in the background.",
+  "lockradio": "Keep Radio Station",
+  "lockradio.description": "Every vehicle with a radio plays the station you listened to last, instead of its own. Police radios and stations set by missions stay as they are.",
   "crosshairdot": "Hide Crosshair Dot",
   "crosshairdot.description": "Hides the small white dot of the crosshair of some weapons.",
   "msaa": "Multisampling",

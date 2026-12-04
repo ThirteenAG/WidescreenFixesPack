@@ -40,6 +40,7 @@ void ReadSettings()
     settings.holdVehicleCamera=inireader.ReadBoolean("CONTROLS","HoldVehicleCamera",0);
     settings.pcCheats=inireader.ReadBoolean("CONTROLS","PCCheats",0);
     settings.vehicleLights=inireader.ReadBoolean("MAIN","VehicleLights",1);
+    settings.lockRadioStation=inireader.ReadBoolean("MAIN","LockRadioStation",0);
     float fov=inireader.ReadFloat("MAIN","FOVFactor",1);
     settings.fov=fov>0 ? bounded(fov,0.5f,2.0f,1) : 1;
     settings.cutsceneBorders=int(bounded(inireader.ReadFloat("MAIN","CutsceneBorders",3),0,3,3));
@@ -116,6 +117,7 @@ extern "C" int module_start(SceSize,void*) {
         {"MAIN", "CutsceneBorders", "3"},
         {"MAIN", "GamepadIcons", "Auto"},
         {"MAIN", "VehicleLights", "1"},
+        {"MAIN", "LockRadioStation", "0"},
     };
     console::portable::CompleteCfg(iniPath, defaults);
     ReadSettings();
@@ -123,7 +125,7 @@ extern "C" int module_start(SceSize,void*) {
     InstallCheats();
     InstallMovies();
     InstallIcons();
-    InstallCamera();InstallDrawing();InstallControls();InstallTiming();InstallMenu();InstallAim();
+    InstallCamera();InstallDrawing();InstallControls();InstallTiming();InstallMenu();InstallAim();InstallRadio();
     if (settings.vehicleLights) InstallVehicleLights();
     if (injector::detail::startup.error != PSP_HOOK_OK)
         logger.WriteF("Fix disabled: patch at %08X rejected (%u).\n",

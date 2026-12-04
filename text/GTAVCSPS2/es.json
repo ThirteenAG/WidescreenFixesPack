@@ -127,5 +127,7 @@
   "controls.gamepadcameraspeed": "Velocidad de cámara del mando",
   "controls.gamepadcameraspeed.description": "Velocidad de la cámara con el stick derecho, a pie y en vehículos. 1.0 es la velocidad original.",
   "controls.invertgamepady": "Invertir mando Y",
-  "controls.invertgamepady.description": "Invierte la dirección vertical de la cámara con el stick derecho."
+  "controls.invertgamepady.description": "Invierte la dirección vertical de la cámara con el stick derecho.",
+  "lockradio": "Mantener emisora",
+  "lockradio.description": "Todos los vehículos con radio ponen la última emisora que escuchaste, en lugar de la suya. La radio de la policía y las emisoras que fijan las misiones no cambian."
 }

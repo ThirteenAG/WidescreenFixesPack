@@ -32,18 +32,18 @@ constexpr uintptr_t screenOffset = 0x564, optionOffset = 0x568, editOffset = 0x5
 enum Option : int16_t { FrameRate = 0x60, MoreOptions, HudSize, RadarSize, FieldOfView, CutsceneBorders,
     HoldCamera, FastLoading, SkipIntro, ModernControls, MultiplayerRadar, DisplayOptions, GameOptions,
     FixOptions, Preset, ApplyPreset, Back, VehicleLights, FixDefaults,
-    LayoutOptions, AspectRatio, HudConstraint, PcCheats, IconSet, OptionEnd };
+    LayoutOptions, AspectRatio, HudConstraint, PcCheats, IconSet, LockRadio, OptionEnd };
 constexpr unsigned optionCount = OptionEnd - FrameRate;
 constexpr char keys[optionCount][8] = {"WF_FPS", "WF_MORE", "WF_HUD", "WF_RAD", "WF_FOV", "WF_CBOR",
     "WF_HOLD", "WF_LOAD", "WF_INTR", "WF_CTRL", "WF_MRAD", "WF_DISP", "WF_GAME", "WF_FIX",
     "WF_PRE", "WF_APLY", "WF_BACK", "WF_VLIT", "WF_FDEF",
-    "WF_LAY", "WF_ASP", "WF_HASP", "WF_PCC", "WF_ICON"};
+    "WF_LAY", "WF_ASP", "WF_HASP", "WF_PCC", "WF_ICON", "WF_LRAD"};
 constexpr char16_t captions[optionCount][28] = {u"FRAME RATE:", u"PLUGINS", u"HUD SIZE:",
     u"RADAR SIZE:", u"FIELD OF VIEW:", u"CUTSCENE BORDERS:", u"HOLD VEHICLE CAMERA:", u"FAST LOADING:",
     u"SKIP INTRO:", u"MODERN CONTROLS:", u"MULTIPLAYER RADAR SIZE:", u"DISPLAY AND CAMERA",
     u"GAME AND CONTROLS", u"FUSION FIX", u"PRESET:", u"APPLY PRESET", u"",
     u"VEHICLE LIGHTS:", u"RESTORE DEFAULTS", u"LAYOUT",
-    u"ASPECT RATIO:", u"HUD ASPECT RATIO:", u"PC CHEATS:", u"CONTROLLER ICONS:"};
+    u"ASPECT RATIO:", u"HUD ASPECT RATIO:", u"PC CHEATS:", u"CONTROLLER ICONS:", u"KEEP RADIO STATION:"};
 bool Slider(int option) { return option == HudSize || option == RadarSize || option == MultiplayerRadar || option == FieldOfView; }
 bool Ours(int action) { return action >= FrameRate && action < OptionEnd; }
 bool Link(int action) { return action == MoreOptions || action == DisplayOptions || action == GameOptions || action == FixOptions || action == LayoutOptions || action == Back; }
@@ -61,7 +61,7 @@ enum Setting : unsigned
     SaveRate, SaveLoading, SaveHud, SaveRadar, SaveFov, SaveBorders, SaveIntro,
     SaveModern, SaveMultiplayerRadar, SaveAspect, SaveHudAspect,
     SaveCheats, SaveIcons, SaveLanguage, SaveLights,
-    SaveHold, SettingCount
+    SaveHold, SaveRadio, SettingCount
 };
 
 struct CurrentSettings
@@ -89,6 +89,7 @@ template<class Visitor> void VisitSavedSettings(const CurrentSettings& previous,
     visit(SaveLanguage, settings.textLanguage, previous.game.textLanguage);
     visit(SaveLights, settings.vehicleLights, previous.game.vehicleLights);
     visit(SaveHold, settings.holdVehicleCamera, previous.game.holdVehicleCamera);
+    visit(SaveRadio, settings.lockRadioStation, previous.game.lockRadioStation);
 }
 
 void TrackChanges(const CurrentSettings& previous)
@@ -145,7 +146,7 @@ void Write(bool sub) {
             break;
         case Page::Fix: add(Preset); add(ApplyPreset); add(DisplayOptions); add(LayoutOptions); add(GameOptions); add(FixDefaults); break;
         case Page::Display: add(HudSize); add(RadarSize); add(MultiplayerRadar); add(FieldOfView); add(CutsceneBorders); add(HoldCamera); break;
-        case Page::Game: add(FrameRate); add(FastLoading); add(SkipIntro); add(ModernControls); add(PcCheats); add(IconSet); add(VehicleLights); break;
+        case Page::Game: add(FrameRate); add(FastLoading); add(SkipIntro); add(ModernControls); add(PcCheats); add(IconSet); add(VehicleLights); add(LockRadio); break;
         case Page::Layout: add(AspectRatio); add(HudConstraint); break;
         default: break;
         }
@@ -212,16 +213,17 @@ int Value(int option) {
     case HoldCamera: return settings.holdVehicleCamera;
     case PcCheats: return settings.pcCheats;
     case VehicleLights: return settings.vehicleLights;
+    case LockRadio: return settings.lockRadioStation;
     default: return 0;
     }
 }
 // The descriptor's presets: 0 vanilla, 1 recommended (the defaults), 2 enhanced.
 struct PresetValues { bool fps, unthrottle, skipIntro; float hud, radar, multiplayerRadar, fov; int cutsceneBorders; bool vehicleLights; int icons;
-    bool modernControls, holdCamera; };
+    bool modernControls, holdCamera, lockRadio; };
 constexpr PresetValues presetValues[3] = {
-    {false, false, false, 1.0f, 1.0f, 1.0f, 1.0f, 1, false, 0, false, false},
-    {false, true, true, 0.75f, 0.83f, 0.63f, 1.0f, 3, true, 8, true, false},
-    {true, true, true, 0.75f, 0.83f, 0.63f, 1.0f, 3, true, 8, true, true}};
+    {false, false, false, 1.0f, 1.0f, 1.0f, 1.0f, 1, false, 0, false, false, false},
+    {false, true, true, 0.75f, 0.83f, 0.63f, 1.0f, 3, true, 8, true, false, false},
+    {true, true, true, 0.75f, 0.83f, 0.63f, 1.0f, 3, true, 8, true, true, true}};
 constexpr int recommendedPreset = 1;
 bool PresetMatches(int preset) {
     if (preset < 0 || preset > 2) return false;
@@ -230,7 +232,8 @@ bool PresetMatches(int preset) {
         std::fabs(Drawing::settings.hud - p.hud) < 0.0001f && std::fabs(Drawing::settings.radar - p.radar) < 0.0001f &&
         std::fabs(Drawing::settings.multiplayerRadar - p.multiplayerRadar) < 0.0001f && settings.cutsceneBorders == p.cutsceneBorders &&
         settings.vehicleLights == p.vehicleLights && settings.icons == p.icons && (settings.fps != 0) == p.fps &&
-        settings.modernControls == p.modernControls && settings.holdVehicleCamera == p.holdCamera;
+        settings.modernControls == p.modernControls && settings.holdVehicleCamera == p.holdCamera &&
+        settings.lockRadioStation == p.lockRadio;
 }
 int MatchingPreset() { return PresetMatches(1) ? 1 : PresetMatches(0) ? 0 : PresetMatches(2) ? 2 : -1; }
 constexpr float aspects[] = {0.0f, 4.0f / 3.0f, 16.0f / 9.0f, 21.0f / 9.0f, 32.0f / 9.0f};
@@ -256,6 +259,7 @@ void ApplyPresetValues(int preset, bool& confirm) {
     settings.fps = p.fps;
     settings.modernControls = p.modernControls;
     settings.holdVehicleCamera = p.holdCamera;
+    settings.lockRadioStation = p.lockRadio;
     ApplyFrameRate();
     TrackChanges(previous);
     confirm = false;
@@ -320,6 +324,7 @@ void Adjust(int option, int direction) {
         Drawing::settings.hudAspect = aspects[(AspectIndex(Drawing::settings.hudAspect) + (direction < 0 ? 4 : 1)) % 5];
         break;
     case VehicleLights: settings.vehicleLights = !settings.vehicleLights; break;
+    case LockRadio: settings.lockRadioStation = !settings.lockRadioStation; break;
     case Preset: shownPreset = shownPreset < 0 ? (direction < 0 ? 2 : 0) : (shownPreset + (direction < 0 ? 2 : 1)) % 3; return;
     case FastLoading:
         settings.unthrottle = !settings.unthrottle;
@@ -506,6 +511,7 @@ void DrawMenus(uintptr_t menu, int argument) {
     case AspectRatio: help = u"Auto follows PPSSPP. Choose a ratio to override it."; break;
     case HudConstraint: help = u"Keep the HUD in a centered box. Auto fills."; break;
     case VehicleLights: help = u"Lit headlights, tail, brake and reverse lights after a restart."; break;
+    case LockRadio: help = u"Vehicles play the station you listened to last."; break;
     case Preset: help = u"Choose Vanilla, Recommended or Enhanced, then Apply Preset."; break;
     case ApplyPreset: help = u"Press twice to apply the selected preset."; break;
     case FixDefaults: help = u"Press twice to restore all settings to their defaults."; break;
@@ -528,7 +534,7 @@ void Save() {
         {"MAIN", "SkipIntro", {}}, {"CONTROLS", "ModernControlScheme", {}}, {"MPRADAR", "RadarScale", {}},
         {"MAIN", "ForceAspectRatio", {}}, {"MAIN", "HudAspectRatioConstraint", {}},
         {"CONTROLS", "PCCheats", {}}, {"MAIN", "GamepadIcons", {}}, {"MAIN", "TextLanguage", {}},
-        {"MAIN", "VehicleLights", {}}, {"CONTROLS", "HoldVehicleCamera", {}}};
+        {"MAIN", "VehicleLights", {}}, {"CONTROLS", "HoldVehicleCamera", {}}, {"MAIN", "LockRadioStation", {}}};
     std::strcpy(values[SaveRate].value, settings.fps ? "60" : "30");
     std::strcpy(values[SaveLoading].value, settings.unthrottle ? "1" : "0");
     console::decimal(values[SaveHud].value, Drawing::settings.hud, 2);
@@ -549,6 +555,7 @@ void Save() {
     std::strcpy(values[SaveLanguage].value, settings.textLanguage == TextLanguage::Auto ? "auto" : "en");
     std::strcpy(values[SaveLights].value, settings.vehicleLights ? "1" : "0");
     std::strcpy(values[SaveHold].value, settings.holdVehicleCamera ? "1" : "0");
+    std::strcpy(values[SaveRadio].value, settings.lockRadioStation ? "1" : "0");
     static console::portable::IniWriter<> writer;
     unsigned count = 0;
     for (unsigned i = 0; i < SettingCount; ++i)

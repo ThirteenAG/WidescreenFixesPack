@@ -47,5 +47,7 @@
   "MAIN.GamepadIcons": "Controller-Symbole",
   "MAIN.GamepadIcons.description": "Wählt zu den PPSSPP-Tastenbelegungen passende Symbole und Controller-Grafiken. PSP behält die Originalgrafiken. Das emulierte Spiel kann den Host-Controller nicht erkennen; den Satz deshalb manuell wählen. Bei fehlenden oder inkompatiblen Dateien bleiben die betroffenen Originalgrafiken erhalten. Auto verwendet Xbox-360-Symbole.",
   "lights": "Fahrzeuglichter",
-  "lights.description": "Lässt Scheinwerfer, Rück-, Brems- und Rückfahrlichter auf den Karosserietexturen von Autos und Motorrädern leuchten. Standardmäßig aktiv. Nach einer Änderung das emulierte Spiel neu starten."
+  "lights.description": "Lässt Scheinwerfer, Rück-, Brems- und Rückfahrlichter auf den Karosserietexturen von Autos und Motorrädern leuchten. Standardmäßig aktiv. Nach einer Änderung das emulierte Spiel neu starten.",
+  "lockradio": "Radiosender behalten",
+  "lockradio.description": "Jedes Fahrzeug mit Radio spielt den Sender, den du zuletzt gehört hast, statt seines eigenen. Polizeifunk und von Missionen gewählte Sender bleiben unverändert."
 }

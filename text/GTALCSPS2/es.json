@@ -126,5 +126,7 @@
   "controls.invertgamepady": "Invertir mando Y",
   "controls.invertgamepady.description": "Invierte la dirección vertical de la cámara con el stick derecho.",
   "controls.holdvehiclecamera": "Mantener cámara del vehículo",
-  "controls.holdvehiclecamera.description": "Cuando giras la cámara con el stick derecho en un vehículo, se queda ahí, para que puedas mirar atrás mientras conduces. Vuelve detrás del vehículo dos segundos después de soltarlo. Desactivado mantiene la cámara original, que vuelve detrás del vehículo mientras conduces."
+  "controls.holdvehiclecamera.description": "Cuando giras la cámara con el stick derecho en un vehículo, se queda ahí, para que puedas mirar atrás mientras conduces. Vuelve detrás del vehículo dos segundos después de soltarlo. Desactivado mantiene la cámara original, que vuelve detrás del vehículo mientras conduces.",
+  "lockradio": "Mantener emisora",
+  "lockradio.description": "Todos los vehículos con radio ponen la última emisora que escuchaste, en lugar de la suya. La radio de la policía y las emisoras que fijan las misiones no cambian."
 }

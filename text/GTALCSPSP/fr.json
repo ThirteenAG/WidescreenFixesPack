@@ -47,5 +47,7 @@
   "MAIN.GamepadIcons": "Icônes de manette",
   "MAIN.GamepadIcons.description": "Choisissez les icônes et le dessin de manette correspondant aux touches de PPSSPP. PSP conserve les graphismes d’origine. Le jeu émulé ne peut pas détecter le type de manette du PC : choisissez-le manuellement. Les fichiers absents ou incompatibles laissent les graphismes concernés inchangés. Auto utilise les icônes Xbox 360.",
   "lights": "Feux des véhicules",
-  "lights.description": "Allume les phares, feux arrière, feux stop et feux de recul sur les textures de carrosserie des voitures et des motos. Activé par défaut. Redémarrez le jeu émulé après avoir modifié ce réglage."
+  "lights.description": "Allume les phares, feux arrière, feux stop et feux de recul sur les textures de carrosserie des voitures et des motos. Activé par défaut. Redémarrez le jeu émulé après avoir modifié ce réglage.",
+  "lockradio": "Garder la station",
+  "lockradio.description": "Chaque véhicule équipé d'une radio joue la dernière station que vous avez écoutée, au lieu de la sienne. La radio de la police et les stations choisies par les missions ne changent pas."
 }

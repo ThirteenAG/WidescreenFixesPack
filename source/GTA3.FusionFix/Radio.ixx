@@ -1,8 +1,11 @@
 module;
 
 #include <stdafx.h>
+#include "FixSettings.hpp"
 
 export module Radio;
+
+import Main;
 
 // The mouse wheel turns the radio both ways: with the next station on one wheel direction, the other direction
 // tunes back to the previous station.
@@ -52,6 +55,62 @@ namespace Radio
     }
 }
 
+// Lock Radio Station: every vehicle with a radio plays the station the player listened to last. Police radios and
+// stations set by missions stay as the game has them.
+namespace LockStation
+{
+    constexpr ptrdiff_t VehicleStation = 0x229;
+    constexpr uint8_t MP3Player = 9;
+    constexpr uint8_t PoliceRadio = 10;
+    constexpr uint8_t RadioOff = 11;
+
+    bool Enabled = false;
+    int32_t Remembered = -1;
+    uintptr_t Tuned = 0;    // the player's vehicle whose radio was last set up
+
+    bool IsStation(uint8_t station)
+    {
+        return station < PoliceRadio || station == RadioOff;
+    }
+
+    injector::hook_back<uint8_t(__fastcall*)(void*, void*)> hbGetCarTuning;
+    uint8_t __fastcall GetCarTuning(void* music, void* edx)
+    {
+        // The radio starts in the player's vehicle: on getting in, and again after a pause
+        auto station = hbGetCarTuning.fun(music, edx);
+        const auto vehicle = reinterpret_cast<uintptr_t>(FindPlayerVehicle());
+        if (!Enabled || !vehicle || vehicle == Tuned)
+            return station;
+
+        Tuned = vehicle;
+        if (!IsStation(station))
+            return station;
+
+        if (Remembered < 0)
+        {
+            Remembered = station;
+            return station;
+        }
+
+        if (Remembered == MP3Player && !Radio::IsMP3RadioChannelAvailable(Radio::SampleManager, nullptr))
+            return station;
+
+        station = static_cast<uint8_t>(Remembered);
+        *reinterpret_cast<uint8_t*>(vehicle + VehicleStation) = station;
+        return station;
+    }
+
+    injector::hook_back<uint8_t(__fastcall*)(void*, void*)> hbGetNextCarTuning;
+    uint8_t __fastcall GetNextCarTuning(void* music, void* edx)
+    {
+        // The player tuned the radio
+        const auto station = hbGetNextCarTuning.fun(music, edx);
+        if (Enabled && IsStation(station))
+            Remembered = station;
+        return station;
+    }
+}
+
 class RadioInit
 {
 public:
@@ -88,6 +147,31 @@ public:
                 const int stations = IsMP3RadioChannelAvailable(SampleManager, nullptr) ? 11 : 10;
                 *NumRetunePresses = (*NumRetunePresses + stations - 2) % stations;
             });
+
+            using namespace LockStation;
+
+            Enabled = FixSettings().Bool("MAIN.LockRadioStation");
+            OnSettingChange("MAIN.LockRadioStation", []() { Enabled = FixSettings().Bool("MAIN.LockRadioStation"); });
+
+            // cMusicManager::ServiceGameMode: the station of the vehicle the player sits in
+            pattern = hook::pattern("89 E9 E8 ? ? ? ? 88 45 03 80 7D 03 0B 73");
+            hbGetCarTuning.fun = injector::MakeCALL(pattern.get_first(2), LockStation::GetCarTuning, true).get();
+
+            // A mission sets the station of the player's vehicle (eax): it keeps it until the player gets out
+            pattern = hook::pattern("89 C6 89 E9 56 E8 ? ? ? ? 84 C0 74 06 C6 45 03 0A");
+            static auto ScriptStationHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                Tuned = regs.eax;
+            });
+
+            pattern = hook::pattern("88 45 04 E8 ? ? ? ? 88 45 03 8A 45 03 3C 0B");
+            hbGetNextCarTuning.fun = injector::MakeCALL(pattern.get_first(3), LockStation::GetNextCarTuning, true).get();
+
+            WFP::onGameProcessEvent() += []()
+            {
+                if (Enabled && Tuned && !FindPlayerVehicle())
+                    Tuned = 0;
+            };
         };
     }
 } RadioInit;

@@ -362,7 +362,23 @@ inline constexpr uint32_t textExistsWords[]={0x27BDFFF0u,0xAFB00004u,0xAFB10008u
 inline constexpr uint8_t textExistsMasks[]={0,0,0,0,0,0,0,2,0,0,0,0};
 inline constexpr uint32_t missionReadWords[]={0x8F850000u,0x8F860000u,0x02202025u,0x00A62821u,0x0C000000u,0x02003025u,0x0C000000u,0x8F840000u,0x0C000000u,0x00408025u,0x34040001u,0xA204020Au};
 inline constexpr uint8_t missionReadMasks[]={1,1,0,0,2,0,2,1,2,0,0,0};
-inline constexpr std::array<console::AddressRule,176> rules={{
+inline constexpr uint32_t radioPoliceWords[]={0x84A40056u,0x288500DBu,0x10A0001Eu,0x28850113u,0x288500BDu,0x10A00006u,0x288500CFu,0x2405FC20u,0x14850016u,0x00000000u,0x10000033u,0x34020001u};
+inline constexpr uint8_t radioPoliceMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioVehicleWords[]={0xA20005B0u,0x00408825u,0x0C000000u,0x02402025u,0x9204057Eu,0xA200057Eu,0xA204057Fu,0x8F840000u,0x2484FFFFu,0x2C850011u,0x10A0000Au,0x00409825u};
+inline constexpr uint8_t radioVehicleMasks[]={0,0,2,0,0,0,0,1,0,0,0,0};
+inline constexpr uint32_t radioScriptAWords[]={0x34040020u,0xA2040575u,0x10000005u,0x8E040570u,0x9204056Du,0xA2040575u,0xA26402B7u,0x8E040570u,0x10940008u,0x00000000u,0x92050575u,0x00A53021u};
+inline constexpr uint8_t radioScriptAMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioNextWords[]={0x92050575u,0x3404004Bu,0xAE040610u,0x00A0A025u,0x0C000000u,0x02002025u,0xA2020575u,0x92050575u,0x1285000Fu,0x34040009u,0x12840003u,0x00000000u};
+inline constexpr uint8_t radioNextMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioScriptBWords[]={0x34040020u,0xA2040575u,0x10000005u,0x8E130570u,0x9204056Du,0xA2040575u,0xA26402B7u,0x8E130570u,0x12710008u,0x00000000u,0x92040575u,0x00842821u};
+inline constexpr uint8_t radioScriptBMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioStartWords[]={0xAC93001Cu,0xAC800020u,0x10000036u,0xA200056Cu,0x0C000000u,0x02002025u,0xA2020575u,0x92040575u,0x04800030u,0x28850009u,0x10A0002Eu,0x00000000u};
+inline constexpr uint8_t radioStartMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioModelPtrsWords[]={0x8F840000u,0x00A4382Au,0x10E00005u,0x34060000u,0x8F860000u,0x00053880u,0x00C73021u,0x8CC60000u,0x24C60284u,0x80C60019u,0x04C0000Cu,0x00000000u};
+inline constexpr uint8_t radioModelPtrsMasks[]={1,0,0,0,1,0,0,0,0,0,0,0};
+inline constexpr uint32_t radioModelCountWords[]={0x86040056u,0x04800019u,0x00000000u,0x86050056u,0x8F840000u,0x00A4382Au,0x10E00005u,0x34060000u,0x8F860000u,0x00053880u,0x00C73021u,0x8CC60000u};
+inline constexpr uint8_t radioModelCountMasks[]={0,0,0,0,1,0,0,0,1,0,0,0};
+inline constexpr std::array<console::AddressRule,184> rules={{
     {0x08810484u,0x08810474u,words0,masks0,12,36,16,0,0,console::AddressKind::Code},
     {0x0882DC20u,0x0882DC10u,menuCloseWords,menuCloseMasks,12,30,16,0,0,console::AddressKind::Code},
     {0x0882E470u,0x0882E460u,words1,masks1,12,44,16,0,0,console::AddressKind::Code},
@@ -539,6 +555,14 @@ inline constexpr std::array<console::AddressRule,176> rules={{
     {0x08BC9100u,0x0880A6FCu,words155,masks155,12,26,24,20,0,console::AddressKind::Absolute},
     {0x08BC9120u,0x0880A6FCu,words156,masks156,12,26,24,20,32,console::AddressKind::Absolute},
     {0x08BDDFB0u,0x0880D4F8u,words157,masks157,12,34,16,0,0,console::AddressKind::Absolute},
+    {0x08889B04u,0x08889B04u,radioPoliceWords,radioPoliceMasks,12,0,0,0,0,console::AddressKind::Code},
+    {0x0888BB18u,0x0888BB08u,radioVehicleWords,radioVehicleMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x0888BEECu,0x0888BEDCu,radioScriptAWords,radioScriptAMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x0888C068u,0x0888C058u,radioNextWords,radioNextMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x0888C1CCu,0x0888C1BCu,radioScriptBWords,radioScriptBMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x0888C208u,0x0888C1F8u,radioStartWords,radioStartMasks,12,0,16,0,0,console::AddressKind::Code},
+    {0x08BB1D78u,0x08B02314u,radioModelPtrsWords,radioModelPtrsMasks,12,4,16,0,0,console::AddressKind::GP},
+    {0x08BB3B48u,0x08B02304u,radioModelCountWords,radioModelCountMasks,12,0,16,0,0,console::AddressKind::GP},
 }};
 }
 inline console::NativeProfile<profile_data::rules> nativeProfile;

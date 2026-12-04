@@ -69,6 +69,8 @@
   "fullscreenmap.description": "Muestra el mapa del menú de pausa en toda la pantalla. Ignora la proporción de los menús.",
   "pausefocus": "Pausa sin foco",
   "pausefocus.description": "El juego se pausa cuando su ventana pierde el foco. Desactivado sigue en segundo plano.",
+  "lockradio": "Mantener emisora",
+  "lockradio.description": "Todos los vehículos con radio ponen la última emisora que escuchaste, en lugar de la suya. La radio de la policía y las emisoras que fijan las misiones no cambian.",
   "crosshairdot": "Ocultar el punto de la mira",
   "crosshairdot.description": "Oculta el pequeño punto blanco de la mira de algunas armas.",
   "msaa": "Multimuestreo",

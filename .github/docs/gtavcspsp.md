@@ -31,6 +31,7 @@
 - **Skip intro** - skips the startup intros.
 - **PC cheats** - enable keyboard cheat codes with PC Cheats.
 - **Vehicle lights** - lit headlights, tail, brake and reverse lights on car and bike bodies. Vehicle Lights is on by default; the Vanilla preset turns it off. A change applies the next time the emulated game starts.
+- **Keep radio station** (off in every preset) - every vehicle with a radio plays the station you listened to last (or keeps the radio off), instead of a station of its own; police and taxi radios, vehicles with a fixed station, vehicles without a radio and stations set by a mission stay as they are
 - **Hold vehicle camera** - when you turn the camera with the right stick in a vehicle, it stays there, so you can look back while driving; it swings back behind the vehicle two seconds after you let go. Off by default (the original camera swings back as you drive); the Enhanced preset turns it on.
 - **Controller icons** - Auto (default) uses Xbox 360 artwork. Original PSP, Xbox 360, Xbox One, PlayStation 3/4/5, Nintendo Switch and Steam Deck sets are also available. Scroll through the configuration option in the game's Controls menu, or choose the set on the fix's Game page; both apply at once. Changes made on fusionfix.io or in FusionFixHub apply during gameplay.
 

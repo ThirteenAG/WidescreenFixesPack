@@ -258,10 +258,8 @@ namespace ShoulderSwap
     float side = 1.0f;
     LARGE_INTEGER last = {};
     LARGE_INTEGER frequency = {};
-    bool keyDown = false;
+    ULONGLONG pressTime = 0;
     std::atomic<int> binding{ 0 };
-    int previousKey = 0;
-    HWND previousWindow = nullptr;
 
     // modes on foot that have the camera over the right shoulder (CameraImpl::CameraMode2String, sub_D81F10)
     bool Mirrored(int mode)
@@ -280,6 +278,15 @@ namespace ShoulderSwap
             default:
                 return false;
         }
+    }
+
+    // the entity the camera is in, or blends to: switching modes (walk and run, high profile, combat...) blends for a second or
+    // two (CameraEntity_Blender, kind 4: from at +2C4h, to at +2C8h)
+    uintptr_t Settled(uintptr_t entity)
+    {
+        for (int i = 0; entity && *reinterpret_cast<int*>(entity + 8) == 4 && i < 8; ++i)
+            entity = *reinterpret_cast<uintptr_t*>(entity + 0x2C8);
+        return entity;
     }
 
     bool MirroredEntity(uintptr_t entity)
@@ -322,24 +329,50 @@ namespace ShoulderSwap
     {
         static std::mutex mutex;
         std::lock_guard lock(mutex);
-        const int key = KeyCode(FixSettings().Get("MAIN.SwapShoulderKey"));
-        if (binding.exchange(key) != key)
-            ResetShoulderKey.store(true);
+        binding.store(KeyCode(FixSettings().Get("MAIN.SwapShoulderKey")));
     }
 
-    // once a frame or more: the key toggles the side while the camera is on foot, the side moves to it over SwapTime
+    // A key or button message presses the key (not a key repeat). The presses come from the game window's messages, so none is lost
+    // between two frames (a short click, a slow frame).
+    bool Pressed(int key, UINT message, WPARAM wParam, LPARAM lParam)
+    {
+        switch (message)
+        {
+            case WM_KEYDOWN:
+            case WM_SYSKEYDOWN:
+            {
+                if (lParam & (1 << 30))
+                    return false;
+                if (key == int(wParam))
+                    return true;
+                // left and right Shift, Control and Alt
+                const bool extended = (lParam & (1 << 24)) != 0;
+                switch (wParam)
+                {
+                    case VK_SHIFT: return key == int(MapVirtualKeyW((lParam >> 16) & 0xFF, MAPVK_VSC_TO_VK_EX));
+                    case VK_CONTROL: return key == (extended ? VK_RCONTROL : VK_LCONTROL);
+                    case VK_MENU: return key == (extended ? VK_RMENU : VK_LMENU);
+                    default: return false;
+                }
+            }
+            case WM_LBUTTONDOWN: case WM_LBUTTONDBLCLK: return key == VK_LBUTTON;
+            case WM_RBUTTONDOWN: case WM_RBUTTONDBLCLK: return key == VK_RBUTTON;
+            case WM_MBUTTONDOWN: case WM_MBUTTONDBLCLK: return key == VK_MBUTTON;
+            case WM_XBUTTONDOWN: case WM_XBUTTONDBLCLK: return key == (GET_XBUTTON_WPARAM(wParam) == XBUTTON1 ? VK_XBUTTON1 : VK_XBUTTON2);
+            default: return false;
+        }
+    }
+
+    // once a frame or more: a press toggles the side while the camera is on foot, the side moves to it over SwapTime
     void Update(uintptr_t camera)
     {
-        const bool reset = ResetShoulderKey.exchange(false);
-        const int key = binding.load();
-        const auto window = GetForegroundWindow() == WindowHandle ? WindowHandle : nullptr;
-        const bool down = key && window && (GetAsyncKeyState(key) & 0x8000) != 0;
-        if (!reset && window == previousWindow && key == previousKey && down && !keyDown && !NativeMenuOpen && !DeveloperOverlay::BlocksInput() &&
-            MirroredEntity(*reinterpret_cast<uintptr_t*>(camera + 0x2C)))
-            swapped = !swapped;
-        previousWindow = window;
-        previousKey = key;
-        keyDown = down;
+        if (pressTime)
+        {
+            // a press made while the camera didn't run (cinematics, loading) is dropped
+            if (GetTickCount64() - pressTime <= 500 && MirroredEntity(Settled(*reinterpret_cast<uintptr_t*>(camera + 0x2C))))
+                swapped = !swapped;
+            pressTime = 0;
+        }
 
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
@@ -349,6 +382,15 @@ namespace ShoulderSwap
         const float step = 2.0f * elapsed / SwapTime;
         side = side < target ? std::min(side + step, target) : std::max(side - step, target);
     }
+}
+
+// a message of the game window, on the game thread
+export void ShoulderKeyMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+{
+    using namespace ShoulderSwap;
+    const int key = binding.load(std::memory_order_relaxed);
+    if (key && Pressed(key, message, wParam, lParam) && GetForegroundWindow() == window && !NativeMenuOpen && !DeveloperOverlay::BlocksInput())
+        pressTime = GetTickCount64();
 }
 
 export void InitMouse()

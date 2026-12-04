@@ -1,8 +1,11 @@
 module;
 
 #include <stdafx.h>
+#include "FixSettings.hpp"
 
 export module Radio;
+
+import Main;
 
 // The mouse wheel turns the radio both ways: with the next station on one wheel direction, the other direction
 // tunes back to the previous station.
@@ -55,6 +58,41 @@ namespace Radio
     }
 }
 
+// Lock Radio Station: every vehicle with a radio of its own choice plays the station the player listened to last.
+// Police and taxi radios, the vehicles with a fixed station and stations set by missions stay as the game has them.
+namespace LockStation
+{
+    constexpr ptrdiff_t VehicleModel = 0x5C;
+    constexpr ptrdiff_t VehicleStation = 0x23C;
+
+    bool Enabled = false;
+    int32_t Remembered = -1;
+    uintptr_t Tuned = 0;    // the player's vehicle whose radio was last set up
+
+    // V-Rock in the Hunter, Angel and Freeway; no radio in the RC toys, Caddy, Top Fun and Baggage
+    bool HasFixedStation(uintptr_t vehicle)
+    {
+        switch (*reinterpret_cast<int16_t*>(vehicle + VehicleModel))
+        {
+        case 155: case 166: case 193:
+        case 171: case 187: case 189: case 194: case 195: case 215: case 231:
+            return true;
+        default:
+            return false;
+        }
+    }
+
+    injector::hook_back<uint32_t(__fastcall*)(void*, void*)> hbGetNextCarTuning;
+    uint32_t __fastcall GetNextCarTuning(void* music, void* edx)
+    {
+        // The player tuned the radio
+        const auto station = hbGetNextCarTuning.fun(music, edx);
+        if (Enabled && station <= Radio::RadioOff)
+            Remembered = station;
+        return station;
+    }
+}
+
 class RadioInit
 {
 public:
@@ -102,6 +140,56 @@ public:
 
                 *NumRetunePresses = (*NumRetunePresses + presses - 1) % Stations;
             });
+
+            using namespace LockStation;
+
+            Enabled = FixSettings().Bool("MAIN.LockRadioStation");
+            OnSettingChange("MAIN.LockRadioStation", []() { Enabled = FixSettings().Bool("MAIN.LockRadioStation"); });
+
+            // cMusicManager::ServiceGameMode, the radio starting in the player's vehicle (on getting in, after a pause):
+            // the station chosen for the vehicle (ebx) in eax
+            pattern = hook::pattern("89 85 84 39 00 00 E9 ? ? ? ? C7 85 84 39 00 00 08 00 00 00");
+            static auto StartStationHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                if (!Enabled || !regs.ebx || regs.ebx == Tuned)
+                    return;
+
+                Tuned = regs.ebx;
+                if (regs.eax > RadioOff || HasFixedStation(regs.ebx))
+                    return;
+
+                if (Remembered < 0)
+                {
+                    Remembered = regs.eax;
+                    return;
+                }
+
+                if (Remembered == MP3Player && !IsMP3RadioChannelAvailable(DMAudio, nullptr))
+                    return;
+
+                *reinterpret_cast<uint8_t*>(regs.ebx + VehicleStation) = static_cast<uint8_t>(Remembered);
+                regs.eax = Remembered;
+            });
+
+            // A mission sets the station of the player's vehicle (esi): it keeps it until the player gets out
+            pattern = hook::pattern("8A 85 79 39 00 00 88 86 3C 02 00 00").count(2);
+            static std::vector<SafetyHookMid> ScriptStationHooks;
+            pattern.for_each_result([](hook::pattern_match match)
+            {
+                ScriptStationHooks.push_back(safetyhook::create_mid(match.get<void>(), [](SafetyHookContext& regs)
+                {
+                    Tuned = regs.esi;
+                }));
+            });
+
+            pattern = hook::pattern("89 E9 E8 ? ? ? ? 89 85 84 39 00 00 8B 85 84 39 00 00");
+            hbGetNextCarTuning.fun = injector::MakeCALL(pattern.get_first(2), LockStation::GetNextCarTuning, true).get();
+
+            WFP::onGameProcessEvent() += []()
+            {
+                if (Enabled && Tuned && !FindPlayerVehicle())
+                    Tuned = 0;
+            };
         };
     }
 } RadioInit;

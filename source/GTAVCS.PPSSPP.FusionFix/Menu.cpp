@@ -51,20 +51,20 @@ static_assert(sizeof(Widget) == 0xC8 && sizeof(MenuPage) == 0x38 && offsetof(Men
 enum Option : int { FrameRate = 0x100, MoreOptions, HudSize, RadarSize, MultiplayerRadar,
     FieldOfView, CutsceneBorders, FastLoading, Preset, ApplyPreset,
     DisplayPage, GamePage, VehicleLights, IconSet,
-    FixPage, FixDefaults, SkipIntro, HudBox, HoldCamera, ModernControls, PcCheats, AspectRatio,
+    FixPage, FixDefaults, SkipIntro, HudBox, HoldCamera, ModernControls, PcCheats, AspectRatio, LockRadio,
     Back, OptionEnd };
 constexpr unsigned optionCount = OptionEnd - FrameRate;
 constexpr char keys[optionCount][20] = {"WF_FRAME_RATE", "WF_MORE_OPTIONS", "WF_HUD_SIZE", "WF_RADAR_SIZE",
     "WF_MP_RADAR", "WF_FOV", "WF_CUT_BORDERS", "WF_FAST_LOADING", "WF_PRESET",
     "WF_APPLY_PRESET", "WF_DISPLAY", "WF_GAME", "WF_LIGHTS",
     "WF_ICONS", "WF_FIX_PAGE", "WF_FIX_DEFAULTS", "WF_SKIP_INTRO", "WF_HUD_BOX", "WF_HOLD_CAMERA",
-    "WF_MODERN_CONTROLS", "WF_PC_CHEATS", "WF_ASPECT", "WF_BACK"};
+    "WF_MODERN_CONTROLS", "WF_PC_CHEATS", "WF_ASPECT", "WF_LOCK_RADIO", "WF_BACK"};
 constexpr char16_t captions[optionCount][28] = {u"FRAME RATE:", u"PLUGINS", u"HUD SIZE:",
     u"RADAR SIZE:", u"MULTIPLAYER RADAR SIZE:", u"FIELD OF VIEW:", u"CUTSCENE BORDERS:",
     u"FAST LOADING:", u"PRESET:", u"APPLY PRESET", u"DISPLAY AND CAMERA",
     u"GAME", u"VEHICLE LIGHTS (RESTART):",
     u"CONTROLLER ICONS:", u"FUSION FIX", u"RESTORE DEFAULTS", u"SKIP INTRO (RESTART):", u"HUD ASPECT RATIO:",
-    u"HOLD VEHICLE CAMERA:", u"MODERN LAYOUT (RESTART):", u"PC CHEATS:", u"ASPECT RATIO:", u""};
+    u"HOLD VEHICLE CAMERA:", u"MODERN LAYOUT (RESTART):", u"PC CHEATS:", u"ASPECT RATIO:", u"KEEP RADIO STATION:", u""};
 constexpr char fpsKeys[2][12] = {"WF_FPS_30", "WF_FPS_60"};
 constexpr char16_t fpsText[2][4] = {u"30", u"60"};
 constexpr char onOff[2][16] = {"WF_BOOL_OFF", "WF_BOOL_ON"};
@@ -120,7 +120,7 @@ enum Setting : unsigned
 {
     SaveRate, SaveLoading, SaveMultiplayerRadar, SaveHud, SaveRadar, SaveFov,
     SaveBorders, SaveIntro, SaveHudBox, SaveLights, SaveHold, SaveModern,
-    SaveCheats, SaveAspect, SaveIcons, SettingCount
+    SaveCheats, SaveAspect, SaveIcons, SaveRadio, SettingCount
 };
 struct CurrentSettings
 {
@@ -146,6 +146,7 @@ template<class Visitor> void VisitSavedSettings(const CurrentSettings& previous,
     visit(SaveHold, settings.holdVehicleCamera, previous.game.holdVehicleCamera);
     visit(SaveModern, settings.modernControls, previous.game.modernControls);
     visit(SaveCheats, settings.pcCheats, previous.game.pcCheats);
+    visit(SaveRadio, settings.lockRadioStation, previous.game.lockRadioStation);
 }
 
 void TrackChanges(const CurrentSettings& previous)
@@ -164,11 +165,11 @@ int selectedPreset = 0;
 bool confirmPreset = false, confirmDefaults = false;
 // The descriptor's presets: 1 vanilla, 2 recommended (the defaults), 3 enhanced (0 = custom).
 struct PresetValues { int fps, unthrottleMode; float hud, radar, multiplayerRadar; int cutsceneBorders; bool skipIntro; bool vehicleLights; unsigned icons; bool holdCamera;
-    bool modernControls; };
+    bool modernControls, lockRadio; };
 constexpr PresetValues presetValues[4] = {{},
-    {0, 0, 1.0f, 1.0f, 1.0f, 1, false, false, 0, false, false},
-    {0, 1, 0.75f, 0.83f, 0.63f, 3, true, true, 8, false, true},
-    {1, 1, 0.75f, 0.83f, 0.63f, 3, true, true, 8, true, true}};
+    {0, 0, 1.0f, 1.0f, 1.0f, 1, false, false, 0, false, false, false},
+    {0, 1, 0.75f, 0.83f, 0.63f, 3, true, true, 8, false, true, false},
+    {1, 1, 0.75f, 0.83f, 0.63f, 3, true, true, 8, true, true, true}};
 constexpr int recommendedPreset = 2;
 bool PresetMatches(int preset) {
     if (preset < 1 || preset > 3) return false;
@@ -179,7 +180,8 @@ bool PresetMatches(int preset) {
         std::fabs(Drawing::settings.multiplayerRadar - p.multiplayerRadar) < 0.001f &&
         settings.cutsceneBorders == p.cutsceneBorders && settings.skipIntro == p.skipIntro &&
         settings.vehicleLights == p.vehicleLights && GamepadIconSet() == p.icons &&
-        settings.holdVehicleCamera == p.holdCamera && settings.modernControls == p.modernControls;
+        settings.holdVehicleCamera == p.holdCamera && settings.modernControls == p.modernControls &&
+        settings.lockRadioStation == p.lockRadio;
 }
 int MatchingPreset() { return PresetMatches(2) ? 2 : PresetMatches(1) ? 1 : PresetMatches(3) ? 3 : 0; }
 
@@ -227,6 +229,7 @@ int Value(int option) {
     case PcCheats: return settings.pcCheats;
     case AspectRatio: return autoAspect ? 0 : HudBoxIndex(Drawing::settings.aspect);
     case IconSet: return int(GamepadIconSet());
+    case LockRadio: return settings.lockRadioStation;
     default: return 0;
     }
 }
@@ -251,6 +254,7 @@ void SetOption(int option, int value) {
     case HoldCamera: settings.holdVehicleCamera = value != 0; break;
     case ModernControls: settings.modernControls = value != 0; break;
     case PcCheats: settings.pcCheats = value != 0; break;
+    case LockRadio: settings.lockRadioStation = value != 0; break;
     case AspectRatio:
         if (value == customRatio) return;
         autoAspect = value <= 0 || value >= customRatio;
@@ -383,9 +387,9 @@ void Show(unsigned mode) {
     constexpr int plugins[] = {FixPage, Back};
     constexpr int fix[] = {Preset, ApplyPreset, DisplayPage, GamePage, FixDefaults, Back};
     constexpr int display[] = {AspectRatio, HudSize, HudBox, RadarSize, MultiplayerRadar, FieldOfView, CutsceneBorders, Back};
-    constexpr int game[] = {FrameRate, FastLoading, SkipIntro, ModernControls, PcCheats, VehicleLights, HoldCamera, IconSet, Back};
+    constexpr int game[] = {FrameRate, FastLoading, SkipIntro, ModernControls, PcCheats, VehicleLights, HoldCamera, IconSet, LockRadio, Back};
     const int* options = game;
-    unsigned rows = 9;
+    unsigned rows = 10;
     switch (mode) {
     case Plugins: options = plugins; rows = 2; break;
     case FixMode: options = fix; rows = 6; break;
@@ -396,7 +400,7 @@ void Show(unsigned mode) {
     for (unsigned i = 0; i < rows; ++i) {
         auto& widget = e.widgets[options[i] - FrameRate];
         // Long pages tighten the spacing to stay above the footer.
-        Refresh(widget); widget.item.y = 54 + int(visibleRows++) * (rows > 8 ? 17 : 19);
+        Refresh(widget); widget.item.y = 54 + int(visibleRows++) * (rows > 9 ? 16 : rows > 8 ? 17 : 19);
         e.subItems[count++] = &widget.item;
     }
     e.subList = {e.subItems, e.subItems + count, e.subItems + maxItems};
@@ -416,6 +420,7 @@ void ApplyPresetValues(int preset, bool& confirm) {
     settings.skipIntro = p.skipIntro; settings.vehicleLights = p.vehicleLights;
     settings.holdVehicleCamera = p.holdCamera;
     settings.modernControls = p.modernControls;
+    settings.lockRadioStation = p.lockRadio;
     SelectGamepadIcons(p.icons);
     selectedPreset = preset;
     TrackChanges(previous);
@@ -429,7 +434,7 @@ void Attach(MenuPage* page) {
     if (count <= 0 || count >= int(maxItems)) return;
     unsigned assets = 0;
     for (auto p = page->items.begin; p != page->items.end; ++p) if (*p && (*p)->hook == 0) ++assets;
-    if (assets + 9 > maxItems) return;
+    if (assets + 10 > maxItems) return;
     Widget *slider = nullptr, *toggle = nullptr;
     for (auto p = page->items.begin; p != page->items.end; ++p) if (*p) {
         if ((*p)->hook == 4) slider = reinterpret_cast<Widget*>(*p);   // Brightness
@@ -567,7 +572,7 @@ void Save() {
         {"MAIN", "CutsceneBorders", {}}, {"MAIN", "SkipIntro", {}},
         {"MAIN", "HudAspectRatioConstraint", {}}, {"MAIN", "VehicleLights", {}},
         {"CONTROLS", "HoldVehicleCamera", {}}, {"CONTROLS", "ModernControlScheme", {}}, {"CONTROLS", "PCCheats", {}},
-        {"MAIN", "ForceAspectRatio", {}}, {"MAIN", "GamepadIcons", {}}};
+        {"MAIN", "ForceAspectRatio", {}}, {"MAIN", "GamepadIcons", {}}, {"MAIN", "LockRadioStation", {}}};
     std::strcpy(values[SaveRate].value, settings.fps ? "60" : "30");
     // A configured value of 2 (also fast-forward fades) is kept while enabled.
     std::strcpy(values[SaveLoading].value, !settings.unthrottle ? "0" : settings.unthrottleMode == 2 ? "2" : "1");
@@ -589,6 +594,7 @@ void Save() {
     else if (const int index = HudBoxIndex(Drawing::settings.aspect); index < customRatio) std::strcpy(values[SaveAspect].value, hudBoxNames[index]);
     else console::format(values[SaveAspect].value, "", Drawing::settings.aspect, 4);
     std::strcpy(values[SaveIcons].value, iconTokens[GamepadIconSet()]);
+    std::strcpy(values[SaveRadio].value, settings.lockRadioStation ? "1" : "0");
     unsigned count = 0;
     for (unsigned i = 0; i < SettingCount; ++i)
         if (dirtySettings & (1u << i)) values[count++] = values[i];

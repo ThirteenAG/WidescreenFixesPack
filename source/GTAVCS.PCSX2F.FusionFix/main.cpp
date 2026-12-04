@@ -51,6 +51,7 @@ void ReadSettings() {
     settings.holdVehicleCamera = config::Boolean(15, false);
     settings.padCameraSpeed = config::Number(16, 1.0f, 0.25f, 4.0f);
     settings.invertPad = config::Boolean(17, false);
+    settings.lockRadioStation = config::Boolean(18, false);
 }
 bool RefreshSettings()
 {
@@ -169,6 +170,7 @@ extern "C" void init() {
     InstallAim();
     InstallMenu();
     InstallVehicleLights();
+    InstallRadio();
     gameTick = safetymips::create_inline_game(0x21E950, GameTick);
     littleWillie = safetymips::create_mid<&LittleWillieCamera>(0x37281C);
     InstallTiming();

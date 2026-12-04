@@ -69,6 +69,8 @@
   "fullscreenmap.description": "Zeigt die Karte des Pausemenüs auf dem ganzen Bildschirm. Sie ignoriert das Menü-Seitenverhältnis.",
   "pausefocus": "Pause bei Fokusverlust",
   "pausefocus.description": "Das Spiel pausiert, wenn sein Fenster den Fokus verliert. Aus lässt es im Hintergrund weiterlaufen.",
+  "lockradio": "Radiosender behalten",
+  "lockradio.description": "Jedes Fahrzeug mit Radio spielt den Sender, den du zuletzt gehört hast, statt seines eigenen. Polizeifunk und von Missionen gewählte Sender bleiben unverändert.",
   "crosshairdot": "Fadenkreuzpunkt ausblenden",
   "crosshairdot.description": "Blendet den kleinen weißen Punkt im Fadenkreuz einiger Waffen aus.",
   "msaa": "Multisampling",

@@ -40,6 +40,8 @@ struct Settings {
     bool invertPad = false;
     // CONTROLS.HoldVehicleCamera: the vehicle camera stays where the right stick left it.
     bool holdVehicleCamera = false;
+    // MAIN.LockRadioStation: vehicles play the station the player listened to last.
+    bool lockRadioStation = false;
 };
 inline Settings settings;
 namespace address {
@@ -52,6 +54,8 @@ void InstallFrontend();
 void InstallCamera();
 void InstallAim();
 void InstallVehicleLights();
+void InstallRadio();
+void InstallTiming();
 void UpdateViewport();
 // Reads the CFG again after a save state was loaded and applies it.
 bool RefreshSettings();

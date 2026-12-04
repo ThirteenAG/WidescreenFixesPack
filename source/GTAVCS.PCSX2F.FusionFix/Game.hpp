@@ -36,6 +36,8 @@ struct Settings {
     bool vehicleLights = true;
     // CONTROLS.HoldVehicleCamera: the vehicle camera stays where the right stick left it.
     bool holdVehicleCamera = false;
+    // MAIN.LockRadioStation: vehicles play the station the player listened to last.
+    bool lockRadioStation = false;
     // MAIN.GamepadCameraSpeed and MAIN.InvertGamepadY: the right stick camera.
     float padCameraSpeed = 1.0f;
     bool invertPad = false;
@@ -80,6 +82,7 @@ constexpr uintptr_t camera = 0x6F44D0;
 void InstallCamera();
 void InstallAim();
 void InstallVehicleLights();
+void InstallRadio();
 void InstallTiming();
 void InstallDrawing();
 void InstallHud();

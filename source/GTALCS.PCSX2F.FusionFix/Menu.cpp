@@ -32,7 +32,8 @@ static_assert(sizeof(Entry) == 18);
 struct Screen { char name[8]; Entry entries[15]; };
 static_assert(sizeof(Screen) == 278);
 constexpr uintptr_t screens = 0x393A30;
-constexpr unsigned displayScreen = 5, controlsScreen = 3;
+constexpr unsigned displayScreen = 5, controlsScreen = 3, audioScreen = 4;
+constexpr int16_t radioStationAction = 17;
 constexpr uintptr_t screenOffset = 0x588, rowOffset = 0x58C, editOffset = 0x590, inPageOffset = 0x5B4;
 
 enum Option : int16_t {
@@ -41,7 +42,7 @@ enum Option : int16_t {
     FieldOfView, HudAspect, SkipIntro, GamepadIcons, ModernControls, PadCameraSpeed, InvertPad, HoldCamera, OptionEnd,
     BindingRow = 0x78, BindingEnd = 0x82,
     // Rows of the plugin list and the fix's page.
-    FixOptions = 0x88, FixDefaults, VehicleLights, PluginEnd
+    FixOptions = 0x88, FixDefaults, VehicleLights, LockRadio, PluginEnd
 };
 constexpr unsigned bindingsPerPage = BindingEnd - BindingRow;
 constexpr unsigned optionCount = OptionEnd - FrameRate;
@@ -54,8 +55,8 @@ constexpr char captions[optionCount][28] = {"FRAME RATE:", "PLUGINS", "HUD SIZE"
     "NEXT PAGE", "RESET TO DEFAULTS", "", "BLUR EFFECT", "PRESET", "APPLY PRESET", "FIELD OF VIEW", "HUD ASPECT RATIO",
     "SKIP INTRO", "BUTTON ICONS", "MODERN CONTROLS", "PAD CAMERA SPEED", "INVERT PAD Y", "HOLD VEHICLE CAMERA"};
 constexpr unsigned pluginRowCount = PluginEnd - FixOptions;
-constexpr char pluginKeys[pluginRowCount][8] = {"WF_FIX", "WF_FDEF", "WF_VLIT"};
-constexpr char pluginCaptions[pluginRowCount][28] = {"FUSION FIX", "RESTORE DEFAULTS", "VEHICLE LIGHTS"};
+constexpr char pluginKeys[pluginRowCount][8] = {"WF_FIX", "WF_FDEF", "WF_VLIT", "WF_RAD"};
+constexpr char pluginCaptions[pluginRowCount][28] = {"FUSION FIX", "RESTORE DEFAULTS", "VEHICLE LIGHTS", "KEEP RADIO STATION"};
 // One line of help per row, shown under the menu (empty: none).
 constexpr const char* optionHelp[optionCount] = {
     "Runs the game at 60 frames per second.",
@@ -87,6 +88,7 @@ constexpr const char* pluginHelp[pluginRowCount] = {
     "Widescreen, HUD, camera, frame rate, lights and controls.",
     "Puts this page back to its recommended values.",
     "Lit headlights, tail, brake and reverse lights.",
+    "Vehicles play the station you listened to last.",
 };
 constexpr const char* iconNames[] = {"AUTO", "XBOX", "PLAYSTATION 2", "NINTENDO"};
 constexpr const char* hudAspectNames[] = {"AUTO", "4:3", "16:9", "21:9", "32:9"};
@@ -162,7 +164,7 @@ struct Extension {
     // 2 bindings, 3 PC controls (display), 5 the fix's page
     unsigned mode = 0;
 };
-Extension display{displayScreen}, controls{controlsScreen};
+Extension display{displayScreen}, controls{controlsScreen}, audio{audioScreen};
 unsigned bindingPage = 0, bindingSlot = 0, captureFrames = 0;
 Act captureAction = Act::Forward;
 unsigned captureSlot = 0;
@@ -228,7 +230,13 @@ void Write(Extension& extension) {
             int16_t y = 40;
             for (unsigned i = 0; i < used; ++i, y += 20) rows[i].y = y;
         } else {
-            for (unsigned i = 0; i < count; ++i) add(extension.original[i]);
+            for (unsigned i = 0; i < count; ++i) {
+                const auto& entry = extension.original[i];
+                // Keep Radio Station in the free line above the radio station row (its logos fill the space below)
+                if (extension.index == audioScreen && entry.action == radioStationAction && i)
+                    add(Row(LockRadio, int16_t((extension.original[i - 1].y + entry.y) / 2), audioScreen));
+                add(entry);
+            }
         }
     } else if (extension.mode == 1 && onDisplay) {
         // The plugin list.
@@ -301,7 +309,8 @@ void RestoreAll() {
         if (extension->attached && extension->mode) Show(*extension, 0);
 }
 Extension* Owner(int screen) {
-    return screen == int(displayScreen) ? &display : screen == int(controlsScreen) ? &controls : nullptr;
+    return screen == int(displayScreen) ? &display : screen == int(controlsScreen) ? &controls
+        : screen == int(audioScreen) ? &audio : nullptr;
 }
 void Attach(Extension& extension, const char* name, int16_t first) {
     auto& screen = ScreenAt(extension.index);
@@ -309,7 +318,7 @@ void Attach(Extension& extension, const char* name, int16_t first) {
     if (std::strncmp(screen.name, name, 8) || screen.entries[0].action != first) return;
     std::memcpy(extension.original, screen.entries, sizeof(extension.original));
     std::memcpy(extension.originalName, screen.name, sizeof(extension.originalName));
-    if (extension.index == displayScreen && Count(extension.original) + 1 > 15) return;
+    if ((extension.index == displayScreen || extension.index == audioScreen) && Count(extension.original) + 1 > 15) return;
     extension.attached = true;
     Write(extension);
 }
@@ -332,6 +341,7 @@ int Value(int option) {
     case FieldOfView: return int(settings.fovFactor * 100.0f + 0.5f);
     case SkipIntro: return settings.skipIntro;
     case VehicleLights: return settings.vehicleLights;
+    case LockRadio: return settings.lockRadioStation;
     case ModernControls: return settings.modernControls;
     case PadCameraSpeed: return int(settings.padCameraSpeed * 100.0f + 0.5f);
     case InvertPad: return settings.invertPad;
@@ -340,16 +350,16 @@ int Value(int option) {
     }
 }
 // The HUD box is Auto in all three presets.
-struct PresetValues { bool unthrottle, disableBlur, skipIntro, vehicleLights, sixtyFPS, modernControls, holdVehicleCamera; int cutsceneBorders, gamepadIcons; };
-constexpr PresetValues presetValues[3] = {{false, false, false, false, false, false, false, 1, 2},
-    {true, true, true, true, false, true, false, 3, 0}, {true, true, true, true, true, true, true, 3, 0}};
+struct PresetValues { bool unthrottle, disableBlur, skipIntro, vehicleLights, sixtyFPS, modernControls, holdVehicleCamera, lockRadioStation; int cutsceneBorders, gamepadIcons; };
+constexpr PresetValues presetValues[3] = {{false, false, false, false, false, false, false, false, 1, 2},
+    {true, true, true, true, false, true, false, false, 3, 0}, {true, true, true, true, true, true, true, true, 3, 0}};
 constexpr int recommendedPreset = 1;
 bool PageMatches(const PresetValues& preset)
 {
     return settings.unthrottle == preset.unthrottle && settings.disableBlur == preset.disableBlur &&
         settings.skipIntro == preset.skipIntro && settings.vehicleLights == preset.vehicleLights &&
         settings.sixtyFPS == preset.sixtyFPS && settings.cutsceneBorders == preset.cutsceneBorders &&
-        settings.gamepadIcons == preset.gamepadIcons;
+        settings.gamepadIcons == preset.gamepadIcons && settings.lockRadioStation == preset.lockRadioStation;
 }
 bool PresetMatches(int preset)
 {
@@ -373,6 +383,7 @@ void TrackChanges(const Settings& previous)
     if (settings.skipIntro != previous.skipIntro) dirtyOptions |= OptionBit(SkipIntro);
     if (settings.gamepadIcons != previous.gamepadIcons) dirtyOptions |= OptionBit(GamepadIcons);
     if (settings.vehicleLights != previous.vehicleLights) dirtyOptions |= OptionBit(VehicleLights);
+    if (settings.lockRadioStation != previous.lockRadioStation) dirtyOptions |= OptionBit(LockRadio);
     if (settings.modernControls != previous.modernControls) dirtyOptions |= OptionBit(ModernControls);
     if (settings.padCameraSpeed != previous.padCameraSpeed) dirtyOptions |= OptionBit(PadCameraSpeed);
     if (settings.invertPad != previous.invertPad) dirtyOptions |= OptionBit(InvertPad);
@@ -384,6 +395,7 @@ void SetPageValues(const PresetValues& preset)
     settings.disableBlur = preset.disableBlur;
     settings.skipIntro = preset.skipIntro;
     settings.vehicleLights = preset.vehicleLights;
+    settings.lockRadioStation = preset.lockRadioStation;
     settings.cutsceneBorders = preset.cutsceneBorders;
     settings.gamepadIcons = preset.gamepadIcons;
     if (settings.sixtyFPS != preset.sixtyFPS)
@@ -479,6 +491,7 @@ void Adjust(int option, int direction) {
     }
     case SkipIntro: settings.skipIntro = !settings.skipIntro; break;
     case VehicleLights: settings.vehicleLights = !settings.vehicleLights; break;
+    case LockRadio: settings.lockRadioStation = !settings.lockRadioStation; break;
     case GamepadIcons:
         settings.gamepadIcons = (settings.gamepadIcons + (direction < 0 ? 3 : 1)) % 4;
         break;
@@ -733,6 +746,7 @@ const char* RowHelp(const Entry& entry) {
 uint64_t DrawMenus(uintptr_t menu) {
     if (!display.attached) Attach(display, "FEH_DIS", 13);
     if (!controls.attached) Attach(controls, "FEH_CON", 7);
+    if (!audio.attached) Attach(audio, "FEH_AUD", 14);
     const int screen = *reinterpret_cast<int*>(menu + screenOffset);
     for (auto* extension : {&display, &controls})
         if (extension->mode && screen != int(extension->index)) Show(*extension, 0);
@@ -791,6 +805,7 @@ void Save() {
     number[0] = char('0' + (settings.gamepadIcons & 3)); number[1] = 0;
     set(GamepadIcons, "MAIN", "GamepadIcons", number);
     set(VehicleLights, "MAIN", "VehicleLights", settings.vehicleLights ? "1" : "0");
+    set(LockRadio, "MAIN", "LockRadioStation", settings.lockRadioStation ? "1" : "0");
     set(ModernControls, "CONTROLS", "ModernControlScheme", settings.modernControls ? "1" : "0");
     console::decimal(number, settings.padCameraSpeed, 2);
     set(PadCameraSpeed, "MAIN", "GamepadCameraSpeed", number);

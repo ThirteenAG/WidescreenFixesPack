@@ -47,5 +47,7 @@
   "MAIN.GamepadIcons": "Controller icons",
   "MAIN.GamepadIcons.description": "Choose prompt and controller artwork matching your bindings in PPSSPP. PSP preserves the original artwork. The guest cannot detect the host controller type, so choose the set manually. Missing or incompatible icon files preserve the affected original artwork. Auto uses Xbox 360 artwork.",
   "lights": "Vehicle lights",
-  "lights.description": "Light headlights, tail, brake and reverse lights on car and bike body textures. Enabled by default. Restart the emulated game after changing this setting."
+  "lights.description": "Light headlights, tail, brake and reverse lights on car and bike body textures. Enabled by default. Restart the emulated game after changing this setting.",
+  "lockradio": "Keep radio station",
+  "lockradio.description": "Every vehicle with a radio plays the station you listened to last, instead of its own. Police radios and stations set by missions stay as they are."
 }

@@ -47,5 +47,7 @@
   "MAIN.GamepadIcons": "Icone del controller",
   "MAIN.GamepadIcons.description": "Scegli icone e immagini del controller corrispondenti ai comandi di PPSSPP. PSP mantiene la grafica originale. Il gioco emulato non può rilevare il tipo di controller del PC: sceglilo manualmente. I file mancanti o incompatibili lasciano inalterata la grafica interessata. Auto usa le icone Xbox 360.",
   "lights": "Luci dei veicoli",
-  "lights.description": "Accende fari, luci posteriori, luci di stop e luci di retromarcia sulle texture della carrozzeria di auto e moto. Attivo per impostazione predefinita. Riavvia il gioco emulato dopo aver modificato questa impostazione."
+  "lights.description": "Accende fari, luci posteriori, luci di stop e luci di retromarcia sulle texture della carrozzeria di auto e moto. Attivo per impostazione predefinita. Riavvia il gioco emulato dopo aver modificato questa impostazione.",
+  "lockradio": "Mantieni stazione",
+  "lockradio.description": "Ogni veicolo con la radio trasmette l'ultima stazione che hai ascoltato, invece della propria. La radio della polizia e le stazioni scelte dalle missioni non cambiano."
 }

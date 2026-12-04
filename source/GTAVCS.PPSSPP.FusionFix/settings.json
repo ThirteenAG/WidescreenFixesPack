@@ -54,6 +54,21 @@
       }
     },
     {
+      "id": "MAIN.LockRadioStation",
+      "type": "bool",
+      "default": 0,
+      "label": "@lockradio",
+      "description": "@lockradio.description",
+      "page": "gameplay",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "MAIN.ForceAspectRatio",
       "type": "string",
       "default": "auto",

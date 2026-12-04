@@ -9,6 +9,7 @@ import LightSync;
 import Graphics;
 import AimWalk;
 import Controls;
+import MenuKeys;
 import KnifeParry;
 import Menu;
 import SplitScreen;
@@ -36,6 +37,7 @@ void Init()
     Graphics::Init();
     AimWalk::Init();
     Controls::Init();
+    MenuKeys::Init();
     KnifeParry::Init();
     Menu::Init();
     SplitScreen::Init();

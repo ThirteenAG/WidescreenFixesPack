@@ -127,5 +127,7 @@
   "controls.gamepadcameraspeed": "Velocità telecamera gamepad",
   "controls.gamepadcameraspeed.description": "Velocità della telecamera con la levetta destra, a piedi e nei veicoli. 1.0 è la velocità originale.",
   "controls.invertgamepady": "Inverti gamepad Y",
-  "controls.invertgamepady.description": "Inverte la direzione verticale della visuale con la levetta destra."
+  "controls.invertgamepady.description": "Inverte la direzione verticale della visuale con la levetta destra.",
+  "lockradio": "Mantieni stazione",
+  "lockradio.description": "Ogni veicolo con la radio trasmette l'ultima stazione che hai ascoltato, invece della propria. La radio della polizia e le stazioni scelte dalle missioni non cambiano."
 }

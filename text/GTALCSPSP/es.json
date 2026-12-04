@@ -47,5 +47,7 @@
   "MAIN.GamepadIcons": "Iconos del mando",
   "MAIN.GamepadIcons.description": "Elige los iconos y el dibujo del mando correspondientes a los controles de PPSSPP. PSP conserva los gráficos originales. El juego emulado no puede detectar el tipo de mando del PC: elígelo manualmente. Los archivos ausentes o incompatibles conservan los gráficos originales afectados. Auto usa los iconos de Xbox 360.",
   "lights": "Luces de vehículos",
-  "lights.description": "Enciende los faros y las luces traseras, de freno y de marcha atrás en las texturas de carrocería de coches y motos. Activado por defecto. Reinicia el juego emulado tras cambiar este ajuste."
+  "lights.description": "Enciende los faros y las luces traseras, de freno y de marcha atrás en las texturas de carrocería de coches y motos. Activado por defecto. Reinicia el juego emulado tras cambiar este ajuste.",
+  "lockradio": "Mantener emisora",
+  "lockradio.description": "Todos los vehículos con radio ponen la última emisora que escuchaste, en lugar de la suya. La radio de la policía y las emisoras que fijan las misiones no cambian."
 }

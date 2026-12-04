@@ -18,6 +18,7 @@
 - **Menu side panels** — The black panels beside the 16:9 menus covered only part of the sides at most resolutions; they now cover them fully.
 - **Resolution limit** — The game's window could not be larger than 4096x4096, so wider or taller resolutions (5120x1440, 7680x2160, supersampled modes) were cut down to 4096. Larger sizes now work.
 - **Cutscene edge line** — With cutscene borders off a thin black line crossed the lower part of cutscenes and the opening movie. It is gone.
+- **Keyboard menus** — The inventory, the pause menu and the shop and item management screens between chapters took only the arrow keys and Enter. The keys you bound to move forward, back, left and right now move the cursor there too, and your Contextual Action key selects, so your hand can stay on the movement keys. Arrows, Enter and Space still work, and your own key bindings are followed.
 - **Opening movie** — On screens between 16:9 and 2.35:1 (e.g. 21:9) the game enlarged the 2.35:1 opening movie past the screen's sides; it now shows the whole picture.
 
 ## Options

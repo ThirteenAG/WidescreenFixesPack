@@ -12,6 +12,7 @@
     "Menu.cpp",
     "Aim.cpp",
     "VehicleLights.cpp",
+    "Radio.cpp",
     "../../external/injector/include/psp/injector.c",
     "../../external/injector/include/psp/log.c",
     "../../external/injector/include/psp/patterns.c",

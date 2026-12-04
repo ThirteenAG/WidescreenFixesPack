@@ -126,5 +126,7 @@
   "controls.invertgamepady": "Invert gamepad Y",
   "controls.invertgamepady.description": "Reverses the vertical right stick camera direction.",
   "controls.holdvehiclecamera": "Hold vehicle camera",
-  "controls.holdvehiclecamera.description": "When you turn the camera with the right stick in a vehicle, it stays there, so you can look back while driving. It swings back behind the vehicle two seconds after you let go. Off keeps the original camera, which swings back behind the vehicle as you drive."
+  "controls.holdvehiclecamera.description": "When you turn the camera with the right stick in a vehicle, it stays there, so you can look back while driving. It swings back behind the vehicle two seconds after you let go. Off keeps the original camera, which swings back behind the vehicle as you drive.",
+  "lockradio": "Keep radio station",
+  "lockradio.description": "Every vehicle with a radio plays the station you listened to last, instead of its own. Police radios and stations set by missions stay as they are."
 }

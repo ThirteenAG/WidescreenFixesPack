@@ -25,6 +25,8 @@ struct Settings {
     bool vehicleLights = true;
     // CONTROLS.HoldVehicleCamera: the vehicle camera stays where the right stick turned it until the stick rests for a moment.
     bool holdVehicleCamera = false;
+    // MAIN.LockRadioStation: vehicles play the station the player listened to last.
+    bool lockRadioStation = false;
 };
 inline Settings settings;
 inline bool autoAspect=true;
@@ -42,6 +44,7 @@ void SelectConfiguredGamepadIcons(unsigned set);
 void SaveMenuSettingsIfDue(unsigned now);
 void InstallAim();
 void InstallVehicleLights();
+void InstallRadio();
 void InstallGamepadIcons(const char* set);
 bool GamepadIconsAvailable();
 unsigned GamepadIconSet();

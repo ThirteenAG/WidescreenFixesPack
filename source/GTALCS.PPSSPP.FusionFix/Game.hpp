@@ -22,6 +22,8 @@ struct Settings {
     int icons = 8;
     // MAIN.VehicleLights (read at startup): lit head, tail, brake and reverse lights on vehicle bodies.
     bool vehicleLights = true;
+    // MAIN.LockRadioStation: vehicles play the station the player listened to last.
+    bool lockRadioStation = false;
 };
 inline Settings settings;
 inline bool autoAspect=true;
@@ -35,6 +37,7 @@ void TickMenu();
 void ReadSettingsPreservingMenuEdits(void (*read)());
 void InstallAim();
 void InstallVehicleLights();
+void InstallRadio();
 void InstallControls();
 void InstallCamera();
 void InstallMovies();

@@ -12,6 +12,7 @@
     "Cheats.cpp",
     "Timing.cpp",
     "VehicleLights.cpp",
+    "Radio.cpp",
     "../../external/injector/include/ps2/memalloc.c",
     "../../external/injector/include/ps2/patterns.c",
     "../../external/injector/include/ps2/injector.c",

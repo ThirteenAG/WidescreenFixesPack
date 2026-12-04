@@ -63,6 +63,7 @@
 - **Mouse** - raw relative movement keeps the game's sensitivity and inverted-axis settings. Buttons, wheel and menu cursor keep their native behavior; GInput handles its own input when installed.
 - **Button Icons** - prompts, help texts and the menus' hints at the bottom of the screen show the buttons of the device you used last: controller icons (Auto uses Xbox; PlayStation or Nintendo can be selected manually) and keyboard and mouse keys as icons; they switch as soon as you change device. Camera speed and inverted look are adjustable
 - **Update Notice** - optional, off by default: tells you once in game when a newer version of the fix is out
+- **Keep Radio Station** (off in every preset) - every vehicle with a radio plays the station you listened to last (or keeps the radio off), instead of a station of its own; emergency vehicles, vehicles without a radio and stations set by a mission stay as they are
 
 </td>
 </tr>

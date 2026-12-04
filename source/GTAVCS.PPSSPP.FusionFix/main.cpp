@@ -65,6 +65,7 @@ void ReadSettings() {
     settings.cutsceneBorders=int(bounded(ReadCfgFloat("MAIN","CutsceneBorders",3),0,3,3));
     settings.vehicleLights=inireader.ReadBoolean("MAIN","VehicleLights",1);
     settings.holdVehicleCamera=inireader.ReadBoolean("CONTROLS","HoldVehicleCamera",0);
+    settings.lockRadioStation=inireader.ReadBoolean("MAIN","LockRadioStation",0);
     ReadDisplayRatios();
     auto& drawing=Drawing::settings;
     float hud=ReadCfgFloat("MAIN","HudScale",0.75f);
@@ -128,11 +129,13 @@ extern "C" int module_start(SceSize,void*) {
         {"MAIN", "CutsceneBorders", "3"},
         {"MAIN", "VehicleLights", "1"},
         {"MAIN", "GamepadIcons", "Auto"},
+        {"MAIN", "LockRadioStation", "0"},
     };
     (void)console::portable::CompleteCfg(cfgPath, defaults);
     ReadSettings();
     if (settings.skipIntro) injector::MakeNOP(Address<0x8936efc>());
     InstallCamera();
+    InstallRadio();
 #ifndef NDEBUG
     logger.WriteF("Camera patches: %u", unsigned(injector::detail::startup.error));
 #endif
