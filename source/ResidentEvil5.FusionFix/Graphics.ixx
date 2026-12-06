@@ -24,9 +24,9 @@ namespace
     }
 
     // GRAPHICS.IncreaseLOD (live): every model picks one of three detail levels by its distance in the view, compared
-    // with the two distances its model file gives; the game's LOD option shifts the levels. Each of the game's model
-    // draw paths compares the distance at one of these sites (register or loaded right before); with the setting on
-    // the distance counts as the nearest, so models keep the closest level of the LOD option at any distance.
+    // with the two distances its model file gives. Each of the game's model draw paths compares the distance at one of
+    // these sites (register or loaded right before); with the setting on the distance counts as the nearest, so models
+    // keep the closest level at any distance.
     template <uint32_t SafetyHookContext::* Distance>
     void NearestLod(SafetyHookContext& regs)
     {
@@ -56,11 +56,27 @@ namespace
     };
     SafetyHookMid LodHooks[std::size(LodSites)];
 
+    // Levels written as constants, 1 being the most detailed. The Majini and similar enemies don't use the distances
+    // above: twice a second the enemy manager ranks those in view by distance and only a few of the nearest get level 1
+    // (the game's LOD option sets how many), the next ones 2 and the rest 4; their weapons follow them. The blood and dirt
+    // on a model is drawn over the model's mesh and picks the level by distance on its own, so it has to match.
+    constexpr uint8_t LodNear = 1;
+    constexpr uint8_t LodMiddle = 2;
+    constexpr uint8_t LodFar = 4;
+    ProtectedGameRef<uint8_t> EnemyLodMiddle;
+    ProtectedGameRef<uint8_t> EnemyLodFar;
+    ProtectedGameRef<uint8_t> AdhesionLodMiddle;
+    ProtectedGameRef<uint8_t> AdhesionLodFar;
+
     void ApplyLod()
     {
         const bool on = FixSettings().Int("GRAPHICS.IncreaseLOD") != 0;
         for (auto& hook : LodHooks)
             (void)(on ? hook.enable() : hook.disable());
+        EnemyLodMiddle = on ? LodNear : LodMiddle;
+        EnemyLodFar = on ? LodNear : LodFar;
+        AdhesionLodMiddle = on ? LodNear : LodMiddle;
+        AdhesionLodFar = on ? LodNear : LodFar;
     }
 
     // GRAPHICS.DepthOfField (live): the depth of field filter (cutscenes and some gameplay moments). Off skips its
@@ -91,6 +107,12 @@ export namespace Graphics
 
         for (size_t i = 0; i < std::size(LodSites); ++i)
             LodHooks[i] = safetyhook::create_mid(hook::pattern(LodSites[i].pattern).get_first(LodSites[i].offset), LodSites[i].hook, SafetyHookMid::StartDisabled);
+        pattern = hook::pattern("83 F8 04 7D 19 C6 84 03 38 1F 00 00 02 EB 0F 8B 06 83 F8 04 7D 08 C6 84 18 38 1F 00 00 04");
+        EnemyLodMiddle.SetAddress(pattern.get_first<uint8_t>(12));
+        EnemyLodFar.SetAddress(pattern.get_first<uint8_t>(29));
+        pattern = hook::pattern("C7 44 24 28 04 00 00 00 EB 23 F3 0F 2A 87 F0 00 00 00 F3 0F 10 4C 24 18 0F 2F C8 C7 44 24 28 02 00 00 00");
+        AdhesionLodFar.SetAddress(pattern.get_first<uint8_t>(4));
+        AdhesionLodMiddle.SetAddress(pattern.get_first<uint8_t>(31));
         ApplyLod();
         FixSettings().OnChange("GRAPHICS.IncreaseLOD", [] { ApplyLod(); });
 

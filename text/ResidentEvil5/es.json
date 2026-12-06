@@ -69,7 +69,7 @@
   "ShadowResolution.description": "Tamaño de los mapas de sombras con la calidad de sombras Alta del juego. Juego mantiene 1024; valores mayores dan sombras más nítidas. Requiere reiniciar.",
   "ShadowResolution.game": "Juego",
   "IncreaseLOD": "Aumentar nivel de detalle",
-  "IncreaseLOD.description": "Personajes, objetos y escenarios mantienen sus modelos más detallados a cualquier distancia (los más detallados de la opción LOD del juego). Desactivado, aparecen modelos más simples con la distancia, como en el juego. Se aplica al instante.",
+  "IncreaseLOD.description": "Personajes, objetos y escenarios mantienen sus modelos más detallados a cualquier distancia, sea cual sea la opción LOD del juego. Desactivado, aparecen modelos más simples con la distancia, como en el juego. Se aplica al instante.",
   "DepthOfField": "Profundidad de campo",
   "DepthOfField.description": "El desenfoque del fondo y del primer plano en las cinemáticas y algunas escenas de juego. Desactivada, toda la imagen queda nítida. Se aplica al instante.",
   "GamepadIcons": "Iconos del mando",

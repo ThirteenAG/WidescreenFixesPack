@@ -13,6 +13,9 @@ export module MenuKeys;
 // The screens read the keyboard through the game's menu pad functions (arrows to the d-pad and stick bits, Enter and
 // Space to the confirm bits, Esc and Backspace to the cancel bits) for presses, auto-repeat and holds; while one of
 // these screens updates, the bound keys add the same bits there.
+//
+// An item picked up in the inventory (Z) is the exception: the game only lets go of it with Z again or the gamepad's
+// confirm button, and puts it back with the gamepad's cancel button. The menu keys do both there as well.
 
 namespace
 {
@@ -31,8 +34,9 @@ namespace
 
     constexpr int LastKeyboardCode = 97; // key codes above are mouse buttons and wheel
 
-    // Input manager: confirm bits at +0x5B4
-    constexpr uint32_t InConfirmBits = 0x5B4;
+    constexpr uint32_t InConfirmBits = 0x5B4;    // input manager: confirm bits
+    constexpr uint32_t InKeyboardPlayer = 0x614; // input manager: the player on the keyboard
+    constexpr uint32_t ChPlayer = 0x2D9C;        // character: its player
 
     GameRef<uintptr_t> Input;
     GameRef<uintptr_t> KeyConfig;
@@ -142,6 +146,16 @@ namespace
         return InventoryHook.unsafe_thiscall<char>(inventory, ch, pad);
     }
 
+    // The inventory while an item is being moved, after the pad's pressed bits are read (edi)
+    SafetyHookMid MoveItemHook;
+    void MoveItem(SafetyHookContext& regs)
+    {
+        uintptr_t input = Input;
+        uintptr_t ch = *reinterpret_cast<uintptr_t*>(regs.esp + 0x10);
+        if (*reinterpret_cast<uint8_t*>(ch + ChPlayer) == *reinterpret_cast<uint32_t*>(input + InKeyboardPlayer))
+            regs.edi |= MenuPressed(input, nullptr, 0);
+    }
+
     SafetyHookInline PauseHook, ShopHook, ItemBoxHook;
     int __fastcall PauseUpdate(uintptr_t unit, void* edx)
     {
@@ -192,6 +206,8 @@ export namespace MenuKeys
         // The screens that take the bound keys
         pattern = hook::pattern("51 56 8B F1 C6 46 7E 00 A1 ? ? ? ? 8B 48 20 69 C9 40 59 00 00");
         InventoryHook = safetyhook::create_inline(pattern.get_first(), InventoryUpdate);
+        pattern = hook::pattern("8B F1 8B 0D ? ? ? ? 6A 5A E8 ? ? ? ? 84 C0 8B 0D ? ? ? ? 74 06 0B B9 B4 05 00 00 0F B6 46 05");
+        MoveItemHook = safetyhook::create_mid(pattern.get_first(31), MoveItem);
         pattern = hook::pattern("A1 ? ? ? ? F7 80 34 04 01 00 00 05 00 00 56 8B F1 75 67 E8 ? ? ? ? 0F B6 46 14");
         PauseHook = safetyhook::create_inline(pattern.get_first(), PauseUpdate);
         pattern = hook::pattern("A1 ? ? ? ? 53 55 56 57 8B B8 D8 05 00 00 6A FF 57 8B F1 E8 ? ? ? ? 6A FF 57 8B CE 8B E8 E8 ? ? ? ? 8B CE 8B F8 E8 ? ? ? ? 0F B6 46 15 33 DB 83 F8 28");

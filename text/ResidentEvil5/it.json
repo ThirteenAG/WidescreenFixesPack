@@ -69,7 +69,7 @@
   "ShadowResolution.description": "Dimensione delle mappe d’ombra con la qualità ombre Alta del gioco. Gioco mantiene 1024; valori più alti danno ombre più nitide. Serve un riavvio.",
   "ShadowResolution.game": "Gioco",
   "IncreaseLOD": "Aumenta livello di dettaglio",
-  "IncreaseLOD.description": "Personaggi, oggetti e ambienti mantengono i modelli più dettagliati a qualsiasi distanza (i più dettagliati dell'opzione LOD del gioco). Disattivato, con la distanza compaiono modelli più semplici, come nel gioco. Effetto immediato.",
+  "IncreaseLOD.description": "Personaggi, oggetti e ambienti mantengono i modelli più dettagliati a qualsiasi distanza, qualunque sia l'opzione LOD del gioco. Disattivato, con la distanza compaiono modelli più semplici, come nel gioco. Effetto immediato.",
   "DepthOfField": "Profondità di campo",
   "DepthOfField.description": "La sfocatura dello sfondo e del primo piano nelle scene d'intermezzo e in alcune fasi di gioco. Disattivata, tutta l'immagine resta nitida. Effetto immediato.",
   "GamepadIcons": "Icone del controller",

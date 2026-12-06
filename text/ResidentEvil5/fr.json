@@ -69,7 +69,7 @@
   "ShadowResolution.description": "Taille des textures d’ombre avec la qualité d’ombres Élevée du jeu. Jeu garde 1024 ; des valeurs plus hautes donnent des ombres plus nettes. Redémarrage nécessaire.",
   "ShadowResolution.game": "Jeu",
   "IncreaseLOD": "Augmenter le niveau de détail",
-  "IncreaseLOD.description": "Personnages, objets et décors gardent leurs modèles les plus détaillés à toute distance (les plus détaillés de l'option LOD du jeu). Désactivé, des modèles plus simples apparaissent avec la distance, comme dans le jeu. S'applique immédiatement.",
+  "IncreaseLOD.description": "Personnages, objets et décors gardent leurs modèles les plus détaillés à toute distance, quelle que soit l'option LOD du jeu. Désactivé, des modèles plus simples apparaissent avec la distance, comme dans le jeu. S'applique immédiatement.",
   "DepthOfField": "Profondeur de champ",
   "DepthOfField.description": "Le flou de l'arrière-plan et du premier plan dans les cinématiques et certaines scènes de jeu. Désactivé, toute l'image reste nette. S'applique immédiatement.",
   "GamepadIcons": "Icônes de manette",

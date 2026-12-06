@@ -69,7 +69,7 @@
   "ShadowResolution.description": "Größe der Schattentexturen bei der Schattenqualität Hoch des Spiels. Spiel behält 1024; höhere Werte ergeben schärfere Schatten. Neustart nötig.",
   "ShadowResolution.game": "Spiel",
   "IncreaseLOD": "Detailstufe erhöhen",
-  "IncreaseLOD.description": "Figuren, Objekte und Umgebung behalten in jeder Entfernung ihre detailliertesten Modelle (die detailliertesten der LOD-Option des Spiels). Aus wechselt mit der Entfernung zu einfacheren Modellen, wie im Spiel. Wirkt sofort.",
+  "IncreaseLOD.description": "Figuren, Objekte und Umgebung behalten in jeder Entfernung ihre detailliertesten Modelle, unabhängig von der LOD-Option des Spiels. Aus wechselt mit der Entfernung zu einfacheren Modellen, wie im Spiel. Wirkt sofort.",
   "DepthOfField": "Tiefenschärfe",
   "DepthOfField.description": "Die Unschärfe von Hinter- und Vordergrund in Zwischensequenzen und manchen Spielszenen. Aus lässt das ganze Bild scharf. Wirkt sofort.",
   "GamepadIcons": "Controller-Symbole",

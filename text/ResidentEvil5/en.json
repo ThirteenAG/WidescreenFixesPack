@@ -69,7 +69,7 @@
   "ShadowResolution.description": "Size of the shadow maps with the game's High shadow quality. Game keeps 1024; higher values give sharper shadows. Needs a restart.",
   "ShadowResolution.game": "Game",
   "IncreaseLOD": "Increase Level of Detail",
-  "IncreaseLOD.description": "Characters, objects and scenery keep their most detailed models at any distance (the most detailed of the game's LOD option). Off switches to simpler models with distance, as the game does. Applies immediately.",
+  "IncreaseLOD.description": "Characters, objects and scenery keep their most detailed models at any distance, whatever the game's LOD option is set to. Off switches to simpler models with distance, as the game does. Applies immediately.",
   "DepthOfField": "Depth of Field",
   "DepthOfField.description": "The blur of the background and foreground in cutscenes and some gameplay scenes. Off keeps the whole picture sharp. Applies immediately.",
   "GamepadIcons": "Controller Icons",
