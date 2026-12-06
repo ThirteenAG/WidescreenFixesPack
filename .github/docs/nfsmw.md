@@ -28,6 +28,7 @@
 - **Crash fixes** - a language without a matching `LANGUAGES\*.BIN` file (the default language is now one whose file exists), skipping the intro with missing movie files, the roadblock "pure virtual function call", the front end listener list, the sound thread when the audio device fails, a missing attribute key name, and another program taking the screen in exclusive fullscreen or changing the display mode (the game waits until the display is back)
 - **Shadows** - no longer disappear in tunnels and under bridges; resolution scaled with the aspect ratio; soft shadows no longer make roads, walls and other lit surfaces too bright (the soft shadow path of the original game added the shadow strength on top of full light)
 - **High Spec Audio** - 44100 Hz audio regardless of registry settings
+- **Audio Mode** - changing from Mono back to Stereo works without restarting the game
 <br clear="both">
 
 ---
@@ -43,6 +44,7 @@
 - **Skip Intro** - bypass startup FMVs and the title screen, straight to the game menu
 - **Underground 2 Save Bonus** - optional (off by default): a new career gets the 10000 bonus cash the game gives for an *Underground 2* save, without one in Local AppData (handy on Linux and Steam Deck)
 - **Subtitles** - subtitles in the story movies and tutorials in English too; the game only showed them for the other languages
+- **Surround Sound** - the **Audio Mode** option of the main menu (Options, Audio) offers Surround next to Mono and Stereo, as on the Xbox 360, when the default sound device in Windows has surround speakers: 5.1 sound for 5.1 and 7.1 speakers, four channels for quadraphonic ones. It applies when the next race or free roam loads. New profiles start with Surround on such a device; on a stereo device the sound stays stereo
 - **Display Mode** - borderless, bordered, resizable, or borderless fullscreen; in every mode the game gets the full resolution on scaled desktops
 - **FPS Limit** - synced to the monitor refresh rate, twice the refresh rate, or a fixed value (restart needed)
 - **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with independent analog triggers, controller button names in the controls menu, console button icons in the front end, and gamepad buttons for all front end actions (Xbox or PlayStation icons, Xbox in Auto, PlayStation when chosen in the menu); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out)

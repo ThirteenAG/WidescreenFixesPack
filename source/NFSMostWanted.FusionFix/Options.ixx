@@ -16,6 +16,7 @@ import ComVars;
 import StaticText;
 import Help;
 import UpdateNotice;
+import Audio;
 
 import Input;
 
@@ -1930,6 +1931,7 @@ namespace
             return;
         UpdateLanguage();
         SetText(CategoryHash, WFPText::Get("WFP_PLUGINS"));
+        SetText(SurroundText(), WFPText::Get("WFP_AUDIO_SURROUND"));
         IconOptionCtor(option, nullptr, CategoryIcon, CategoryHash, 0);
         *reinterpret_cast<void***>(option) = CategoryVTable;
         AddIconOption(menu, nullptr, option);

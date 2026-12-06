@@ -68,6 +68,7 @@
   "WFP_PRESET_INUSE": "Используется",
   "WFP_PRESET_RESTART": "Нужен перезапуск",
   "WFP_SUBTITLES": "Субтитры",
+  "WFP_AUDIO_SURROUND": "Объёмный звук",
   "WFP_LANGUAGE": "Язык",
   "WFP_LANGUAGE_DEFAULT": "По умолчанию",
   "WFP_SETTINGSFILE": "Файл настроек",
