@@ -24,7 +24,7 @@
 
 ## Options
 
-- **Dual analog controls** - right-stick camera and aim.
+- **Dual analog controls** - right-stick camera and aim, with the modern or the original controls.
 - **Controls** - Modern Control Scheme (on by default) drives with R and L, aims with L and fires with R; the game's help texts name those buttons.
 - **Frame rate** - 30 or 60 FPS (`MAIN.FPSLimit` in the cfg); 30 FPS by default. At 60 FPS, mission timers that depend on the frame rate are adjusted, and the concert mission stays at 30 FPS.
 - **Loading** - temporarily unthrottles the emulator during loading (mode 2 also during fades).
