@@ -11,3 +11,7 @@ BUTTONICONS_XBOX PNG "../../textures/RWGTA/ButtonIcons/pad_xbox.png"
 BUTTONICONS_PLAYSTATION PNG "../../textures/RWGTA/ButtonIcons/pad_playstation.png"
 BUTTONICONS_NINTENDO PNG "../../textures/RWGTA/ButtonIcons/pad_nintendo.png"
 BUTTONICONS_KEYS PNG "../../textures/RWGTA/ButtonIcons/keys.png"
+
+// The dithered sky (source/Shared/RWGTA/SkyDither.hpp)
+IDR_SKYDITHER_VS RCDATA "../Shared/RWGTA/SkyDitherVS.cso"
+IDR_SKYDITHER_PS RCDATA "../Shared/RWGTA/SkyDitherPS.cso"

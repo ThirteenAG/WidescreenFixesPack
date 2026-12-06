@@ -60,7 +60,7 @@ static RwCamera* BlurCamera = nullptr;
 static int BlurWidth = 0;
 static int BlurHeight = 0;
 static GameRef<uint8_t> pBlurOn;
-static GameRef<void*> pBlurFrontBuffer;
+static GameRef<RwRaster*> pBlurFrontBuffer;
 
 static void RefreshMotionBlur(void* owner)
 {
@@ -70,8 +70,11 @@ static void RefreshMotionBlur(void* owner)
     auto raster = camera->frameBuffer;
     if (raster->width <= 0 || raster->height <= 0)
         return;
-    // Restore Defaults on Display Setup turns trails on without making their buffer (a crash when they were off)
-    if (BlurCamera != camera || BlurWidth != raster->width || BlurHeight != raster->height || (*pBlurOn && !*pBlurFrontBuffer))
+    // Restore Defaults on Display Setup turns trails on without making their buffer (a crash when they were off),
+    // and a texture smaller than the screen can't take the frame copy
+    auto front = *pBlurFrontBuffer;
+    if (BlurCamera != camera || BlurWidth != raster->width || BlurHeight != raster->height ||
+        (*pBlurOn && (!front || front->width < raster->width || front->height < raster->height)))
     {
         // The native resize path can rebuild the quad before resizing the raster.
         // Recreate it with the current raster, including the optional trails texture.
@@ -122,7 +125,7 @@ public:
 
             pattern = hook::pattern("80 3D ? ? ? ? 00 8B 6C 24 ? 8B 5C 24 ? 8B 7C 24 ? 8B 54 24 ? 8B 44 24 ? 8B 4C 24 ? 74 ? 83 3D ? ? ? ? 00");
             pBlurOn.SetAddress(*pattern.get_first<uint8_t*>(2));
-            pBlurFrontBuffer.SetAddress(*pattern.get_first<void**>(35));
+            pBlurFrontBuffer.SetAddress(*pattern.get_first<RwRaster**>(35));
 
             // The gamma hook sits on code that other mods (Project2DFX) look for: install it only once Console Gamma is
             // turned on

@@ -21,6 +21,7 @@
 - **Field of View** - corrected for widescreen
 - **Resolution List** - every video mode of 640x480 and more is listed, whatever video memory the game detects
 - **Cutscenes** - FOV and letterboxing adjust properly with the aspect ratio
+- **Sky** - smooth color gradients without visible bands
 
 </td>
 <td width="42%" valign="middle" align="center">

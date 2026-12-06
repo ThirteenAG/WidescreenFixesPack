@@ -9,6 +9,7 @@ module;
 export module PostFX;
 
 import Skeleton;
+import Camera;
 import PostFXCore;
 
 injector::hook_back<void(__fastcall*)(void*, void*)> hbRenderMotionBlur;
@@ -52,6 +53,30 @@ static IDirect3DDevice9* GetDevice9()
     RefreshPostFXSize(dev9);
     dev9->Release();
     return dev9;
+}
+
+static int(__cdecl* OpenMotionBlur)(RwCamera*) = nullptr;
+static RwCamera* BlurCamera = nullptr;
+static int BlurWidth = 0;
+static int BlurHeight = 0;
+static GameRef<uint8_t> pBlurOn;
+static GameRef<RwRaster*> pBlurFrontBuffer;
+
+// The game sizes the trails texture from the previous resolution when the window changes. A texture smaller than the
+// screen can't take the frame copy, and the colour filter drawn with it is lost.
+static void RefreshMotionBlur(void* owner)
+{
+    auto camera = static_cast<CCamera*>(owner)->m_pRwCamera;
+    auto raster = camera->frameBuffer;
+    auto front = *pBlurFrontBuffer;
+    if (BlurCamera != camera || BlurWidth != raster->width || BlurHeight != raster->height ||
+        (*pBlurOn && (!front || front->width < raster->width || front->height < raster->height)))
+    {
+        OpenMotionBlur(camera);
+        BlurCamera = camera;
+        BlurWidth = raster->width;
+        BlurHeight = raster->height;
+    }
 }
 
 static std::atomic_bool consoleGammaEnabled = false;
@@ -105,6 +130,15 @@ public:
                 hbRenderMotionBlur.fun = injector::MakeCALL(pattern.get_first(), RenderMotionBlur).get();
             }
 
+            {
+                auto pattern = hook::pattern("FF B3 ? ? ? ? E8 ? ? ? ? 59 5B C2 04 00");
+                OpenMotionBlur = reinterpret_cast<decltype(OpenMotionBlur)>(injector::GetBranchDestination(pattern.get_first(6)).as_int());
+
+                pattern = hook::pattern("80 3D ? ? ? ? 00 74 21 A1 ? ? ? ? 50 E8 ? ? ? ? 8B 43 60 59 6A 00 6A 00");
+                pBlurOn.SetAddress(*pattern.get_first<uint8_t*>(2));
+                pBlurFrontBuffer.SetAddress(*pattern.get_first<RwRaster**>(10));
+            }
+
             // The gamma hooks sit on code that other mods (Project2DFX) look for: install them only once Console
             // Gamma is turned on
             InstallConsoleGamma();
@@ -118,6 +152,7 @@ public:
             {
                 CPostFX::Shutdown();
                 CPostFX::OnDeviceReset();
+                BlurCamera = nullptr;
             };
         };
     }
@@ -133,6 +168,7 @@ void __fastcall RenderMotionBlur(void* camera, void* edx)
         CPostFX::Shutdown();
         CPostFX::bSmaaEnabled = enableSmaa;
     }
+    RefreshMotionBlur(camera);
     auto device = GetDevice9();
     CPostFX::RenderSMAA(device);
     hbRenderMotionBlur.fun(camera, edx);

@@ -195,6 +195,16 @@ function add_postfx(id_postfx, id_areatex, id_searchtex)
    defines { "IDR_SEARCHTEX=" .. id_searchtex }
 end
 
+-- The dithered sky of GTA III, Vice City and San Andreas (source/Shared/RWGTA/SkyDither.hpp)
+function add_skydither()
+   buildshaders {
+      { files = "source/Shared/RWGTA/*VS.hlsl", args = "/T vs_3_0 /E main", ext = ".cso" },
+      { files = "source/Shared/RWGTA/*PS.hlsl", args = "/T ps_3_0 /E main", ext = ".cso" }
+   }
+   files { "source/Shared/RWGTA/*.hlsl" }
+   defines { "IDR_SKYDITHER_VS=210", "IDR_SKYDITHER_PS=211" }
+end
+
 function add_pspsdk()
    local pspdev = "external/pspsdk/usr/local/pspdev/"
    includedirs { pspdev .. "psp/sdk/include", pspdev .. "bin" }
@@ -426,6 +436,7 @@ project "GTA2.FusionFix"
    setpaths("GRAND_THEFT_AUTO_2_DIR", "gta2.exe")
 project "GTA3.FusionFix"
    add_postfx()
+   add_skydither()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/RWGTA/*.hpp", "text/RWGTA/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }
@@ -433,6 +444,7 @@ project "GTA3.FusionFix"
    setpaths("GTAIII_DIR", "gta3.exe")
 project "GTAVC.FusionFix"
    add_postfx()
+   add_skydither()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/RWGTA/*.hpp", "text/RWGTA/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }
@@ -440,6 +452,7 @@ project "GTAVC.FusionFix"
    setpaths("GRAND_THEFT_AUTO_VICE_CITY_DIR", "gta-vc.exe")
 project "GTASA.FusionFix"
    add_postfx()
+   add_skydither()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/RWGTA/*.hpp", "text/RWGTA/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }
