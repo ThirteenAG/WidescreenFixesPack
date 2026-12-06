@@ -11,7 +11,7 @@ namespace config {
 inline constexpr console::ps2settings::Value defaults[] = {
     {"MAIN", "SkipIntro", "1"},
     {"MAIN", "FPSLimit", "30"},
-    {"MAIN", "UnthrottleEmuDuringLoading", "1"},
+    {"MAIN", "UnthrottleEmuDuringLoading", "2"},
     {"CONTROLS", "ModernControlScheme", "1"},
     {"CONTROLS", "PCControlScheme", "0"},
     {"MAIN", "MouseSensitivity", "1.0"},

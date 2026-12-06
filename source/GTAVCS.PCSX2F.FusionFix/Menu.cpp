@@ -63,7 +63,7 @@ constexpr char16_t extraText[extraCount][24] = {u"Frame rate", u"Plugins", u"Con
 const char* Help(unsigned option) {
     switch (option) {
     case HudSize: return "Size of the HUD.";
-    case FastLoading: return "Runs the emulator at full speed while the game loads.";
+    case FastLoading: return "Speeds up loading screens, or also the black screens between scenes.";
     case MouseSensitivity: return "Speed of the mouse camera.";
     case InvertMouse: return "Inverts the vertical mouse camera.";
     case FrameRate: return "Runs the game at 60 frames per second instead of 30.";
@@ -101,6 +101,8 @@ constexpr char boolKeys[2][16] = {"WF_BOOL_OFF", "WF_BOOL_ON"};
 constexpr char16_t boolText[2][4] = {u"Off", u"On"};
 constexpr char bordersKeys[4][16] = {"WF_BORDERS_OFF", "WF_BORDERS_LB", "WF_BORDERS_PB", "WF_BORDERS_BOTH"};
 constexpr char16_t bordersText[4][12] = {u"Off", u"Letterbox", u"Pillarbox", u"Both"};
+constexpr char loadingKeys[3][16] = {"WF_LOADING_OFF", "WF_LOADING_SCR", "WF_LOADING_ALL"};
+constexpr char16_t loadingText[3][24] = {u"Off", u"Loading screens", u"Loading and transitions"};
 constexpr char fpsKeys[2][12] = {"WF_FPS_30", "WF_FPS_60"};
 constexpr char16_t fpsText[2][4] = {u"30", u"60"};
 enum class MenuLanguage : uint8_t { Automatic, English };
@@ -165,7 +167,7 @@ struct PageExtension {
     MenuItem* items[maxItems]{};
     Widget widgets[widgetCount]{};
     Widget hints[bindingsPerPage]{};
-    String hintValues[bindingsPerPage]{}, fpsValues[2]{}, presetValues[4]{}, boolValues[2]{}, bordersValues[4]{};
+    String hintValues[bindingsPerPage]{}, fpsValues[2]{}, presetValues[4]{}, boolValues[2]{}, bordersValues[4]{}, loadingValues[3]{};
     String actionValues[actionWidgets]{}, aspectStrings[6]{}, iconStrings[4]{};
     MenuItem* submenuItems[maxItems]{};
     List<MenuItem*> mainItems{};
@@ -184,9 +186,9 @@ int selectedPreset = 0;
 bool confirmPreset = false, confirmDefaults = false;
 // The descriptor's presets: 1 vanilla, 2 recommended (the defaults), 3 enhanced (0 = custom).
 // The HUD box is Auto in all three presets.
-struct PresetValues { bool unthrottle, skipIntro, vehicleLights, sixtyFPS, modernControls, holdVehicleCamera, lockRadioStation; int cutsceneBorders, gamepadIcons; };
-constexpr PresetValues presetValues[4] = {{}, {false, false, false, false, false, false, false, 1, 2},
-    {true, true, true, false, true, false, false, 3, 0}, {true, true, true, true, true, true, true, 3, 0}};
+struct PresetValues { int unthrottle; bool skipIntro, vehicleLights, sixtyFPS, modernControls, holdVehicleCamera, lockRadioStation; int cutsceneBorders, gamepadIcons; };
+constexpr PresetValues presetValues[4] = {{}, {0, false, false, false, false, false, false, 1, 2},
+    {2, true, true, false, true, false, false, 3, 0}, {2, true, true, true, true, true, true, 3, 0}};
 constexpr int recommendedPreset = 2;
 bool PageMatches(const PresetValues& preset)
 {
@@ -355,7 +357,7 @@ void SetValue(MenuItem* item, int value) {
     switch (item->hook) {
     case Preset: selectedPreset = value; confirmPreset = false; return;
     case HudSize: settings.hudScale = console::bounded(value * 0.01f, 0.5f, 1.5f, 1.0f); break;
-    case FastLoading: settings.unthrottle = value != 0; break;
+    case FastLoading: settings.unthrottle = value >= 0 && value <= 2 ? value : 2; break;
     case MouseSensitivity: settings.mouseSensitivity = console::bounded(value * 0.0001f, 0.0001f, 0.02f, 0.002f); break;
     case InvertMouse: settings.invertMouse = value != 0; break;
     case FrameRate: settings.sixtyFPS = value != 0; ApplyFrameRate(); break;
@@ -436,6 +438,7 @@ const uint16_t* GetText(void* text, const char* key) {
         for (unsigned i=0; i<4; ++i) if (!std::strcmp(key, presetKeys[i])) return reinterpret_cast<const uint16_t*>(presetText[i]);
         for (unsigned i=0; i<2; ++i) if (!std::strcmp(key, boolKeys[i])) return reinterpret_cast<const uint16_t*>(boolText[i]);
         for (unsigned i=0; i<2; ++i) if (!std::strcmp(key, fpsKeys[i])) return reinterpret_cast<const uint16_t*>(fpsText[i]);
+        for (unsigned i=0; i<3; ++i) if (!std::strcmp(key, loadingKeys[i])) return reinterpret_cast<const uint16_t*>(loadingText[i]);
         for (unsigned i=0; i<4; ++i) if (!std::strcmp(key, bordersKeys[i])) return reinterpret_cast<const uint16_t*>(bordersText[i]);
         for (int i = 0; i < customRatio; ++i)
             if (!std::strcmp(key, hudAspectKeys[i])) return reinterpret_cast<const uint16_t*>(hudAspectText[i]);
@@ -585,7 +588,7 @@ void Attach(MenuPage* page) {
     for (unsigned i=0; i<2; ++i) extension->boolValues[i] = Literal(boolKeys[i]);
     // Own boolean controls must not inherit the game's translated value keys.
     for (unsigned option=HudSize; option<OptionEnd; ++option)
-        if (option == FastLoading || option == InvertMouse || option == PcControls || option == SkipIntro || option == ModernControls ||
+        if (option == InvertMouse || option == PcControls || option == SkipIntro || option == ModernControls ||
             option == VehicleLights || option == HoldCamera || option == InvertPad || option == LockRadio) {
             auto& widget = WidgetFor(*extension, option);
             widget.toggle.strings = {extension->boolValues,extension->boolValues+2,0,extension->boolValues+2};
@@ -595,6 +598,10 @@ void Attach(MenuPage* page) {
     auto& borders = WidgetFor(*extension, CutsceneBorders);
     borders.toggle.strings = {extension->bordersValues,extension->bordersValues+4,0,extension->bordersValues+4};
     borders.toggle.count = 4;
+    for (unsigned i=0; i<3; ++i) extension->loadingValues[i] = Literal(loadingKeys[i]);
+    auto& loading = WidgetFor(*extension, FastLoading);
+    loading.toggle.strings = {extension->loadingValues,extension->loadingValues+3,0,extension->loadingValues+3};
+    loading.toggle.count = 3;
     extension->fpsValues[0] = Literal(fpsKeys[0]); extension->fpsValues[1] = Literal(fpsKeys[1]);
     WidgetFor(*extension, FrameRate).toggle.strings = {extension->fpsValues,extension->fpsValues+2,0,extension->fpsValues+2};
     for (unsigned i=0; i<4; ++i) extension->presetValues[i] = Literal(presetKeys[i]);
@@ -809,7 +816,8 @@ void SaveSettings() {
     };
     request.size = sizeof(request); request.version = 1; request.operation = PCSX2F_SETTINGS_WRITE;
     set(FrameRate, "MAIN", "FPSLimit", settings.sixtyFPS ? "60" : "30");
-    set(FastLoading, "MAIN", "UnthrottleEmuDuringLoading", settings.unthrottle ? "1" : "0");
+    number[0] = char('0' + settings.unthrottle); number[1] = 0;
+    set(FastLoading, "MAIN", "UnthrottleEmuDuringLoading", number);
     console::decimal(number, settings.hudScale, 2);
     set(HudSize, "MAIN", "HudScale", number);
     number[0] = char('0' + (settings.cutsceneBorders & 3)); number[1] = 0;

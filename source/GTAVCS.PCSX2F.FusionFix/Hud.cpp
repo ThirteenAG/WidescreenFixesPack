@@ -1,4 +1,7 @@
 #include "Game.hpp"
+extern "C" {
+#include "ps2/pcsx2f_api.h"
+}
 
 namespace vcs {
 namespace {
@@ -17,6 +20,24 @@ struct HudPhase<Address, Mode, Return(Args...)> {
 };
 template<uintptr_t Address, DrawMode Mode, class Signature = uint64_t(void*)>
 void Phase() { HudPhase<Address, Mode, Signature>::Install(); }
+
+safetymips::GameInline<void(const char*, const char*, const char*, bool)> loadingScreen;
+safetymips::GameInline<uint64_t()> islandLoadingScreen;
+
+// Both screens are drawn only before a blocking load, which no game frame
+// interrupts. Fades to black for interiors and cutscenes don't draw them.
+void LoadingScreen(const char* title, const char* step, const char* splash, bool fewerSteps)
+{
+    FrameLimitUnthrottle = settings.unthrottle != 0;
+    DrawScope scope(DrawMode::Center);
+    loadingScreen.call(title, step, splash, fewerSteps);
+}
+
+uint64_t IslandLoadingScreen()
+{
+    FrameLimitUnthrottle = settings.unthrottle != 0;
+    return islandLoadingScreen.call();
+}
 }
 void InstallHud() {
     Phase<0x21F348, DrawMode::Center, uint64_t()>(); // Render2DStuff: scripts, empire UI, messages
@@ -41,6 +62,7 @@ void InstallHud() {
     Phase<0x323018, DrawMode::Center>(); // Screen-space crosshairs
     Phase<0x113D50, DrawMode::World>(); // Keep projected world marker centers
     Phase<0x1E10E8, DrawMode::World, uint64_t()>(); // Pickup labels stay at their projected position
-    Phase<0x21E170, DrawMode::Center, void(const char*, const char*, const char*, bool)>(); // Loading artwork and text
+    loadingScreen = safetymips::create_inline_game(0x21E170, LoadingScreen);
+    islandLoadingScreen = safetymips::create_inline_game(0x21E590, IslandLoadingScreen);
 }
 }

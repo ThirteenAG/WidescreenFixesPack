@@ -79,8 +79,22 @@
     },
     {
       "id": "MAIN.UnthrottleEmuDuringLoading",
-      "type": "bool",
-      "default": 1,
+      "type": "choice",
+      "default": 2,
+      "choices": [
+        {
+          "value": 0,
+          "label": "@unthrottleemuduringloading.off"
+        },
+        {
+          "value": 1,
+          "label": "@unthrottleemuduringloading.screens"
+        },
+        {
+          "value": 2,
+          "label": "@unthrottleemuduringloading.transitions"
+        }
+      ],
       "label": "@main.unthrottleemuduringloading",
       "description": "@main.unthrottleemuduringloading.description",
       "page": "graphics",
@@ -88,8 +102,8 @@
       "apply": "live",
       "presets": {
         "vanilla": 0,
-        "recommended": 1,
-        "enhanced": 1
+        "recommended": 2,
+        "enhanced": 2
       }
     },
     {

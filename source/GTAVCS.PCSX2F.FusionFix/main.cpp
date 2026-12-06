@@ -27,7 +27,7 @@ char FrameLimitUnthrottle;
 
 namespace vcs {
 namespace {
-safetymips::GameInline<uint64_t()> gameTick;
+safetymips::GameInline<uint64_t()> gameTick, introMovies;
 SafetyMipsMid littleWillie;
 void UpdateViewport() {
     settings.aspect = settings.forcedAspect > 0.0f ? settings.forcedAspect : console::ps2Aspect(PCSX2Data);
@@ -36,7 +36,8 @@ void UpdateViewport() {
 void ReadSettings() {
     settings.skipIntro = config::Boolean(0, true);
     settings.sixtyFPS = config::Number(1, 30.0f, 30.0f, 60.0f) == 60.0f;
-    settings.unthrottle = config::Boolean(2, true);
+    const int unthrottle = int(config::Number(2, 2.0f, -1.0f, 3.0f));
+    settings.unthrottle = unthrottle >= 0 && unthrottle <= 2 ? unthrottle : 2;
     settings.modernControls = config::Boolean(3, true);
     settings.pcControls = config::Boolean(4, false);
     settings.hudScale = config::Number(7, 1.0f, 0.5f, 1.5f);
@@ -99,13 +100,25 @@ uint64_t GameTick() {
     stateLoads.Poll();
     UpdateViewport();
     TickTiming();
+    // Ends what a loading screen (Hud.cpp) started.
     FrameLimitUnthrottle = false;
-    if (settings.unthrottle) {
+    if (settings.unthrottle == 2) {
         auto menu = reinterpret_cast<void* (*)()>(0x471400)();
         bool menuActive = reinterpret_cast<int (*)(void*)>(0x3B5130)(menu) != 0;
         FrameLimitUnthrottle = *reinterpret_cast<const float*>(0x486E24) != 0.0f && !menuActive;
     }
     return gameTick.call();
+}
+// Loading screens only: startup loads on both sides of the logo and intro movies, which play at normal speed.
+uint64_t PlayIntroMovies()
+{
+    if (settings.unthrottle != 1)
+        return introMovies.call();
+
+    FrameLimitUnthrottle = false;
+    const auto result = introMovies.call();
+    FrameLimitUnthrottle = true;
+    return result;
 }
 void LittleWillieCamera(SafetyMipsContext& regs) {
     auto camera = static_cast<uintptr_t>(regs.s0);
@@ -172,9 +185,10 @@ extern "C" void init() {
     InstallVehicleLights();
     InstallRadio();
     gameTick = safetymips::create_inline_game(0x21E950, GameTick);
+    introMovies = safetymips::create_inline_game(0x21CA70, PlayIntroMovies);
     littleWillie = safetymips::create_mid<&LittleWillieCamera>(0x37281C);
     InstallTiming();
-    if (injector::FlushCaches() == PCSX2_HOOK_OK) FrameLimitUnthrottle = settings.unthrottle;
+    if (injector::FlushCaches() == PCSX2_HOOK_OK) FrameLimitUnthrottle = settings.unthrottle != 0;
 }
 
 extern "C" int main() { return 0; }

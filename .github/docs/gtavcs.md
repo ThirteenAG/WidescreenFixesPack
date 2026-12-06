@@ -30,7 +30,7 @@
 - **Pad camera** - Pad Camera Speed and Invert Pad Y for the right stick camera.
 - **Hold vehicle camera** - when you turn the camera with the right stick in a vehicle, it stays there and swings back two seconds after you let go. Off by default; the Enhanced preset turns it on.
 - **Frame rate** - 30 or 60 FPS (`MAIN.FPSLimit` in the cfg); 30 FPS by default.
-- **Loading** - temporarily unthrottles the emulator during loading screens.
+- **Fast loading** - temporarily unthrottles the emulator: Off, Loading screens, or Loading and transitions (default), which also covers the black screens when you enter or leave a building and between scenes.
 - **Skip intro** - skips the logo and intro movies at startup.
 - **Button icons** - Xbox or Nintendo button pictures in help text and menu hints; Auto uses Xbox buttons; PlayStation keeps the game's own buttons. The emulator can't tell which pad you hold, so choose the set yourself.
 

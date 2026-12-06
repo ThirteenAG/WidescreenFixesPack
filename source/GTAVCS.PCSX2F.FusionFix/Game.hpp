@@ -18,7 +18,9 @@ struct Sprite { void* texture; };
 
 struct Settings {
     bool skipIntro = true, sixtyFPS = false;
-    bool unthrottle = true, modernControls = true, pcControls = false;
+    bool modernControls = true, pcControls = false;
+    // MAIN.UnthrottleEmuDuringLoading: 0 off, 1 loading screens, 2 also the black screens of transitions.
+    int unthrottle = 2;
     float aspect = 4.0f / 3.0f, baseAspect = 4.0f / 3.0f, hudScale = 1.0f;
     float mouseSensitivity = 0.002f;
     bool invertMouse = false;
