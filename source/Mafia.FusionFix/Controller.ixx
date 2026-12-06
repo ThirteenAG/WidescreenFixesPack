@@ -90,6 +90,10 @@ export namespace MafiaPad
     std::atomic<bool> resetRequested{ false };
     std::atomic<bool> modernLayout{ false }, invertCameraY{ false };
     std::atomic<float> lookSpeed{ 1.0f };
+    // Turning speed of a fully pushed right stick, radians per second
+    constexpr float StickYawSpeed = 3.2f, StickPitchSpeed = 2.0f;
+    // The game's default aiming sensitivity
+    constexpr float DefaultSensitivity = 0.5f;
     void RefreshNames()
     {
         if (!ready || !labelUpdate) return;
@@ -295,6 +299,17 @@ export namespace MafiaPad
         }
     }
 
+    // The stick's direction with a response that rises slowly near the centre (deflection to the power of 1.5)
+    void SetStickLook(float x, float y, float speedX, float speedY)
+    {
+        if (!std::isfinite(x)) x = 0.0f;
+        if (!std::isfinite(y)) y = 0.0f;
+        const float length = std::hypot(x, y);
+        const float response = length > 1.0f ? 1.0f / length : std::sqrt(length);
+        LookInput.stickX = x * response * StickYawSpeed * speedX;
+        LookInput.stickY = y * response * StickPitchSpeed * speedY;
+    }
+
     bool Active(size_t action, float value, bool pad)
     {
         if (!std::isfinite(value)) return false;
@@ -316,12 +331,19 @@ export namespace MafiaPad
             const bool pad = binding[index].type == 3;
             if (Active(index, value[index], pad)) padLastUsed = pad;
         }
+        const bool padX = binding[LookX].type == 3, padY = binding[LookY].type == 3;
+        LookInput.mouseX = padX ? 0.0f : value[LookX];
+        LookInput.mouseY = padY ? 0.0f : value[LookY];
+        // This layout's stick follows the game's own aiming sensitivity
+        SetStickLook(padX ? value[LookX] : 0.0f, padY ? value[LookY] : 0.0f,
+            fMouseSensitivityX / DefaultSensitivity, fMouseSensitivityY / DefaultSensitivity);
     }
 
     template<class Read> uint16_t Update(uintptr_t object, Read&& read)
     {
         ResetPending();
         ModernPadActions.fill(false);
+        LookInput = {};
         if (!Enabled())
         {
             const auto result = read();
@@ -364,14 +386,16 @@ export namespace MafiaPad
         const auto result = read();
         const float cameraSpeed = lookSpeed.load(std::memory_order_relaxed);
         const bool invertY = invertCameraY.load(std::memory_order_relaxed);
+        LookInput.mouseX = state[LookX];
+        LookInput.mouseY = state[LookY];
+        SetStickLook(state[LookX + ActionCount], state[LookY + ActionCount], cameraSpeed, invertY ? -cameraSpeed : cameraSpeed);
         for (size_t index = 0; index < ActionCount; ++index)
         {
             const auto strongest = [](float native, float pad)
             {
                 return std::isfinite(pad) && std::abs(pad) > std::abs(native) ? pad : native;
             };
-            const bool look = index == LookX || index == LookY;
-            const float scale = look ? cameraSpeed * (index == LookY && invertY ? -1.0f : 1.0f) : 1.0f;
+            const float scale = index == LookY && invertY ? -1.0f : 1.0f;
             const float padValue = state[index + ActionCount] * scale;
             const float padEvent = events[index + ActionCount] * scale;
             reinterpret_cast<float*>(savedValues.begin)[index] = strongest(state[index], padValue);

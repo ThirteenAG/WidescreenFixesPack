@@ -14,12 +14,10 @@ import ComVars;
 namespace Camera
 {
     struct Vector { float x, y, z; };
-    SafetyHookInline shUpdate, shPlace, shAim;
-    uintptr_t input, owner, vehicle;
+    SafetyHookInline shUpdate, shPlace, shAim, shSeat, shOnFoot;
+    uintptr_t owner, vehicle;
     uint32_t inputFrame, consumedFrame;
     DWORD inputTick, cameraTick;
-    float lookX, lookY;
-    bool stickX, stickY;
     float dt, yaw, pitch, idleTimer;
     std::atomic<bool> FreeCamera{ false }, RawMouse{ false };
     std::atomic<float> CameraReturnTimeout{ 3.0f }, CameraReturnSpeed{ 2.0f };
@@ -34,63 +32,97 @@ namespace Camera
         consumedFrame = inputFrame;
     }
 
-    void ReadLook(int action, float& value, bool& stick)
+    void CaptureInput()
     {
-        value = 0.0f;
-        stick = false;
-        const size_t actionsOffset = InputBindingsOffset + 16;
-        auto values = Field<uintptr_t>(input, actionsOffset);
-        auto valuesEnd = Field<uintptr_t>(input, actionsOffset + 4);
-        if (values && valuesEnd >= values + (action + 1) * sizeof(float))
-        {
-            float current = Field<float>(values, action * sizeof(float));
-            if (std::isfinite(current)) value = current;
-        }
-        const size_t bindingsOffset = InputBindingsOffset;
-        auto bindings = Field<uintptr_t>(input, bindingsOffset);
-        auto bindingsEnd = Field<uintptr_t>(input, bindingsOffset + 4);
-        if (bindings && bindingsEnd >= bindings + (action + 1) * 12)
-            stick = Field<uint16_t>(bindings + action * 12, 4) == 3;
-        stick |= action >= 0 && static_cast<size_t>(action) < ModernPadActions.size() && ModernPadActions[action];
-        if (stick || !RawMouse.load(std::memory_order_relaxed))
-            value = std::clamp(value, -1.0f, 1.0f);
-    }
-
-    void CaptureInput(uintptr_t _this)
-    {
-        input = _this;
-        // Read the same look actions as the native aiming camera, after their
-        // configured mouse/joystick bindings, normalization and deadzones.
-        // The game loop polls devices itself and calls this with poll=0.
-        ReadLook(18, lookX, stickX);
-        ReadLook(19, lookY, stickY);
         inputTick = GetTickCount();
         ++inputFrame;
     }
 
-    void ConsumeLook(float& x, float& y)
+    // The look of the last input read, once per read
+    struct LookInput TakeLook()
     {
-        x = y = 0.0f;
-        if (consumedFrame == inputFrame) return;
+        if (consumedFrame == inputFrame) return {};
         consumedFrame = inputFrame;
-        if (GetTickCount() - inputTick > 250) return;
-        // Mouse actions contain deltas; held joystick axes need elapsed time.
-        x = lookX * (stickX ? dt * 60.0f : 1.0f);
-        y = lookY * (stickY ? dt * 60.0f : 1.0f);
+        if (GetTickCount() - inputTick > 250) return {};
+        return LookInput;
+    }
+
+    // The native cameras turn by value * sensitivity * turn (radians), once per frame. That suits mouse movement; the
+    // stick is a speed, so its part comes in as the angle of this frame, independent of the mouse sensitivity.
+    template<class Call> int TurnNative(const struct LookInput& look, float time, float turnX, float turnY, Call&& call)
+    {
+        const float sensitivityX = fMouseSensitivityX, sensitivityY = fMouseSensitivityY;
+        fMouseSensitivityX = 1.0f;
+        fMouseSensitivityY = 1.0f;
+        const int result = call(look.mouseX * sensitivityX + look.stickX * time / turnX,
+            look.mouseY * sensitivityY + look.stickY * time / turnY);
+        fMouseSensitivityX = sensitivityX;
+        fMouseSensitivityY = sensitivityY;
+        return result;
     }
 
     int __fastcall AimCamera(uintptr_t _this, void*, float x, float y,
         const Vector* forward, const Vector* up, const Vector* right)
     {
-        if (owner == _this) ConsumeLook(x, y);
         // Keep Mafia's independent aim angles, sensitivity, inversion, pitch
         // limits and camera matrix update. Orbit fixes the camera's position;
         // aiming rotates the view freely from there instead of at the car.
-        return shAim.unsafe_thiscall<int>(_this, x, y, forward, up, right);
+        const struct LookInput look = owner == _this ? TakeLook() : LookInput;
+        if (owner == _this)
+        {
+            x = look.mouseX;
+            y = look.mouseY;
+        }
+        if (look.stickX == 0.0f && look.stickY == 0.0f)
+            return shAim.unsafe_thiscall<int>(_this, x, y, forward, up, right);
+        return TurnNative(look, dt, 3.0f, 2.0f, [&](float turnX, float turnY)
+        {
+            return shAim.unsafe_thiscall<int>(_this, turnX, turnY, forward, up, right);
+        });
+    }
+
+    // Free aim from a seat outside the car cameras. The game turns this one in whole steps of 1/800, so the part of a
+    // step the stick hasn't reached yet is kept for the next frame.
+    int __fastcall SeatCamera(uintptr_t _this, void*, float x, float y)
+    {
+        static float restX, restY;
+        if (LookInput.stickX == 0.0f && LookInput.stickY == 0.0f)
+        {
+            restX = restY = 0.0f;
+            return shSeat.unsafe_thiscall<int>(_this, x, y);
+        }
+        constexpr float steps = 800.0f, turn = steps * 2.0f * pi / 1000.0f;
+        const auto whole = [](float value, float& rest)
+        {
+            rest += value * steps;
+            const float count = std::trunc(rest);
+            rest -= count;
+            return count == 0.0f ? 0.0f : (count + std::copysign(0.5f, count)) / steps;
+        };
+        return TurnNative(LookInput, dt, turn, turn, [&](float turnX, float turnY)
+        {
+            return shSeat.unsafe_thiscall<int>(_this, whole(turnX, restX), whole(turnY, restY));
+        });
+    }
+
+    int __fastcall ControlOnFoot(uintptr_t _this, void*, uint32_t elapsed, float* actions, float* events)
+    {
+        if (LookInput.stickX == 0.0f && LookInput.stickY == 0.0f)
+            return shOnFoot.unsafe_thiscall<int>(_this, elapsed, actions, events);
+        // The height is a share of half a turn
+        return TurnNative(LookInput, std::min(elapsed, 83u) * 0.001f, 5.0f, pi, [&](float turnX, float turnY)
+        {
+            const float x = std::exchange(actions[18], turnX), y = std::exchange(actions[19], turnY);
+            const int result = shOnFoot.unsafe_thiscall<int>(_this, elapsed, actions, events);
+            actions[18] = x;
+            actions[19] = y;
+            return result;
+        });
     }
 
     int __fastcall UpdateCamera(uintptr_t _this, void*, uint32_t elapsed)
     {
+        dt = std::min(elapsed, 83u) * 0.001f;
         if (!FreeCamera.load(std::memory_order_relaxed))
         {
             if (owner) Reset();
@@ -111,7 +143,6 @@ namespace Camera
                 vehicle = car;
             }
             cameraTick = now;
-            dt = std::min(elapsed, 83u) * 0.001f;
         }
         const int result = shUpdate.unsafe_thiscall<int>(_this, elapsed);
         const int mode = Field<int>(_this, 16);
@@ -135,9 +166,9 @@ namespace Camera
         bool aiming = Field<uint8_t>(camera, 148) != 0;
         if (!aiming)
         {
-            ConsumeLook(deltaX, deltaY);
-            deltaX *= fMouseSensitivityX * 3.0f;
-            deltaY *= fMouseSensitivityY * 2.0f;
+            const auto look = TakeLook();
+            deltaX = look.mouseX * fMouseSensitivityX * 3.0f + look.stickX * dt;
+            deltaY = look.mouseY * fMouseSensitivityY * 2.0f + look.stickY * dt;
             if (bInvertMouse) deltaY = -deltaY;
         }
         bool hasInput = std::abs(deltaX) + std::abs(deltaY) > 0.00001f;
@@ -196,10 +227,10 @@ export bool RawMouseEnabled()
     return Camera::RawMouse.load(std::memory_order_relaxed);
 }
 
-export void CaptureCameraInput(uintptr_t object)
+export void CaptureCameraInput()
 {
     if (Camera::FreeCamera.load(std::memory_order_relaxed))
-        Camera::CaptureInput(object);
+        Camera::CaptureInput();
 }
 
 export void InitCamera()
@@ -243,4 +274,8 @@ export void InitCamera()
     bInvertMouse.SetAddress(*vertical.get_first<uint8_t*>(11));
     shPlace = safetyhook::create_inline(place.get_first(), PlaceCamera);
     shAim = safetyhook::create_inline(aim.get_first(), AimCamera);
+    auto seat = hook::pattern("83 EC 20 D9 05 ? ? ? ? D8 4C 24 24 53 55 8B E9 D8 0D");
+    shSeat = safetyhook::create_inline(seat.get_first(), SeatCamera);
+    auto onFoot = hook::pattern("64 A1 00 00 00 00 6A FF 68 ? ? ? ? 50 64 89 25 00 00 00 00 81 EC ? ? ? ? 55 8B AC 24 ? ? ? ? 56 8B F1 57 8B BE AC 0A 00 00 8B 8E B0 0A 00 00 03 FD");
+    shOnFoot = safetyhook::create_inline(onFoot.get_first(), ControlOnFoot);
 }

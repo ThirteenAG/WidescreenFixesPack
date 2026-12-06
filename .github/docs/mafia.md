@@ -20,6 +20,7 @@
 - **Map / Text / Menus** - scaled to match the active aspect ratio, with centered 4:3 or widescreen map layouts
 - **Cutscenes** - restores the original 4:3 shot composition and fits its visible image to the screen; borders can be off, letterbox, pillarbox, or both, with optional sliding animations
 - **UI Scaling** - radar blips, menu underlines, crosshair details and the cursor scale with resolution
+- **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
 - **Game Over Audio** - restores the game-over sound.
 - **Mission Script Timing** - above 60 FPS, mission scripts keep the speed they have at 60 FPS, so timed events such as the Free Ride Extreme sea monster and bombs no longer run faster at high frame rates
@@ -72,7 +73,7 @@ HUD Aspect Ratio Constraint, Water, Cutscene Borders, Animated Cutscene Borders,
 
 With Modern, the left stick moves, the right stick looks, RT fires and LT uses the game's sniper aim. A jumps, B crouches, X reloads and Y interacts. The bumpers change weapons; clicking the left stick changes walking speed, and clicking the right stick hides the weapon. Back opens the map and Start pauses. In menus, use the stick or D-pad to navigate, A to confirm, B to go back and Y for help. Start pause and menu navigation also work with the Original layout.
 
-For the Modern layout, Gamepad Camera Speed adjusts the right stick independently of mouse sensitivity. Invert Gamepad Y reverses the stick's vertical look relative to the game's own inversion setting. Both apply immediately.
+For the Modern layout, Gamepad Camera Speed adjusts the right stick independently of mouse sensitivity. With Original, the right stick follows the game's Aiming sensitivity sliders. Invert Gamepad Y reverses the stick's vertical look relative to the game's own inversion setting. Both apply immediately.
 
 While driving, RT accelerates and LT brakes, both by how far they are pressed, and the left stick steers. A uses the handbrake, X/B change gears, the left stick click sounds the horn and LB operates the clutch. RB fires and the right stick click reloads. D-pad Up toggles the speed limiter, Left changes manual/automatic transmission and Right changes the camera.
 

@@ -73,8 +73,9 @@ namespace MafiaMouse
                 if (!begin || end < begin || end - begin > 256 * sizeof(float) || (end - begin) % sizeof(float)) continue;
                 std::fill(reinterpret_cast<float*>(begin), reinterpret_cast<float*>(end), 0.0f);
             }
+            LookInput = {};
         }
-        CaptureCameraInput(object);
+        CaptureCameraInput();
         return result;
     }
 
