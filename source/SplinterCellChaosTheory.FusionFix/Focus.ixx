@@ -41,6 +41,11 @@ namespace
                 PostQuitMessage(int(msg.wParam));
                 return 1;
             }
+            // The page that started the movie stays open behind it: the loading screen would take a key or click as
+            // its own prompt and start the movie again. The game drops these messages after every movie too.
+            if ((msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST) ||
+                (msg.message >= WM_MOUSEFIRST && msg.message <= WM_MOUSELAST))
+                continue;
             TranslateMessage(&msg);
             unicode ? DispatchMessageW(&msg) : DispatchMessageA(&msg);
         }
