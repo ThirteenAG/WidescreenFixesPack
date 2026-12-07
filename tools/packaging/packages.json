@@ -1051,8 +1051,8 @@
           "destination": "d3d8.dll"
         },
         {
-          "id": "loader-x86",
-          "member": "*.dll",
+          "id": "xidi",
+          "member": "Xidi-*/Win32/dinput.dll",
           "destination": "dinput.dll"
         },
         {
