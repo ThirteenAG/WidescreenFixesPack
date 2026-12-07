@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Unlock cutscenes and quick-time events with smooth character updates. Requires Unlock Frame Rate.",
   "GRAPHICS.ConsoleGamma": "Console gamma",
   "GRAPHICS.ConsoleGamma.description": "Use a stronger contrast curve with deeper colors.",
+  "GRAPHICS.DepthOfField": "Depth of field",
+  "GRAPHICS.DepthOfField.description": "The blur of the background and foreground in cutscenes. Off keeps the whole picture sharp.",
   "GRAPHICS.AnisotropicFiltering": "Anisotropic filtering",
   "GRAPHICS.AnisotropicFiltering.description": "Minimum anisotropic filtering. Zero keeps the game setting.",
   "GRAPHICS.ShadowResolution": "Shadow resolution",

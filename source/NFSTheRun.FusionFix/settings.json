@@ -470,6 +470,20 @@
       }
     },
     {
+      "id": "GRAPHICS.DepthOfField",
+      "type": "bool",
+      "default": 1,
+      "label": "@GRAPHICS.DepthOfField",
+      "description": "@GRAPHICS.DepthOfField.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 1,
+        "recommended": 1,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "GRAPHICS.AnisotropicFiltering",
       "type": "int",
       "default": 16,

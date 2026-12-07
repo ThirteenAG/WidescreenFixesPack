@@ -16,7 +16,9 @@
 - **Minimap Fix** - fixes parts of the road missing on the minimap
 - **Challenge Series** - Escape gets back out of the Challenge Series list when playing offline, instead of starting to sign in
 - **Display scaling** - the game gets the full resolution on scaled desktops, and its window has square corners on Windows 11
-- **High frame rates** - snow spray, drift smoke and dirt dust no longer fill the screen above 30 FPS, and the engine sound no longer gets stuck at one tone
+- **High frame rates** - snow spray, drift smoke and dirt dust no longer fill the screen above 30 FPS, the wheels turn on every frame, and the engine sound no longer gets stuck at one tone
+- **Cutscene effects** - the depth of field blur and the film grain of the security camera scenes look as strong at high resolutions as at 720p
+- **Cutscene crash** - fixes an occasional crash when a cutscene starts
 - **Smooth Reflections** - the car reflections move with the car on every frame instead of 30 times a second
 
 ---
@@ -33,6 +35,7 @@
 - **Unlock Cutscenes** - cutscenes and quick-time events also run above 30 FPS, with the characters moved smoothly on every frame and clean camera cuts
 - **Frame Rate Limit** - applies at once: Game limit keeps the game's own, Refresh rate uses the display's, or a number from 30 to 1000 (turn VSync off in the game's settings to go above the refresh rate)
 - **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors; off by default, on in the Enhanced preset
+- **Depth of Field** - off keeps the whole picture sharp in cutscenes; on by default, off in the Enhanced preset
 - **Anisotropic Filtering** - minimum anisotropic filtering level (16 by default), from the next level loaded
 - **Shadow Resolution** - higher shadow map resolution than the game offers. Restart after changing it. Shadow draw distance follows the level’s native settings.
 <br clear="both">
@@ -81,7 +84,7 @@
 - **Cutscenes** - in-engine, framed for 16:9; the game draws no letterbox bars of its own. **Cutscene Borders** (Display page, applies at once): Pillarbox puts black bars at the sides on screens wider than 16:9, so a cutscene shows its original 16:9 framing; Letterbox widens the cutscene's view to the whole 16:9 frame on narrower screens and puts bars above and below; Both (the default) does each where it applies; Off shows the full picture across the screen, like the original. Subtitles and menus stay in their 16:9 box and are never covered.
 - **Videos** - VP6 movies are drawn into a 1280x720 texture that the Scaleform screens show, so they keep 16:9 like the menus; there is no separate full-screen movie path to change. Skip Intro skips the startup movies.
 - **Window modes** - fullscreen is the game's own Fullscreen option; Window Mode chooses how its windowed mode looks. Switching back to the game's own window takes effect on the next start. The game keeps running in the background when another window is active, like the original.
-- **Settings** - in the game (Settings > Plugins), on fusionfix.io or in FusionFixHub, in English, French, German, Italian and Spanish (by default the game's language picks the in-game text). The free-look camera and its tuning, Field of View, HUD Aspect Ratio Constraint, Frame Rate Limit, Cutscene Borders, Console Gamma, Raw Mouse Input and the right-stick deadzone apply at once, Anisotropic Filtering from the next level, the rest after a restart. Presets don't change window mode, sensitivities, invert look, horizontal-only stick look or the deadzone.
+- **Settings** - in the game (Settings > Plugins), on fusionfix.io or in FusionFixHub, in English, French, German, Italian and Spanish (by default the game's language picks the in-game text). The free-look camera and its tuning, Field of View, HUD Aspect Ratio Constraint, Frame Rate Limit, Cutscene Borders, Console Gamma, Depth of Field, Raw Mouse Input and the right-stick deadzone apply at once, Anisotropic Filtering from the next level, the rest after a restart. Presets don't change window mode, sensitivities, invert look, horizontal-only stick look or the deadzone.
 - **Anti-aliasing** - the game's own (its post and deferred anti-aliasing options); the fix adds none.
 
 ## Known limits

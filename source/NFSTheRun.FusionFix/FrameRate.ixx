@@ -5,6 +5,8 @@ module;
 #include <atomic>
 #include <charconv>
 #include <chrono>
+#include <numbers>
+#include <shared_mutex>
 #include <unordered_map>
 
 export module FrameRate;
@@ -185,7 +187,7 @@ namespace
         bool active = false;                // the current ticks are simulated to their end
         bool inTick = false;                // the simulation of such a tick is running
         float alpha = 1.0f;                 // the place between the ticks of the frame with the ticks
-        const float* frameAlpha = nullptr;  // the place between the ticks of the frame being made
+        float frameAlpha = 1.0f;            // the place between the ticks of the frame being made
         uint32_t tick = 0;                  // the ticks simulated to their end
     };
     WholeTicks Cutscene;
@@ -206,6 +208,7 @@ namespace
     struct VehicleTicks
     {
         Transform previous{}, current{};
+        uint32_t tick = 0;          // the tick of the current pose
         uint32_t seen = 0;
     };
     std::unordered_map<uintptr_t, VehicleTicks> VehiclePoses;
@@ -466,7 +469,7 @@ public:
 
                     // With a cutscene's ticks simulated to their end a car stays at its last physics pose until the next
                     // tick. It's drawn between its last two instead.
-                    if (!Cutscene.active || !Cutscene.frameAlpha)
+                    if (!Cutscene.active)
                         return;
                     static std::mutex mutex;
                     const std::lock_guard lock(mutex);
@@ -475,19 +478,50 @@ public:
                     auto [it, added] = VehiclePoses.try_emplace(regs.esi);
                     auto& poses = it->second;
                     poses.seen = VehicleFrame;
-                    if (added || !std::equal(physics, physics + 16, poses.current.begin()))
-                    {
+                    // A scene can place a car more than once in a tick, or leave it where it is
+                    const auto tick = Cutscene.tick;
+                    const bool follows = !added && tick - poses.tick == 1, newTick = added || poses.tick != tick;
+                    if (follows)
                         poses.previous = poses.current;
-                        std::copy_n(physics, 16, poses.current.begin());
-                        if (added)
-                            poses.previous = poses.current;
-                    }
-                    const float alpha = *Cutscene.frameAlpha;
+                    std::copy_n(physics, 16, poses.current.begin());
+                    if (newTick && !follows)
+                        poses.previous = poses.current;
+                    poses.tick = tick;
+                    const float alpha = Cutscene.frameAlpha;
                     if (Cutscene.inTick || !(alpha >= 0.0f && alpha < 1.0f) || Distance(poses.previous.data(), poses.current.data()) > 15.0f)
                         return;
                     static thread_local Transform between{};
                     BlendTransform(poses.previous.data(), poses.current.data(), alpha, between.data());
                     regs.eax = reinterpret_cast<uintptr_t>(between.data());
+                });
+            }
+
+            // A car's wheels are drawn between their last two ticks in height and steering, but their turn is the one of
+            // the last tick, so the wheels of the player's car spin at 30 frames per second.
+            if (bUnlockFrameRate)
+            {
+                auto pattern = hook::pattern("0F 28 86 A0 00 00 00 0F 29 44 24 ? F3 0F 10 47 40");
+                static auto WheelTurnHook = safetyhook::create_mid(pattern.get_first(7), [](SafetyHookContext& regs)
+                {
+                    const auto previous = reinterpret_cast<const float*>(regs.edi), current = reinterpret_cast<const float*>(regs.ebx);
+                    const int axis = *reinterpret_cast<const int*>(regs.esi + 0x200);
+                    const float alpha = *reinterpret_cast<const float*>(regs.ebp + 0x14);
+
+                    // +0x30: the turn as a quaternion, +0x48: the speed in radians per second
+                    constexpr float circle = 2.0f * std::numbers::pi_v<float>;
+                    const float from = 2.0f * std::atan2(previous[12 + axis], previous[15]);
+                    const float to = 2.0f * std::atan2(current[12 + axis], current[15]);
+                    if (from == to)
+                        return;
+
+                    // A fast wheel turns more than half a circle in a tick; its speed tells how far it went
+                    float turn = to - from;
+                    turn += circle * std::round((current[18] * fb::GameTimer::actualDeltaTime - turn) / circle);
+
+                    const float half = (from + turn * alpha) * 0.5f;
+                    regs.xmm0.f32[0] = regs.xmm0.f32[1] = regs.xmm0.f32[2] = 0.0f;
+                    regs.xmm0.f32[axis] = std::sin(half);
+                    regs.xmm0.f32[3] = std::cos(half);
                 });
             }
 
@@ -502,6 +536,29 @@ public:
                     float displayFov = 0.0f;
                     float alpha = 1.0f;
                     bool cinebot = false, blend = false, snapCut = false;
+                    uintptr_t manager = 0;              // +0xEF0: the camera's pose at the last tick, +0xF30: the one before
+                    std::array<float, 3> move{};        // the camera's way in the last tick
+                    float turn = 0.0f;                  // and its turn, in radians
+                    bool moveKnown = false;
+                    uint64_t moveTick = 0;
+                    uint64_t cutTick = ~0ull;           // a tick drawn at its end, because it starts another shot
+
+                    // Whether the last tick cut to another shot. A camera that plays an animation has cuts in the
+                    // animation, without the native flag: it's in the next shot from one tick to the next.
+                    bool CutInTick()
+                    {
+                        const bool native = std::ranges::find(cuts, activeCamera) != cuts.end() || (snapCut && tick - lastCutTick <= 1);
+                        const auto current = reinterpret_cast<const float*>(manager + 0xEF0), previous = reinterpret_cast<const float*>(manager + 0xF30);
+                        const std::array<float, 3> way{ current[12] - previous[12], current[13] - previous[13], current[14] - previous[14] };
+                        const float angle = std::acos(std::clamp(current[8] * previous[8] + current[9] * previous[9] + current[10] * previous[10], -1.0f, 1.0f));
+                        const bool jump = !native && moveKnown && tick - moveTick == 1 &&
+                            (angle > 0.35f + 3.0f * turn || std::hypot(way[0] - move[0], way[1] - move[1], way[2] - move[2]) > 1.5f);
+                        move = way;
+                        turn = angle;
+                        moveKnown = !native && !jump;
+                        moveTick = tick;
+                        return native || jump;
+                    }
                 };
                 static CameraState state;
 
@@ -532,15 +589,66 @@ public:
                 auto frameOnly = hook::pattern("52 F3 0F 11 44 24 ? E8 ? ? ? ? 8B 43 08 8B 4E 20 8B 7E 30 50 E8");
                 static const auto updateBetweenTicks = reinterpret_cast<void(__thiscall*)(uintptr_t, const float*)>(
                     injector::GetBranchDestination(frameOnly.get_first(7)).as_int());
-                auto frameAlpha = hook::pattern("8B 74 24 1C F3 0F 10 46 04 57 F3 0F 11 05");
-                Cutscene.frameAlpha = *frameAlpha.get_first<const float*>(14);
+                static auto FrameAlphaHook = safetyhook::create_mid(updateBetweenTicks, [](SafetyHookContext& regs)
+                {
+                    // The things in a scene move to their places for the next shot in the tick of the cut. Drawn between
+                    // the ticks they would fly there, so that tick is drawn at its end.
+                    auto* frame = *reinterpret_cast<float**>(regs.esp + 4);
+                    if (Cutscene.active && state.cutTick == state.tick)
+                        frame[1] = frame[2] = 1.0f;
+                    Cutscene.frameAlpha = frame[1];
+                });
                 static auto FrameAfterTicksHook = safetyhook::create_mid(frameOnly.get_first(12), [](SafetyHookContext& regs)
                 {
                     if (!std::exchange(Cutscene.inTick, false))
                         return;
+                    if (state.manager && state.CutInTick())
+                        state.cutTick = state.tick;
                     // the frame's time, its place between the ticks, the place it's moved on from; the game in +0x30
-                    const float frame[3] = { *reinterpret_cast<const float*>(regs.ebx + 4), Cutscene.alpha, Cutscene.alpha };
+                    float frame[3] = { *reinterpret_cast<const float*>(regs.ebx + 4), Cutscene.alpha, Cutscene.alpha };
                     updateBetweenTicks(*reinterpret_cast<const uintptr_t*>(regs.esi + 0x30), frame);
+                });
+
+                // A character's box for the culling is placed on the ticks only, at the end of the tick. The frames before
+                // that draw the character further back: in a moving car it's up to a tick's travel behind the box, and
+                // in a close shot it vanishes on those frames. The box is made to reach back to the place of the tick
+                // before.
+                struct CullingPlace
+                {
+                    std::array<float, 3> previous{}, current{};
+                    uint32_t tick = 0;
+                };
+                auto cullingBox = hook::pattern("8A 57 6A 66 8B 44 24 34 80 E3 01 8A CB");
+                static auto CullingBoxHook = safetyhook::create_mid(cullingBox.get_first(), [](SafetyHookContext& regs)
+                {
+                    if (!Cutscene.inTick)
+                        return;
+                    static std::mutex mutex;
+                    static std::unordered_map<uintptr_t, CullingPlace> places;
+                    const std::lock_guard lock(mutex);
+                    const auto tick = Cutscene.tick;
+                    if (places.size() > 1024)
+                        std::erase_if(places, [tick](const auto& entry) { return tick - entry.second.tick > 1; });
+
+                    // The object's transform, then its box in the object's space: the lowest and the highest corner
+                    const auto transform = reinterpret_cast<const float*>(regs.edi);
+                    const auto lowest = reinterpret_cast<float*>(regs.edi + 0x40), highest = reinterpret_cast<float*>(regs.edi + 0x50);
+                    const std::array<float, 3> position{ transform[12], transform[13], transform[14] };
+                    auto [it, added] = places.try_emplace(regs.esi);
+                    auto& place = it->second;
+                    if (place.tick != tick)
+                        place.previous = !added && tick - place.tick == 1 ? place.current : position;
+                    place.current = position;
+                    place.tick = tick;
+
+                    const float x = place.previous[0] - position[0], y = place.previous[1] - position[1], z = place.previous[2] - position[2];
+                    if (x * x + y * y + z * z > 15.0f * 15.0f)
+                        return;
+                    for (int axis = 0; axis < 3; ++axis)
+                    {
+                        const float back = x * transform[4 * axis] + y * transform[4 * axis + 1] + z * transform[4 * axis + 2];
+                        (back < 0.0f ? lowest : highest)[axis] += back;
+                    }
                 });
 
                 // A scene's own lights (the key and fill lights around the characters in a car) are placed again on
@@ -553,7 +661,7 @@ public:
                 {
                     static void __fastcall Set(uintptr_t light, void*, const float* transform)
                     {
-                        if (!Cutscene.active || Cutscene.inTick || !Cutscene.frameAlpha)
+                        if (!Cutscene.active || Cutscene.inTick)
                             return shSetLightTransform.unsafe_thiscall(light, transform);
 
                         static std::mutex mutex;
@@ -581,7 +689,7 @@ public:
                                 poses.previous = poses.current;
                             poses.tick = tick;
                         }
-                        const float alpha = *Cutscene.frameAlpha;
+                        const float alpha = Cutscene.frameAlpha;
                         if (!poses.tickOnly || poses.tick != tick || !(alpha >= 0.0f && alpha < 1.0f) ||
                             Distance(poses.previous.data(), poses.current.data()) > 15.0f)
                             return shSetLightTransform.unsafe_thiscall(light, transform);
@@ -592,6 +700,74 @@ public:
                 };
                 auto lightTransform = hook::pattern("83 EC 10 56 8B 74 24 18 8B C1 80 B8 80 00 00 00 00 57 8D 78 20 B9 10 00 00 00 F3 A5 5F 5E 75 35");
                 shSetLightTransform = safetyhook::create_inline(lightTransform.get_first(), LightTransform::Set);
+
+                // A static model fastened to a car or a character (the map device on the dashboard) is placed on the
+                // ticks only, at the end of the tick, while its parent is drawn between the ticks: it shakes against it.
+                // It's drawn between its last two places as well.
+                struct FastenedModel
+                {
+                    Transform previous{}, current{};
+                    uint32_t tick = 0;
+                };
+                static std::shared_mutex fastenedMutex;
+                static std::unordered_map<uintptr_t, FastenedModel> fastenedModels;
+                static std::atomic<uint32_t> fastenedTick = 0;
+                auto fasten = hook::pattern("8B 11 8B 52 50 8D 84 24 ? ? 00 00 50 FF D2 5F 5E 5B 8B E5 5D C3");
+                static auto FastenModelHook = safetyhook::create_mid(fasten.get_first(12), [](SafetyHookContext& regs)
+                {
+                    if (!Cutscene.inTick)
+                        return;
+                    const auto transform = reinterpret_cast<const float*>(regs.eax);
+                    const auto tick = Cutscene.tick;
+                    const std::lock_guard lock(fastenedMutex);
+                    if (fastenedModels.size() > 64)
+                        std::erase_if(fastenedModels, [tick](const auto& entry) { return tick - entry.second.tick > 1; });
+                    auto [it, added] = fastenedModels.try_emplace(regs.ecx);
+                    auto& model = it->second;
+                    const bool follows = !added && tick - model.tick == 1;
+                    if (follows)
+                        model.previous = model.current;
+                    std::copy_n(transform, 16, model.current.begin());
+                    if (!follows && model.tick != tick)
+                        model.previous = model.current;
+                    model.tick = tick;
+                    fastenedTick = tick;
+                });
+
+                static constexpr auto PlaceFastenedModel = [](uintptr_t model, float* between)
+                {
+                    const auto tick = Cutscene.tick;
+                    const float alpha = Cutscene.frameAlpha;
+                    if (!Cutscene.active || fastenedTick != tick || !(alpha >= 0.0f && alpha < 1.0f))
+                        return false;
+                    const std::shared_lock lock(fastenedMutex);
+                    const auto it = fastenedModels.find(model);
+                    if (it == fastenedModels.end() || it->second.tick != tick ||
+                        Distance(it->second.previous.data(), it->second.current.data()) > 15.0f)
+                        return false;
+                    for (size_t i = 0; i < 16; ++i)
+                        between[i] = std::lerp(it->second.previous[i], it->second.current[i], alpha);
+                    return true;
+                };
+                auto drawModel = hook::pattern("8B 17 8B 52 58 8D 84 24 D0 00 00 00 50 8B CF FF D2 8B 46 04 8B 4E 0C");
+                if (!drawModel.empty())
+                {
+                    static auto DrawModelHook = safetyhook::create_mid(drawModel.get_first(), [](SafetyHookContext& regs)
+                    {
+                        PlaceFastenedModel(regs.edi, reinterpret_cast<float*>(regs.esp + 0x60));
+                    });
+                }
+                else
+                {
+                    // 1.0 draws from the model's own transform
+                    drawModel = hook::pattern("8B 03 8B 50 58 8D 4C 24 50 51 8B CB FF D2 8B 46 04 8B 4E 0C");
+                    static auto DrawModelHook = safetyhook::create_mid(drawModel.get_first(), [](SafetyHookContext& regs)
+                    {
+                        alignas(16) static thread_local Transform between{};
+                        if (PlaceFastenedModel(regs.ebx, between.data()))
+                            regs.edi = reinterpret_cast<uintptr_t>(between.data());
+                    });
+                }
 
                 // The newer Cinebot blends the incoming shot with the outgoing one before committing it.
                 // Commit the complete incoming shot and lens on every evaluation. The incoming shot
@@ -624,9 +800,10 @@ public:
 
                 // ClientCameraManager::postSimUpdate rotates the two poses on every tick.
                 auto tick = hook::pattern("8D B5 F0 0E 00 00 8D BD 30 0F 00 00 B9 10 00 00 00 F3 A5");
-                static auto CameraTickHook = safetyhook::create_mid(tick.get_first(), [](SafetyHookContext&)
+                static auto CameraTickHook = safetyhook::create_mid(tick.get_first(), [](SafetyHookContext& regs)
                 {
                     ++state.tick;
+                    state.manager = regs.ebp;
                 });
 
                 // Match the cutscene lens and transform to the same position between ticks as the scene.
@@ -664,9 +841,9 @@ public:
 
                     auto* output = reinterpret_cast<float*>(camera + 0x10);
                     const bool recentCut = state.tick - state.lastCutTick <= 1;
-                    // Look-back switches and scene cuts both use the native cut flag. Keep the whole simulation pose
+                    // Look-back switches and most scene cuts use the native cut flag. Keep the whole simulation pose
                     // until both endpoints can be blended in the new shot.
-                    if (recentCut && state.snapCut)
+                    if ((recentCut && state.snapCut) || state.cutTick == state.tick)
                     {
                         memcpy(output, current, 0x40);
                         return;

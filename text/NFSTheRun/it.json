@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Sblocca filmati e quick time event con personaggi fluidi. Richiede Sblocca fotogrammi.",
   "GRAPHICS.ConsoleGamma": "Gamma console",
   "GRAPHICS.ConsoleGamma.description": "Curva di contrasto più forte con colori più intensi.",
+  "GRAPHICS.DepthOfField": "Profondità di campo",
+  "GRAPHICS.DepthOfField.description": "La sfocatura dello sfondo e del primo piano nelle scene d'intermezzo. Disattivata, tutta l'immagine resta nitida.",
   "GRAPHICS.AnisotropicFiltering": "Filtro anisotropico",
   "GRAPHICS.AnisotropicFiltering.description": "Filtro anisotropico minimo. Zero mantiene l'impostazione del gioco.",
   "GRAPHICS.ShadowResolution": "Risoluzione ombre",

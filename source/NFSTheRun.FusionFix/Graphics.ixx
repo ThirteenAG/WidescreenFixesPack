@@ -75,6 +75,50 @@ namespace
 
         return object;
     }
+
+    // The depth of field and the film grain are made for 720 lines: the blur takes its samples a fixed number of
+    // pixels apart and a texel of the grain covers one pixel, so both get weaker as the resolution goes up.
+    constexpr float EffectLines = 720.0f;
+
+    // The three passes of the depth of field, drawn at half the resolution
+    // renderer +0x46C: the target's height; blur +0x20: the directions of its samples
+    void ScaleBlur(SafetyHookContext& regs)
+    {
+        const float scale = *reinterpret_cast<const float*>(regs.ecx + 0x46C) / (EffectLines / 2.0f);
+        if (scale <= 1.0f)
+            return;
+
+        const auto directions = reinterpret_cast<float*>(*reinterpret_cast<const uintptr_t*>(regs.esp + 4) + 0x20);
+        for (int i = 0; i < 12; ++i)
+            directions[i] *= scale;
+    }
+
+    // The frame's last pass
+    // renderer +0x48C: the view's height; frame +0x17C: the grain's texture, +0x1A0: how often it repeats on both axes
+    void ScaleGrain(SafetyHookContext& regs)
+    {
+        const auto frame = *reinterpret_cast<const uintptr_t*>(regs.esp + 4);
+        const float scale = *reinterpret_cast<const float*>(regs.ecx + 0x48C) / EffectLines;
+        if (scale <= 1.0f || !*reinterpret_cast<const uintptr_t*>(frame + 0x17C))
+            return;
+
+        const auto repeat = reinterpret_cast<float*>(frame + 0x1A0);
+        repeat[0] /= scale;
+        repeat[1] /= scale;
+    }
+
+    // GRAPHICS.DepthOfField: the lens aperture of the view is at +0x180, and 100 or more draws the frame without depth
+    // of field, as in the races. The hook is only in place while the setting is off.
+    SafetyHookMid DepthOfFieldHook;
+    void SkipDepthOfField(SafetyHookContext& regs)
+    {
+        *reinterpret_cast<float*>(*reinterpret_cast<const uintptr_t*>(regs.esp + 4) + 0x180) = 100.0f;
+    }
+
+    void ApplyDepthOfField()
+    {
+        (void)(FixSettings().Bool("GRAPHICS.DepthOfField") ? DepthOfFieldHook.disable() : DepthOfFieldHook.enable());
+    }
 }
 
 class Graphics
@@ -90,6 +134,21 @@ public:
             // Include the requested filtering in the cache key, before a sampler is reused or created.
             auto pattern = hook::pattern("83 EC 08 53 8B 5C 24 14 56 8D 71 60 53 8D 44 24 0C 50 8B CE");
             GetSamplerHook = safetyhook::create_inline(pattern.get_first(), GetSampler);
+
+            pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 74 53 56 33 DB 8B F1 8B 8E 90 04 00 00 57 8D 54 24 30 89 5C 24 30 89 5C 24 34 89 5C 24 38 89 5C 24 3C 8B 01 8B 00 52 6A 60");
+            static auto BlurHook1 = safetyhook::create_mid(pattern.get_first(), ScaleBlur);
+            pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC 84 00 00 00 53 56 33 C0 8B F1 8B 8E 90 04 00 00 57 89 44 24 30 89 44 24 34 89 44 24 38 89 44 24 3C 8B 01 8B 00 8D 54 24 30 52 6A 62");
+            static auto BlurHook2 = safetyhook::create_mid(pattern.get_first(), ScaleBlur);
+            pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC C4 00 00 00 53 56 33 DB 8B F1 8B 8E 90 04 00 00 57 8D 54 24 30 89 5C 24 30 89 5C 24 34 89 5C 24 38 89 5C 24 3C 8B 01 8B 00 52 6A 61");
+            static auto BlurHook3 = safetyhook::create_mid(pattern.get_first(), ScaleBlur);
+
+            pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC 74 01 00 00 0F 57 C0 53 56 8B 75 08 F3 0F 10 8E 54 01 00 00");
+            static auto GrainHook = safetyhook::create_mid(pattern.get_first(), ScaleGrain);
+
+            pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC F4 0F 00 00 53 56 8B F1 83 BE AC 02 00 00 00");
+            DepthOfFieldHook = safetyhook::create_mid(pattern.get_first(), SkipDepthOfField, SafetyHookMid::StartDisabled);
+            ApplyDepthOfField();
+            FixSettings().OnChange("GRAPHICS.DepthOfField", []() { ApplyDepthOfField(); });
 
             WFP::onGameProcessEvent() += []()
             {

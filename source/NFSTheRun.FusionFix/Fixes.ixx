@@ -55,6 +55,24 @@ namespace
     }
 }
 
+// The server's tick is a job. The client's thread runs jobs as well while it waits for one, and when it gets this one
+// in the middle of its update, the job leaves the thread without a current game context (+0x138; +0x13C is the side).
+// The client then crashes on the first model that a sequence moves. The job gives the thread its own back.
+namespace
+{
+    GameRef<uint32_t> TlsIndex;
+
+    SafetyHookInline shServerJob = {};
+    void __cdecl ServerJob(void* job)
+    {
+        const auto context = reinterpret_cast<uintptr_t*>(reinterpret_cast<uintptr_t*>(__readfsdword(0x2C))[TlsIndex] + 0x138);
+        const auto current = context[0], side = context[1];
+        shServerJob.unsafe_ccall(job);
+        context[0] = current;
+        context[1] = side;
+    }
+}
+
 class Fixes
 {
 public:
@@ -69,6 +87,10 @@ public:
                 if (!HasMeshData(regs.edi))
                     regs.eip = skipEntity;
             });
+
+            pattern = hook::pattern("53 56 8B 74 24 0C 57 8B CE E8 ? ? ? ? 8B 46 24 50 E8 ? ? ? ? 8B 0D");
+            TlsIndex.SetAddress(*pattern.get_first<uint32_t*>(25));
+            shServerJob = safetyhook::create_inline(pattern.get_first(), ServerJob);
 
             // Effect spawns at a transform, found by the code after the spawn that adds the effect to the table
             pattern = hook::pattern("8B F8 85 FF 74 11 8B 4D 08 6A FF 56 57 51 8B CB E8");

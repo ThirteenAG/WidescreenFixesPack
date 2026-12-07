@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Schaltet Zwischensequenzen und Quick-Time-Events mit flüssigen Figuren frei. Benötigt „Bildrate freischalten“.",
   "GRAPHICS.ConsoleGamma": "Konsolen-Gamma",
   "GRAPHICS.ConsoleGamma.description": "Stärkere Kontrastkurve mit satteren Farben.",
+  "GRAPHICS.DepthOfField": "Tiefenschärfe",
+  "GRAPHICS.DepthOfField.description": "Die Unschärfe von Hinter- und Vordergrund in Zwischensequenzen. Aus lässt das ganze Bild scharf.",
   "GRAPHICS.AnisotropicFiltering": "Anisotrope Filterung",
   "GRAPHICS.AnisotropicFiltering.description": "Minimale anisotrope Filterung. Null behält die Einstellung des Spiels.",
   "GRAPHICS.ShadowResolution": "Schattenauflösung",

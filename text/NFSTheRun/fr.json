@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Débloque les cinématiques et les séquences d'action avec des personnages fluides. Nécessite Débloquer les images par seconde.",
   "GRAPHICS.ConsoleGamma": "Gamma console",
   "GRAPHICS.ConsoleGamma.description": "Courbe de contraste plus forte aux couleurs plus profondes.",
+  "GRAPHICS.DepthOfField": "Profondeur de champ",
+  "GRAPHICS.DepthOfField.description": "Le flou de l'arrière-plan et du premier plan dans les cinématiques. Désactivé, toute l'image reste nette.",
   "GRAPHICS.AnisotropicFiltering": "Filtrage anisotrope",
   "GRAPHICS.AnisotropicFiltering.description": "Filtrage anisotrope minimal. Zéro garde le réglage du jeu.",
   "GRAPHICS.ShadowResolution": "Résolution des ombres",
