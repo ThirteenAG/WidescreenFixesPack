@@ -21,6 +21,7 @@ export namespace MafiaIcons
     IDirect3DTexture9* texture = nullptr;
     DWORD lastAttempt = 0;
     constexpr unsigned char marker = 0x1F;
+    size_t fontBanks = 0; // Offset of the first font in the font object
 
     std::atomic<bool> atlasAvailable{ false };
 
@@ -223,7 +224,7 @@ export namespace MafiaIcons
             return drawHook.unsafe_thiscall<double>(fonts, text, x, y, width, height, color, flags, font, end);
         auto label = Parse(text, end);
         const auto result = drawHook.unsafe_thiscall<double>(fonts, label.plain.c_str(), x, y, width, height, color, flags, font, nullptr);
-        auto bank = fonts + 1031 * font;
+        const auto bank = fonts + fontBanks / sizeof(float) + 1031 * font;
         const float size = height * bank[2];
         const auto measure = [&](const char* string)
         {
@@ -422,6 +423,12 @@ export namespace MafiaIcons
             name = hook::pattern("56 57 8B 7C 24 0C 33 C0 85 FF 0F 84 ? ? ? ? 66 8B 47 04 83 F8 03 0F 87 ? ? ? ? FF 24 85 ? ? ? ? 33 C0 8A 47 06 3D DD 00 00 00");
         auto draw = hook::pattern("B8 E4 38 00 00 E8 ? ? ? ? 53 8B 9C 24 EC 38 00 00 85 DB 89 8C 24 9C 00 00 00");
         auto measure = hook::pattern("56 8B 74 24 08 85 F6 75 0A D9 05 ? ? ? ? 5E C2 10 00 8B 44 24 10 53 8B D0 57 C1 E2 07 03 D0");
+        // The glyph height, bank[2], as the text drawing reads it
+        auto glyphHeight = hook::pattern("D8 4E ? A8 06 D9 5C 24 14");
+        if (!glyphHeight.empty())
+            fontBanks = *glyphHeight.get_first<uint8_t>(2) - 2 * sizeof(float);
+        else // 1.0 keeps other data in front of the fonts
+            fontBanks = *hook::pattern("D8 8E ? ? ? ? A8 06 D9 5C 24 14").get_first<uint32_t>(2) - 2 * sizeof(float);
         measureHook = safetyhook::create_inline(measure.get_first(), Measure);
         drawHook = safetyhook::create_inline(draw.get_first(), Draw);
         nameHook = safetyhook::create_inline(name.get_first(), Name);
