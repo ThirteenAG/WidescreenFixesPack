@@ -106,9 +106,11 @@ template<class Game> struct StoryDrawing {
                 return Contained(physical).rect(r);
             }
         }
-        // The bars beside a scope are drawn apart from it and stay attached to it.
-        const bool scopeBar = !textured && anchor == DrawAnchor::Center && r.top <= 0 && r.bottom >= h && (r.left <= 0 || r.right >= w);
-        Scope scope(scopeBar ? DrawAnchor::Aim : anchor);
+        // The bars beside a scope are drawn apart from it: they stay attached to it and reach the edges of the window.
+        if (!textured && anchor == DrawAnchor::Center && r.top <= 0 && r.bottom >= h && (r.left <= 0 || r.right >= w)) {
+            Scope scope(DrawAnchor::Aim);
+            return TransformFor(physical).side_bar(r, w);
+        }
         return TransformFor(physical, (r.left+r.right)*0.5f, (r.top+r.bottom)*0.5f).rect(r);
     }
     static int16_t Coordinate(float value) {

@@ -185,10 +185,13 @@ Rect CorrectRect(Rect value, bool physical) {
         return console::Transform::contained(settings.baseAspect, settings.aspect,
             physical ? 640.0f : 480.0f, physical ? 448.0f : 272.0f).rect(value);
     }
-    // The bars beside a scope are drawn apart from it and stay attached to it.
-    const bool scopeBar = !textureDraw && drawMode == DrawMode::Center && value.top <= 0.0f &&
-        value.bottom >= (physical ? 448.0f : 272.0f) && (value.left <= 0.0f || value.right >= (physical ? 640.0f : 480.0f));
-    DrawScope scope(scopeBar ? DrawMode::Aim : drawMode);
+    // The bars beside a scope are drawn apart from it: they stay attached to it and reach the edges of the window.
+    const float width = physical ? 640.0f : 480.0f, height = physical ? 448.0f : 272.0f;
+    if (!textureDraw && drawMode == DrawMode::Center && value.top <= 0.0f && value.bottom >= height &&
+        (value.left <= 0.0f || value.right >= width)) {
+        DrawScope scope(DrawMode::Aim);
+        return DrawingTransform(physical, width * 0.5f, height * 0.5f).side_bar(value, width);
+    }
     return DrawingTransform(physical, (value.left + value.right) * 0.5f,
                             (value.top + value.bottom) * 0.5f).rect(value);
 }

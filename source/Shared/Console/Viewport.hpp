@@ -36,6 +36,13 @@ struct Transform {
     Rect rect(Rect value) const {
         return {x(value.left), y(value.bottom), x(value.right), y(value.top)};
     }
+    // A bar at the side of the canvas: the inner edge moves with the canvas, the outer edge covers the rest of the screen.
+    Rect side_bar(Rect value, float width) const {
+        Rect bar = rect(value);
+        if (value.left <= 0.0f && bar.left > 0.0f) bar.left = 0.0f;
+        if (value.right >= width && bar.right < width) bar.right = width;
+        return bar;
+    }
 };
 
 inline float bounded(float value, float low, float high, float fallback) {
