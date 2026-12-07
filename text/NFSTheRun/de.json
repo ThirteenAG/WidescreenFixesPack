@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Schaltet Zwischensequenzen und Quick-Time-Events mit flüssigen Figuren frei. Benötigt „Bildrate freischalten“.",
   "GRAPHICS.ConsoleGamma": "Konsolen-Gamma",
   "GRAPHICS.ConsoleGamma.description": "Stärkere Kontrastkurve mit satteren Farben.",
+  "GRAPHICS.AntiAliasing": "Kantenglättung",
+  "GRAPHICS.AntiAliasing.description": "FXAA ist die Kantenglättung des Spiels. SMAA ersetzt sie und erhält feine Details schärfer. Aus lässt die Kanten, wie sie sind.",
   "GRAPHICS.DepthOfField": "Tiefenschärfe",
   "GRAPHICS.DepthOfField.description": "Die Unschärfe von Hinter- und Vordergrund in Zwischensequenzen. Aus lässt das ganze Bild scharf.",
   "GRAPHICS.AnisotropicFiltering": "Anisotrope Filterung",
@@ -86,6 +88,8 @@
   "MAIN.FPSLimit.refresh": "Bildwiederholrate",
   "update.availablehub": "{name} {version} ist verfügbar. FusionFixHub öffnet sich, wenn du das Spiel beendest.",
   "update.availablesite": "{name} {version} ist auf {page} verfügbar.",
+  "MAIN.HideTakedownHud": "HUD bei Takedowns ausblenden",
+  "MAIN.HideTakedownHud.description": "Blendet das HUD aus, während die Kamera ein zerstörtes Polizeiauto zeigt.",
   "MAIN.HudAspectRatioConstraint": "HUD-Seitenverhältnis",
   "HUD.Auto": "Auto (Bildschirmränder)",
   "MAIN.HudAspectRatioConstraint.description": "Auto platziert seitlich verankerte HUD-Elemente an den Bildschirmrändern. Ein Seitenverhältnis begrenzt sie auf einen mittigen Bereich."

@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Unlock cutscenes and quick-time events with smooth character updates. Requires Unlock Frame Rate.",
   "GRAPHICS.ConsoleGamma": "Console gamma",
   "GRAPHICS.ConsoleGamma.description": "Use a stronger contrast curve with deeper colors.",
+  "GRAPHICS.AntiAliasing": "Anti-Aliasing",
+  "GRAPHICS.AntiAliasing.description": "FXAA is the game's own. SMAA replaces it and keeps fine detail sharper. Off leaves the edges as they are.",
   "GRAPHICS.DepthOfField": "Depth of field",
   "GRAPHICS.DepthOfField.description": "The blur of the background and foreground in cutscenes. Off keeps the whole picture sharp.",
   "GRAPHICS.AnisotropicFiltering": "Anisotropic filtering",
@@ -86,6 +88,8 @@
   "MAIN.FPSLimit.refresh": "Refresh rate",
   "update.availablehub": "{name} {version} is available. FusionFixHub opens when you close the game.",
   "update.availablesite": "{name} {version} is available at {page}",
+  "MAIN.HideTakedownHud": "Hide HUD in takedowns",
+  "MAIN.HideTakedownHud.description": "Hides the HUD while the camera shows a wrecked police car.",
   "MAIN.HudAspectRatioConstraint": "HUD aspect ratio",
   "HUD.Auto": "Auto (screen edges)",
   "MAIN.HudAspectRatioConstraint.description": "Auto places side-anchored HUD widgets at the screen edges. A ratio keeps them inside a centered box. Applies immediately."

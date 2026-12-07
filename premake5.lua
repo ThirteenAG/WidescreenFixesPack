@@ -195,6 +195,17 @@ function add_postfx(id_postfx, id_areatex, id_searchtex)
    defines { "IDR_SEARCHTEX=" .. id_searchtex }
 end
 
+-- SMAA for Direct3D 11 games (includes/postfx/dx11/SMAA11.hpp)
+function add_smaa11()
+   buildshaders {
+      { files = "includes/postfx/dx11/*VS.hlsl", args = "/T vs_4_0 /E main", ext = ".cso" },
+      { files = "includes/postfx/dx11/*PS.hlsl", args = "/T ps_4_0 /E main", ext = ".cso" }
+   }
+   files { "includes/postfx/dx11/*.hlsl", "includes/postfx/dx11/*.hpp", "includes/postfx/dx11/smaa11.rc" }
+   defines { "IDR_SMAA11_EDGES_VS=220", "IDR_SMAA11_EDGES_PS=221", "IDR_SMAA11_WEIGHTS_VS=222", "IDR_SMAA11_WEIGHTS_PS=223",
+      "IDR_SMAA11_BLEND_VS=224", "IDR_SMAA11_BLEND_PS=225", "IDR_SMAA11_AREATEX=226", "IDR_SMAA11_SEARCHTEX=227" }
+end
+
 -- The dithered sky of GTA III, Vice City and San Andreas (source/Shared/RWGTA/SkyDither.hpp)
 function add_skydither()
    buildshaders {
@@ -594,6 +605,7 @@ group ""
 group "NeedForSpeed"
 project "NFSTheRun.FusionFix"
    add_overlay_imgui()
+   add_smaa11()
    files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "text/NFSTheRun/*.json" }
    -- A broken settings description fails the build

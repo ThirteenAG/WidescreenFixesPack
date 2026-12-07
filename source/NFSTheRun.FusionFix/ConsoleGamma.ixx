@@ -15,6 +15,7 @@ export module consolegamma;
 import ComVars;
 import DevOverlay;
 import Borders;
+import AntiAliasing;
 
 bool bConsoleGammaEnabled = false;
 
@@ -332,6 +333,7 @@ public:
                 }
                 bConsoleGammaEnabled = FixSettings().Bool("GRAPHICS.ConsoleGamma");
                 IDXGISwapChain* pSwapChain = (IDXGISwapChain*)regs.eax;
+                AntiAliasing::Present((IDXGISwapChain**)(regs.esi + 0xF0));
                 ConsoleGammaDX11::Render(pSwapChain);
                 CutsceneBorders::Present(pSwapChain);
                 DeveloperOverlay::Present(pSwapChain);

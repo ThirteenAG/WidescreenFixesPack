@@ -59,6 +59,8 @@ uint8_t  bLookBehind = 0;
 uint8_t  bFreeLook = 0;
 uint32_t nCameraMode = 0;
 std::vector<std::string> vCameraStack;
+std::atomic<const void*> pTakedownCamera{ nullptr };   // the last camera of a wrecked police car, as long as its level exists
+std::atomic<bool> bTakedownCamera{ false };             // and it is the newest camera
 
 export bool IsCinebotCamera(uintptr_t camera)
 {
@@ -77,6 +79,17 @@ export bool IsCinebotDrivingView()
     {
         return mode.ends_with("chaseMode") || mode.ends_with("lookBackMode");
     });
+}
+
+export bool IsTakedownCamera()
+{
+    return bTakedownCamera;
+}
+
+// Also true after that camera, until the level is gone
+export bool HasTakedownCamera()
+{
+    return pTakedownCamera != nullptr;
 }
 
 struct alignas(16) RayCastHit
@@ -305,6 +318,10 @@ namespace fb
 
                 vCameraStack.push_back(cameraName);
 
+                bTakedownCamera = cameraName.contains("CopTakeOut");
+                if (bTakedownCamera)
+                    pTakedownCamera = _this;
+
                 while (vCameraStack.size() > 16)
                     vCameraStack.erase(vCameraStack.begin());
             }
@@ -320,9 +337,23 @@ namespace fb
                         break;
                     }
                 }
+
+                if (pTakedownCamera == _this)
+                    bTakedownCamera = false;
             }
 
             return shevent.unsafe_fastcall(_this, edx, a2);
+        }
+
+        // A level can end in the middle of a takedown, without the camera's end
+        SafetyHookMid DestructorHook = {};
+        void Destructor(SafetyHookContext& regs)
+        {
+            if (pTakedownCamera == reinterpret_cast<const void*>(regs.ecx))
+            {
+                bTakedownCamera = false;
+                pTakedownCamera = nullptr;
+            }
         }
     }
 }
@@ -377,6 +408,9 @@ public:
 
             pattern = hook::pattern("8B 44 24 ? 8B 40 ? 83 EC ? 56 8B F1 3D ? ? ? ? 0F 84");
             fb::CinebotStateLogicEntity::shevent = safetyhook::create_inline(pattern.get_first(), fb::CinebotStateLogicEntity::event);
+
+            pattern = hook::pattern("56 8B F1 57 8D 7E 18 8B CF C7 06 ? ? ? ? E8 ? ? ? ? 8B 3F 85 FF 74 19 8D 47 04 83 C9 FF F0 0F C1 08");
+            fb::CinebotStateLogicEntity::DestructorHook = safetyhook::create_mid(pattern.get_first(), fb::CinebotStateLogicEntity::Destructor);
 
             pattern = hook::pattern("8B 01 8B 90 ? ? ? ? 5F 5E FF E2");
             static auto LookBehindHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)

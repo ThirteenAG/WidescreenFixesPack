@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Desbloquea cinemáticas y secuencias de acción con personajes fluidos. Requiere Desbloquear fotogramas.",
   "GRAPHICS.ConsoleGamma": "Gamma de consola",
   "GRAPHICS.ConsoleGamma.description": "Curva de contraste más fuerte con colores más intensos.",
+  "GRAPHICS.AntiAliasing": "Suavizado",
+  "GRAPHICS.AntiAliasing.description": "FXAA es el del juego. SMAA lo sustituye y conserva mejor los detalles finos. Con «No», los bordes quedan como están.",
   "GRAPHICS.DepthOfField": "Profundidad de campo",
   "GRAPHICS.DepthOfField.description": "El desenfoque del fondo y del primer plano en las cinemáticas. Desactivada, toda la imagen queda nítida.",
   "GRAPHICS.AnisotropicFiltering": "Filtrado anisotrópico",
@@ -86,6 +88,8 @@
   "MAIN.FPSLimit.refresh": "Frecuencia de pantalla",
   "update.availablehub": "{name} {version} está disponible. FusionFixHub se abrirá al cerrar el juego.",
   "update.availablesite": "{name} {version} está disponible en {page}",
+  "MAIN.HideTakedownHud": "Ocultar HUD en derribos",
+  "MAIN.HideTakedownHud.description": "Oculta el HUD mientras la cámara muestra un coche de policía destrozado.",
   "MAIN.HudAspectRatioConstraint": "Relación de aspecto del HUD",
   "HUD.Auto": "Auto (bordes de pantalla)",
   "MAIN.HudAspectRatioConstraint.description": "Auto coloca los elementos laterales del HUD en los bordes de la pantalla. Una relación los limita a un área centrada."

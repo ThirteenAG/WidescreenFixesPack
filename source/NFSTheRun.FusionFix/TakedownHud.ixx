@@ -1,0 +1,100 @@
+module;
+
+#include <stdafx.h>
+#include "FixSettings.hpp"
+
+export module TakedownHud;
+
+import ComVars;
+import Camera;
+
+// MAIN.HideTakedownHud: while the camera shows a takedown, the HUD draws its widgets as if the race didn't want them,
+// except the messages with the XP for it. What the race and the level set for each widget stays as it is.
+namespace
+{
+    struct Widget
+    {
+        bool hidden;    // by the level
+        bool wanted;    // by the race
+        uint8_t movieClip[22];
+    };
+    static_assert(sizeof(Widget) == 24);
+
+    constexpr int WidgetCount = 22;
+    constexpr uint32_t MessageWidgets = 1u << 2 | 1u << 3;      // a message such as "Clean Pass", and the XP below it
+
+    std::atomic<bool> Hiding{ false };
+
+    Widget* Widgets(uintptr_t hud)
+    {
+        return *reinterpret_cast<Widget**>(hud + 0x70);
+    }
+
+    // Every change of a widget goes through here, and it shows or hides the widget's movie clip
+    SafetyHookInline SetWantedHook;
+    void __fastcall SetWanted(uintptr_t hud, void* edx, int index, bool wanted)
+    {
+        const auto hide = Hiding && !(MessageWidgets & 1u << index);
+        SetWantedHook.unsafe_thiscall<void>(hud, index, wanted && !hide);
+        Widgets(hud)[index].wanted = wanted;
+    }
+
+    // How far the black bars are in. The takedown ends a second before the view is back behind the player's car, which is
+    // when the bars start to leave.
+    std::atomic<float> Letterbox{ 0.0f };
+
+    SafetyHookMid LetterboxHook;
+    void PublishLetterbox(SafetyHookContext& regs)
+    {
+        constexpr int FrameTypeLetterbox = 3;
+        const auto screenEffect = *reinterpret_cast<const uintptr_t*>(regs.esi + 0x5C);
+        Letterbox = *reinterpret_cast<const int*>(screenEffect + 0x10) == FrameTypeLetterbox ? regs.xmm0.f32[0] : 0.0f;
+    }
+
+    SafetyHookMid UpdateHook;
+    void Update(SafetyHookContext& regs)
+    {
+        const auto hide = FixSettings().Bool("MAIN.HideTakedownHud") &&
+                          (IsTakedownCamera() || (Hiding && HasTakedownCamera() && Letterbox >= 1.0f));
+        if (Hiding == hide)
+            return;
+
+        Hiding = hide;
+        for (int i = 0; i < WidgetCount; ++i)
+            SetWanted(regs.ecx, nullptr, i, Widgets(regs.ecx)[i].wanted);
+    }
+
+    // The hooks are only in place while the setting is on. Switched off during a takedown, the update still has to bring
+    // the widgets back.
+    void Apply()
+    {
+        const auto on = FixSettings().Bool("MAIN.HideTakedownHud");
+        (void)(on ? LetterboxHook.enable() : LetterboxHook.disable());
+        (void)(on || Hiding ? SetWantedHook.enable() : SetWantedHook.disable());
+        (void)(on || Hiding ? UpdateHook.enable() : UpdateHook.disable());
+    }
+}
+
+class TakedownHud
+{
+public:
+    TakedownHud()
+    {
+        WFP::onInitEventAsync() += []()
+        {
+            auto pattern = hook::pattern("55 8B EC 83 E4 F0 8B 45 08 8B 49 70 81 EC FC 00 00 00 8D 14 40");
+            SetWantedHook = safetyhook::create_inline(pattern.get_first(), SetWanted, SafetyHookInline::StartDisabled);
+
+            // The HUD's update, once per frame
+            pattern = hook::pattern("53 56 8B F1 33 DB 38 5E 68 74 07 E8 ? ? ? ? EB 18 38 5E 69 74 07");
+            UpdateHook = safetyhook::create_mid(pattern.get_first(), Update, SafetyHookMid::StartDisabled);
+
+            // The visual environment's values go to the renderer
+            pattern = hook::pattern("F3 0F 11 83 B4 0A 00 00 8B 46 5C F3 0F 7E 00 66 0F D6 83 90 06 00 00");
+            LetterboxHook = safetyhook::create_mid(pattern.get_first(), PublishLetterbox, SafetyHookMid::StartDisabled);
+
+            Apply();
+            FixSettings().OnChange("MAIN.HideTakedownHud", []() { Apply(); });
+        };
+    }
+} TakedownHud;

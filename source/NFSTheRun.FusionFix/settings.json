@@ -126,6 +126,20 @@
       }
     },
     {
+      "id": "MAIN.HideTakedownHud",
+      "type": "bool",
+      "default": 0,
+      "label": "@MAIN.HideTakedownHud",
+      "description": "@MAIN.HideTakedownHud.description",
+      "page": "display",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.WindowMode",
       "type": "choice",
       "default": 2,
@@ -481,6 +495,38 @@
         "vanilla": 1,
         "recommended": 1,
         "enhanced": 0
+      }
+    },
+    {
+      "id": "GRAPHICS.AntiAliasing",
+      "type": "choice",
+      "default": 1,
+      "choices": [
+        {
+          "value": 0,
+          "label": "FXAA"
+        },
+        {
+          "value": 1,
+          "label": "SMAA"
+        },
+        {
+          "value": 2,
+          "label": "@WFP_OFF"
+        }
+      ],
+      "label": "@GRAPHICS.AntiAliasing",
+      "description": "@GRAPHICS.AntiAliasing.description",
+      "page": "graphics",
+      "apply": "live",
+      "control": [
+        "cycler",
+        "dropdown"
+      ],
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
       }
     },
     {
