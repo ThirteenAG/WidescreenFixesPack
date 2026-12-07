@@ -2,7 +2,7 @@
 
 <img src="https://thirteenag.github.io/screens/re5/main2.jpg" width="760" alt="Resident Evil 5 Fusion Fix">
 
-**Resident Evil 5 Fusion Fix** puts the HUD at the edges of wide screens, fixes camera near clipping in co-op and the menus' side panels, and adds modern controls, a knife parry, a colour filter switch, more detailed distant models, a depth of field switch, a field of view setting, a side-by-side split screen layout, intro skipping, window modes, play in the background and Logitech RGB lighting.
+**Resident Evil 5 Fusion Fix** puts the HUD at the edges of wide screens, fixes camera near clipping in co-op and the menus' side panels, and adds modern controls, a knife parry, a colour filter switch, more detailed distant models, a depth of field switch, separate field of view settings for walking and aiming, a side-by-side split screen layout, intro skipping, window modes, play in the background and Logitech RGB lighting.
 
 [Website](https://thirteenag.github.io/wfp#re5) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/ResidentEvil5.FusionFix/dllmain.cpp)
 
@@ -23,7 +23,8 @@
 
 ## Options
 
-- **Field of view** — Adjusts the gameplay view; aiming and cutscenes keep their original framing.
+- **Field of view** — Adjusts the gameplay view. Aiming has its own setting; scopes and cutscenes keep their original framing.
+- **Aiming field of view** — Adjusts the view while a gun or the knife is raised; 1.0x keeps the game's own aiming view. The view changes between the two with the game's own aiming movement.
 - **HUD aspect ratio** — Auto spreads the HUD across the whole screen; 4:3, 16:9, 21:9 or 32:9 keep it in a centred box of that shape.
 - **Cutscene borders** — Letterbox keeps the game's bars above and below, Pillarbox keeps cutscenes inside the 16:9 area with bars at the sides on wider screens, Both (default) does both, as the game looks on a 16:9 screen, and Off fills the screen. Without the bars the picture fills the height and keeps its framing; wider views show more at the sides.
 - **Split screen layout** — Game keeps the game's own split screen (one player above the other, its split mode option chooses the size). Side by side gives each player the left or right half; on a 32:9 screen that is a 16:9 view per player. Each player's HUD sits at the edges of their half (inside the HUD aspect ratio box of that half), at the size it has in single player where the half is wide enough; prompts, subtitles and the pause menu stay centred in the half.
@@ -65,10 +66,10 @@
 ## Settings
 
 The game's Options menu (at the title screen and in the pause menu) has the fix's settings: **GAME SETTINGS** gets
-Field of view, Modern controls, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
+Field of view, Aiming field of view, Modern controls, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
 to default resets them too), and the added **PLUGINS** row lists the fix and every other loaded plugin with settings.
 Each plugin's page has its preset, its settings or a row per category that opens them, and Restore defaults for that page. The lists scroll, also with the mouse wheel, and Back returns to the row you came from. FusionFixHub and fusionfix.io change
-the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field. Modern controls, laser sight, turn speed while moving and knife parry remain player choices. The field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
+the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field. Modern controls, laser sight, turn speed while moving and knife parry remain player choices. The field of view, aiming field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
 controls, laser sight, turn speed while moving, knife parry and update check apply at once. Reopen the Plugins page after changing its language;
 window mode, intro skipping and RGB lighting apply after a restart. The window mode and update check are the player's choice.
 

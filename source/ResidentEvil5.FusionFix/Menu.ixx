@@ -400,7 +400,7 @@ namespace
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&GameText), &self);
         if (plugin.module != self)
             return {};
-        return { "MAIN.FOVFactor", "MAIN.ModernControls", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
+        return { "MAIN.FOVFactor", "MAIN.AimFOVFactor", "MAIN.ModernControls", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
     }
 
     // A plugin's page: its Preset, its settings or a row per category, Restore Defaults
@@ -1143,7 +1143,7 @@ namespace
     // GAME SETTINGS: the fix's camera, controls and gameplay rows under the game's four
 
     // The same settings Excluded() leaves out of the fix's page
-    constexpr const char* JoinedIds[] = { "MAIN.FOVFactor", "MAIN.ModernControls", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
+    constexpr const char* JoinedIds[] = { "MAIN.FOVFactor", "MAIN.AimFOVFactor", "MAIN.ModernControls", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
     constexpr int GameRows = 4;
     constexpr int JoinedRows = int(std::size(JoinedIds));
     constexpr int GameMouseScreen = 145;
@@ -1192,9 +1192,10 @@ namespace
         }
     }
 
+    constexpr int GameRowHeight = 38;
     int GameRowY(int row)
     {
-        return 150 + 43 * row;
+        return 150 + GameRowHeight * row;
     }
 
     int GameValue(Page page, int row)
@@ -1246,8 +1247,8 @@ namespace
         {
             if (!list[i])
                 continue;
-            Field<int>(list[i], 8) = GameRowY(i) - 21;
-            Field<int>(list[i], 16) = GameRowY(i) + 21;
+            Field<int>(list[i], 8) = GameRowY(i) - GameRowHeight / 2;
+            Field<int>(list[i], 16) = GameRowY(i) + GameRowHeight / 2;
         }
     }
 
@@ -1303,15 +1304,14 @@ namespace
             return;
         }
 
-        // Pause menu: the game's text list, closer together for the added rows
+        // Pause menu: the game's text list as high as its Options list, one font size apart for the added rows
         int size = Game::PauseFontSize();
-        constexpr int spacing = 36;
-        int top = 216;
+        int top = SplitScreen::PauseMenuTop();
         uint32_t white = White;
         Game::DrawMessageCentered(page, nullptr, size, 640, top, &white, 1405, TextLayer);
-        int y = top + size + 18;
-        for (int i = 0; i < count; ++i, y += spacing)
+        for (int i = 0; i < count; ++i)
         {
+            int y = PauseRowY(i);
             bool selected = i == selectedRow;
             int rowSize = selected ? size : 86 * size / 100;
             uint32_t color = selected ? White : Grey;
@@ -1333,7 +1333,7 @@ namespace
             if (selected && (arrows & 2))
                 Game::ElementMove(page, nullptr, "right_02", 1020, y);
         }
-        int helpY = y - spacing + size;
+        int helpY = PauseRowY(count);
         if (selectedRow < GameRows)
             Game::DrawMessageCentered(page, nullptr, size, 640, helpY, &white, gameTables.helps[selectedRow], TextLayer);
         else
@@ -1375,7 +1375,7 @@ namespace
         for (int i = 0; i < int(joined.rows.size()); ++i)
         {
             int y = GameRowY(GameRows + i);
-            if (mouse.x >= 200 && mouse.x <= 1080 && mouse.y >= y - 21 && mouse.y < y + 21)
+            if (mouse.x >= 200 && mouse.x <= 1080 && mouse.y >= y - GameRowHeight / 2 && mouse.y < y + GameRowHeight / 2)
                 return i;
         }
         return -1;

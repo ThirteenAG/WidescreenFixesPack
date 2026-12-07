@@ -60,6 +60,24 @@
       ]
     },
     {
+      "id": "MAIN.AimFOVFactor",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.5,
+      "max": 2.0,
+      "step": 0.05,
+      "decimals": 2,
+      "unit": "x",
+      "label": "@AimFOVFactor",
+      "description": "@AimFOVFactor.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "control": [
+        "slider"
+      ]
+    },
+    {
       "id": "MAIN.HudAspectRatioConstraint",
       "type": "string",
       "default": "Auto",
