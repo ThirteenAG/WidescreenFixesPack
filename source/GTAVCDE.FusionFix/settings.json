@@ -256,6 +256,21 @@
       }
     },
     {
+      "id": "GRAPHICS.RestoreFog",
+      "type": "bool",
+      "default": 0,
+      "label": "@RestoreFog",
+      "description": "@RestoreFog.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.ColourFilterStrength",
       "type": "float",
       "default": 1,

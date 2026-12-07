@@ -27,6 +27,8 @@
   "VisualStyle.description": "0: Definitive Edition; 1: PS2 colour adaptation; 2: PC colour adaptation. Native tonemapping and HDR remain active.",
   "RestoreWeatherColours": "Restore weather colours",
   "RestoreWeatherColours.description": "Restore original weather colours with the selected classic colour adaptation.",
+  "RestoreFog": "Restore fog",
+  "RestoreFog.description": "Uses the original fog distances of each weather with Classic Lighting off too. Classic Lighting always uses them.",
   "ColourFilterStrength": "Colour filter strength",
   "ColourFilterStrength.description": "Strength of the classic colour adaptation, from zero to one.",
   "ClassicLODsOnly": "Classic object LODs",

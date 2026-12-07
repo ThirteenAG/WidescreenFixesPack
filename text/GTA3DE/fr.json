@@ -27,6 +27,8 @@
   "VisualStyle.description": "0 : Definitive Edition ; 1 : adaptation des couleurs PS2 ; 2 : adaptation des couleurs PC. Le tonemapping et le HDR du jeu restent actifs.",
   "RestoreWeatherColours": "Rétablir les couleurs de la météo",
   "RestoreWeatherColours.description": "Rétablit les couleurs météo d'origine avec l'adaptation des couleurs classique choisie.",
+  "RestoreFog": "Rétablir le brouillard",
+  "RestoreFog.description": "Utilise les distances de brouillard d'origine de chaque météo même sans l'éclairage classique. L'éclairage classique les utilise toujours.",
   "ColourFilterStrength": "Intensité du filtre de couleur",
   "ColourFilterStrength.description": "Intensité de l'adaptation des couleurs classique, de zéro à un.",
   "ClassicLODsOnly": "LOD d'objets classiques",

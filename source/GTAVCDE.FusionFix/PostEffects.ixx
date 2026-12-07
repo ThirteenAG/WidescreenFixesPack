@@ -1,6 +1,8 @@
 module;
 
 #include "stdafx.h"
+#include "Shared/RWGTA/DefinitiveColours.hpp"
+#include "Shared/RWGTA/DefinitiveFog.hpp"
 
 export module PostEffects;
 
@@ -11,15 +13,14 @@ export module PostEffects;
 import Settings;
 import Weather;
 
+using namespace RWGTA::DefinitiveColours;
+
 namespace
 {
     SafetyHookInline applyValuesHook, colourOptionsHook;
 
-    float ToLinear(float value)
-    {
-        value = std::clamp(value, 0.0f, 1.0f);
-        return value <= 0.04045f ? value / 12.92f : std::pow((value + 0.055f) / 1.055f, 2.4f);
-    }
+    // Centre of the game's tone mapping curve, per ACEScg channel
+    constexpr std::array<float, 3> toneMiddle{ 0.38f, 0.40f, 0.44f };
 
     void SetWeatherHue(uint8_t* actor, size_t offset, const std::array<float, 3>& colour)
     {
@@ -109,7 +110,7 @@ namespace
         const auto weather = GetWeatherColours();
         if (!weather.valid || weather.specialEffect)
             return result;
-        const auto gain = ColourFilter(weather);
+        const auto gain = SceneGain(ColourFilter(weather));
         auto* colourGain = reinterpret_cast<float*>(volume + 608 + 96);
         for (size_t channel = 0; channel < 3; ++channel)
             colourGain[channel] *= gain[channel];
@@ -119,6 +120,7 @@ namespace
 
     uintptr_t ApplyValues(uint8_t* actor)
     {
+        RWGTA::DefinitiveFog::colourRestored = false;
         // The DE style leaves the native colours untouched.
         if (Settings.visualStyle == VisualStyle::DE)
             return applyValuesHook.ccall<uintptr_t>(actor);
@@ -133,8 +135,13 @@ namespace
                 // interior blending and uploads the colours to UE components.
                 const auto tint = HorizonTint(weather);
                 SetWeatherHue(actor, 696, Warmed(weather.ambient, tint));
-                SetWeatherHue(actor, 712, weather.skyBottom);
-                SetWeatherHue(actor, 728, weather.skyTop);
+                const auto filter = ColourFilter(weather);
+                const float brightness = *reinterpret_cast<float*>(actor + 760);
+                auto gain = SceneGain(filter);
+                for (auto& value : gain)
+                    value = std::max(value * *reinterpret_cast<float*>(actor + 1076), 0.001f);
+                std::ranges::copy(SceneColour(weather.skyBottom, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 712));
+                std::ranges::copy(SceneColour(weather.skyTop, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 728));
                 SetWeatherHue(actor, 744, weather.skyBottom);
                 SetWeatherHue(actor, 792, weather.clouds);
                 SetWeatherHue(actor, 840, weather.lowClouds);
@@ -148,8 +155,29 @@ namespace
                     const auto bottom = static_cast<int>(std::lround(weather.skyBottom[channel] * 255.0f));
                     fog[channel] = ((top + 2 * bottom) / 3) / 255.0f;
                 }
-                SetWeatherHue(actor, 920, fog); // Classic Atmosphere fog colour override.
-                SetWeatherHue(actor, 976, fog);
+                const auto fogColour = SceneColour(fog, filter, gain, toneMiddle, brightness);
+                auto& fogAmount = *reinterpret_cast<float*>(actor + 988);
+                if (RWGTA::DefinitiveFog::ClassicLighting(actor))
+                {
+                    // Classic Lighting has its own fog colour and blend amount, and divides the colour by the gain. The
+                    // other amount only scales the sun's light in the fog, which the original fog doesn't have.
+                    for (size_t channel = 0; channel < 3; ++channel)
+                        reinterpret_cast<float*>(actor + 920)[channel] = fogColour[channel] * gain[channel];
+                    *reinterpret_cast<float*>(actor + 932) = 1.0f;
+                    fogAmount = 0.0f;
+                }
+                else if (RWGTA::DefinitiveFog::SupportsClassicLighting(actor) && fogAmount > 0.0f)
+                {
+                    // The amount multiplies the colour as well as the sun's light.
+                    for (size_t channel = 0; channel < 3; ++channel)
+                        reinterpret_cast<float*>(actor + 976)[channel] = fogColour[channel] / fogAmount;
+                    RWGTA::DefinitiveFog::colourRestored = true;
+                }
+                else
+                {
+                    // Interiors keep the brightness of their own fog; at the sky's brightness it would be a haze.
+                    SetWeatherHue(actor, 976, fog);
+                }
                 SetWeatherHue(actor, 1040, Warmed(weather.directional, tint));
             }
             // The weather curve's contrast, saturation and shadows gain would
@@ -181,6 +209,7 @@ public:
             const auto colourOptions = hook::pattern("48 8B C4 55 41 56 48 8D 68 A1 48 81 EC E8 00 00 00 48 83 3D ? ? ? ?").get_first();
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
+            RWGTA::DefinitiveFog::Install(Settings.restoreFog);
         };
     }
 } PostEffectsModuleInstance;

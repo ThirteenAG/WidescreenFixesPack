@@ -27,6 +27,8 @@
   "VisualStyle.description": "0: Definitive Edition; 1: adattamento colori PS2; 2: adattamento colori PC. Tonemapping e HDR del gioco restano attivi.",
   "RestoreWeatherColours": "Ripristina colori del meteo",
   "RestoreWeatherColours.description": "Ripristina i colori del meteo originali con l'adattamento colori classico scelto.",
+  "RestoreFog": "Ripristina nebbia",
+  "RestoreFog.description": "Usa le distanze originali della nebbia di ogni meteo anche senza l'illuminazione classica. L'illuminazione classica le usa sempre.",
   "ColourFilterStrength": "Intensità del filtro colore",
   "ColourFilterStrength.description": "Intensità dell'adattamento colori classico, da zero a uno.",
   "ClassicLODsOnly": "LOD degli oggetti classici",

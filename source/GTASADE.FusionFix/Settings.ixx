@@ -15,6 +15,7 @@ export struct FusionSettings
 {
     VisualStyle visualStyle = VisualStyle::PS2;
     bool restoreWeatherColours = true;
+    bool restoreFog = false;
     bool classicLODsOnly = false;
     float colourFilterStrength = 1.0f;
     bool skipIntro = true;
@@ -59,6 +60,7 @@ namespace
         const auto style = EffectiveValue<int>("GRAPHICS.VisualStyle");
         Settings.visualStyle = style >= 0 && style <= 2 ? static_cast<VisualStyle>(style) : VisualStyle::PS2;
         Settings.restoreWeatherColours = EffectiveValue<int>("GRAPHICS.RestoreWeatherColours") != 0;
+        Settings.restoreFog = EffectiveValue<int>("GRAPHICS.RestoreFog") != 0;
         const auto strength = EffectiveValue<float>("GRAPHICS.ColourFilterStrength");
         Settings.colourFilterStrength = std::isfinite(strength) ? std::clamp(strength, 0.0f, 1.0f) : 1.0f;
     }
@@ -85,7 +87,7 @@ export void ReadSettings()
     Settings.classicLODsOnly = EffectiveValue<int>("GRAPHICS.ClassicLODsOnly") != 0;
     for (const auto id : { "MAIN.FOVFactor", "MAIN.HudScale", "MAIN.RadarScale", "MAIN.AircraftFreeCamera",
         "MAIN.RestoreOriginalCamera", "MAIN.RawInputMouse", "MAIN.CenteringDelay", "GRAPHICS.VisualStyle",
-        "GRAPHICS.RestoreWeatherColours", "GRAPHICS.ColourFilterStrength" })
+        "GRAPHICS.RestoreWeatherColours", "GRAPHICS.RestoreFog", "GRAPHICS.ColourFilterStrength" })
     {
         FixSettings().OnChange(id, []()
         {

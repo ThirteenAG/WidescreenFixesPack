@@ -27,6 +27,8 @@
   "VisualStyle.description": "0: Definitive Edition; 1: adaptación de color de PS2; 2: adaptación de color de PC. El tonemapping y el HDR del juego siguen activos.",
   "RestoreWeatherColours": "Restaurar colores del clima",
   "RestoreWeatherColours.description": "Restaura los colores originales del clima con la adaptación de color clásica elegida.",
+  "RestoreFog": "Restaurar niebla",
+  "RestoreFog.description": "Usa las distancias de niebla originales de cada clima también sin la iluminación clásica. La iluminación clásica siempre las usa.",
   "ColourFilterStrength": "Intensidad del filtro de color",
   "ColourFilterStrength.description": "Intensidad de la adaptación de color clásica, de cero a uno.",
   "ClassicLODsOnly": "LOD de objetos clásicos",

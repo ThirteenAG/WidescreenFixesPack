@@ -52,7 +52,7 @@ export WeatherColours GetWeatherColours()
     {
         result.lowClouds[channel] = reinterpret_cast<const uint16_t*>(colours + 92)[channel] / 255.0f;
         result.topClouds[channel] = result.clouds[channel];
-        result.directional[channel] = reinterpret_cast<const uint16_t*>(colours + 48)[channel] / 255.0f;
+        result.directional[channel] = 1.0f; // White in every weather; the colour set only has the sun disc's colours.
     }
     std::copy_n(floats + 30, 4, result.filter1.begin());
     std::copy_n(floats + 34, 4, result.filter2.begin());
