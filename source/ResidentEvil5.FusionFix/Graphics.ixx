@@ -5,22 +5,38 @@ module;
 
 export module Graphics;
 
-// MAIN.ColorFilter (live): the yellow/orange grade of the levels. Every frame the area's light settings are copied into
-// the colour correction filter, a list of correctors (enable byte, type, two colour vectors, 0x30 bytes each). The
-// second one is the area's colour grade; with the setting off it stays disabled. The game's own Special Settings
-// filters (classic horror, retro, noise) use other correctors and keep working.
+// MAIN.ColorFilter (live): the washed-out yellow/green grade of the levels and cutscenes. A colour correction filter
+// multiplies up to 16 correctors (enable byte, type, two colour vectors, 0x30 bytes each) into one matrix every frame;
+// the ones that lower the saturation, by a different amount per colour, are the grade. With the setting off they are
+// left out of the matrix. Gameplay uses the light manager's two filters (one per view); in a cutscene the manager
+// switches those off and the cutscene brings its own. Effects with a filter of their own (flash grenades, the night
+// scope) and the game's Special Settings filters (classic horror, retro, noise) keep working.
 
 namespace
 {
-    constexpr uint32_t GradeEnable = 0x64; // second corrector's enable byte in the filter
+    constexpr int SaturationCorrector = 4;
 
-    SafetyHookInline CopyCorrectorsHook;
-    void __fastcall CopyCorrectors(uintptr_t lightSettings, void* edx, uintptr_t filter)
+    GameRef<uintptr_t> Lights;      // the light manager: +0x74 the filters of the two views, +0xE94 a cutscene plays
+    SafetyHookMid CorrectorHook;
+
+    bool IsGradeFilter(uintptr_t filter)
     {
-        static auto& colorFilter = FixSettings().Int("MAIN.ColorFilter");
-        CopyCorrectorsHook.unsafe_thiscall(lightSettings, filter);
-        if (filter && !colorFilter)
-            *reinterpret_cast<uint8_t*>(filter + GradeEnable) = 0;
+        return filter == *reinterpret_cast<uintptr_t*>(Lights + 0x74) || filter == *reinterpret_cast<uintptr_t*>(Lights + 0x78)
+            || *reinterpret_cast<uint8_t*>(Lights + 0xE94);
+    }
+
+    // The jump that passes over a disabled corrector; esi = the filter, edi = the corrector's type
+    void SkipGrade(SafetyHookContext& regs)
+    {
+        constexpr uint32_t ZeroFlag = 0x40;
+        if (*reinterpret_cast<int32_t*>(regs.edi) == SaturationCorrector && IsGradeFilter(regs.esi))
+            regs.eflags |= ZeroFlag;
+    }
+
+    void ApplyColorFilter()
+    {
+        const bool off = FixSettings().Int("MAIN.ColorFilter") == 0;
+        (void)(off ? CorrectorHook.enable() : CorrectorHook.disable());
     }
 
     // GRAPHICS.IncreaseLOD (live): every model picks one of three detail levels by its distance in the view, compared
@@ -102,8 +118,12 @@ export namespace Graphics
         auto pattern = hook::pattern("B8 00 10 00 00 89 4E 4C 8B C8");
         injector::WriteMemory<uint32_t>(pattern.get_first(1), 16384, true);
 
-        pattern = hook::pattern("55 8B EC 83 E4 F0 8B 45 08 83 EC 14 85 C0 53 56 57 8B D1 0F 84 ? ? ? ? 80 7A 14 00");
-        CopyCorrectorsHook = safetyhook::create_inline(pattern.get_first(), CopyCorrectors);
+        pattern = hook::pattern("A1 ? ? ? ? 83 78 20 00 53 56 8B D9 57 89 5C 24 34 0F 84");
+        Lights.SetAddress(*pattern.get_first<uintptr_t*>(1));
+        pattern = hook::pattern("80 7F FC 00 0F 84 ? ? ? ? 83 3F 00 0F 84 ? ? ? ? 8D 44 24 70 50 8D 4F F8 E8");
+        CorrectorHook = safetyhook::create_mid(pattern.get_first(4), SkipGrade, SafetyHookMid::StartDisabled);
+        ApplyColorFilter();
+        FixSettings().OnChange("MAIN.ColorFilter", [] { ApplyColorFilter(); });
 
         for (size_t i = 0; i < std::size(LodSites); ++i)
             LodHooks[i] = safetyhook::create_mid(hook::pattern(LodSites[i].pattern).get_first(LodSites[i].offset), LodSites[i].hook, SafetyHookMid::StartDisabled);
@@ -121,13 +141,14 @@ export namespace Graphics
         ApplyDof();
         FixSettings().OnChange("GRAPHICS.DepthOfField", [] { ApplyDof(); });
 
-        // GRAPHICS.ShadowResolution: the shadow map size the game picks for its High shadow quality (1024); Low and
-        // Medium keep their sizes
-        static const int shadowSize = std::min(FixSettings().Int("GRAPHICS.ShadowResolution"), 8192);
+        // GRAPHICS.ShadowResolution: the shadow map size the game picks for its High shadow quality (1024) and the large
+        // maps of cutscenes and figures; Low and Medium keep their sizes. The pattern starts after the function's first
+        // five bytes, so it is also found when another mod has already hooked the function.
+        static const int shadowSize = FixSettings().Int("GRAPHICS.ShadowResolution");
         if (shadowSize > 1024)
         {
-            pattern = hook::pattern("8B 44 24 08 83 C0 ? 56 8B F1 83 E0");
-            static auto ShadowSizeHook = safetyhook::create_mid(pattern.get_first(4), [](SafetyHookContext& regs)
+            pattern = hook::pattern("83 C0 0F 56 8B F1 83 E0 F0 39 86");
+            static auto ShadowSizeHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 if (static_cast<int>(regs.eax) >= 1024)
                     regs.eax = static_cast<uint32_t>(shadowSize);
