@@ -40,7 +40,7 @@ inline injector::hook_back<int()> loading, loadingMP;
 inline bool textScoped;
 inline bool cinematicFrame;
 inline float renderDelta{ 1.0f / 30.0f };
-inline void (*menuExtra)(uintptr_t);
+inline void (*menuExtra)();
 
 inline float AspectRatio()
 {
@@ -121,7 +121,7 @@ inline uintptr_t Menu(uintptr_t object, float delta)
     const auto result = menu.fun(object, delta);
     ScopeSides();
     if (menuExtra)
-        menuExtra(object);
+        menuExtra();
     renderDelta = previousDelta;
     static bool reported = false;
     if (!reported)

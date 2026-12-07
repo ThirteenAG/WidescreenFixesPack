@@ -1,8 +1,9 @@
 #pragma once
 namespace Startup
 {
-inline bool skipPressStart{ true }, advancing;
-inline injector::game_fn<int(uintptr_t)> complete;
+inline bool skipPressStart{ true };
+inline constexpr const char* dispatchSignature = "3C 00 04 8E 00 00 A5 8F 10 00 84 24 00 00 86 84 04 00 AC C7 04 00 87 8C 21 20 06 02 09 F8 E0 00 08 00 AD C7";
+inline SafetyMipsMid dispatchHook;
 inline SafetyMipsInline noticeHook;
 inline injector::hook_back<int(const char*)> notice;
 inline int Notice(const char* key)
@@ -13,30 +14,25 @@ inline int Notice(const char* key)
         return 0;
     return notice.fun(key);
 }
-inline void Advance(uintptr_t screen)
-{
-    if (!screen)
-        return;
-    const auto name = *reinterpret_cast<const char* const*>(screen + 4);
-    const bool start = std::strcmp(name, "StartScreen") == 0;
-    if (!start)
-        advancing = false;
-    else if (skipPressStart && !advancing)
-    {
-        advancing = true;
-        // Native completion retains profile creation and every genuine choice.
-        complete(screen);
-        logger.Write("Native press-start screen completed.\n");
-    }
-}
 inline void Install()
 {
-    const auto completeSite = Hud::Required("F0 FF BD 27 00 00 B0 AF 04 00 B1 AF 25 80 80 00 ? ? 11 3C ? ? 24 8E 25 28 00 00 08 00 BF AF ? ? ? ? 25 30 00 00 0F 00 40 10 00 00 00 00");
     const auto noticeCall = Hud::Required("? ? A5 24 ? ? 05 3C 25 20 00 02 ? ? ? ? ? ? A5 24 ? ? 24 8E 01 00 05 34", 12);
-    complete = decltype(complete)(completeSite);
     const uintptr_t wrapper = injector::GetBranchDestination(noticeCall).as_int();
     const uintptr_t noticeSite = injector::GetBranchDestination(wrapper + 8).as_int();
     noticeHook = safetymips::create_inline(noticeSite, Notice);
     notice.fun = noticeHook.original<decltype(notice.fun)>();
+    if (!skipPressStart)
+        return;
+    safetymips::Options scalar;
+    scalar.preserve = PSP_HOOK_SAVE_FPU;
+    // Each screen runs this loop on the menu's own coroutine, and profile creation waits
+    // there for further screens. Press Start through it: calling the title screen's handler
+    // from the render thread left both threads waiting for each other without a profile.
+    dispatchHook = safetymips::create_mid(Hud::Required(dispatchSignature), [](SafetyMipsContext& regs)
+    {
+        const auto name = *reinterpret_cast<const char* const*>(uintptr_t(regs.s0) + 4);
+        if (std::strcmp(name, "StartScreen") == 0)
+            *reinterpret_cast<uint32_t*>(uintptr_t(regs.sp)) = 0x40;
+    }, scalar);
 }
 }

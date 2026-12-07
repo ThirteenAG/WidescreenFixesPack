@@ -446,35 +446,8 @@ inline const char* Value(unsigned row, char (&buffer)[64])
     text.fixed(float(ticks[row]) / 20, 2);
     return buffer;
 }
-inline uintptr_t TraceScreen(uintptr_t manager)
+inline void Render()
 {
-    if (!manager)
-        return 0;
-    const auto root = *reinterpret_cast<const uintptr_t*>(manager + 28);
-    if (!root)
-        return 0;
-    auto screen = *reinterpret_cast<const uintptr_t*>(root + 12);
-    if (!screen)
-        return 0;
-    const auto stack = *reinterpret_cast<const uintptr_t*>(screen + 44);
-    if (stack)
-    {
-        const auto count = *reinterpret_cast<const unsigned*>(stack);
-        if (count > 0 && count < 64)
-            screen = reinterpret_cast<const uintptr_t*>(stack)[count];
-    }
-    const auto name = *reinterpret_cast<const char* const*>(screen + 4);
-    static const char* previousName;
-    if (name && name != previousName)
-    {
-        previousName = name;
-        logger.WriteF("Native menu screen: %s.\n", name);
-    }
-    return screen;
-}
-inline void Render(uintptr_t manager = 0)
-{
-    Startup::Advance(TraceScreen(manager));
     if (pluginDrawFocused && !pluginFocused)
         logger.Write("Native Plugins row focused.\n");
     pluginFocused = pluginDrawFocused;
