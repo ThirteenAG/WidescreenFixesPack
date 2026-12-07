@@ -73,6 +73,38 @@ namespace
     }
 }
 
+// The streaming queue builds a section of the world (road, scenery and their collision) over several frames. The server
+// can have the client create another section in between, after a reset or on entering a part of the route, and that one
+// is built at once with the same build data. The queue's section then ends up empty: the road is missing and the car
+// falls through it. The queue finishes its section first.
+namespace
+{
+    constexpr int32_t BuildingSection = 5;
+
+    bool(__thiscall* UpdateSectionQueue)(uintptr_t sections, float deltaTime) = nullptr;
+    int32_t SectionMessagesOffset = 0;
+    const bool* CreateObjects = nullptr;
+
+    // Every update of a section being built creates at least one object. At the end of a level the game stops creating
+    // objects before it clears the queue, and the updates do nothing from then on.
+    bool IsBuildingSection(uintptr_t sections)
+    {
+        if (*reinterpret_cast<const int32_t*>(sections + 0x2704) != BuildingSection || !*CreateObjects)
+            return false;
+
+        // The world the objects go to: +0x78 and +0x79 are set when it's removed
+        const auto world = *reinterpret_cast<const uintptr_t*>(*reinterpret_cast<const uintptr_t*>(sections + 0x2B90) + 0x24);
+        return !*reinterpret_cast<const bool*>(world + 0x78) && !*reinterpret_cast<const bool*>(world + 0x79);
+    }
+
+    void FinishSection(SafetyHookContext& regs)
+    {
+        const auto sections = regs.ebp + SectionMessagesOffset;
+        while (IsBuildingSection(sections))
+            UpdateSectionQueue(sections, 0.0f);
+    }
+}
+
 class Fixes
 {
 public:
@@ -91,6 +123,14 @@ public:
             pattern = hook::pattern("53 56 8B 74 24 0C 57 8B CE E8 ? ? ? ? 8B 46 24 50 E8 ? ? ? ? 8B 0D");
             TlsIndex.SetAddress(*pattern.get_first<uint32_t*>(25));
             shServerJob = safetyhook::create_inline(pattern.get_first(), ServerJob);
+
+            pattern = hook::pattern("51 53 56 8B F1 E8 ? ? ? ? 33 DB 38 9E EB 26 00 00 75 08 5E 32 C0 5B 59 C2 04 00");
+            UpdateSectionQueue = (decltype(UpdateSectionQueue))pattern.get_first();
+            pattern = hook::pattern("8B 54 24 0C 33 C0 38 05 ? ? ? ? 0F 94 C0 33 C9 85 D2 0F 94 C1 0B C1 74 0B");
+            CreateObjects = *pattern.get_first<const bool*>(8);
+            pattern = hook::pattern("80 7E 40 00 8B 46 38 0F 84 ? ? ? ? 8B 5E 58 6A 01 53 6A 01 50 89 44 24 ? 8D 84 24 ? ? ? ? 8D BD");
+            SectionMessagesOffset = *pattern.get_first<int32_t>(35);
+            static auto CreateSectionHook = safetyhook::create_mid(pattern.get_first(13), FinishSection);
 
             // Effect spawns at a transform, found by the code after the spawn that adds the effect to the table
             pattern = hook::pattern("8B F8 85 FF 74 11 8B 4D 08 6A FF 56 57 51 8B CB E8");
