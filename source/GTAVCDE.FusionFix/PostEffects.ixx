@@ -55,19 +55,14 @@ namespace
         for (size_t channel = 0; channel < 3; ++channel)
         {
             const float colour = std::clamp(weather.filter1[channel] / 255.0f, 0.0f, 1.0f);
-            if (Settings.visualStyle == VisualStyle::PS2)
-                gain[channel] = 1.0f + colour;
-            else
-            {
-                // VC's PC path adds two coloured passes after the 30/255
-                // double-colour blend (SkyGFX vcTrailsPS). Retain the colour
-                // contribution without adding temporal trails to DE rendering.
-                constexpr float alpha = 30.0f / 255.0f;
-                float previous = 1.0f;
-                for (int pass = 0; pass < 5; ++pass)
-                    previous = (1.0f - alpha) + previous * (std::min(colour * 2.0f, 1.0f) * alpha + colour * 2.0f);
-                gain[channel] = previous;
-            }
+            // The Trails of the original game, the same on PS2 and PC: the previous filtered frame is blended in with twice
+            // the colour at 30/255, then added twice with the colour. Five frames of it give the colours of a still
+            // picture, without the trails.
+            constexpr float alpha = 30.0f / 255.0f;
+            float previous = 1.0f;
+            for (int pass = 0; pass < 5; ++pass)
+                previous = (1.0f - alpha) + previous * (std::min(colour * 2.0f, 1.0f) * alpha + colour * 2.0f);
+            gain[channel] = previous;
             gain[channel] = std::lerp(1.0f, gain[channel], Settings.colourFilterStrength);
         }
         return gain;
@@ -179,6 +174,7 @@ namespace
                     SetWeatherHue(actor, 976, fog);
                 }
                 SetWeatherHue(actor, 1040, Warmed(weather.directional, tint));
+                *reinterpret_cast<float*>(actor + 1056) *= sunGlow;
             }
             // The weather curve's contrast, saturation and shadows gain would
             // grade the restored palette a second time. Its master gain stays:

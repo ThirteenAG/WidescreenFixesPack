@@ -20,6 +20,10 @@ namespace RWGTA::DefinitiveColours
     // Slope of the game's tone mapping curve in the shadows and midtones, on logarithmic axes
     inline constexpr float toneSlope = 1.44f;
 
+    // The sun's glow in the new sky covers most of it and turns every daytime sky nearly white. The original sun only has
+    // a small corona: this share of the glow leaves the sun and a halo of that size.
+    inline constexpr float sunGlow = 0.1f;
+
     // The tone mapping and ColorGain work on ACEScg channels
     inline std::array<float, 3> ToACEScg(const std::array<float, 3>& colour)
     {

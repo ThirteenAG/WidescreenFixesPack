@@ -174,6 +174,7 @@ namespace
                     SetWeatherHue(actor, 976, fog);
                 }
                 SetWeatherHue(actor, 1040, Warmed(weather.directional, tint));
+                *reinterpret_cast<float*>(actor + 1056) *= sunGlow;
             }
             // The weather curve's contrast, saturation and shadows gain would
             // grade the restored palette a second time. Its master gain stays:
