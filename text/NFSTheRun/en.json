@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Unlock cutscenes and quick-time events with smooth character updates. Requires Unlock Frame Rate.",
   "GRAPHICS.ConsoleGamma": "Console gamma",
   "GRAPHICS.ConsoleGamma.description": "Use a stronger contrast curve with deeper colors.",
+  "GRAPHICS.AmbientOcclusion": "Ambient Occlusion",
+  "GRAPHICS.AmbientOcclusion.description": "Soft shadows in corners, under cars and where objects meet. The game has this effect but never turns it on.",
   "GRAPHICS.AntiAliasing": "Anti-Aliasing",
   "GRAPHICS.AntiAliasing.description": "FXAA is the game's own. SMAA replaces it and keeps fine detail sharper. Off leaves the edges as they are.",
   "GRAPHICS.DepthOfField": "Depth of field",

@@ -119,6 +119,36 @@ namespace
     {
         (void)(FixSettings().Bool("GRAPHICS.DepthOfField") ? DepthOfFieldHook.disable() : DepthOfFieldHook.enable());
     }
+
+    // GRAPHICS.AmbientOcclusion: the levels are set up for the engine's horizon-based ambient occlusion, but the game
+    // never switches it on. It is drawn before the fog, the transparent surfaces and the HUD.
+    // Only the game's thread changes the engine's settings, and an effect that stays off is never looked up.
+    std::atomic<bool> bAmbientOcclusion{ false };
+
+    void UpdateAmbientOcclusion()
+    {
+        constexpr auto Type = "GlobalPostProcessSettings";
+        static bool applied = false;
+        const bool wanted = bAmbientOcclusion;
+        if (!wanted && !applied)
+            return;
+
+        // The settings don't exist before the renderer does
+        auto enable = fb::Settings::Field<bool>(Type, "DynamicAOEnable");
+        if (!enable)
+            return;
+
+        if (wanted && !*enable)
+        {
+            // The engine's 3 steps in 7 directions miss thin gaps, and its 32 pixels wide noise shows as blotches because
+            // the blur is narrower. The noise is made for the number of directions when the effect is switched on.
+            *fb::Settings::Field<float>(Type, "HbaoStepCount") = 6.0f;
+            *fb::Settings::Field<float>(Type, "HbaoDirCount") = 8.0f;
+            *fb::Settings::Field<int>(Type, "HbaoRandomTextureWidth") = 8;
+        }
+        *enable = wanted;
+        applied = wanted;
+    }
 }
 
 class Graphics
@@ -150,6 +180,9 @@ public:
             ApplyDepthOfField();
             FixSettings().OnChange("GRAPHICS.DepthOfField", []() { ApplyDepthOfField(); });
 
+            bAmbientOcclusion = FixSettings().Bool("GRAPHICS.AmbientOcclusion");
+            FixSettings().OnChange("GRAPHICS.AmbientOcclusion", []() { bAmbientOcclusion = FixSettings().Bool("GRAPHICS.AmbientOcclusion"); });
+
             WFP::onGameProcessEvent() += []()
             {
                 // Filtering takes effect from the next level
@@ -159,6 +192,7 @@ public:
                 if (auto clear = fb::Settings::Field<bool>("GameRenderSettings", "InitialClearEnable"))
                     *clear = true;
 
+                UpdateAmbientOcclusion();
             };
         };
     }

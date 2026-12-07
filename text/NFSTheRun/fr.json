@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Débloque les cinématiques et les séquences d'action avec des personnages fluides. Nécessite Débloquer les images par seconde.",
   "GRAPHICS.ConsoleGamma": "Gamma console",
   "GRAPHICS.ConsoleGamma.description": "Courbe de contraste plus forte aux couleurs plus profondes.",
+  "GRAPHICS.AmbientOcclusion": "Occlusion ambiante",
+  "GRAPHICS.AmbientOcclusion.description": "Des ombres douces dans les coins, sous les voitures et là où les objets se touchent. Le jeu contient cet effet mais ne l'active jamais.",
   "GRAPHICS.AntiAliasing": "Anticrénelage",
   "GRAPHICS.AntiAliasing.description": "Le FXAA est celui du jeu. Le SMAA le remplace et garde les détails fins plus nets. « Non » laisse les contours tels quels.",
   "GRAPHICS.DepthOfField": "Profondeur de champ",

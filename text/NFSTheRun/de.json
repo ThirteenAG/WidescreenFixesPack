@@ -43,6 +43,8 @@
   "FRAMERATE.UnlockCutscenes.description": "Schaltet Zwischensequenzen und Quick-Time-Events mit flüssigen Figuren frei. Benötigt „Bildrate freischalten“.",
   "GRAPHICS.ConsoleGamma": "Konsolen-Gamma",
   "GRAPHICS.ConsoleGamma.description": "Stärkere Kontrastkurve mit satteren Farben.",
+  "GRAPHICS.AmbientOcclusion": "Umgebungsverdeckung",
+  "GRAPHICS.AmbientOcclusion.description": "Weiche Schatten in Ecken, unter Autos und wo Objekte sich berühren. Das Spiel enthält diesen Effekt, schaltet ihn aber nie ein.",
   "GRAPHICS.AntiAliasing": "Kantenglättung",
   "GRAPHICS.AntiAliasing.description": "FXAA ist die Kantenglättung des Spiels. SMAA ersetzt sie und erhält feine Details schärfer. Aus lässt die Kanten, wie sie sind.",
   "GRAPHICS.DepthOfField": "Tiefenschärfe",
