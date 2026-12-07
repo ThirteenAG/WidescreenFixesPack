@@ -25,6 +25,12 @@ struct Transform {
         const float x = baseAspect / aspect * size;
         return {x, size, screenX - anchorX * x, anchorY * (1.0f - size)};
     }
+    // The whole canvas, centered and as large as fits in both directions.
+    static Transform contained(float baseAspect, float aspect, float width, float height) {
+        float x = baseAspect / aspect, y = 1.0f;
+        if (x > 1.0f) { y = 1.0f / x; x = 1.0f; }
+        return {x, y, width * 0.5f * (1.0f - x), height * 0.5f * (1.0f - y)};
+    }
     float x(float value) const { return value * scaleX + offsetX; }
     float y(float value) const { return value * scaleY + offsetY; }
     Rect rect(Rect value) const {

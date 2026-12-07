@@ -95,7 +95,8 @@ void TickTiming();
 bool ReloadBindings();
 void ReloadMenuLanguage();
 
-enum class DrawMode { None, Center, LeftBottom, RightTop, RightBottom, World };
+// Center fits the native screen into the window both ways. Aim keeps its height: crosshairs and scopes stay on the aim point.
+enum class DrawMode { None, Center, LeftBottom, RightTop, RightBottom, World, Aim };
 inline DrawMode drawMode = DrawMode::None;
 inline bool textureDraw = false;
 inline bool worldText = false;

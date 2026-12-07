@@ -54,6 +54,8 @@ void QueuedText(SafetyMipsContext& regs) {
     // s1: the source text (sub_165418 keeps its first argument there).
     const bool caption = MenuCaption(uintptr_t(regs.s1)) || drawMode == DrawMode::Frontend;
     if (drawMode == DrawMode::None) { queued.add(uintptr_t(regs.a1), record[3], 1.0f, caption); return; }
+    // Text of the crosshair section is laid out like the rest of the centered text.
+    DrawScope scope(drawMode == DrawMode::Aim ? DrawMode::Center : drawMode);
     auto transform = DrawingTransform(false, record[1], record[2]);
     record[1] = transform.x(record[1]);
     record[2] = transform.y(record[2]);
@@ -95,7 +97,7 @@ void GlyphAdvance(SafetyMipsContext& regs) {
 }
 void InstallHud() {
     Phase<0x1F6338, DrawMode::Center>(); // Render2DStuff: fades, captions and script UI
-    Phase<0x23F438, DrawMode::Center>(); // Native CHud, including scope/crosshair rendering
+    Phase<0x23F438, DrawMode::Aim>(); // Native CHud: its first section draws the scopes and crosshairs
     Phase<0x2E4330, DrawMode::RightTop, uint64_t(void*)>(); // Mission timers and counters
     // The clock is drawn inside the bottom-right block of CHud::Draw (0x2416F0),
     // but sits at the top right: scaled from the bottom it left the screen.

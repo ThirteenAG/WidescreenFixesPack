@@ -9,10 +9,12 @@
 namespace lcsws {
 namespace {
 bool inHud = false;
+// Text of the crosshair section is laid out like the rest of the centred text.
+bool Centered() { return Drawing::anchor == Anchor::Center || Drawing::anchor == Anchor::Aim; }
 SafetyMipsInline printHook;
 int PrintText(const uint16_t* text, void* lines, float x, float y)
 {
-    const bool topLeft = inHud && Drawing::anchor == Anchor::Center && x <= 80.0f && y <= 64.0f;
+    const bool topLeft = inHud && Centered() && x <= 80.0f && y <= 64.0f;
     Drawing::Scope scope(topLeft ? Anchor::TopLeft : Drawing::anchor);
     return printHook.call<int>(text, lines, x, y);
 }
@@ -38,7 +40,7 @@ void QueuedText(SafetyMipsContext& regs) {
     // The clock and the zone/vehicle name share one CHud section; text in the
     // lower half of a right-anchored section keeps to the bottom edge.
     Drawing::Scope scope(Drawing::anchor==Anchor::TopRight && record[2]>136.0f ? Anchor::BottomRight : Drawing::anchor);
-    auto transform = Drawing::anchor == Anchor::Center ? Drawing::Contained(false) :
+    auto transform = Centered() ? Drawing::Contained(false) :
         Drawing::TransformFor(false, record[1], record[2]);
     record[1]=transform.x(record[1]); record[2]=transform.y(record[2]);
     record[3]*=transform.scaleX; record[4]*=transform.scaleY;
@@ -57,7 +59,6 @@ void MenuSprite(void* texture, const void* color, float x, float y, float width,
     Drawing::Scope anchorScope(Anchor::Center);
     // A paused frontend can resize without the gameplay camera callback.
     if (autoAspect) Drawing::settings.aspect = console::portable::Aspect();
-    Drawing::containUi = true;
     Drawing::Background(console::Rect{x, y + height, x + width, y});
     Drawing::TextureScope scope(true);
     menuSprite.call<void>(texture, color, x, y, width, height);
@@ -67,8 +68,8 @@ void MenuSprite(void* texture, const void* color, float x, float y, float width,
 // only while CHud runs; elsewhere it draws world-projected sprites.
 SafetyMipsInline hudHook, spriteHook;
 int Hud() {
-    Drawing::containUi = false;
-    Drawing::Scope scope(Anchor::Center);
+    // Its first section draws the crosshairs and scopes.
+    Drawing::Scope scope(Anchor::Aim);
     inHud = true;
     const int result = hudHook.call<int>();
     inHud = false;

@@ -470,7 +470,6 @@ void DrawMenus(uintptr_t menu, int argument) {
     if (*reinterpret_cast<const uint8_t*>(menu + 0x131)) ResetCheatInput();
     Drawing::Scope scope(Anchor::Center);
     if (autoAspect) Drawing::settings.aspect = console::portable::Aspect();
-    Drawing::containUi = true;
     Attach();
     // Frontend dictionaries can load while gameplay's timing tick is paused.
     TickIcons(sceKernelGetSystemTimeLow());

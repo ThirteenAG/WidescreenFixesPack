@@ -4,7 +4,8 @@
 #include <cstdint>
 
 namespace console::portable {
-enum class DrawAnchor { None, Center, TopRight, BottomRight, Radar, World, TopLeft };
+// Center fits the native screen into the window both ways. Aim keeps its height: crosshairs and scopes stay on the aim point.
+enum class DrawAnchor { None, Center, TopRight, BottomRight, Radar, World, TopLeft, Aim };
 struct StoryDrawingSettings {
     float aspect = 16.0f / 9.0f, hud = 1.0f, radar = 1.0f;
     float multiplayerRadar = 1.0f;
@@ -35,7 +36,6 @@ template<class Game> struct StoryDrawing {
     inline static StoryDrawingProfile profile;
     inline static DrawAnchor anchor = DrawAnchor::None;
     inline static bool textured, worldText;
-    inline static bool containUi = false;
     inline static Point textAnchor;
     inline static SafetyMipsInline rectHook, texturedHook, bufferedHook, polygonHook,
         arrayHook, maskHook, spriteHook, spriteUVHook, spriteColorsHook, solidHook, printHook,
@@ -76,7 +76,7 @@ template<class Game> struct StoryDrawing {
             transform.offsetX = hud_edge(0.0f, Width(physical), settings.aspect, settings.hudAspect);
             return transform;
         }
-        if (containUi && anchor == DrawAnchor::Center) return Contained(physical);
+        if (anchor == DrawAnchor::Center) return Contained(physical);
         const float w = Width(physical), h = Height(physical);
         float x = w * 0.5f, y = h * 0.5f, size = 1.0f;
         switch (anchor) {
@@ -106,6 +106,9 @@ template<class Game> struct StoryDrawing {
                 return Contained(physical).rect(r);
             }
         }
+        // The bars beside a scope are drawn apart from it and stay attached to it.
+        const bool scopeBar = !textured && anchor == DrawAnchor::Center && r.top <= 0 && r.bottom >= h && (r.left <= 0 || r.right >= w);
+        Scope scope(scopeBar ? DrawAnchor::Aim : anchor);
         return TransformFor(physical, (r.left+r.right)*0.5f, (r.top+r.bottom)*0.5f).rect(r);
     }
     static int16_t Coordinate(float value) {

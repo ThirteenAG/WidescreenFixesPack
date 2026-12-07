@@ -43,7 +43,7 @@ void InstallDrawing() {
     Phase<0x89c4b68,Anchor::BottomRight,void(void*)>();
     Phase<0x89c57b4,Anchor::BottomRight,void(void*)>();
     Phase<0x89bd32c,Anchor::Radar,void(void*)>();
-    Phase<0x89C0468,Anchor::Center,void(void*)>();
+    Phase<0x89C0468,Anchor::Aim,void(void*)>(); // Crosshairs and scopes
     // The help box and the pager sit at the top-left corner.
     Phase<0x89C15C4,Anchor::TopLeft,void(void*)>();
     Phase<0x89BC858,Anchor::TopLeft,void(void*)>();

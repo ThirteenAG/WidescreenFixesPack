@@ -129,12 +129,13 @@ console::Transform DrawingTransform(bool physical, float centerX, float centerY)
         x = centerX;
         y = centerY;
         break;
-    case DrawMode::Center: case DrawMode::Frontend: break;
+    case DrawMode::Center: return console::Transform::contained(settings.baseAspect, settings.aspect, width, height);
+    case DrawMode::Frontend: return console::Transform::contained(4.0f / 3.0f, settings.aspect, width, height);
+    case DrawMode::Aim: break;
     }
-    const float baseAspect = drawMode == DrawMode::Frontend ? 4.0f / 3.0f : settings.baseAspect;
     // Edge-anchored HUD keeps to the sides of the MAIN.HudAspectRatioConstraint box.
     const bool edge = drawMode == DrawMode::LeftBottom || drawMode == DrawMode::RightTop || drawMode == DrawMode::RightBottom;
-    return console::Transform::anchored(baseAspect, settings.aspect, size, x, y,
+    return console::Transform::anchored(settings.baseAspect, settings.aspect, size, x, y,
         edge ? console::hud_edge(x, width, settings.aspect, settings.hudAspect) : x);
 }
 
@@ -144,13 +145,13 @@ Rect CorrectRect(Rect value, bool physical) {
     // cover the viewport. Textured full-screen artwork fits without stretching.
     if (!textureDraw && FullWidth(value, physical)) return value;
     if (textureDraw && FullScreen(value, physical)) {
-        float width = physical ? 640.0f : 480.0f, height = physical ? 448.0f : 272.0f;
-        const float baseAspect = drawMode == DrawMode::Frontend ? 4.0f / 3.0f : settings.baseAspect;
-        float scaleX = baseAspect / settings.aspect, scaleY = 1.0f;
-        if (scaleX > 1.0f) { scaleY = 1.0f / scaleX; scaleX = 1.0f; }
-        return console::Transform{scaleX, scaleY, width * 0.5f * (1.0f - scaleX),
-                                   height * 0.5f * (1.0f - scaleY)}.rect(value);
+        return console::Transform::contained(drawMode == DrawMode::Frontend ? 4.0f / 3.0f : settings.baseAspect, settings.aspect,
+            physical ? 640.0f : 480.0f, physical ? 448.0f : 272.0f).rect(value);
     }
+    // The bars beside a scope are drawn apart from it and stay attached to it.
+    const bool scopeBar = !textureDraw && drawMode == DrawMode::Center && value.top <= 0.0f &&
+        value.bottom >= (physical ? 448.0f : 272.0f) && (value.left <= 0.0f || value.right >= (physical ? 640.0f : 480.0f));
+    DrawScope scope(scopeBar ? DrawMode::Aim : drawMode);
     return DrawingTransform(physical, (value.left + value.right) * 0.5f,
                             (value.top + value.bottom) * 0.5f).rect(value);
 }

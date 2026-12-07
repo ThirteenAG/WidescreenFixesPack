@@ -59,7 +59,7 @@ void InstallHud() {
     Phase<0x320C08, DrawMode::RightTop>(); // Mission clock
     Phase<0x320F28, DrawMode::RightTop>(); // Mission counters and bars
     Phase<0x321500, DrawMode::LeftBottom>(); // Radar map, disc, mask and blips
-    Phase<0x323018, DrawMode::Center>(); // Screen-space crosshairs
+    Phase<0x323018, DrawMode::Aim>(); // Screen-space crosshairs
     Phase<0x113D50, DrawMode::World>(); // Keep projected world marker centers
     Phase<0x1E10E8, DrawMode::World, uint64_t()>(); // Pickup labels stay at their projected position
     loadingScreen = safetymips::create_inline_game(0x21E170, LoadingScreen);

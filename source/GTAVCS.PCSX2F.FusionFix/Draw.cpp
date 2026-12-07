@@ -167,7 +167,8 @@ console::Transform DrawingTransform(bool physical, float centerX, float centerY)
         x = worldText ? worldTextAnchor.x * (physical ? 640.0f / 480.0f : 1.0f) : centerX;
         y = worldText ? worldTextAnchor.y * (physical ? 448.0f / 272.0f : 1.0f) : centerY;
         break;
-    case DrawMode::Center: break;
+    case DrawMode::Center: return console::Transform::contained(settings.baseAspect, settings.aspect, width, height);
+    case DrawMode::Aim: break;
     }
     // Edge-anchored HUD keeps to the sides of the MAIN.HudAspectRatioConstraint box.
     const bool edge = drawMode == DrawMode::LeftBottom || drawMode == DrawMode::RightTop || drawMode == DrawMode::RightBottom;
@@ -181,12 +182,13 @@ Rect CorrectRect(Rect value, bool physical) {
     // cover the viewport. Textured full-screen artwork fits without stretching.
     if (!textureDraw && FullWidth(value, physical)) return value;
     if (textureDraw && FullScreen(value, physical)) {
-        float width = physical ? 640.0f : 480.0f, height = physical ? 448.0f : 272.0f;
-        float scaleX = settings.baseAspect / settings.aspect, scaleY = 1.0f;
-        if (scaleX > 1.0f) { scaleY = 1.0f / scaleX; scaleX = 1.0f; }
-        return console::Transform{scaleX, scaleY, width * 0.5f * (1.0f - scaleX),
-                                   height * 0.5f * (1.0f - scaleY)}.rect(value);
+        return console::Transform::contained(settings.baseAspect, settings.aspect,
+            physical ? 640.0f : 480.0f, physical ? 448.0f : 272.0f).rect(value);
     }
+    // The bars beside a scope are drawn apart from it and stay attached to it.
+    const bool scopeBar = !textureDraw && drawMode == DrawMode::Center && value.top <= 0.0f &&
+        value.bottom >= (physical ? 448.0f : 272.0f) && (value.left <= 0.0f || value.right >= (physical ? 640.0f : 480.0f));
+    DrawScope scope(scopeBar ? DrawMode::Aim : drawMode);
     return DrawingTransform(physical, (value.left + value.right) * 0.5f,
                             (value.top + value.bottom) * 0.5f).rect(value);
 }
