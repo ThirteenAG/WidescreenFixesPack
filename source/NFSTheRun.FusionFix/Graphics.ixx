@@ -53,27 +53,30 @@ namespace
     void* __fastcall GetContainer(void* manager, void* edx, void* typeInfo)
     {
         void* object = GetContainerHook.unsafe_fastcall<void*>(manager, edx, typeInfo);
-        if (!object || !typeInfo || (!nShadowResolution.load() && !nAnisotropy.load()))
+        if (!object || !typeInfo || !nAnisotropy.load())
             return object;
 
         auto data = *reinterpret_cast<const fb::Settings::ClassInfoData**>(typeInfo);
         if (!data || !data->name)
             return object;
 
-        // Apply before the renderer copies these settings into shadow resources and sampler caches.
-        std::string_view name(data->name);
-        if (name == "WorldRenderSettings")
-        {
-            if (auto resolution = nShadowResolution.load())
-                SetField(object, data, "ShadowmapResolution", resolution);
-        }
-        else if (name == "ShaderSystemSettings")
+        // Apply before the renderer copies these settings into its sampler caches.
+        if (std::string_view(data->name) == "ShaderSystemSettings")
         {
             if (auto anisotropy = nAnisotropy.load())
                 SetField(object, data, "MaxAnisotropy", anisotropy, true);
         }
 
         return object;
+    }
+
+    // GRAPHICS.ShadowResolution: the renderer has just copied new settings, and makes the shadow maps anew when the
+    // resolution is another one than before
+    // renderer +0x8984: its settings
+    void SetShadowResolution(SafetyHookContext& regs)
+    {
+        static const int offset = fb::Settings::FieldOffset("WorldRenderSettings", "ShadowmapResolution");
+        *reinterpret_cast<uint32_t*>(*reinterpret_cast<const uintptr_t*>(regs.edi + 0x8984) + offset) = nShadowResolution;
     }
 
     // The depth of field and the film grain are made for 720 lines: the blur takes its samples a fixed number of
@@ -164,6 +167,12 @@ public:
             // Include the requested filtering in the cache key, before a sampler is reused or created.
             auto pattern = hook::pattern("83 EC 08 53 8B 5C 24 14 56 8D 71 60 53 8D 44 24 0C 50 8B CE");
             GetSamplerHook = safetyhook::create_inline(pattern.get_first(), GetSampler);
+
+            if (nShadowResolution)
+            {
+                pattern = hook::pattern("8B 8F 84 89 00 00 8B 89 B8 00 00 00 C7 44 24 ? 01 00 00 00");
+                static auto ShadowResolutionHook = safetyhook::create_mid(pattern.get_first(), SetShadowResolution);
+            }
 
             pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 74 53 56 33 DB 8B F1 8B 8E 90 04 00 00 57 8D 54 24 30 89 5C 24 30 89 5C 24 34 89 5C 24 38 89 5C 24 3C 8B 01 8B 00 52 6A 60");
             static auto BlurHook1 = safetyhook::create_mid(pattern.get_first(), ScaleBlur);

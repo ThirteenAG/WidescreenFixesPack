@@ -45,6 +45,8 @@
   "GRAPHICS.ConsoleGamma.description": "Use a stronger contrast curve with deeper colors.",
   "GRAPHICS.AmbientOcclusion": "Ambient Occlusion",
   "GRAPHICS.AmbientOcclusion.description": "Soft shadows in corners, under cars and where objects meet. The game has this effect but never turns it on.",
+  "GRAPHICS.LampShadows": "Street Lamp Shadows",
+  "GRAPHICS.LampShadows.description": "Cars, posts and rails near the car cast shadows in the light of street lamps. The game has this only for a few lights.",
   "GRAPHICS.AntiAliasing": "Anti-Aliasing",
   "GRAPHICS.AntiAliasing.description": "FXAA is the game's own. SMAA replaces it and keeps fine detail sharper. Off leaves the edges as they are.",
   "GRAPHICS.DepthOfField": "Depth of field",

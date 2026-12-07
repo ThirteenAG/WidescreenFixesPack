@@ -45,6 +45,8 @@
   "GRAPHICS.ConsoleGamma.description": "Stärkere Kontrastkurve mit satteren Farben.",
   "GRAPHICS.AmbientOcclusion": "Umgebungsverdeckung",
   "GRAPHICS.AmbientOcclusion.description": "Weiche Schatten in Ecken, unter Autos und wo Objekte sich berühren. Das Spiel enthält diesen Effekt, schaltet ihn aber nie ein.",
+  "GRAPHICS.LampShadows": "Schatten der Straßenlaternen",
+  "GRAPHICS.LampShadows.description": "Autos, Pfosten und Leitplanken in der Nähe werfen im Licht der Straßenlaternen Schatten. Im Spiel haben das nur wenige Lichter.",
   "GRAPHICS.AntiAliasing": "Kantenglättung",
   "GRAPHICS.AntiAliasing.description": "FXAA ist die Kantenglättung des Spiels. SMAA ersetzt sie und erhält feine Details schärfer. Aus lässt die Kanten, wie sie sind.",
   "GRAPHICS.DepthOfField": "Tiefenschärfe",

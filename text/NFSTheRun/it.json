@@ -45,6 +45,8 @@
   "GRAPHICS.ConsoleGamma.description": "Curva di contrasto più forte con colori più intensi.",
   "GRAPHICS.AmbientOcclusion": "Occlusione ambientale",
   "GRAPHICS.AmbientOcclusion.description": "Ombre morbide negli angoli, sotto le auto e dove gli oggetti si toccano. Il gioco include questo effetto, ma non lo attiva mai.",
+  "GRAPHICS.LampShadows": "Ombre dei lampioni",
+  "GRAPHICS.LampShadows.description": "Auto, pali e guardrail vicini proiettano ombre alla luce dei lampioni. Nel gioco lo fanno solo poche luci.",
   "GRAPHICS.AntiAliasing": "Antialiasing",
   "GRAPHICS.AntiAliasing.description": "FXAA è quello del gioco. SMAA lo sostituisce e mantiene più nitidi i dettagli fini. Con «No» i bordi restano come sono.",
   "GRAPHICS.DepthOfField": "Profondità di campo",

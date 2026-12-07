@@ -512,6 +512,20 @@
       }
     },
     {
+      "id": "GRAPHICS.LampShadows",
+      "type": "bool",
+      "default": 1,
+      "label": "@GRAPHICS.LampShadows",
+      "description": "@GRAPHICS.LampShadows.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.AntiAliasing",
       "type": "choice",
       "default": 1,

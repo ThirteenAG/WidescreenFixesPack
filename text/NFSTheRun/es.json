@@ -45,6 +45,8 @@
   "GRAPHICS.ConsoleGamma.description": "Curva de contraste más fuerte con colores más intensos.",
   "GRAPHICS.AmbientOcclusion": "Oclusión ambiental",
   "GRAPHICS.AmbientOcclusion.description": "Sombras suaves en las esquinas, bajo los coches y donde se juntan los objetos. El juego incluye este efecto, pero nunca lo activa.",
+  "GRAPHICS.LampShadows": "Sombras de farolas",
+  "GRAPHICS.LampShadows.description": "Los coches, postes y barandillas cercanos proyectan sombras a la luz de las farolas. En el juego solo lo hacen unas pocas luces.",
   "GRAPHICS.AntiAliasing": "Suavizado",
   "GRAPHICS.AntiAliasing.description": "FXAA es el del juego. SMAA lo sustituye y conserva mejor los detalles finos. Con «No», los bordes quedan como están.",
   "GRAPHICS.DepthOfField": "Profundidad de campo",
