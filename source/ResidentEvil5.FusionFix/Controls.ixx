@@ -24,6 +24,10 @@ import AimWalk;
 // - The legs walk while aiming, using the knife, reloading or switching weapons (AimWalk).
 // In online co-op the game sends action changes and the position/facing heartbeats by itself, so the partner sees the
 // result; the camera is local.
+//
+// MAIN.KeyboardTurning (live): the game's mouse control Type A without sidesteps. Type A turns the character with the
+// mouse and sidesteps with the left/right keys, Type B turns with those keys and leaves the mouse out. With the setting
+// the keys of Type A turn at Type B's speeds and the mouse keeps turning.
 
 namespace
 {
@@ -39,7 +43,13 @@ namespace
 
     // Command builder (cPadEx, controller + 0x220) and its PlayerPad (+0x4E8)
     constexpr uint32_t PadExPlayerPad = 0x4E8;
+    constexpr uint32_t CmdWalkLeft = 0x07;
+    constexpr uint32_t CmdWalkRight = 0x08;
+    constexpr uint32_t CmdTurnLeft = 0x0B;
+    constexpr uint32_t CmdTurnRight = 0x0C;
     constexpr uint32_t CmdTurn180 = 0x0D;
+    constexpr uint32_t CmdMoveTurn = 0x444;  // degrees to the side the character steers while moving, 45 = full speed
+    constexpr uint32_t CmdSidestep = 0x4CE;  // the player's control type moves sideways
     constexpr uint32_t CmdReload = 0x23;
     constexpr uint32_t PadIndex = 0x10;
     constexpr uint32_t PadOn = 0x34;
@@ -107,6 +117,7 @@ namespace
         uint32_t steerAction = 0xFFFFFFFF;
         bool mouseView = false;
         double viewFrame = 0.0;
+        float turnKeys = 0.0f;    // 1 left, -1 right
     };
     LocalPlayer Players[4];
 
@@ -397,6 +408,86 @@ namespace
         angle = 0.0f;
     }
 
+    SafetyHookMid TurnKeysHook, MoveTurnHook;
+    GameRef<uintptr_t> FrameTimer;   // seconds of this frame at +0x28
+    GameRef<uintptr_t> PlayerParams; // turn speeds at +0x28 (moving), +0x2C and +0x68 (walking with the mouse: both multiplied)
+    GameRef<uintptr_t> SaveData;     // a record of options per save slot, the slot at +0x20
+
+    // Final stick values of the command builder: the left/right keys leave the movement. Standing, they count as mouse
+    // movement, which turns the camera and lets the character follow (ebx = builder, esi = character)
+    void TakeTurnKeys(SafetyHookContext& regs)
+    {
+        auto ch = regs.esi;
+        auto p = PlayerFor(ch);
+        if (!p)
+            return;
+        p->turnKeys = 0.0f;
+        if (!Field<uint8_t>(regs.ebx, CmdSidestep) || !KeyboardPlayer(ch) || Field<uint32_t>(ch, ChActionId) > ActTurn180)
+            return;
+        auto& angle = *reinterpret_cast<float*>(regs.esp + 0x30);
+        auto& mag = *reinterpret_cast<float*>(regs.esp + 0x2C);
+        float side = std::sin(angle * DegToRad) * mag;
+        float forward = std::cos(angle * DegToRad) * mag;
+        if (std::fabs(side) < 0.3f)
+            return;
+        p->turnKeys = side > 0.0f ? 1.0f : -1.0f;
+        if (std::fabs(forward) >= 0.3f)
+        {
+            angle = forward > 0.0f ? 0.0f : 180.0f;
+            mag = 1.0f;
+            return;
+        }
+        mag = 0.0f;
+
+        uintptr_t params = PlayerParams;
+        uintptr_t save = SaveData;
+        float speed = Field<float>(params, 0x28) * Field<float>(params, 0x68) * DegToRad;
+        float turn = p->turnKeys * speed * Field<float>(FrameTimer.get(), 0x28) * Field<float>(ch, 0xFD4) / (Field<float>(params, 0x450) * 5.0f);
+        auto invert = Field<uint32_t>(save, Field<uint32_t>(save, 0x20) * 0x8C74 + 0x9C);
+        if (invert == 2 || invert == 3) // the mouse turns the other way round, the keys don't
+            turn = -turn;
+        auto& mouseAngle = Field<float>(regs.ebx, PadExPlayerPad + PadMouseTurnX);
+        auto& mouseMag = Field<float>(regs.ebx, PadExPlayerPad + PadMouseTurnY);
+        float x = std::sin(mouseAngle * DegToRad) * mouseMag + turn;
+        float y = std::cos(mouseAngle * DegToRad) * mouseMag;
+        mouseAngle = std::atan2(x, y) / DegToRad;
+        mouseMag = std::sqrt(x * x + y * y);
+    }
+
+    // The finished commands: moving, the keys add Type B's steering to the mouse's (edi = direction: 1 forward, 2 back)
+    void AddMoveTurn(SafetyHookContext& regs)
+    {
+        auto ch = regs.esi;
+        auto p = PlayerFor(ch);
+        if (!p || !Field<uint8_t>(regs.ebx, CmdSidestep) || !KeyboardPlayer(ch))
+            return;
+
+        // Leaving another action (the aim, a reload...) with a key held: a turn follows, not a sidestep
+        Field<uint8_t>(regs.ebx, CmdTurnLeft) |= std::exchange(Field<uint8_t>(regs.ebx, CmdWalkLeft), uint8_t(0));
+        Field<uint8_t>(regs.ebx, CmdTurnRight) |= std::exchange(Field<uint8_t>(regs.ebx, CmdWalkRight), uint8_t(0));
+
+        if (p->turnKeys == 0.0f || (regs.edi != 1 && regs.edi != 2))
+            return;
+        float keys = 45.0f; // back
+        if (regs.edi == 1)
+        {
+            keys = 28.125f; // what Type B makes of two keys held, after its 20 degrees dead zone
+            uintptr_t params = PlayerParams;
+            if (Field<uint32_t>(ch, ChActionId) != 5) // walking turns faster in Type A
+                keys *= Field<float>(params, 0x28) / (Field<float>(params, 0x68) * Field<float>(params, 0x2C));
+        }
+        auto& turn = Field<float>(regs.ebx, CmdMoveTurn);
+        float mouse = turn > 90.0f ? 180.0f - turn : turn < -90.0f ? -180.0f - turn : turn;
+        turn = std::clamp(mouse + p->turnKeys * keys, -45.0f, 45.0f);
+    }
+
+    void ApplyKeyboardTurning()
+    {
+        const bool on = FixSettings().Int("MAIN.KeyboardTurning") != 0 && !Enabled();
+        (void)(on ? TurnKeysHook.enable() : TurnKeysHook.disable());
+        (void)(on ? MoveTurnHook.enable() : MoveTurnHook.disable());
+    }
+
     // Replaces the game's look-around while the camera is the normal gameplay one
     SafetyHookInline LookAroundHook;
     void __fastcall LookAround(uintptr_t camera, void* edx, uintptr_t ch)
@@ -535,9 +626,22 @@ export namespace Controls
         pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 74 53 56 8B F1 80 BE B1 30 00 00 00 57 0F 85");
         ControllerHook = safetyhook::create_inline(pattern.get_first(), ControllerUpdate);
 
+        pattern = hook::pattern("8B 15 ? ? ? ? F3 0F 10 8B EC 06 00 00 F3 0F 10 83 E8 06 00 00");
+        PlayerParams.SetAddress(*pattern.get_first<uintptr_t*>(2));
+        pattern = hook::pattern("A1 ? ? ? ? 8B 48 20 F3 0F 10 05 ? ? ? ? 69 C9 74 8C 00 00");
+        SaveData.SetAddress(*pattern.get_first<uintptr_t*>(1));
+        pattern = hook::pattern("57 C7 83 30 04 00 00 0D 00 00 00");
+        TurnKeysHook = safetyhook::create_mid(pattern.get_first(), TakeTurnKeys, SafetyHookMid::StartDisabled);
+        pattern = hook::pattern("80 BE 9C 29 00 00 00 0F 84 ? ? ? ? 83 FF 01 74");
+        MoveTurnHook = safetyhook::create_mid(pattern.get_first(), AddMoveTurn, SafetyHookMid::StartDisabled);
+        ApplyKeyboardTurning();
+        FixSettings().OnChange("MAIN.KeyboardTurning", [] { ApplyKeyboardTurning(); });
+        FixSettings().OnChange("MAIN.ModernControls", [] { ApplyKeyboardTurning(); });
+
         // MAIN.MovingTurnSpeed (live): walking and running turn the character at a speed from the player's parameters
         // (walking with the mouse has its own), in xmm0 here; scaled for the local players (esi = character)
         pattern = hook::pattern("8B 15 ? ? ? ? F3 0F 10 4A 28 F3 0F 59 8E D4 0F 00 00 F3 0F 59 C8 F3 0F 59 4C 24 0C");
+        FrameTimer.SetAddress(*pattern.get_first<uintptr_t*>(2));
         static auto TurnSpeedHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
         {
             static auto& turnSpeed = FixSettings().Float("MAIN.MovingTurnSpeed");

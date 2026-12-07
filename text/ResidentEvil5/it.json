@@ -65,6 +65,8 @@
   "checkupdates.description": "Controlla una nuova versione una volta quando attivato. Un avviso appare in Plugin; FusionFixHub si apre all'uscita, se installato. Disattivato non invia richieste di rete.",
   "update.availablehub": "{name} {version} è disponibile. FusionFixHub si aprirà quando chiudi il gioco.",
   "update.availablesite": "{name} {version} è disponibile su {page}",
+  "KeyboardTurning": "Girarsi con la tastiera",
+  "KeyboardTurning.description": "Tastiera e mouse con i comandi di tipo A del gioco: i tasti sinistra e destra girano il personaggio come nel tipo B invece di farlo muovere di lato, e il mouse continua a girare. Non riguarda i gamepad e il tipo B; i comandi moderni lo sostituiscono.",
   "MovingTurnSpeed": "Velocità di rotazione in movimento",
   "MovingTurnSpeed.description": "Quanto velocemente il personaggio si gira camminando e correndo, con il mouse o una levetta. Il gioco gira più lentamente in movimento che da fermo; 1.0x mantiene la velocità del gioco. Con i controlli moderni la telecamera ruota liberamente e questa opzione non si applica.",
   "ShadowResolution": "Risoluzione ombre",

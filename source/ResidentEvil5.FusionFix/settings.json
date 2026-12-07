@@ -365,6 +365,16 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.KeyboardTurning",
+      "type": "bool",
+      "default": 0,
+      "label": "@KeyboardTurning",
+      "description": "@KeyboardTurning.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
       "id": "MAIN.MovingTurnSpeed",
       "type": "float",
       "default": 1.0,

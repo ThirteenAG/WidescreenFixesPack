@@ -142,16 +142,18 @@ export namespace Graphics
         FixSettings().OnChange("GRAPHICS.DepthOfField", [] { ApplyDof(); });
 
         // GRAPHICS.ShadowResolution: the shadow map size the game picks for its High shadow quality (1024) and the large
-        // maps of cutscenes and figures; Low and Medium keep their sizes. The pattern starts after the function's first
-        // five bytes, so it is also found when another mod has already hooked the function.
+        // maps of cutscenes and figures; Low and Medium keep their sizes. The size is the function's argument, changed at
+        // its entry: the hook's jump takes exactly the first two instructions, so a mod that patches the size
+        // calculation behind them (the pattern's wildcards) can load before or after the fix.
         static const int shadowSize = FixSettings().Int("GRAPHICS.ShadowResolution");
         if (shadowSize > 1024)
         {
-            pattern = hook::pattern("83 C0 0F 56 8B F1 83 E0 F0 39 86");
+            pattern = hook::pattern("51 8B 44 24 08 83 C0 0F 56 ? ? ? ? ? 39 86 D4 02 00 00");
             static auto ShadowSizeHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
-                if (static_cast<int>(regs.eax) >= 1024)
-                    regs.eax = static_cast<uint32_t>(shadowSize);
+                auto& size = *reinterpret_cast<int*>(regs.esp + 4);
+                if (size >= 1024)
+                    size = shadowSize;
             });
         }
     }

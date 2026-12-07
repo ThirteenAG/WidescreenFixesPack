@@ -813,6 +813,8 @@ namespace
             int scroll = Field<int>(page, Scroll);
             int cursor = wheelDelta ? Field<int>(page, Cursor) :
                 Game::ScrollNav(page, nullptr, pressed, repeated, Field<int>(page, Cursor), count, &scroll, VisibleRows);
+            // Up on the first row of a list shorter than the window gives the row after the last one
+            cursor = std::min(cursor, count - 1);
             if (!wheelDelta)
                 cursor = Game::MouseRow(page, nullptr, cursor, std::min(count, VisibleRows), 0, 0);
             // The wheel: the selection stays on its row while it is in the window

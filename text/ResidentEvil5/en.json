@@ -65,6 +65,8 @@
   "checkupdates.description": "Check for a new fix version once when enabled. A notice appears in Plugins; FusionFixHub opens after the game exits if installed. Off makes no network request.",
   "update.availablehub": "{name} {version} is available. FusionFixHub opens when you close the game.",
   "update.availablesite": "{name} {version} is available at {page}",
+  "KeyboardTurning": "Turn with the Keyboard",
+  "KeyboardTurning.description": "Keyboard and mouse with the game's control Type A: the left and right keys turn the character as in Type B instead of sidestepping, and the mouse keeps turning too. Gamepads and Type B are not affected; Modern controls replace this.",
   "MovingTurnSpeed": "Turn Speed While Moving",
   "MovingTurnSpeed.description": "How fast the character turns while walking and running, with the mouse or a stick. The game turns slower while moving than standing; 1.0x keeps the game's speed. With Modern controls the camera turns freely and this doesn't apply.",
   "ShadowResolution": "Shadow Resolution",

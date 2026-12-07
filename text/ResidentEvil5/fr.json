@@ -65,6 +65,8 @@
   "checkupdates.description": "Vérifie une nouvelle version une fois à l'activation. Un avis apparaît dans Plugins ; FusionFixHub s'ouvre après le jeu s'il est installé. Désactivé : aucune requête réseau.",
   "update.availablehub": "{name} {version} est disponible. FusionFixHub s'ouvrira quand vous quitterez le jeu.",
   "update.availablesite": "{name} {version} est disponible sur {page}",
+  "KeyboardTurning": "Tourner au clavier",
+  "KeyboardTurning.description": "Clavier et souris avec les commandes de type A du jeu : les touches gauche et droite font tourner le personnage comme dans le type B au lieu de le déplacer de côté, et la souris continue de tourner. Sans effet sur les manettes et le type B ; les commandes modernes le remplacent.",
   "MovingTurnSpeed": "Vitesse de rotation en mouvement",
   "MovingTurnSpeed.description": "Vitesse à laquelle le personnage tourne en marchant et en courant, à la souris ou au stick. Le jeu tourne plus lentement en mouvement qu'à l'arrêt ; 1.0x garde la vitesse du jeu. Avec les commandes modernes, la caméra tourne librement et ce réglage ne s'applique pas.",
   "ShadowResolution": "Résolution des ombres",
