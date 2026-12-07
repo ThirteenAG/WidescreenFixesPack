@@ -117,5 +117,12 @@ void InstallHud() {
     boundaries[4] = safetymips::create_mid<&QueuedText>(0x165720);
     rawWidth.bind(0x1670B0);
     advance = safetymips::create_mid<&GlyphAdvance>(0x165378);
+
+    // The widescreen weapon icon is 48.6 wide, 20% wider than the 4:3 one (54) looks.
+    // 40.5 has the same proportions; the center stays at 444.3.
+    injector::WriteMemory<uint16_t>(0x2401D4, 0x43E8); // Right edge 464.55
+    injector::WriteMemory<uint16_t>(0x2401D8, 0x4666);
+    injector::WriteMemory<uint16_t>(0x2401F0, 0x4222); // Width 40.5
+    injector::WriteMemory<uint16_t>(0x2401F4, 0x0000);
 }
 }

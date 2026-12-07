@@ -123,9 +123,17 @@ uint64_t RenderTranslucentSprite(uint8_t red, uint8_t green, uint8_t blue, int16
     // This renderer owns a separate vertex buffer; it never calls SetVertices.
     // Its float registers are x, y, z, halfWidth, halfHeight (f12 through f16).
     const auto transform = DrawingTransform(true, x, y);
+    halfWidth *= transform.scaleX;
+    halfHeight *= transform.scaleY;
+    if (drawMode == DrawMode::Aim) {
+        // The rocket sight and the laser dot are as wide as tall in the framebuffer at 4:3,
+        // and only some of their callers narrow them for widescreen. Vertices are truncated
+        // to whole pixels: whole half sizes keep the sight centered on the aim point.
+        halfWidth = std::floor(halfHeight * (4.0f / 3.0f) / settings.aspect + 0.5f);
+        halfHeight = std::floor(halfHeight + 0.5f);
+    }
     return translucentSprite.call(red, green, blue, intensity, alpha,
-        transform.x(x), transform.y(y), z,
-        halfWidth * transform.scaleX, halfHeight * transform.scaleY);
+        transform.x(x), transform.y(y), z, halfWidth, halfHeight);
 }
 void DrawSprite(Sprite* sprite, const Rect* rect, const Color* color) {
     ArtworkBackground(sprite, *rect);

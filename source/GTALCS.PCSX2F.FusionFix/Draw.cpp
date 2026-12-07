@@ -22,6 +22,8 @@ safetymips::GameInline<uint64_t(Sprite*, const Rect*, const Color*, float, float
 safetymips::GameInline<uint64_t(Sprite*, const Rect*, const Color*, const Color*, const Color*, const Color*)> drawSpriteColors;
 safetymips::GameInline<uint64_t(const Rect*, const Color*, bool)> drawSolid;
 safetymips::GameInline<uint64_t()> doFade;
+safetymips::GameInline<uint64_t(uint8_t, uint8_t, uint8_t, int16_t, uint8_t,
+                               float, float, float, float, float, float)> translucentSprite;
 SafetyMipsMid manualCrosshair;
 bool artworkBackdrop = true;
 
@@ -77,6 +79,23 @@ uint64_t SetMaskVertices(int count, const float* positions) {
     auto result = maskVertices.call(count, positions);
     if (count > 0) CorrectVertices(reinterpret_cast<Vertex*>(address::vertices), static_cast<unsigned>(count));
     return result;
+}
+uint64_t RenderTranslucentSprite(uint8_t red, uint8_t green, uint8_t blue, int16_t intensity, uint8_t alpha,
+                               float x, float y, float z, float halfWidth, float halfHeight, float recipZ) {
+    // Weapon icons and sights, in framebuffer pixels and with a separate vertex buffer.
+    // Coronas and particles are drawn outside the HUD phases and stay as they are.
+    const auto transform = DrawingTransform(true, x, y);
+    halfWidth *= transform.scaleX;
+    halfHeight *= transform.scaleY;
+    if (drawMode == DrawMode::Aim) {
+        // The rocket sight and the laser dot are as wide as tall in the framebuffer at 4:3,
+        // and only some of their callers narrow them for widescreen. Vertices are truncated
+        // to whole pixels: whole half sizes keep the sight centered on the aim point.
+        halfWidth = std::floor(halfHeight * (4.0f / 3.0f) / settings.aspect + 0.5f);
+        halfHeight = std::floor(halfHeight + 0.5f);
+    }
+    return translucentSprite.call(red, green, blue, intensity, alpha,
+        transform.x(x), transform.y(y), z, halfWidth, halfHeight, recipZ);
 }
 uint64_t DrawSprite(Sprite* sprite, const Rect* rect, const Color* color) {
     ArtworkBackground(sprite, *rect);
@@ -183,6 +202,7 @@ void InstallDrawing() {
     drawSpriteColors = safetymips::create_inline_game(0x320EB0, DrawSpriteColors);
     drawSolid = safetymips::create_inline_game(0x3219C0, DrawSolid);
     doFade = safetymips::create_inline_game(0x1F4280, DoFade);
+    translucentSprite = safetymips::create_inline_game(0x2E0498, RenderTranslucentSprite);
     manualCrosshair = safetymips::create_mid<&ManualCrosshair>(0x2B660C);
 }
 }

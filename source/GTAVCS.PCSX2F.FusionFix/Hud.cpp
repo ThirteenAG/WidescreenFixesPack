@@ -62,6 +62,13 @@ void InstallHud() {
     Phase<0x323018, DrawMode::Aim>(); // Screen-space crosshairs
     Phase<0x113D50, DrawMode::World>(); // Keep projected world marker centers
     Phase<0x1E10E8, DrawMode::World, uint64_t()>(); // Pickup labels stay at their projected position
+
+    // The widescreen weapon icon is 45.5 wide, 12% wider than the 4:3 one (54) looks.
+    // 40.5 has the same proportions; the center stays at 442.25.
+    injector::WriteMemory<uint16_t>(0x31F5CC, 0x43E7); // Right edge 462.5
+    injector::WriteMemory<uint16_t>(0x31F5D0, 0x4000);
+    injector::WriteMemory<uint16_t>(0x31F620, 0x4222); // Width 40.5
+
     loadingScreen = safetymips::create_inline_game(0x21E170, LoadingScreen);
     islandLoadingScreen = safetymips::create_inline_game(0x21E590, IslandLoadingScreen);
 }
