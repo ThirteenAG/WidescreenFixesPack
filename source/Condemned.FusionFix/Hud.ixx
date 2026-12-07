@@ -70,12 +70,13 @@ export namespace CondemnedHud
     // A changed setting lays the HUD out again on the game's thread, as after a resolution change
     inline std::atomic<bool> relayout{ false };
     inline uint8_t** interfaceManager = nullptr;
+    inline uint32_t hudOffset = 0;
 
     inline void Frame()
     {
         if (!relayout.exchange(false) || !interfaceManager || !*interfaceManager)
             return;
-        const auto hud = *interfaceManager + 0x3970;
+        const auto hud = *interfaceManager + hudOffset;
         using UpdateLayout = void(__thiscall*)(void*);
         reinterpret_cast<UpdateLayout>((*reinterpret_cast<void***>(hud))[6])(hud);
     }
@@ -306,13 +307,13 @@ export namespace CondemnedHud
         HookMouse<0>(screens, 6);
 
         // The in-game menu managers (player and system menus): mouse handlers in slots 7 to 13, and their drawing
-        pattern = hook::pattern(gameClient, "8D 4F 34 C7 07 ? ? ? ? E8 ? ? ? ? 8D BE 38 13 00 00");
+        pattern = hook::pattern(gameClient, "8D 4F 34 C7 07 ? ? ? ? E8 ? ? ? ? 8D BE");
         HookMouse<1>(*pattern.get_first<void**>(5), 7);
-        pattern = hook::pattern(gameClient, "8D 4F 34 C7 07 ? ? ? ? E8 ? ? ? ? 8D 8E B0 20 00 00");
+        pattern = hook::pattern(gameClient, "8D 4F 34 C7 07 ? ? ? ? E8 ? ? ? ? 8D 8E");
         HookMouse<2>(*pattern.get_first<void**>(5), 7);
-        pattern = hook::pattern(gameClient, "8A 41 30 84 C0 74 0E 8B 41 08 85 C0 74 07 8B C8 8B 01 FF 60 10 C3");
+        pattern = hook::pattern(gameClient, "8A 41 30 84 C0 74 ? 8B 41 08 85 C0 74 ? 8B C8 8B 01 FF 60 10 C3");
         MenuRenderHook = safetyhook::create_inline(pattern.get_first(), &MenuRender);
-        pattern = hook::pattern(gameClient, "56 8B F1 8A 46 42 84 C0 74 44 8A 86 34 0D 00 00 84 C0");
+        pattern = hook::pattern(gameClient, "56 8B F1 8A 46 42 84 C0 74 ? 8A 86 ? ? ? ? 84 C0");
         MenuPanelHook = safetyhook::create_inline(pattern.get_first(), &MenuPanel);
     }
 
@@ -329,7 +330,8 @@ export namespace CondemnedHud
         });
         rectangleHook = safetyhook::create_inline(pattern.get_first(), Rectangle); //0x1006D5C0
 
-        pattern = hook::pattern(gameClient, "88 9E 95 01 00 00 E8 ? ? ? ? 8B 0D ? ? ? ? 8B 91 70 39 00 00 81 C1 70 39 00 00");
+        pattern = hook::pattern(gameClient, "88 9E ? ? ? ? E8 ? ? ? ? 8B 0D ? ? ? ? 8B 91 ? ? ? ? 81 C1 ? ? ? ? 6A 03 FF 52 3C");
         interfaceManager = *pattern.get_first<uint8_t**>(13);
+        hudOffset = *pattern.get_first<uint32_t>(19);
     }
 }

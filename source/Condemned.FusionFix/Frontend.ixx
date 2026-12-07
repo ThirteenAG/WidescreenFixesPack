@@ -63,11 +63,14 @@ export namespace CondemnedMenuNative
         uint32_t rendered, keyPressed, keyReleased, characterReceived, mousePressed, mouseReleased, commandPressed;
         uint32_t commandReleased, removed, screenTerminated, screenDestroyed, screenDeleted, managerTerminated;
         uint32_t managerDeleted, managerDestroyed, interfaceTerminated, interfaceDeleted, interfaceDestroyed;
-        uint32_t shellDestroyed, shellTerminated, textDeleted, allocate, free, textConstruct, textCreate, textSet;
+        uint32_t shellDestroyed, shellTerminated, textDeleted, allocate, free, textConstruct, textCreate;
         uint32_t textFontSize, stringBuild, textBounds, controlSelect, stringSet, textScale, controlEnable;
         // Globals and class tables
         uint32_t interfaceManager, provider, overlayFirst, overlaySecond, connection, gameState, textTable, interfaceTable;
         uint32_t managerTable, screenTable;
+        // Offsets inside the interface manager, different between game versions: its "ready" byte, the message box's
+        // "shown" byte, the player and system menu managers and the screen manager
+        uint32_t ready, messageBoxShown, playerMenus, systemMenus, screens;
     };
 
     inline const Offsets& Rva()
@@ -84,6 +87,10 @@ export namespace CondemnedMenuNative
             {
                 return uint32_t(*hook::module_pattern(module, signature).get_first<uintptr_t>(offset) - base);
             };
+            auto slot = [&](uint32_t table, size_t index)
+            {
+                return uint32_t(reinterpret_cast<const uintptr_t*>(base + table)[index] - base);
+            };
             Offsets o{};
             o.sourceCommand = at("8B 54 24 04 8D 42 C9 83 F8 04 77 4F");
             o.sourceKey = at("53 56 57 8B 7C 24 10 8D 47 F3 83 F8 1B");
@@ -91,34 +98,50 @@ export namespace CondemnedMenuNative
             o.sourceLeft = at("56 8B B1 C8 00 00 00 32 C0 85 F6 57 66 8B B9 10 01 00 00 75 04 33 D2 EB 0B 8B 91 CC 00 00 00 2B D6 C1 FA 02 0F B7 F7 3B F2 73 2B 8B 89 C8 00 00 00 8D 0C B1 8B 09 85 C9 74 1C 8B 11 53 FF 52 4C");
             o.sourceRight = at("56 8B B1 C8 00 00 00 32 C0 85 F6 57 66 8B B9 10 01 00 00 75 04 33 D2 EB 0B 8B 91 CC 00 00 00 2B D6 C1 FA 02 0F B7 F7 3B F2 73 2B 8B 89 C8 00 00 00 8D 0C B1 8B 09 85 C9 74 1C 8B 11 53 FF 52 50");
             o.sourceFocused = at("53 8B 5C 24 08 84 DB 56 57 8B 3D ? ? ? ? 8B F1 0F 84 ? ? ? ? 8B CF E8 ? ? ? ? 8A 87 95 00 00 00");
+            o.shellDestroyed = at("83 EC 08 53 55 56 8B F1 8D 4E 08 C7 06 ? ? ? ?");
+            const auto shellTable = uint32_t(*reinterpret_cast<const uintptr_t*>(base + o.shellDestroyed + 13) - base);
+            o.postUpdated = slot(shellTable, 2);
             o.updated = at("55 8B EC 83 E4 F8 83 EC 1C A1 ? ? ? ? 55");
-            o.postUpdated = at("56 8B F1 8A 86 A1 4E 00 00 84 C0 74 25");
+            o.shellTerminated = slot(shellTable, 6);
+            o.interfaceDestroyed = at("56 8B F1 8B 86 ? ? ? ? 57 33 FF 3B C7 C7 06 ? ? ? ? 74 ? 8B 0D ? ? ? ? 8B 01 FF 50 1C");
+            o.interfaceTable = uint32_t(*reinterpret_cast<const uintptr_t*>(base + o.interfaceDestroyed + 16) - base);
+            o.interfaceDeleted = slot(o.interfaceTable, 0);
+            o.interfaceTerminated = slot(o.interfaceTable, 2);
+            o.commandPressed = slot(o.interfaceTable, 5);
+            o.commandReleased = slot(o.interfaceTable, 6);
+            o.keyPressed = slot(o.interfaceTable, 7);
+            o.keyReleased = slot(o.interfaceTable, 8);
+            o.managerDestroyed = at("53 56 8B F1 C7 06 ? ? ? ? 8B 86 ? ? ? ? 33 DB 3B C3 74");
+            o.managerTable = uint32_t(*reinterpret_cast<const uintptr_t*>(base + o.managerDestroyed + 6) - base);
+            o.managerDeleted = slot(o.managerTable, 0);
+            o.managerTerminated = slot(o.managerTable, 2);
+            o.screenTable = operand("C7 06 ? ? ? ? 88 8E ? ? ? ? 88 8E ? ? ? ? 88 8E", 2);
+            o.screenDeleted = slot(o.screenTable, 0);
             o.rendered = at("83 EC 08 56 8B F1 8B 86 40 01 00 00");
-            o.keyPressed = at("56 8B F1 8A 86 48 39 00 00 84 C0 75 06 32 C0 5E C2 08 00 8B 0D");
-            o.keyReleased = at("56 8B F1 8A 86 48 39 00 00 84 C0 75 06 32 C0 5E C2 04 00");
-            o.characterReceived = at("8B 54 24 04 66 83 FA 20 72 6E 8A 81 04 29 00 00");
-            o.mousePressed = at("56 8B F1 8A 86 48 39 00 00 84 C0 0F 84 ? ? ? ? 8A 86 04 29 00 00 84 C0 74 19");
-            o.mouseReleased = at("56 8B F1 8A 86 48 39 00 00 84 C0 0F 84 ? ? ? ? 8A 86 04 29 00 00 84 C0 0F 85");
-            o.commandPressed = at("83 EC 08 56 8B F1 8A 86 48 39 00 00");
-            o.commandReleased = at("57 8B F9 8A 87 48 39 00 00 84 C0 75 06");
+            o.characterReceived = at("8B 54 24 04 66 83 FA 20 72 ? 8A 81 ? ? ? ? 84 C0 74 ? 89 54 24 04 81 C1");
+            o.mousePressed = at("56 8B F1 8A 86 ? ? ? ? 84 C0 0F 84 ? ? ? ? 8A 86 ? ? ? ? 84 C0 74 ? 8B 44 24 0C");
+            auto mouseReleased = hook::module_pattern(module, "56 8B F1 8A 86 ? ? ? ? 84 C0 0F 84 ? ? ? ? 8A 86 ? ? ? ? 84 C0 0F 85 ? ? ? ? 8B 86 ? ? ? ? 53 8B 5C 24 0C 57 8B 7C 24 14 8D 8E ? ? ? ? 57 53 FF 50 28 8B 96");
+            o.mouseReleased = uint32_t(reinterpret_cast<uintptr_t>(mouseReleased.get_first()) - base);
+            o.ready = *mouseReleased.get_first<uint32_t>(5);
+            o.messageBoxShown = *mouseReleased.get_first<uint32_t>(19);
+            o.playerMenus = *mouseReleased.get_first<uint32_t>(33);
+            o.systemMenus = *mouseReleased.get_first<uint32_t>(60);
+            // The interface manager's destructor hands its screen manager to that class's destructor
+            const uint32_t* screens = nullptr;
+            hook::module_pattern(module, "8D 8E ? ? ? ? E8").for_each_result([&](hook::pattern_match match)
+            {
+                if (uintptr_t(injector::GetBranchDestination(match.get<void>(6)).as_int()) == base + o.managerDestroyed)
+                    screens = match.get<uint32_t>(2);
+            });
+            o.screens = *screens;
             o.removed = at("56 8B F1 8B 4E 0C 83 C1 74 57 74 55");
             o.screenTerminated = at("56 6A 01 8B F1 E8 ? ? ? ? 8D 4E 18");
             o.screenDestroyed = at("53 56 8B F1 8A 46 04 33 DB 3A C3 57");
-            o.screenDeleted = at("56 8B F1 C7 06 ? ? ? ? E8 ? ? ? ? F6 44 24 08 01 74 09 56 E8 ? ? ? ? 83 C4 04 8B C6 5E C2 04 00 CC CC CC CC CC CC CC CC CC CC CC CC 53 8B 5C 24 08 84 DB 56 57 8B 3D ? ? ? ? 8B F1 0F 84");
-            o.managerTerminated = at("53 56 8B F1 8B 46 74 8D 4E 74 57 FF 50 0C");
-            o.managerDeleted = at("56 8B F1 E8 ? ? ? ? F6 44 24 08 01 74 09 56 E8 ? ? ? ? 83 C4 04 8B C6 5E C2 04 00 CC CC 55 8B EC 6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 1C 53 56 57 89 65 F0 8B F1 8B 55 08");
-            o.managerDestroyed = at("53 56 8B F1 C7 06 ? ? ? ? 8B 86 20 02 00 00");
-            o.interfaceTerminated = at("53 56 8B F1 8B 46 0C 33 DB 3B C3 74 2F");
-            o.interfaceDeleted = at("56 8B F1 E8 ? ? ? ? F6 44 24 08 01 74 09 56 E8 ? ? ? ? 83 C4 04 8B C6 5E C2 04 00 CC CC A1 ? ? ? ? 81 EC 98 00 00 00");
-            o.interfaceDestroyed = at("56 8B F1 8B 86 28 29 00 00 57 33 FF");
-            o.shellDestroyed = at("83 EC 08 53 55 56 8B F1 8D 4E 08 C7 06 ? ? ? ?");
-            o.shellTerminated = at("51 56 8B F1 8B 0D ? ? ? ? 85 C9 74 27");
             o.textDeleted = at("56 8B F1 57 C7 06 ? ? ? ? FF 15 ? ? ? ? 8D 7E 54 8B CF E8 ? ? ? ? 8D 4F 30 FF 15 ? ? ? ? 8B CE");
             o.allocate = at("E8 ? ? ? ? 84 C0 74 11 8B 0D ? ? ? ? 8B 54 24 04 8B 01 52 FF 50 04");
             o.free = at("E8 ? ? ? ? 84 C0 74 11 8B 0D ? ? ? ? 8B 54 24 04 8B 01 52 FF 50 08");
             o.textConstruct = at("56 8B F1 E8 ? ? ? ? 8D 4E 54 C7 06 ? ? ? ?");
             o.textCreate = at("56 8B F1 8B 4C 24 0C 8B 06 51 8B CE");
-            o.textSet = at("83 C1 54 E9 ? ? ? ? CC CC CC CC CC CC CC CC 83 EC 28");
             o.textFontSize = at("8B 44 24 04 85 C0 56 8B F1 75 06 32 C0 5E C2 04 00 85 C0 89 44 24 08 DB 44 24 08 89 86 D0 00 00 00");
             o.stringBuild = at("81 EC 84 00 00 00 56 8B F1 8B 46 44");
             o.textBounds = at("8B 44 24 04 50 83 C1 54 E8 ? ? ? ?");
@@ -136,12 +159,9 @@ export namespace CondemnedMenuNative
             ::overlaySecond.SetAddress(base + o.overlaySecond);
             o.connection = operand("8B 35 ? ? ? ? 8B B6 B8 00 00 00", 2);
             ::connection.SetAddress(base + o.connection);
-            o.gameState = operand("89 3D ? ? ? ? 39 BE 38 23 00 00", 2);
+            o.gameState = operand("56 8B F1 57 C7 06 ? ? ? ? 33 FF 89 3D ? ? ? ? 39 BE", 14);
             ::gameState.SetAddress(base + o.gameState);
             o.textTable = operand("C7 06 ? ? ? ? E8 ? ? ? ? 33 C0 89 86 D0 00 00 00", 2);
-            o.interfaceTable = operand("C7 06 ? ? ? ? 74 19 8B 0D ? ? ? ?", 2);
-            o.managerTable = operand("C7 06 ? ? ? ? 8B 86 20 02 00 00", 2);
-            o.screenTable = operand("C7 06 ? ? ? ? 88 8E A8 01 00 00", 2);
             return o;
         }();
         return offsets;
@@ -192,7 +212,7 @@ export namespace CondemnedMenuNative
         bool SetText(void* row, const wchar_t* text) const
         {
             if (!Row(row) || !text) return false;
-            Function<void (__thiscall*)(void*, const wchar_t*)>(Rva().textSet)(row, text);
+            Function<void (__thiscall*)(void*, const wchar_t*)>(Rva().stringSet)(reinterpret_cast<uint8_t*>(row) + 84, text);
             return true;
         }
         bool FontSize(void* row, uint32_t height) const
@@ -246,8 +266,8 @@ export namespace CondemnedMenuNative
             if (!out.module) return {};
             out.interfaceManager = Read<void*>((Rva(), ::interfaceManager.get_ptr()), 0).value_or(nullptr);
             if (!out.interfaceManager || Read<uintptr_t>(out.interfaceManager, 0) != out.module + Rva().interfaceTable ||
-                !Read<uint8_t>(out.interfaceManager, 14664).value_or(0)) return {};
-            out.manager = reinterpret_cast<uint8_t*>(out.interfaceManager) + 15816;
+                !Read<uint8_t>(out.interfaceManager, Rva().ready).value_or(0)) return {};
+            out.manager = reinterpret_cast<uint8_t*>(out.interfaceManager) + Rva().screens;
             if (Read<uintptr_t>(out.manager, 0) != out.module + Rva().managerTable) return {};
             out.screen = Read<void*>(out.manager, 96).value_or(nullptr);
             out.screenId = Read<uint32_t>(out.manager, 88).value_or(UINT32_MAX);
@@ -273,8 +293,8 @@ export namespace CondemnedMenuNative
         bool ScreenMode() const { return Read<uint32_t>(interfaceManager, 8) == 6; }
         bool Covered() const
         {
-            // CMessageBox embedded at interfaceManager+9100, active byte+1400.
-            if (Read<uint8_t>(interfaceManager, 10500).value_or(1)) return true;
+            // The message box embedded in the interface manager
+            if (Read<uint8_t>(interfaceManager, Rva().messageBoxShown).value_or(1)) return true;
             // These two overlay providers suppress native interfaceManager input first.
             Rva();
             for (auto address : { ::overlayFirst.get_ptr(), ::overlaySecond.get_ptr() })
@@ -283,7 +303,7 @@ export namespace CondemnedMenuNative
                 if (overlay && Read<uint8_t>(overlay, 1048).value_or(1)) return true;
             }
             // Both native menu managers receive input before the screen manager.
-            for (auto offset : {1444u, 4920u})
+            for (auto offset : { Rva().playerMenus, Rva().systemMenus })
                 if (Read<void*>(interfaceManager, offset + 8).value_or(nullptr)) return true;
             return false;
         }
@@ -1230,7 +1250,7 @@ export namespace CondemnedMenuNative
         {
             const auto& view = ready.view;
             if (Read<void*>((Rva(), ::interfaceManager.get_ptr()), 0) != view.interfaceManager ||
-                !Read<uint8_t>(view.interfaceManager, 14664).value_or(0) ||
+                !Read<uint8_t>(view.interfaceManager, Rva().ready).value_or(0) ||
                 Read<uintptr_t>(view.interfaceManager, 0) != view.module + Rva().interfaceTable ||
                 Read<uintptr_t>(view.manager, 0) != view.module + Rva().managerTable ||
                 Read<void*>(view.screen, 12) != view.manager || Read<uint32_t>(view.screen, 16) != view.screenId) return false;
@@ -1937,7 +1957,7 @@ export namespace CondemnedMenuNative
     {
         if (owner->logical.settings.IsOpen()) owner->logical.settings.Cancel();
         owner->logical.pending.Clear();
-        if (owner->Registered() && (Read<uint8_t>(owner->ready.view.interfaceManager, 10500).value_or(0) ||
+        if (owner->Registered() && (Read<uint8_t>(owner->ready.view.interfaceManager, Rva().messageBoxShown).value_or(0) ||
             Read<void*>(owner->ready.view.screen, 216).value_or(nullptr)))
         { owner->logical.returnPending = true; return; }
         owner->logical.returnPending = false;
@@ -2122,7 +2142,7 @@ export namespace CondemnedMenuNative
             const auto now = View::Get(reinterpret_cast<HMODULE>(host->api.Base()), owner->Table());
             // Preserve a covered session. No API/native mutations while a modal
             // or another native menu manager temporarily covers this screen.
-            if (Read<uint8_t>(owner->ready.view.interfaceManager, 10500).value_or(0) ||
+            if (Read<uint8_t>(owner->ready.view.interfaceManager, Rva().messageBoxShown).value_or(0) ||
                 Read<void*>(owner->ready.view.screen, 216).value_or(nullptr) ||
                 (now && now->Covered())) return;
             if (!now || !now->Same(owner->ready.view) || !now->ScreenMode())

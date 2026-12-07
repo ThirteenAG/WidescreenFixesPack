@@ -162,6 +162,7 @@ namespace
     // +28), then Default, Offset, Scale, DeadZoneMin, DeadZoneMax, DeadZoneValue, CommandMin, CommandMax.
     constexpr const wchar_t* PadDevice = L"Xidi Virtual Controller 1";
     uint8_t** commands = nullptr;
+    uint32_t bindingsOffset = 0;
     void* (__thiscall* constructBinding)(void*) = nullptr;
     int(__thiscall* addBinding)(void*, const void*) = nullptr;
     void(__thiscall* destroyBinding)(void*) = nullptr;
@@ -191,7 +192,7 @@ namespace
 
     BindingList& ProfileBindings(void* profile, size_t command)
     {
-        return reinterpret_cast<BindingList*>(*reinterpret_cast<uint8_t**>(static_cast<uint8_t*>(profile) + 0x150))[command];
+        return reinterpret_cast<BindingList*>(*reinterpret_cast<uint8_t**>(static_cast<uint8_t*>(profile) + bindingsOffset))[command];
     }
 
     // A profile without controller bindings (made before the controller defaults existed) gets them next to its own
@@ -417,7 +418,8 @@ public:
             commands = *pattern.get_first<uint8_t**>(51);
             loadBindings = safetyhook::create_inline(pattern.get_first(), LoadBindings);
 
-            pattern = hook::pattern(gameClient, "8B B3 50 01 00 00 8B 44 24 10 8D 4C 24 48 03 F0 E8 ? ? ? ? 50 8B CE E8 ? ? ? ? 8D 4C 24 48 E8");
+            pattern = hook::pattern(gameClient, "8B B3 ? ? ? ? 8B 44 24 10 8D 4C 24 48 03 F0 E8 ? ? ? ? 50 8B CE E8 ? ? ? ? 8D 4C 24 48 E8");
+            bindingsOffset = *pattern.get_first<uint32_t>(2);
             constructBinding = reinterpret_cast<decltype(constructBinding)>(injector::GetBranchDestination(pattern.get_first(16)).as_int());
             addBinding = reinterpret_cast<decltype(addBinding)>(injector::GetBranchDestination(pattern.get_first(24)).as_int());
             destroyBinding = reinterpret_cast<decltype(destroyBinding)>(injector::GetBranchDestination(pattern.get_first(33)).as_int());
@@ -434,7 +436,7 @@ public:
             input = *pattern.get_first<void**>(1);
 
             triggerName = safetyhook::create_inline(hook::pattern(gameClient, "81 EC 44 08 00 00 53 56 E8 ? ? ? ? 8A 0D").get_first(), TriggerName);
-            triggerText = safetyhook::create_inline(hook::pattern(gameClient, "A0 ? ? ? ? 81 EC 68 08 00 00 A8 01 75 27").get_first(), TriggerText);
+            triggerText = safetyhook::create_inline(hook::pattern(gameClient, "A0 ? ? ? ? 81 EC 68 08 00 00 A8 01 75").get_first(), TriggerText);
 
             pattern = hook::pattern(gameClient, "6A 20 8B CE FF 50 3C 8B 0D ? ? ? ? 50 E8");
             hintNote = *pattern.get_first<void**>(9);

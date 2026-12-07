@@ -22,6 +22,7 @@ export namespace CondemnedCinematics
     inline std::atomic<int> borders{ 3 };
     inline std::atomic<bool> animated{ true };
     inline SafetyHookMid topHook, bottomHook;
+    inline uint32_t activeOffset = 0;
 
     inline void Side(void* draw, const Vertex* quad, float left, float right, float height)
     {
@@ -46,7 +47,7 @@ export namespace CondemnedCinematics
         const int mode = borders;
         if (!animated)
         {
-            const bool active = *reinterpret_cast<const uint8_t*>(context.edi + 0x2962) != 0;
+            const bool active = *reinterpret_cast<const uint8_t*>(context.edi + activeOffset) != 0;
             for (int i = 0; i < 4; ++i)
                 quad[i].color = active ? 0xFF000000 : 0;
         }
@@ -73,6 +74,7 @@ export namespace CondemnedCinematics
     {
         auto top = hook::pattern(gameClient, "6A 01 8D 4C 24 28 51 8B C8 FF 52 40 D9 44 24 1C 8B 54 24 14");
         auto bottom = hook::pattern(gameClient, "6A 01 8D 4C 24 28 51 8B C8 FF 52 40 5F 5E 5D 5B 83 C4 54 C3");
+        activeOffset = *hook::pattern(gameClient, "8A 87 ? ? ? ? BE 00 00 80 3F 74 ? 84 C0 75").get_first<uint32_t>(2);
         const auto refresh = []()
         {
             borders = std::clamp(FixSettings().Int("MAIN.CutsceneBorders"), 0, 3);
