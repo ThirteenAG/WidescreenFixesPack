@@ -615,6 +615,15 @@
       "step": 1
     },
     {
+      "id": "MAIN.ToggleCrouch",
+      "type": "bool",
+      "default": false,
+      "label": "@MAIN.ToggleCrouch",
+      "description": "@MAIN.ToggleCrouch.description",
+      "page": "controls",
+      "apply": "live"
+    },
+    {
       "id": "MAIN.GamepadIcons",
       "type": "choice",
       "default": 0,

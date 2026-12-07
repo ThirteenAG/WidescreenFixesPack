@@ -110,6 +110,8 @@
   "update.availablesite": "{name} {version} está disponible en {page}",
   "MAIN.RawInputMouse": "Entrada directa del ratón",
   "MAIN.RawInputMouse.description": "Usa los datos relativos de DirectInput sin el límite de velocidad por fotograma. Conserva la sensibilidad y la inversión del juego. Desactivado restaura el límite original.",
+  "MAIN.ToggleCrouch": "Alternar agacharse",
+  "MAIN.ToggleCrouch.description": "Pulsa una vez para agacharte y otra para levantarte. Desactivado: hay que mantener pulsado.",
   "MAIN.ResX": "Resolución X",
   "MAIN.ResX.description": "Anchura de salida; 0 usa la resolución del escritorio. Requiere reiniciar.",
   "MAIN.ResY": "Resolución Y",

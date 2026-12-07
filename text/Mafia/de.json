@@ -110,6 +110,8 @@
   "update.availablesite": "{name} {version} ist auf {page} verfügbar.",
   "MAIN.RawInputMouse": "Direkte Mauseingabe",
   "MAIN.RawInputMouse.description": "Nutzt die relativen DirectInput-Mausdaten ohne Geschwindigkeitslimit pro Bild. Empfindlichkeit und Achsenumkehr bleiben erhalten. Aus stellt das ursprüngliche Limit wieder her.",
+  "MAIN.ToggleCrouch": "Ducken umschalten",
+  "MAIN.ToggleCrouch.description": "Einmal drücken zum Ducken, erneut zum Aufstehen. Aus: Taste gedrückt halten.",
   "MAIN.ResX": "Auflösung X",
   "MAIN.ResX.description": "Ausgabebreite; 0 verwendet die Desktopauflösung. Neustart erforderlich.",
   "MAIN.ResY": "Auflösung Y",

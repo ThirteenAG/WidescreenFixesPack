@@ -1125,13 +1125,13 @@ export namespace MafiaMenu
         play(sound, 1, 1);
     }
     // Up/Down: the next selectable row, wrapping at the ends; disabled settings are passed over
-    bool Step(const std::shared_ptr<Context>& owner, int direction)
+    template<class Alive> bool Step(const std::shared_ptr<Context>& owner, int direction, Alive&& current)
     {
         auto& model = owner->model;
         std::vector<std::optional<RWGTAMenu::Row>> rows;
         for (auto* row : Foreign([&] { return model.ListRows(owner->menuPage, true); }))
             rows.push_back(row ? std::optional<RWGTAMenu::Row>(*row) : std::nullopt);
-        if (!Current(owner)) return false;
+        if (!current()) return false;
         auto& window = model.Window(owner->menuPage);
         bool moved = false;
         for (size_t tries = 0; tries < rows.size(); ++tries)
@@ -1141,7 +1141,7 @@ export namespace MafiaMenu
             const auto& row = rows[std::min(window.Selected(), rows.size() - 1)];
             if (!row || RWGTAMenu::Model::Opens(*row)) break;
             const bool enabled = Foreign([&] { return model.Enabled(*row, owner->source->pause); });
-            if (!Current(owner)) return false;
+            if (!current()) return false;
             if (enabled) break;
         }
         return moved;
@@ -1163,7 +1163,7 @@ export namespace MafiaMenu
             bool moved = false;
             switch (action.scroll)
             {
-                case Scroll::Step: moved = Step(owner, action.direction); break;
+                case Scroll::Step: moved = Step(owner, action.direction, [&] { return Current(owner); }); break;
                 case Scroll::Page: moved = window.Page(action.direction); break;
                 case Scroll::Edge: moved = window.Edge(action.direction); break;
                 case Scroll::Wheel:
@@ -1816,7 +1816,7 @@ export namespace MafiaMenu
                 bool moved = false;
                 switch (scrolled)
                 {
-                    case Scroll::Step: moved = Step(owner, scrolledDirection); break;
+                    case Scroll::Step: moved = Step(owner, scrolledDirection, [&] { return page && *stack == page && session == owner; }); break;
                     case Scroll::Page: moved = window.Page(scrolledDirection); break;
                     case Scroll::Edge: moved = window.Edge(scrolledDirection); break;
                     default: break;

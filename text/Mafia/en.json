@@ -110,6 +110,8 @@
   "update.availablesite": "{name} {version} is available at {page}",
   "MAIN.RawInputMouse": "Raw mouse input",
   "MAIN.RawInputMouse.description": "Uses native relative DirectInput mouse counts without the per-frame speed cap. Keeps the game sensitivity and inversion. Off restores the original limit.",
+  "MAIN.ToggleCrouch": "Toggle Crouch",
+  "MAIN.ToggleCrouch.description": "Press once to crouch and again to stand up. Off: crouch while the control is held.",
   "MAIN.ResX": "Res X",
   "MAIN.ResX.description": "Output width; 0 uses the desktop resolution. Restart required.",
   "MAIN.ResY": "Res Y",

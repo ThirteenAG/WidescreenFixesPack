@@ -110,6 +110,8 @@
   "update.availablesite": "{name} {version} è disponibile su {page}",
   "MAIN.RawInputMouse": "Input mouse diretto",
   "MAIN.RawInputMouse.description": "Usa i movimenti relativi DirectInput senza il limite di velocità per fotogramma. Mantiene sensibilità e inversione del gioco. Disattivato ripristina il limite originale.",
+  "MAIN.ToggleCrouch": "Accovacciati a pressione",
+  "MAIN.ToggleCrouch.description": "Premi una volta per accovacciarti, di nuovo per rialzarti. Disattivato: tieni premuto.",
   "MAIN.ResX": "Risoluzione X",
   "MAIN.ResX.description": "Larghezza video; 0 usa la risoluzione del desktop. Riavvio richiesto.",
   "MAIN.ResY": "Risoluzione Y",

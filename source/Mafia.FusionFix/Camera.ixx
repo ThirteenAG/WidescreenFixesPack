@@ -14,12 +14,12 @@ import ComVars;
 namespace Camera
 {
     struct Vector { float x, y, z; };
-    SafetyHookInline shUpdate, shPlace, shAim, shSeat, shOnFoot;
+    SafetyHookInline shUpdate, shPlace, shAim, shSeat, shOnFoot, shResetPlayer;
     uintptr_t owner, vehicle;
     uint32_t inputFrame, consumedFrame;
     DWORD inputTick, cameraTick;
     float dt, yaw, pitch, idleTimer;
-    std::atomic<bool> FreeCamera{ false }, RawMouse{ false };
+    std::atomic<bool> FreeCamera{ false }, RawMouse{ false }, ToggleCrouch{ false };
     std::atomic<float> CameraReturnTimeout{ 3.0f }, CameraReturnSpeed{ 2.0f };
     bool engaged;
     constexpr float pi = std::numbers::pi_v<float>;
@@ -105,7 +105,7 @@ namespace Camera
         });
     }
 
-    int __fastcall ControlOnFoot(uintptr_t _this, void*, uint32_t elapsed, float* actions, float* events)
+    int LookOnFoot(uintptr_t _this, uint32_t elapsed, float* actions, float* events)
     {
         if (LookInput.stickX == 0.0f && LookInput.stickY == 0.0f)
             return shOnFoot.unsafe_thiscall<int>(_this, elapsed, actions, events);
@@ -118,6 +118,52 @@ namespace Camera
             actions[19] = y;
             return result;
         });
+    }
+
+    // Toggled crouching: the crouch the player asked for, and a press the game hasn't acted on yet
+    bool crouchWanted, crouchPressed;
+
+    void StandUp()
+    {
+        crouchWanted = crouchPressed = false;
+    }
+
+    // The game crouches while one of the two crouch actions is held. It decides itself when the stance can change: not
+    // in the air or in a scripted move, and no standing up under a low ceiling.
+    int __fastcall ControlOnFoot(uintptr_t _this, void*, uint32_t elapsed, float* actions, float* events)
+    {
+        if (!ToggleCrouch.load(std::memory_order_relaxed))
+        {
+            StandUp();
+            return LookOnFoot(_this, elapsed, actions, events);
+        }
+        constexpr size_t action = 14, alternate = 15;
+        auto& crouched = Field<uint8_t>(_this, 0x1E4);
+        // The game ended the crouch
+        if (!crouched) crouchWanted = false;
+        if (events[action] != 0.0f || events[alternate] != 0.0f)
+            crouchPressed = true;
+        else if (actions[action] <= 0.25f && actions[alternate] <= 0.25f)
+            crouchPressed = false;
+        const bool crouch = crouchWanted != crouchPressed;
+        const float first = std::exchange(actions[action], crouch ? 1.0f : 0.0f), second = std::exchange(actions[alternate], 0.0f);
+        const int result = LookOnFoot(_this, elapsed, actions, events);
+        actions[action] = first;
+        actions[alternate] = second;
+        // A press that came too early, in a jump for example, counts for as long as the key stays down
+        if (!crouch || crouched)
+        {
+            crouchWanted = crouch;
+            crouchPressed = false;
+        }
+        return result;
+    }
+
+    // A level or a saved game starts
+    int __fastcall ResetPlayer(uintptr_t _this)
+    {
+        StandUp();
+        return shResetPlayer.unsafe_thiscall<int>(_this);
     }
 
     int __fastcall UpdateCamera(uintptr_t _this, void*, uint32_t elapsed)
@@ -149,6 +195,7 @@ namespace Camera
         GameplayCamera = Field<uintptr_t>(_this, 4);
         // The car is set in every car view, the road, hood and wheel views included
         GameplayDriving = Field<uintptr_t>(_this, 12) && !Field<uint8_t>(_this, 32);
+        if (GameplayDriving) StandUp();
         GameplayFovEnabled = GameplayCamera && !(nControlFlags & 1) &&
             (mode == 1 || (mode >= 7 && mode <= 9)) && !Field<uint8_t>(_this, 32) &&
             !Field<uint8_t>(_this, 148) && std::abs(Field<float>(_this, 48)) <= 0.001f;
@@ -257,8 +304,9 @@ export void InitCamera()
         CameraReturnTimeout.store(number("CAMERA.CameraReturnTimeout", 3.0f), std::memory_order_relaxed);
         CameraReturnSpeed.store(number("CAMERA.CameraReturnSpeed", 2.0f), std::memory_order_relaxed);
         FreeCamera.store(settings.Get("CAMERA.FreeCamera") == "1", std::memory_order_relaxed);
+        ToggleCrouch.store(settings.Get("MAIN.ToggleCrouch") == "1", std::memory_order_relaxed);
     };
-    for (const auto id : { "CAMERA.FreeCamera", "CAMERA.CameraReturnTimeout", "CAMERA.CameraReturnSpeed", "MAIN.RawInputMouse" })
+    for (const auto id : { "CAMERA.FreeCamera", "CAMERA.CameraReturnTimeout", "CAMERA.CameraReturnSpeed", "MAIN.RawInputMouse", "MAIN.ToggleCrouch" })
         FixSettings().OnChange(id, updateSettings);
     updateSettings();
     shUpdate = safetyhook::create_inline(update.get_first(), UpdateCamera);
@@ -279,4 +327,6 @@ export void InitCamera()
     shSeat = safetyhook::create_inline(seat.get_first(), SeatCamera);
     auto onFoot = hook::pattern("64 A1 00 00 00 00 6A FF 68 ? ? ? ? 50 64 89 25 00 00 00 00 81 EC ? ? ? ? 55 8B AC 24 ? ? ? ? 56 8B F1 57 8B BE AC 0A 00 00 8B 8E B0 0A 00 00 03 FD");
     shOnFoot = safetyhook::create_inline(onFoot.get_first(), ControlOnFoot);
+    auto resetPlayer = hook::pattern("53 56 8B F1 33 DB 83 C8 FF 68 FF FF 00 00 66 C7 86 9C 0A 00 00 FF FF");
+    shResetPlayer = safetyhook::create_inline(resetPlayer.get_first(), ResetPlayer);
 }
