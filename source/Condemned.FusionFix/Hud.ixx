@@ -4,12 +4,13 @@ module;
 #include <d3d9.h>
 #include "FixSettings.hpp"
 #include <charconv>
-#include <array>
+#include <limits>
 #include <cmath>
 #include <utility>
 #include <format>
 #include <string>
 #include <algorithm>
+#include <vector>
 
 export module Hud;
 
@@ -21,6 +22,7 @@ export namespace CondemnedHud
 {
     inline std::atomic<float> constraint{ 0.0f };
     inline SafetyHookInline rectangleHook;
+    inline float notebookRight = 0.0f;  // where the forensic notebook's pages end, in pixels
 
     inline float Number(std::string_view text)
     {
@@ -46,7 +48,7 @@ export namespace CondemnedHud
         return std::isfinite(value) && value > 0.0f ? std::clamp(value, 4.0f / 3.0f, 32.0f / 9.0f) : 0.0f;
     }
 
-    inline float* __stdcall Rectangle(float* rectangle, float width, float height)
+    inline float* LayOut(float* rectangle, float width, float height)
     {
         rectangle[0] = rectangle[1] = 0.0f;
         rectangle[2] = rectangle[3] = 1.0f;
@@ -81,184 +83,218 @@ export namespace CondemnedHud
         reinterpret_cast<UpdateLayout>((*reinterpret_cast<void***>(hud))[6])(hud);
     }
 
-    // Menus: their layout is made for 16:9 and was stretched to the screen's width on wider screens. While the screen
-    // manager draws, the screen-space 2D transform puts everything in a centred 16:9 box, and the mouse positions it
-    // passes to the menus are mapped into that box.
-    inline thread_local int menuDepth = 0;
-    inline float screenWidth = 0.0f, screenHeight = 0.0f;
-
-    // Width of the 16:9 box as a part of the screen width, 1 on screens up to 16:9
-    inline float MenuBoxScale()
+    // Menus, loading screens, credits and subtitles have a 640x480 layout space that the game stretches to the screen,
+    // made for 16:9. On wider screens their code reads a layout of its own with the size of a 16:9 area, so texts wrap,
+    // centre and end as at 16:9, and their drawing and the mouse are moved to the centred area.
+    struct Layout
     {
-        if (!(screenWidth > 0.0f) || !(screenHeight > 0.0f))
-            return 1.0f;
-        return (std::min)(1.0f, screenHeight * (16.0f / 9.0f) / screenWidth);
+        uint32_t unused[4];
+        float scaleX, scaleY;
+        uint32_t width, height;
+    };
+
+    inline Layout menuLayout{ {}, 1.0f, 1.0f, 0, 0 };
+    inline Layout* menuLayoutPointer = &menuLayout;
+    inline float menuLeft = 0.0f;   // the area's left edge on the screen, in pixels
+    inline thread_local int menuDepth = 0;
+    inline SafetyHookInline ScreenSizeHook;
+
+    // The game takes over the screen size; its menus may ask for it through their own layout
+    inline void __fastcall ScreenSize(Layout* layout, void*)
+    {
+        ScreenSizeHook.unsafe_thiscall<void>(layout);
+        const auto width = layout->width;
+        menuLayout.width = (std::min)(width, uint32_t(std::lround(layout->height * (16.0f / 9.0f))));
+        menuLayout.height = layout->height;
+        menuLayout.scaleX = float(menuLayout.width) / 640.0f;
+        menuLayout.scaleY = layout->scaleY;
+        menuLeft = std::floor(float(width - menuLayout.width) * 0.5f);
     }
 
     // The screen-space transform's x row (scale, offset) of a draw inside the menus
-    inline void MenuTransform(float width, float height, float& scaleX, float& offsetX)
+    inline void MenuTransform(float scaleX, float& offsetX)
     {
-        screenWidth = width;
-        screenHeight = height;
-        if (menuDepth <= 0)
-            return;
-        const float box = MenuBoxScale();
-        scaleX *= box;
-        offsetX = -box;
+        if (menuDepth > 0)
+            offsetX += scaleX * menuLeft;
     }
 
-    inline int MenuX(int x)
+    inline SafetyHookInline WindowMessageHook;
+
+    inline LRESULT CALLBACK WindowMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     {
-        const float box = MenuBoxScale();
-        if (box >= 1.0f)
-            return x;
-        const float left = screenWidth * (1.0f - box) * 0.5f;
-        return int(std::lround((float(x) - left) / box));
+        if (message >= WM_MOUSEMOVE && message <= WM_RBUTTONDBLCLK)
+            lParam = MAKELPARAM(short(LOWORD(lParam)) - int(menuLeft), HIWORD(lParam));
+        return WindowMessageHook.unsafe_stdcall<LRESULT>(window, message, wParam, lParam);
     }
 
-    using ScreenRender = char(__thiscall*)(void*);
-    using ScreenMouse = char(__thiscall*)(void*, int, int);
-    inline ScreenRender RenderOriginal = nullptr;
-    inline std::array<std::array<ScreenMouse, 7>, 3> MouseOriginal{};
-    inline SafetyHookInline MenuRenderHook;
-
-    // The screen manager (front end, pause and loading screens) and the menu managers (in-game menus) draw
-    inline char __fastcall Render(void* manager, void*)
+    // What draws in the 16:9 area: the screen manager (front end), the menu managers and their menus (in game), the
+    // message box, the loading screen and the credits
+    template<int Tag>
+    struct MenuDraw
     {
+        static inline SafetyHookInline hook;
+
+        static uintptr_t __fastcall Draw(void* self, void*)
+        {
+            ++menuDepth;
+            const auto result = hook.unsafe_thiscall<uintptr_t>(self);
+            --menuDepth;
+            return result;
+        }
+
+        static void Install(void* function)
+        {
+            hook = safetyhook::create_inline(function, &Draw);
+        }
+    };
+
+    // Messages the game shows while it is busy ("rebinding textures"): drawn with the screen's own layout
+    inline SafetyHookInline BusyMessageHook;
+
+    inline int __fastcall BusyMessage(Layout* layout, void*, const wchar_t* text, int size)
+    {
+        const auto scale = std::exchange(layout->scaleX, menuLayout.scaleX);
         ++menuDepth;
-        const char result = RenderOriginal(manager);
+        const auto result = BusyMessageHook.unsafe_thiscall<int>(layout, text, size);
         --menuDepth;
+        layout->scaleX = scale;
         return result;
     }
 
-    inline char __fastcall MenuRender(void* manager, void*)
+    // Untextured quads over the whole area (the darkening behind the in-game menus, fades) cover the whole screen
+    template<int Stride>
+    bool Widen(float* quads, int count)
     {
-        ++menuDepth;
-        const char result = MenuRenderHook.unsafe_thiscall<char>(manager);
-        --menuDepth;
-        return result;
+        bool widened = false;
+        const float width = float(menuLayout.width);
+        for (float* quad = quads; quad != quads + count * 4 * Stride; quad += 4 * Stride)
+        {
+            float minX = quad[0], maxX = quad[0];
+            bool flat = true;
+            for (int v = 1; v < 4; ++v)
+            {
+                const float* vertex = quad + v * Stride;
+                minX = (std::min)(minX, vertex[0]);
+                maxX = (std::max)(maxX, vertex[0]);
+                if constexpr (Stride > 4)
+                    flat = flat && vertex[4] == quad[4] && vertex[5] == quad[5];
+            }
+            if (!flat || minX > 0.5f || maxX < width - 0.5f)
+                continue;
+            for (int v = 0; v < 4; ++v)
+                quad[v * Stride] = quad[v * Stride] == minX ? -menuLeft - 1.0f : width + menuLeft + 1.0f;
+            widened = true;
+        }
+        return widened;
     }
 
-    // A menu's own drawing (panel and items), also when something else than a menu manager draws it
-    inline SafetyHookInline MenuPanelHook;
-
-    inline char __fastcall MenuPanel(void* menu, void*)
-    {
-        ++menuDepth;
-        const char result = MenuPanelHook.unsafe_thiscall<char>(menu);
-        --menuDepth;
-        return result;
-    }
-
-    // Untextured quads (position, colour): one over the whole screen (the darkening behind the in-game menus, fades)
-    // keeps covering it
     using DrawFlatQuads = int(__thiscall*)(void*, float*, int);
     inline DrawFlatQuads DrawFlatQuadsOriginal = nullptr;
 
+    // Position (3), colour
     inline int __fastcall FlatQuads(void* drawPrim, void*, float* quads, int count)
     {
-        const float box = MenuBoxScale();
-        if (menuDepth > 0 && box < 1.0f && quads && count > 0)
-        {
-            constexpr int stride = 4;
-            const float left = screenWidth * (1.0f - box) * 0.5f;
-            for (int q = 0; q < count; ++q)
-            {
-                float* quad = quads + q * 4 * stride;
-                float minX = quad[0], maxX = quad[0];
-                for (int v = 1; v < 4; ++v)
-                {
-                    minX = (std::min)(minX, quad[v * stride]);
-                    maxX = (std::max)(maxX, quad[v * stride]);
-                }
-                if (minX <= 0.5f && maxX >= screenWidth - 0.5f)
-                    for (int v = 0; v < 4; ++v)
-                        quad[v * stride] = (quad[v * stride] - left) / box;
-            }
-        }
+        if (menuDepth > 0 && menuLeft > 0.0f)
+            Widen<4>(quads, count);
         return DrawFlatQuadsOriginal(drawPrim, quads, count);
     }
 
-    template<size_t Table, size_t I>
-    char __fastcall Mouse(void* manager, void*, int x, int y)
+    // Movie screens (menu backgrounds, extras, credits) place their video on the whole screen
+    inline SafetyHookInline MovieFrameHook;
+
+    inline void __stdcall MovieFrame(void* video)
     {
-        return MouseOriginal[Table][I](manager, MenuX(x), y);
+        const auto depth = std::exchange(menuDepth, 0);
+        MovieFrameHook.unsafe_stdcall<void>(video);
+        menuDepth = depth;
     }
 
-    // Seven mouse button and move handlers (x, y) from the given slot on
-    template<size_t Table>
-    void HookMouse(void** table, size_t first)
+    // The notebook's spine is at the right edge of the rectangle; its pages end a little inside it, behind the spine
+    inline float* __stdcall Rectangle(float* rectangle, float width, float height)
     {
-        [&]<size_t... I>(std::index_sequence<I...>)
-        {
-            ((MouseOriginal[Table][I] = reinterpret_cast<ScreenMouse>(table[first + I]),
-                injector::WriteMemory(&table[first + I], &Mouse<Table, I>, true)), ...);
-        }(std::make_index_sequence<7>{});
-    }
-
-    // Text in the menus keeps its glyph widths (fonts are sized by height): each string is placed in the box at its
-    // left edge, and its quads are widened by the inverse of the box scale around that edge before the transform.
-    inline thread_local int textDepth = 0;
-    inline thread_local bool textAnchored = false;
-    inline thread_local float textAnchor = 0.0f;
-
-    template<int Slot>
-    struct TextHook
-    {
-        static inline SafetyHookInline hook;
-    };
-
-    template<int Tag, typename... Args>
-    int __stdcall Text(Args... args)
-    {
-        ++textDepth;
-        textAnchored = false;
-        const int result = TextHook<Tag>::hook.template unsafe_stdcall<int>(args...);
-        --textDepth;
-        return result;
+        LayOut(rectangle, width, height);
+        notebookRight = rectangle[2] * width - height * 0.01f;
+        return rectangle;
     }
 
     using DrawQuads = int(__thiscall*)(void*, float*, int);
     inline DrawQuads DrawQuadsOriginal = nullptr;
 
+    // The forensic notebook: its closed pages lie beyond the spine, which the screen edge hid. They show in a HUD box
+    // narrower than the screen, so they are cut off behind the spine.
+    inline SafetyHookInline NotebookHook;
+    inline uint32_t notebookItems = 0;
+    inline uint8_t itemQuad = 0;
+    inline thread_local const float* notebookSpine = nullptr;
+
+    inline void __fastcall Notebook(uint8_t* notebook, void*)
+    {
+        notebookSpine = reinterpret_cast<const float*>(notebook + notebookItems + itemQuad);
+        NotebookHook.unsafe_thiscall<void>(notebook);
+        notebookSpine = nullptr;
+    }
+
+    // Cuts upright quads off at the given left and right edges; the caller's quads stay as they are
+    inline float* CutQuads(float* quads, int count, float left, float right)
+    {
+        constexpr int stride = 6;   // per vertex: position (3), colour, u, v
+        bool inside = true;
+        for (int v = 0; v < count * 4; ++v)
+            inside = inside && quads[v * stride] >= left && quads[v * stride] <= right;
+        if (inside)
+            return quads;
+        static std::vector<float> cut;
+        cut.assign(quads, quads + size_t(count) * 4 * stride);
+        for (float* quad = cut.data(); quad != cut.data() + cut.size(); quad += 4 * stride)
+        {
+            const float* minimum = quad;
+            const float* maximum = quad;
+            for (int v = 1; v < 4; ++v)
+            {
+                const float* vertex = quad + v * stride;
+                if (vertex[0] < minimum[0]) minimum = vertex;
+                if (vertex[0] > maximum[0]) maximum = vertex;
+            }
+            const float x0 = minimum[0], x1 = maximum[0], u0 = minimum[4], u1 = maximum[4];
+            if (x0 == x1)
+                continue;
+            for (int v = 0; v < 4; ++v)
+            {
+                float* vertex = quad + v * stride;
+                if (vertex[0] != x0 && vertex[0] != x1)
+                    continue;
+                // Quads beyond an edge collapse on it
+                const float x = (std::clamp)(vertex[0], left, right);
+                vertex[4] = u0 + (u1 - u0) * (x - x0) / (x1 - x0);
+                vertex[0] = x;
+            }
+        }
+        return cut.data();
+    }
+
     inline int __fastcall Quads(void* drawPrim, void*, float* quads, int count)
     {
-        const float box = MenuBoxScale();
-        constexpr int stride = 6;   // per vertex: position (3), colour, u, v
-        if (textDepth <= 0 && menuDepth > 0 && box < 1.0f && quads && count > 0)
-        {
-            // Untextured quads over the whole screen (fades) keep covering it
-            const float left = screenWidth * (1.0f - box) * 0.5f;
-            for (int q = 0; q < count; ++q)
-            {
-                float* quad = quads + q * 4 * stride;
-                float minX = quad[0], maxX = quad[0];
-                bool flat = true;
-                for (int v = 1; v < 4; ++v)
-                {
-                    minX = (std::min)(minX, quad[v * stride]);
-                    maxX = (std::max)(maxX, quad[v * stride]);
-                    flat = flat && quad[v * stride + 4] == quad[4] && quad[v * stride + 5] == quad[5];
-                }
-                if (flat && minX <= 0.5f && maxX >= screenWidth - 0.5f)
-                    for (int v = 0; v < 4; ++v)
-                        quad[v * stride] = (quad[v * stride] - left) / box;
-            }
-        }
-        if (textDepth > 0 && menuDepth > 0 && box < 1.0f && quads && count > 0)
-        {
-            const int vertices = count * 4;
-            if (!textAnchored)
-            {
-                textAnchor = quads[0];
-                for (int i = 1; i < vertices; ++i)
-                    textAnchor = (std::min)(textAnchor, quads[i * stride]);
-                textAnchored = true;
-            }
-            for (int i = 0; i < vertices; ++i)
-                quads[i * stride] = textAnchor + (quads[i * stride] - textAnchor) / box;
-        }
+        if (notebookSpine && quads != notebookSpine)
+            quads = CutQuads(quads, count, std::numeric_limits<float>::lowest(), notebookRight);
+        else if (menuDepth > 0 && menuLeft > 0.0f && !Widen<6>(quads, count))
+            quads = CutQuads(quads, count, 0.0f, float(menuLayout.width));  // the menus park entries beyond the screen's edge
         return DrawQuadsOriginal(drawPrim, quads, count);
+    }
+
+    // Full-screen overlay effects (the death screen) without an aspect ratio of their own take the screen's, which
+    // stretches them. Beyond 16:9 they keep the 16:9 shape, large enough to cover the screen.
+    inline void InitOverlays()
+    {
+        auto pattern = hook::pattern(GetModuleHandleW(L"ClientFx.fxd"), "D8 74 24 38 D9 5C 24 5C 8B 77 3C 8B 06 83 C7 3C 48 50");
+        static auto OverlayHook = safetyhook::create_mid(pattern.get_first(8), [](SafetyHookContext& regs)
+        {
+            const auto value = [&regs](uint32_t offset) -> float& { return *reinterpret_cast<float*>(regs.esp + offset); };
+            const float screen = value(0x34) / value(0x30);
+            if ((value(0x74) != 0.0f && value(0x38) != 0.0f) || screen <= 16.0f / 9.0f)
+                return;
+            value(0x5C) = 16.0f / 9.0f;
+            value(0x44) *= screen / (16.0f / 9.0f);
+        }); //0x100194F9
     }
 
     // An engine interface instance by its registered name ("ILTDrawPrim.Default", ...)
@@ -285,41 +321,72 @@ export namespace CondemnedHud
 
     inline void InitMenus(HMODULE gameClient)
     {
-        // Text strings: the four drawing methods of the engine's texture strings
+        auto drawPrim = *reinterpret_cast<void***>(EngineInterface("ILTDrawPrim.Default"));
+        DrawQuadsOriginal = reinterpret_cast<DrawQuads>(drawPrim[17]);
+        injector::WriteMemory(&drawPrim[17], &Quads, true);
+        DrawFlatQuadsOriginal = reinterpret_cast<DrawFlatQuads>(drawPrim[16]);
+        injector::WriteMemory(&drawPrim[16], &FlatQuads, true);
+
+        const auto function = [gameClient](std::string_view bytes) { return hook::pattern(gameClient, bytes).get_first(); };
+        ScreenSizeHook = safetyhook::create_inline(function("A1 ? ? ? ? 81 EC 98 00 00 00 85 C0 56 8B F1 74 ? 8D 4C 24 08 51 FF 50 40 DB 84 24"), &ScreenSize); //0x10073310
+
+        // The code that reads the layout for the 16:9 area: from each of these functions on, over the given length
+        struct Area
         {
-            auto table = *reinterpret_cast<void***>(EngineInterface("ILTTextureString.Default"));
-            TextHook<18>::hook = safetyhook::create_inline(table[18], &Text<18, void*, void*, void*, int, int, int, int, int, int>);
-            TextHook<19>::hook = safetyhook::create_inline(table[19], &Text<19, void*, void*, void*, int, int, int, int>);
-            TextHook<20>::hook = safetyhook::create_inline(table[20], &Text<20, void*, void*, void*, int, int, int, int, int>);
-            TextHook<21>::hook = safetyhook::create_inline(table[21], &Text<21, void*, void*, void*, int, int, int>);
-            auto drawPrim = *reinterpret_cast<void***>(EngineInterface("ILTDrawPrim.Default"));
-            DrawQuadsOriginal = reinterpret_cast<DrawQuads>(drawPrim[17]);
-            injector::WriteMemory(&drawPrim[17], &Quads, true);
-            DrawFlatQuadsOriginal = reinterpret_cast<DrawFlatQuads>(drawPrim[16]);
-            injector::WriteMemory(&drawPrim[16], &FlatQuads, true);
+            std::string_view first;
+            uintptr_t length;
+        };
+        static constexpr Area areas[]
+        {
+            { "83 EC 08 56 57 8B F1 E8 ? ? ? ? 8D BE ? ? ? ? 8B CF E8 ? ? ? ? 8A 44 24 14 84 C0 74 6C", 0x8000 },   // menus and screens
+            { "83 EC 40 57 8B F9 8B 47 08 85 C0 75 07 32 C0 5F 83 C4 40 C3", 0x400 },                               // credits
+            { "83 EC 14 56 57 8B F1 E8 ? ? ? ? DB 86 ? ? ? ? A1 ? ? ? ? 8D BE", 0x400 },                            // finishing moves
+            { "83 EC 30 8B 44 24 34 53 55 56 57 50 8B F1 E8 ? ? ? ? 8B CE E8 ? ? ? ? 33 ED", 0x400 },               // HUD messages
+            { "51 53 56 8B F1 8B 86 ? ? ? ? DB 86 ? ? ? ? 85 C0 57 7D ? D8 05 ? ? ? ? 8B 3D", 0x1000 },             // subtitles
+            { "81 EC 10 02 00 00 A1 ? ? ? ? 8B 40 08 53 8B 9C 24", 0x8000 },                                        // loading screen, in-game menus, message box
+            { "81 EC 14 01 00 00 53 55 56 57 68 ? ? ? ? 8B E9 E8 ? ? ? ? 8B 45 08", 0x6000 },                       // display, extras and help screens
+            { "83 EC 64 56 8B F1 8B 86 ? ? ? ? 50 E8 ? ? ? ? 8B 0D ? ? ? ? 8B 11 6A 02 FF 52 2C", 0x1000 },         // screen manager
+            { "55 8B EC 83 E4 F8 81 EC 54 04 00 00 8A 45 08 84 C0", 0x1000 },                                       // loaded ("press any key")
+        };
+        const auto layout = *hook::pattern(gameClient, "89 35 ? ? ? ? 89 5E 18 89 5E 1C B8 00 00 80 3F").get_first<uint32_t>(2); //0x1016F528
+        auto references = hook::pattern(gameClient, std::format("{:02X} {:02X} {:02X} {:02X}", layout & 0xFF, (layout >> 8) & 0xFF, (layout >> 16) & 0xFF, layout >> 24));
+        for (const auto& area : areas)
+        {
+            const auto first = reinterpret_cast<uintptr_t>(function(area.first));
+            references.for_each_result([&](hook::pattern_match match)
+            {
+                const auto reference = match.get<Layout**>();
+                if (reinterpret_cast<uintptr_t>(reference) - first < area.length)
+                    injector::WriteMemory(reference, &menuLayoutPointer, true);
+            });
         }
 
-        // The screen manager's table (from its constructor): mouse handlers in slots 6 to 12, drawing in slot 23
         auto pattern = hook::pattern(gameClient, "C7 06 ? ? ? ? 33 DB 57 8D 4E 74 89 5E 68");
-        const auto screens = *pattern.get_first<void**>(2);
-        RenderOriginal = reinterpret_cast<ScreenRender>(screens[23]);
-        injector::WriteMemory(&screens[23], &Render, true);
-        HookMouse<0>(screens, 6);
+        MenuDraw<0>::Install((*pattern.get_first<void**>(2))[23]);  // the screen manager's table, from its constructor
+        MenuDraw<1>::Install(function("8A 41 30 84 C0 74 ? 8B 41 08 85 C0 74 ? 8B C8 8B 01 FF 60 10 C3"));
+        MenuDraw<2>::Install(function("56 8B F1 8A 46 42 84 C0 74 ? 8A 86 ? ? ? ? 84 C0"));
+        MenuDraw<3>::Install(function("8A 81 ? ? ? ? 84 C0 74 09 8B 41 2C 83 C1 2C FF 60 10 C3")); //0x1007D460
+        MenuDraw<4>::Install(function("A1 ? ? ? ? 83 EC 08 56 8B F1 8B 88 ? ? ? ? 51 8D 4C 24 0C E8 ? ? ? ? 8B 46 28 83 F8 03 74")); //0x10077CB0
+        MenuDraw<5>::Install(function("56 57 8B F9 8B 77 04 3B 77 08 74 1C 8D 64 24 00 8B 0E 8A 41 10")); //0x1003EAB0
+        BusyMessageHook = safetyhook::create_inline(function("A1 ? ? ? ? 83 EC 20 53 33 DB 3B C3 57 8B F9 0F 84"), &BusyMessage); //0x10073760
+        MovieFrameHook = safetyhook::create_inline(function("81 EC 94 00 00 00 53 8B 9C 24 9C 00 00 00 57 33 FF 3B DF 0F 84"), &MovieFrame); //0x100CC0C0
+        WindowMessageHook = safetyhook::create_inline(function("56 8B 74 24 0C 81 FE 02 02 00 00 57 8B 7C 24 14 0F 87"), &WindowMessage); //0x1004BEB0
 
-        // The in-game menu managers (player and system menus): mouse handlers in slots 7 to 13, and their drawing
-        pattern = hook::pattern(gameClient, "8D 4F 34 C7 07 ? ? ? ? E8 ? ? ? ? 8D BE");
-        HookMouse<1>(*pattern.get_first<void**>(5), 7);
-        pattern = hook::pattern(gameClient, "8D 4F 34 C7 07 ? ? ? ? E8 ? ? ? ? 8D 8E");
-        HookMouse<2>(*pattern.get_first<void**>(5), 7);
-        pattern = hook::pattern(gameClient, "8A 41 30 84 C0 74 ? 8B 41 08 85 C0 74 ? 8B C8 8B 01 FF 60 10 C3");
-        MenuRenderHook = safetyhook::create_inline(pattern.get_first(), &MenuRender);
-        pattern = hook::pattern(gameClient, "56 8B F1 8A 46 42 84 C0 74 ? 8A 86 ? ? ? ? 84 C0");
-        MenuPanelHook = safetyhook::create_inline(pattern.get_first(), &MenuPanel);
+        // A subtitle on screen while the HUD is laid out again keeps its place; the game would centre it and move it down
+        injector::WriteMemory<uint8_t>(hook::pattern(gameClient, "8A 8E ? ? ? ? 33 C0 3A C8 75 ? 89 44 24 18 DD D8").get_first(10), 0xEB, true); // jnz -> jmp, 0x10067F20
+
+        // The extras viewer fits its pictures to the size it asks the renderer for
+        static auto ExtrasPictureHook = safetyhook::create_mid(hook::pattern(gameClient, "FF 52 0C 8B 5C 24 18 8B 6C 24 1C 8B D3 69 D2 D0 02 00 00").get_first(3), [](SafetyHookContext& regs)
+        {
+            *reinterpret_cast<uint32_t*>(regs.esp + 0x18) = menuLayout.width;
+            *reinterpret_cast<uint32_t*>(regs.esp + 0x1C) = menuLayout.height;
+        }); //0x100C2E86
     }
 
     inline void Init(HMODULE gameClient)
     {
         InitMenus(gameClient);
+        CallbackHandler::RegisterModuleLoadCallback(L"ClientFx.fxd", InitOverlays);
         auto pattern = hook::pattern(gameClient, "83 EC 08 8B 0D ? ? ? ? 85 C9 C7 44 24 04 00 00 10 3F C7 04 24 39 8E E3 3F");
         const auto refresh = []() { constraint = ParseAspect(FixSettings().String("MAIN.HudAspectRatioConstraint")); };
         refresh();
@@ -329,6 +396,13 @@ export namespace CondemnedHud
             relayout = true;
         });
         rectangleHook = safetyhook::create_inline(pattern.get_first(), Rectangle); //0x1006D5C0
+
+        // The notebook's drawing with its items (the spine is the first one), and where an item keeps its quad
+        pattern = hook::pattern(gameClient, "56 57 8B F9 8B 07 FF 50 2C 33 F6 EB ? 8D 49 00 8B 8E ? ? ? ? 69 C9 ? ? ? ? 8D 94 39");
+        notebookItems = *pattern.get_first<uint32_t>(31);
+        NotebookHook = safetyhook::create_inline(pattern.get_first(), &Notebook); //0x1005E4D0
+        pattern = hook::pattern(gameClient, "83 EC 1C 56 8B 74 24 24 8B 86 ? ? ? ? 85 C0 74 ? 8B 0D ? ? ? ? 8B 11 50 FF 52 1C 8B 0D ? ? ? ? 8B 01 6A 01 8D 56 ? 52");
+        itemQuad = *pattern.get_first<uint8_t>(42);
 
         pattern = hook::pattern(gameClient, "88 9E ? ? ? ? E8 ? ? ? ? 8B 0D ? ? ? ? 8B 91 ? ? ? ? 81 C1 ? ? ? ? 6A 03 FF 52 3C");
         interfaceManager = *pattern.get_first<uint8_t**>(13);

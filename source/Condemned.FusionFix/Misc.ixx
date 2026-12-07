@@ -105,7 +105,7 @@ void InstallInit()
 
             auto w = *(uint32_t*)(regs.esp + 0x08);
             auto h = *(uint32_t*)(regs.esp + 0x0C);
-            CondemnedHud::MenuTransform(float(w), float(h), *(float*)(regs.esp + 0x10), *(float*)(regs.esp + 0x1C));
+            CondemnedHud::MenuTransform(*(float*)(regs.esp + 0x10), *(float*)(regs.esp + 0x1C));
 
             // Return addresses into the executable or GameClient; looked up once, not for every quad
             const auto imageSize = [](size_t base) -> size_t

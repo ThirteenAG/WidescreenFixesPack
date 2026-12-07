@@ -432,8 +432,9 @@ public:
             applyBindings = reinterpret_cast<decltype(applyBindings)>(injector::GetBranchDestination(pattern.get_first(5)).as_int());
             applyInputSettings = reinterpret_cast<decltype(applyInputSettings)>(injector::GetBranchDestination(pattern.get_first(12)).as_int());
             injector::MakeCALL(pattern.get_first(5), ApplyBindings, true);
-            pattern = hook::pattern(gameClient, "A1 ? ? ? ? 8B 28 8D 4C 24 10 51 8B CE FF 15 ? ? ? ? 8B 0D ? ? ? ? 50 FF 55 10");
-            input = *pattern.get_first<void**>(1);
+            // The input system, in the function that applies the input settings
+            pattern = hook::pattern(gameClient, "8B 0D ? ? ? ? 8B 11 83 C4 08 8D 44 24 04 50 6A 01 FF 52 14 85 C0 0F 85");
+            input = *pattern.get_first<void**>(2);
 
             triggerName = safetyhook::create_inline(hook::pattern(gameClient, "81 EC 44 08 00 00 53 56 E8 ? ? ? ? 8A 0D").get_first(), TriggerName);
             triggerText = safetyhook::create_inline(hook::pattern(gameClient, "A0 ? ? ? ? 81 EC 68 08 00 00 A8 01 75").get_first(), TriggerText);

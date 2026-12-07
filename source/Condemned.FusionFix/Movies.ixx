@@ -10,7 +10,7 @@ export module Movies;
 // Movie screens (menu, extras, credits) draw the video into a box the game fits to the screen at 16:9 (its WideScreen
 // default), stretching 4:3 videos. The video keeps its own aspect, never cut off or stretched: inside that 16:9 box
 // (MAIN.FMVWidescreenMode Original) or fitted to the whole screen (Fill). The square videos (extras, credits) are 16:9
-// pictures stored in square textures, as the game shows them; the others (logos) have square pixels.
+// pictures stored in square textures, as the game shows them; others have square pixels.
 export namespace CondemnedMovies
 {
     inline SafetyHookMid rectangleHook;
@@ -63,7 +63,7 @@ export namespace CondemnedMovies
         {
             const auto stack = context.esp;
             Fit(reinterpret_cast<float*>(stack + 0x14), *reinterpret_cast<float*>(stack + 0x0C), *reinterpret_cast<float*>(stack + 0x10),
-                static_cast<float>(*reinterpret_cast<uint32_t*>(stack + 0x34)), static_cast<float>(*reinterpret_cast<uint32_t*>(stack + 0x2C)));
+                static_cast<float>(*reinterpret_cast<uint32_t*>(stack + 0x30)), static_cast<float>(*reinterpret_cast<uint32_t*>(stack + 0x34)));
         });
     }
 }

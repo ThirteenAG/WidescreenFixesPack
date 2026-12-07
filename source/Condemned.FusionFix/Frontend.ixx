@@ -25,7 +25,6 @@ module;
 export module Frontend;
 
 import ComVars;
-import Hud;
 
 // Disconnected native foundation for installed GameClient0ac9798c... .
 // No Init, hooks, registration, module pin or static native side effect.
@@ -103,7 +102,7 @@ export namespace CondemnedMenuNative
             o.postUpdated = slot(shellTable, 2);
             o.updated = at("55 8B EC 83 E4 F8 83 EC 1C A1 ? ? ? ? 55");
             o.shellTerminated = slot(shellTable, 6);
-            o.interfaceDestroyed = at("56 8B F1 8B 86 ? ? ? ? 57 33 FF 3B C7 C7 06 ? ? ? ? 74 ? 8B 0D ? ? ? ? 8B 01 FF 50 1C");
+            o.interfaceDestroyed = at("56 8B F1 8B 86 ? ? ? ? 57 33 FF 3B C7 C7 06 ? ? ? ? 74 ? 8B 0D ? ? ? ? 8B 01 FF 50");
             o.interfaceTable = uint32_t(*reinterpret_cast<const uintptr_t*>(base + o.interfaceDestroyed + 16) - base);
             o.interfaceDeleted = slot(o.interfaceTable, 0);
             o.interfaceTerminated = slot(o.interfaceTable, 2);
@@ -1088,7 +1087,7 @@ export namespace CondemnedMenuNative
                     {
                         if (!api.calls.BuildString(node) || !current()) return false;
                         const auto bounds = api.calls.Bounds(node);
-                        if (!bounds || !current() || bounds->right - bounds->left > width * ready.scaleX * CondemnedHud::MenuBoxScale() ||
+                        if (!bounds || !current() || bounds->right - bounds->left > width * ready.scaleX ||
                             bounds->bottom - bounds->top > height * ready.scaleY) return false;
                         // Centred with leading spaces: the text starts at the line's left edge
                         const auto measure = [&](const wchar_t* probe) -> std::optional<LONG>
