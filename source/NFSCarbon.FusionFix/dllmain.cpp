@@ -4,6 +4,7 @@
 #include "Shared/NFS/Cursor.hpp"
 #include "Shared/NFS/DeviceLoss.hpp"
 #include "Shared/NFS/RenderList.hpp"
+#include "Shared/NFS/SimulationStep.hpp"
 #include "Shared/WidescreenFixConflict.hpp"
 
 // The settings' runtime interface for menu hosts and editors (AsiSettings_GetApi)
@@ -19,7 +20,7 @@ void GameInitOnce()
 }
 
 SafetyHookInline shMainLoop = {};
-void __cdecl MainLoop(float TickerDifference)
+void __cdecl MainLoop(int TickerDifference)
 {
     GameInitOnce();
 
@@ -35,7 +36,9 @@ void __cdecl MainLoop(float TickerDifference)
     if (curMenuState)
         WFP::onMenuDrawingEvent().executeAll();
 
-    shMainLoop.unsafe_ccall(TickerDifference);
+    // The time the game measures varies although the frames are shown evenly
+    static WFPSimulationStep::FrameClock clock;
+    shMainLoop.unsafe_ccall(clock.AdvanceTicker(TickerDifference));
 }
 
 SafetyHookInline shMiniMainLoop = {};

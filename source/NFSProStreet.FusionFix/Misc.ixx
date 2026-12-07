@@ -3,7 +3,9 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include "Shared/NFS/FieldOfView.hpp"
+#include "Shared/NFS/SimulationStep.hpp"
 #include <d3d9.h>
+#include <d3dx9effect.h>
 
 export module Misc;
 
@@ -69,6 +71,9 @@ namespace XenonEffects
 // People cast dynamic shadows, like on the Xbox 360: the shadow map pass drew smackables, scenery and cars, but not
 // the world models that characters (flaggers, pit crews, the people at the race day hub) are drawn as. Their render
 // already handles the shadow map view; they're drawn there and flushed with the shadow techniques of the pass.
+// The shadow map of the PC version holds the depth as a color, written by the pixel shader of the technique. The
+// effect of the characters is the only one without that shader: it left a constant in the map, which was behind the
+// ground in many places, so the shadows were missing there. It's drawn with shaders that write the depth.
 // The instanced crowd in the stands has no shadow shader, so it still doesn't cast one.
 namespace WorldModelShadows
 {
@@ -86,10 +91,71 @@ namespace WorldModelShadows
     void(__thiscall* QueueCommand)(void* queue, void* command, void* execute, int size) = nullptr;
     void(__cdecl* RenderWorldModels)(void* view, int flags) = nullptr;
     void* (__cdecl* NextDrawList)() = nullptr;
-    void* ExecuteFlush = nullptr;
     void* ShadowView = nullptr;
     void* ShadowRenderView = nullptr;
     const char* Techniques[2][2] = {};   // [TSM, LiSPSM][alpha tested, skinned]
+
+    // The vertex shader of the effect's shadow technique (three bones per vertex, bone matrices from c0, projection
+    // from c64), with the projected z and w in the texture coordinates
+    constexpr DWORD SkinnedDepthVS[] =
+    {
+        0xFFFE0200, 0x05000051, 0xA00F0044, 0x40800000, 0x3F800000, 0x00000000, 0x00000000, 0x0200001F, 0x80000000, 0x900F0000,
+        0x0200001F, 0x80000001, 0x900F0001, 0x0200001F, 0x80000002, 0x900F0002, 0x02000013, 0x80070000, 0x90E40002, 0x03000002,
+        0x80070000, 0x81E40000, 0x90E40002, 0x03000005, 0x80070000, 0x80E40000, 0xA0000044, 0x0200002E, 0xB0070000, 0x80E40000,
+        0x04000005, 0x800F0000, 0x90550001, 0xA0E42000, 0xB0550000, 0x05000004, 0x800F0000, 0xA0E42000, 0xB0000000, 0x90000001,
+        0x80E40000, 0x05000004, 0x800F0000, 0xA0E42000, 0xB0AA0000, 0x90AA0001, 0x80E40000, 0x04000004, 0x800F0001, 0x90240000,
+        0xA0950044, 0xA06A0044, 0x03000009, 0x80010000, 0x80E40001, 0x80E40000, 0x04000005, 0x800F0002, 0x90550001, 0xA0E42001,
+        0xB0550000, 0x05000004, 0x800F0002, 0xA0E42001, 0xB0000000, 0x90000001, 0x80E40002, 0x05000004, 0x800F0002, 0xA0E42001,
+        0xB0AA0000, 0x90AA0001, 0x80E40002, 0x03000009, 0x80020000, 0x80E40001, 0x80E40002, 0x04000005, 0x800F0002, 0x90550001,
+        0xA0E42002, 0xB0550000, 0x05000004, 0x800F0002, 0xA0E42002, 0xB0000000, 0x90000001, 0x80E40002, 0x05000004, 0x800F0002,
+        0xA0E42002, 0xB0AA0000, 0x90AA0001, 0x80E40002, 0x03000009, 0x80040000, 0x80E40001, 0x80E40002, 0x04000005, 0x800F0002,
+        0x90550001, 0xA0E42003, 0xB0550000, 0x05000004, 0x800F0002, 0xA0E42003, 0xB0000000, 0x90000001, 0x80E40002, 0x05000004,
+        0x800F0002, 0xA0E42003, 0xB0AA0000, 0x90AA0001, 0x80E40002, 0x03000009, 0x80080000, 0x80E40001, 0x80E40002, 0x03000009,
+        0xC0010000, 0x80E40000, 0xA0E40040, 0x03000009, 0xC0020000, 0x80E40000, 0xA0E40041, 0x03000009, 0x80010001, 0x80E40000,
+        0xA0E40042, 0x03000009, 0x80020001, 0x80E40000, 0xA0E40043, 0x02000001, 0xC00C0000, 0x80440001, 0x02000001, 0xE0030000,
+        0x80E40001, 0x0000FFFF
+    };
+
+    // z / w
+    constexpr DWORD DepthPS[] =
+    {
+        0xFFFF0200, 0x0200001F, 0x80000000, 0xB0030000, 0x02000006, 0x80080000, 0xB0550000, 0x03000005, 0x800F0000, 0x80FF0000,
+        0xB0000000, 0x02000001, 0x800F0800, 0x80E40000, 0x0000FFFF
+    };
+
+    void(__cdecl* ExecuteFlushFunc)(void* command) = nullptr;
+    bool bDrawing = false;
+
+    // Runs on the render thread
+    void __cdecl ExecuteFlush(void* command)
+    {
+        bDrawing = true;
+        ExecuteFlushFunc(command);
+        bDrawing = false;
+    }
+
+    // After the game began the pass of a technique, which set its shaders
+    void AfterBeginPass(ID3DXEffect* effect)
+    {
+        if (!bDrawing)
+            return;
+
+        D3DXPASS_DESC pass = {};
+        effect->GetPassDesc(effect->GetPass(effect->GetCurrentTechnique(), 0), &pass);
+        if (pass.pPixelShaderFunction)
+            return;
+
+        auto device = **Direct3DDevice;
+        static IDirect3DVertexShader9* vertexShader = nullptr;
+        static IDirect3DPixelShader9* pixelShader = nullptr;
+        if (!vertexShader)
+        {
+            device->CreateVertexShader(SkinnedDepthVS, &vertexShader);
+            device->CreatePixelShader(DepthPS, &pixelShader);
+        }
+        device->SetVertexShader(vertexShader);
+        device->SetPixelShader(pixelShader);
+    }
 
     // Replaces the queueing of the command after the scenery shadows
     void __fastcall QueueAfterScenery(void* queue, void*, void* command, void* execute, int size)
@@ -99,7 +165,7 @@ namespace WorldModelShadows
         {
             auto& techniques = Techniques[twkEnableTSM ? 0 : 1];
             FlushCommand flush{ { 0, 0 }, ShadowRenderView, drawList, techniques[0], techniques[1], "worldModelsShadow" };
-            QueueCommand(queue, &flush, ExecuteFlush, sizeof(flush));
+            QueueCommand(queue, &flush, reinterpret_cast<void*>(&ExecuteFlush), sizeof(flush));
         }
         QueueCommand(queue, command, execute, size);
     }
@@ -123,7 +189,14 @@ namespace OnlineInputBlocker
     void __fastcall GameDevicePoll(uintptr_t device, void* edx)
     {
         if (Polling())
-            reinterpret_cast<void(__thiscall*)(uintptr_t)>(ptrGameDevicePoll)(device);
+            return reinterpret_cast<void(__thiscall*)(uintptr_t)>(ptrGameDevicePoll)(device);
+
+        // Everything held is released, as the poll would do: otherwise the last values stay
+        constexpr size_t valuesSize = 1024;
+        auto previous = *reinterpret_cast<void**>(device + 0x1C);
+        auto current = *reinterpret_cast<void**>(device + 0x20);
+        memcpy(previous, current, valuesSize);
+        memset(current, 0, valuesSize);
     }
 
     uintptr_t ptrSteeringWheelDevicePoll = 0;
@@ -173,9 +246,12 @@ namespace FrameRate
 {
     float fStepTime = 1.0f / 60.0f;
     double dStepTime = 1.0 / 60.0;
+    float fNominalStepTime = 1.0f / 60.0f;
     float fFullSpeedTime = 10.0f / 60.0f;
 
-
+    // The frame clock's unit
+    double dTicksPerSecond = 3600.0;
+    double dSecondsPerTick = 1.0 / 3600.0;
 
     void PreciseWaitUntil(LARGE_INTEGER target)
     {
@@ -210,7 +286,7 @@ namespace FrameRate
         static LARGE_INTEGER frequency = []() { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
         static LARGE_INTEGER next = {};
 
-        LONGLONG period = static_cast<LONGLONG>(double(frequency.QuadPart) * fStepTime);
+        LONGLONG period = static_cast<LONGLONG>(double(frequency.QuadPart) * fNominalStepTime);
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         if (next.QuadPart == 0 || now.QuadPart - next.QuadPart > period * 4)
@@ -226,54 +302,17 @@ namespace FrameRate
 
     // Sim::QueueEvents(dt) runs a step for every whole step time that has passed. The game measures dt on its
     // main thread, which runs ahead of the rendering by a varying amount, so dt jitters by several milliseconds
-    // even when the frames are shown evenly; with a few steps per frame that gave 1, 2 and 3 steps by turns,
-    // and the car stuttered. The simulation advances by the average frame time instead, with the difference
-    // to real time (Lag) worked in slowly and at once when it grows over two frames. The time is then rounded
-    // to whole steps; the rounding difference is carried over.
-    float Carry = 0.0f;
-    float FrameTime = 0.0f;
-    float Lag = 0.0f;
+    // even when the frames are shown evenly.
+    WFPSimulationStep::FrameClock Clock;
 
     void PrepareStep(float& dt)
     {
         if (!*SimActive || dt <= 0.0f)
             return;
 
-        float elapsed = dt;
-        if (FrameTime <= 0.0f || elapsed > FrameTime * 3.0f || elapsed < FrameTime / 3.0f)
-        {
-            // First frame, a hitch or a frame rate change: real time as it is
-            FrameTime = elapsed;
-            elapsed += Lag;
-            Lag = 0.0f;
-        }
-        else
-        {
-            FrameTime += (elapsed - FrameTime) * 0.05f;
-            float advance = FrameTime + Lag * 0.05f;
-            Lag += elapsed - advance;
-            elapsed = advance;
-            if (std::abs(Lag) > std::max(FrameTime * 2.0f, fStepTime * 2.0f))
-            {
-                elapsed += Lag;
-                Lag = 0.0f;
-            }
-        }
-
-        float previous = *TimeBank;
-        float due = previous + elapsed + Carry;
-        int steps = static_cast<int>(std::floor(due / fStepTime + 0.5f));
-        if (steps <= 0)
-        {
-            Carry = 0.0f;
-            dt = due - previous;
-            return;
-        }
-
-        // A little more than the steps, so that the game's truncation gives exactly this many
-        float target = (static_cast<float>(steps) + 0.001f) * fStepTime;
-        Carry = due - target;
-        dt = target - previous;
+        dt = Clock.Advance(dt);
+        fStepTime = WFPSimulationStep::Length(*TimeBank + dt, fNominalStepTime);
+        dStepTime = fStepTime;
     }
 }
 
@@ -912,10 +951,14 @@ public:
                 WorldModelShadows::ShadowView = *scenery.get_first<void*>(6);
                 WorldModelShadows::ShadowRenderView = *scenery.get_first<void*>(0x1B);
                 WorldModelShadows::NextDrawList = decltype(WorldModelShadows::NextDrawList)(injector::GetBranchDestination(scenery.get_first(0x1F)).get());
-                WorldModelShadows::ExecuteFlush = *scenery.get_first<void*>(0x40);
+                WorldModelShadows::ExecuteFlushFunc = *scenery.get_first<void(__cdecl*)(void*)>(0x40);
                 WorldModelShadows::RenderWorldModels = renderWorldModels.get_first<void(__cdecl)(void*, int)>();
                 WorldModelShadows::QueueCommand = decltype(WorldModelShadows::QueueCommand)(injector::GetBranchDestination(queueCall.get_first(0x22)).get());
                 injector::MakeCALL(queueCall.get_first(0x22), WorldModelShadows::QueueAfterScenery, true);
+                static auto BeginPassHook = safetyhook::create_mid(hook::pattern("89 4E 10 8B 76 18 8B 16 8B 8A 00 01 00 00 50 56 FF D1 5F 5E 5D 5B C2 0C 00").get_first(0x12), [](SafetyHookContext& regs)
+                {
+                    WorldModelShadows::AfterBeginPass(reinterpret_cast<ID3DXEffect*>(regs.esi));
+                });
             }
 
             // Window procedure, and the input blocker for online races
@@ -955,10 +998,17 @@ public:
             else if (nFPSLimit <= 0)
                 nFPSLimit = GetDesktopRefreshRate();
             SimRate = std::clamp(nFPSLimit, 30, 1000);
-            FrameRate::fStepTime = 1.0f / static_cast<float>(SimRate);
-            FrameRate::dStepTime = 1.0 / static_cast<double>(SimRate);
-            FrameRate::fFullSpeedTime = FrameRate::fStepTime * 10.0f;
+            FrameRate::fNominalStepTime = 1.0f / static_cast<float>(SimRate);
+            FrameRate::fStepTime = FrameRate::fNominalStepTime;
+            FrameRate::dStepTime = FrameRate::fNominalStepTime;
+            FrameRate::fFullSpeedTime = FrameRate::fNominalStepTime * 10.0f;
             {
+                // The frame time is rounded to 1/3600 s, but the remainder kept for the next frame was rounded to
+                // 1/4000 s: the game ran 0.6% too slow at 60 FPS and 1.1% too fast at 120 FPS
+                auto frameClock = hook::pattern("D9 44 24 0C DC 0D ? ? ? ? DE C1 E8 ? ? ? ? 83 3D ? ? ? ? 00 89 44 24 0C DB 44 24 0C DC 0D");
+                Redirect(frameClock.get_first(6), &FrameRate::dTicksPerSecond);
+                Redirect(frameClock.get_first(0x22), &FrameRate::dSecondsPerTick);
+
                 // Sim::QueueEvents(dt): the steps that are due, by the step time as a float and as a double
                 pattern = hook::pattern("33 DB 39 1D ? ? ? ? 74 36 0F 57 C0 0F 2F 44 24 3C 73 2C D9 05");
                 SimActive.SetAddress(*pattern.get_first<int32_t*>(4));

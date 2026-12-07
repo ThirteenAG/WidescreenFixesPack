@@ -3,6 +3,7 @@
 #include "FixSettings.hpp"
 #include "Shared/NFS/Cursor.hpp"
 #include "Shared/NFS/DeviceLoss.hpp"
+#include "Shared/NFS/SimulationStep.hpp"
 #include "Shared/WidescreenFixConflict.hpp"
 
 import ComVars;
@@ -32,13 +33,22 @@ static void MenuEvents()
     if (paused)
         WFP::onMenuDrawingEvent().executeAll();
 }
+// The frame's time as a performance counter value, even from frame to frame
+LARGE_INTEGER FrameCounter = {};
+
 // The main loop
 SafetyHookInline shMainLoop = {};
-void __cdecl MainLoop(float TickerDifference)
+void __cdecl MainLoop(int TickerDifference)
 {
+    static WFPSimulationStep::FrameClock clock;
+    static LARGE_INTEGER frequency = []() { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
+    QueryPerformanceCounter(&FrameCounter);
+    int elapsed = clock.AdvanceTicker(TickerDifference);
+    FrameCounter.QuadPart -= static_cast<LONGLONG>(double(clock.Lag()) * double(frequency.QuadPart));
+
     FrameEvents();
     MenuEvents();
-    shMainLoop.unsafe_ccall(TickerDifference);
+    shMainLoop.unsafe_ccall(elapsed);
 }
 
 void Init()
@@ -60,6 +70,13 @@ void Init()
     // Loops
     pattern = hook::pattern("6A ? 68 ? ? ? ? 64 A1 ? ? ? ? 50 83 EC ? 56 A1 ? ? ? ? 33 C4 50 8D 44 24 ? 64 A3 ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? E8 ? ? ? ? E8");
     shMainLoop = safetyhook::create_inline(pattern.get_first(), MainLoop);
+    // The race intros and other scenes read the performance counter again for every step, at a point in the frame that
+    // varies, and their cameras stuttered although the frames were shown evenly. They get the frame's time.
+    pattern = hook::pattern("8B 44 24 1C 8B 54 24 20 8B 0D ? ? ? ? E8 ? ? ? ? 8B 0D ? ? ? ? 8B F0 56 51 E8 ? ? ? ? DC 0D");
+    static auto SceneTimeHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+    {
+        *reinterpret_cast<LARGE_INTEGER*>(regs.esp + 0x1C) = FrameCounter;
+    });
     // The small loop that runs while the game loads
     pattern = hook::pattern("51 E9 ? ? ? ? 50 E8");
     static SafetyHookInline shMiniMainLoop = {};

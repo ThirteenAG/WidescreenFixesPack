@@ -20,11 +20,12 @@
 - **Movies** - 16:9 movies are shown whole with black bars where needed
 - **Cutscenes** - the in-engine scenes (race intros, the kings' scenes, the endings) use the widened field of view like the game. **Cutscene Borders** (Options > Plugins > Fusion Fix > Movies & Cutscenes, applied at once): Off, Letterbox (the bars above and below of the console versions, which the PC version never drew), Pillarbox (side bars that keep the scenes at 16:9 on wider screens) or Both (the default). Off shows the whole picture across the screen, like the original. **Animated Borders** lets the bars slide in and out with the scene (the default) or shows them at once. The race intros have no letterbox in their data, so Letterbox shows bars only in scenes that have them
 - **Resolutions** - every display mode of at least 640x480 is listed in the video options, instead of a few fixed ones
-- **High frame rates** - the game simulates at the frame rate limit with precisely paced frames, so it runs smoothly at any refresh rate; speech and texture animations keep their timing, and the drag race burnout grip is the same at any frame rate
+- **High frame rates** - the game simulates at the frame rate limit with precisely paced frames, and the car and the camera move by the time every frame is shown, so it runs smoothly at any refresh rate, also with V-Sync or another frame rate limiter; speech and texture animations keep their timing, and the drag race burnout grip is the same at any frame rate
 - **Brake Lights** - come on with any amount of brake, not only when ABS pulsed the brake fully
 - **Brightness** - the brightness setting is applied at launch, with the game's own brightness curve
 - **Settings** - a crash no longer resets the game's settings on the next start
 - **Xenon Effects** - sparks are drawn with additive blending, like on the Xbox 360
+- **Character Shadows** - flaggers, crews and the people around the cars cast shadows at the race day hub and on the track, like on the Xbox 360
 - **Post-Race Fix** - prevents the post-race screen from getting stuck on the Continue button
 - **Title Screen** - uses its HD background
 <br clear="both">

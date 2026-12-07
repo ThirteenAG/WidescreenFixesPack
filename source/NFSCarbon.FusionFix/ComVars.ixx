@@ -30,8 +30,12 @@ export GameRef<int> g_RacingResolution;
 export GameRef<IDirect3DDevice9*> Direct3DDevice;
 export GameRef<void*> MoviePlayerInstance;
 export GameRef<int32_t> nGameState;
+export GameRef<int32_t> SimActive;
+export GameRef<float> TimeBank;
+export GameRef<int32_t> OnlineState;
 
 export constexpr int32_t GameStateFrontEnd = 3;
+export constexpr int32_t OnlineStateRacing = 6;
 
 export bool IsFrontEnd()
 {

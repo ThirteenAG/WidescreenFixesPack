@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include <d3d9.h>
+#include "Shared/NFS/SimulationStep.hpp"
 
 export module Misc;
 
@@ -37,12 +38,17 @@ namespace MoviePlayback
 }
 
 // Frame rate. The game simulates in fixed steps of 1/60 s and has no frame rate limit, so above 60 FPS
-// some frames got no simulation step and the game stuttered. The step is set to the frame rate limit,
-// frames are paced to it, and every frame gets one step.
+// some frames got no simulation step and the game stuttered. The step is close to the frame rate limit,
+// frames are paced to it, and the steps of every frame cover exactly the frame's time.
 namespace FrameRate
 {
     float fStepTime = 1.0f / 60.0f;
     float fStepRate = 60.0f;
+    float fNominalStepTime = 1.0f / 60.0f;
+
+    // The frame clock's unit, and how many of them are in a tick of the frame time
+    float fSecondsPerTick = 1.0f / 3600.0f;
+    float fClockTicksPerTick = 1.0f;
 
     void PreciseWaitUntil(LARGE_INTEGER target)
     {
@@ -77,7 +83,7 @@ namespace FrameRate
         static LARGE_INTEGER frequency = []() { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
         static LARGE_INTEGER next = {};
 
-        LONGLONG period = static_cast<LONGLONG>(double(frequency.QuadPart) * fStepTime);
+        LONGLONG period = static_cast<LONGLONG>(double(frequency.QuadPart) * fNominalStepTime);
         LARGE_INTEGER now;
         QueryPerformanceCounter(&now);
         if (next.QuadPart == 0 || now.QuadPart - next.QuadPart > period * 4)
@@ -91,35 +97,19 @@ namespace FrameRate
         next.QuadPart += period;
     }
 
-    // Sim::Service(dt) runs a step for every whole step time that has passed. With dt close to one
-    // step, timing noise gave 0 or 2 steps instead of 1. The time is rounded to the nearest step here;
-    // the difference is carried over, so the simulation keeps real time within half a step.
-    int32_t* SimActive = nullptr;
-    float* Accumulator = nullptr;
-    float Carry = 0.0f;
+    // Sim::Service(dt) runs a step for every whole step time that has passed. In an online race dt is the difference
+    // between the network's and the simulation's clock, and is used as it is.
+    WFPSimulationStep::FrameClock Clock;
 
     void PrepareStep(float& dt)
     {
-        if (!*SimActive)
-        {
-            Carry = 0.0f;
+        if (!*SimActive || dt <= 0.0f)
             return;
-        }
 
-        float previous = *Accumulator;
-        float due = previous + dt + Carry;
-        int steps = static_cast<int>(std::floor(due / fStepTime + 0.5f));
-        if (steps <= 0)
-        {
-            Carry = 0.0f;
-            dt = due - previous;
-            return;
-        }
-
-        // A little more than the steps, so that the game's truncation gives exactly this many
-        float target = (static_cast<float>(steps) + 0.001f) * fStepTime;
-        Carry = due - target;
-        dt = target - previous;
+        if (*OnlineState != OnlineStateRacing)
+            dt = Clock.Advance(dt);
+        fStepTime = WFPSimulationStep::Length(*TimeBank + dt, fNominalStepTime);
+        fStepRate = 1.0f / fStepTime;
     }
 }
 
@@ -235,37 +225,40 @@ public:
                 nFPSLimit = GetDesktopRefreshRate();
             SimRate = std::clamp(nFPSLimit, 30, 1000);
             FrameRate::fStepRate = static_cast<float>(SimRate);
-            FrameRate::fStepTime = 1.0f / FrameRate::fStepRate;
+            FrameRate::fNominalStepTime = 1.0f / FrameRate::fStepRate;
+            FrameRate::fStepTime = FrameRate::fNominalStepTime;
 
-            // Sim::Service: step time and rate
-            static ProtectedGameRef<float> StepTime;
-            StepTime.SetAddress(*hook::pattern("D9 46 1C 8B 46 24 83 F8 03 D8 0D ? ? ? ?").count(1).get(0).get<float*>(11));
-            StepTime = FrameRate::fStepTime;
+            // The frame time is rounded to 1/3600 s, but the remainder kept for the next frame was rounded to
+            // 1/4000 s: the game ran 0.6% too slow at 60 FPS and 1.1% too fast at 120 FPS
+            auto frameClock = hook::pattern("DB 44 24 08 D8 0D ? ? ? ? D8 05 ? ? ? ? E8 ? ? ? ? 89 44 24 0C DB 44 24 0C A1 ? ? ? ? 85 C0 D8 0D");
+            injector::WriteMemory(frameClock.get_first(6), &FrameRate::fClockTicksPerTick, true);
+            injector::WriteMemory(frameClock.get_first(0x26), &FrameRate::fSecondsPerTick, true);
 
+            OnlineState.SetAddress(*hook::pattern("83 3D ? ? ? ? 06 75 0D E8 ? ? ? ? D8 6C 24 04").get_first<int32_t*>(2));
+
+            // Sim::Service(dt): the steps that are due, by the step time and the step rate
             auto pattern = hook::pattern("64 A1 00 00 00 00 6A FF 68 ? ? ? ? 50 A1 ? ? ? ? 64 89 25 00 00 00 00 83 EC 18 56 57 33");
-            static ProtectedGameRef<float> StepRate;
-            StepRate.SetAddress(*pattern.get_first<float*>(0x57));
-            StepRate = FrameRate::fStepRate;
-
-            FrameRate::SimActive = *pattern.get_first<int32_t*>(15);
-            FrameRate::Accumulator = *pattern.get_first<float*>(0x27);
+            SimActive.SetAddress(*pattern.get_first<int32_t*>(15));
+            TimeBank.SetAddress(*pattern.get_first<float*>(0x27));
             static auto SimServiceHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 FrameRate::PrepareStep(*reinterpret_cast<float*>(regs.esp + 4));
             });
+            injector::WriteMemory(pattern.get_first(0x31), &FrameRate::fStepTime, true);
+            injector::WriteMemory(pattern.get_first(0x57), &FrameRate::fStepRate, true);
+            injector::WriteMemory(pattern.get_first(0x78), &FrameRate::fStepTime, true);
 
-            // Sim tasks and the simulation timer count in steps of 1/60 s
-            static ProtectedGameRef<float> TaskStepTime;
-            TaskStepTime.SetAddress(*hook::pattern("83 C4 04 D9 46 14 42 D8 05 ? ? ? ?").count(1).get(0).get<float*>(9));
-            TaskStepTime = FrameRate::fStepTime;
+            // The simulation's step time: set up in its constructor, and every step it's the time scale (slow
+            // motion and so on, eased by the time scale controller with the step time) times the step time
+            injector::WriteMemory(hook::pattern("C7 46 14 89 88 88 3C").count(1).get(0).get<float>(3), FrameRate::fStepTime, true);
+            static auto TimeScaleHook = safetyhook::create_mid(hook::pattern("51 68 89 88 88 3C 8B C8 FF 52 04").count(1).get(0).get<void>(6), [](SafetyHookContext& regs)
+            {
+                *reinterpret_cast<float*>(regs.esp) = FrameRate::fStepTime;
+            });
+            injector::WriteMemory(hook::pattern("D9 46 1C 8B 46 24 83 F8 03 D8 0D ? ? ? ?").count(1).get(0).get<void>(11), &FrameRate::fStepTime, true);
 
-            static ProtectedGameRef<float> TimerStepTime;
-            TimerStepTime.SetAddress(hook::pattern("C7 46 14 89 88 88 3C").count(1).get(0).get<float>(3));
-            TimerStepTime = FrameRate::fStepTime;
-
-            static ProtectedGameRef<float> TimeScaleStep;
-            TimeScaleStep.SetAddress(hook::pattern("68 89 88 88 3C").count(1).get(0).get<float>(1));
-            TimeScaleStep = FrameRate::fStepTime;
+            // The step event adds up the unscaled simulation time of the frame
+            injector::WriteMemory(hook::pattern("83 C4 04 D9 46 14 42 D8 05 ? ? ? ?").count(1).get(0).get<void>(9), &FrameRate::fStepTime, true);
 
             // Debug modes of the main loop: fixed step, and ten times the speed
             static ProtectedGameRef<float> FixedFrameTime;
