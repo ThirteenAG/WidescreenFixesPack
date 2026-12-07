@@ -137,6 +137,16 @@ export namespace SplitScreen
         return int16_t(top);
     }
 
+    // The width of the 2D layout a menu page can use, centred on 640: with side by side the player's half can be narrower
+    // than the box the pause menu is laid out in
+    float MenuWidth()
+    {
+        const float scale = BoxScale.load();
+        if (!IsSideBySide() || !(scale > 0.0f))
+            return 1280.0f;
+        return std::min(1280.0f, ViewWidth.load() / scale);
+    }
+
     // How far the HUD elements at the sides of a player's HUD box move outwards (layout units) so that they sit at the
     // edges of the box of the given aspect in the player's view (0 = the whole view)
     float HudShift(float aspect)

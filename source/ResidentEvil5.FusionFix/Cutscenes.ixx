@@ -60,6 +60,11 @@ namespace
 
 export namespace Cutscenes
 {
+    bool IsActive()
+    {
+        return InCutscene();
+    }
+
     void Init()
     {
         pBorders = &FixSettings().Int("MAIN.CutsceneBorders");

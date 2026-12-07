@@ -6,6 +6,8 @@ module;
 
 export module Camera;
 
+import Cutscenes;
+
 // The projection. The game builds every projection with one function (matrix, near, far, vertical FOV in radians,
 // aspect), so the 3D view is already Hor+ at any aspect.
 // - Near clip: the near plane is moved closer (divided by 1.6) at every caller, so the camera doesn't see through walls
@@ -15,7 +17,8 @@ export module Camera;
 //   area, vehicle or scripted camera, or the weapon's scope. The factor is applied to the FOV it takes, before its
 //   blends, so a change between walking and aiming follows the game's own transition. The look camera's aim rig (gun or
 //   knife ready) uses the aiming factor, the scope keeps its zoom, everything else uses the gameplay factor. Cutscenes
-//   (uMotionCamera) don't come from the controller.
+//   keep their framing: most have their own camera (uMotionCamera), the others take the controller's view while the
+//   game shows its cinema layout. Melee, grab and finisher cameras stay in the gameplay layout.
 
 namespace
 {
@@ -97,7 +100,7 @@ namespace
         static auto& fFOVFactor = FixSettings().Float("MAIN.FOVFactor");
         static auto& fAimFOVFactor = FixSettings().Float("MAIN.AimFOVFactor");
         const auto fov = Field<float>(Field<uintptr_t>(controller, CtrlSource), CamTargetFOV);
-        if (IsScope(controller))
+        if (IsScope(controller) || Cutscenes::IsActive())
             return fov;
         return ScaleFOV(fov, Field<float>(controller, CamAspect), IsAiming(controller) ? fAimFOVFactor : fFOVFactor);
     }

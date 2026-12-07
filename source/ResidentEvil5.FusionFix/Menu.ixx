@@ -283,11 +283,20 @@ namespace
         return Game::TextWidth(*Game::Fonts, nullptr, 0, text.c_str(), size);
     }
 
-    // Centered on x and y; smaller when wider than maxWidth
+    // The widest text centered on x that stays inside the page
+    float FitWidth(int x, float maxWidth)
+    {
+        constexpr float margin = 20.0f;
+        return std::min(maxWidth, SplitScreen::MenuWidth() - 2.0f * (std::abs(x - 640) + margin));
+    }
+
+    // Centered on x and y; smaller when wider than maxWidth or the page
     void Text(Page page, const std::string& text, int x, int y, uint32_t color, float size, float maxWidth = 0.0f)
     {
         if (text.empty())
             return;
+        if (maxWidth > 0.0f)
+            maxWidth = FitWidth(x, maxWidth);
         if (maxWidth > 0.0f)
         {
             float width = Width(text, size);
@@ -328,7 +337,7 @@ namespace
     // The help line under the list: two lines as the game's; a longer text gets a smaller font, so all of it shows
     void Help(Page page, const std::string& text, int centerY, uint32_t color, float size, bool fromTop = false)
     {
-        constexpr float maxWidth = 1000.0f;
+        const float maxWidth = FitWidth(640, 1000.0f);
         constexpr struct { float scale; size_t lines; } steps[] = { { 1.0f, 2 }, { 0.8f, 3 }, { 0.68f, 4 }, { 0.58f, 5 }, { 0.5f, 99 } };
         const float base = size;
         std::vector<std::string> lines;
