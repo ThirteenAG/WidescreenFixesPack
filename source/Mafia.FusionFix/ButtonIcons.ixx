@@ -165,105 +165,6 @@ export namespace MafiaIcons
         return Labels()[icon].data();
     }
 
-    double __fastcall Measure(void* fonts, void*, const char* text, float height, unsigned int font, const char* end)
-    {
-        if (!text || !std::strchr(text, marker))
-            return measureHook.unsafe_thiscall<double>(fonts, text, height, font, end);
-        auto label = Parse(text, end);
-        return measureHook.unsafe_thiscall<double>(fonts, label.plain.c_str(), height, font, nullptr);
-    }
-
-    struct Vertex
-    {
-        float x, y, z, rhw;
-        uint32_t color;
-        float u, v;
-    };
-
-    void DrawIcons(const std::vector<Vertex>& vertices)
-    {
-        if (vertices.empty() || !texture) return;
-        IDirect3DStateBlock9* state = nullptr;
-        auto device = textureDevice;
-        if (FAILED(device->CreateStateBlock(D3DSBT_ALL, &state))) return;
-        device->SetVertexShader(nullptr);
-        device->SetPixelShader(nullptr);
-        device->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
-        device->SetRenderState(D3DRS_ZENABLE, FALSE);
-        device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-        device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-        device->SetRenderState(D3DRS_LIGHTING, FALSE);
-        device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
-        device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-        device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
-        device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-        device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-        device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-        device->SetTexture(0, texture);
-        for (auto [state, value] : { std::pair{ D3DTSS_COLOROP, DWORD(D3DTOP_SELECTARG1) },
-            { D3DTSS_COLORARG1, DWORD(D3DTA_TEXTURE) }, { D3DTSS_COLORARG2, DWORD(D3DTA_DIFFUSE) },
-            { D3DTSS_ALPHAOP, DWORD(D3DTOP_MODULATE) }, { D3DTSS_ALPHAARG1, DWORD(D3DTA_TEXTURE) },
-            { D3DTSS_ALPHAARG2, DWORD(D3DTA_DIFFUSE) } })
-            device->SetTextureStageState(0, state, value);
-        device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-        device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-        device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
-        device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
-        device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
-        device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
-        device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
-        device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(vertices.size() / 3), vertices.data(), sizeof(Vertex));
-        state->Apply();
-        state->Release();
-    }
-
-    double __fastcall Draw(float* fonts, void*, const char* text, float x, float y, float width, float height,
-        uint32_t color, unsigned char flags, unsigned int font, const char* end)
-    {
-        if (!text || font >= 4 || !std::strchr(text, marker))
-            return drawHook.unsafe_thiscall<double>(fonts, text, x, y, width, height, color, flags, font, end);
-        auto label = Parse(text, end);
-        const auto result = drawHook.unsafe_thiscall<double>(fonts, label.plain.c_str(), x, y, width, height, color, flags, font, nullptr);
-        const auto bank = fonts + fontBanks / sizeof(float) + 1031 * font;
-        const float size = height * bank[2];
-        const auto measure = [&](const char* string)
-        {
-            return static_cast<float>(measureHook.unsafe_thiscall<double>(fonts, string, size, font, nullptr));
-        };
-        const float total = measure(label.plain.c_str());
-        float scale = 1.0f;
-        if (flags & 2) x += (width - total) * 0.5f;
-        else if (flags & 4) x += width - total;
-        else
-        {
-            if (flags & 8) x += height * 0.5f;
-            if ((flags & 0x10) && total > 0)
-                scale = std::min(1.0f, std::max(0.0f, width - ((flags & 8) ? height : 0.0f)) / total);
-        }
-        static int family = 0;
-        if (iconFamilyChanged.exchange(false))
-            family = std::clamp(std::atoi(FixSettings().Get("MAIN.GamepadIcons").c_str()), 1, 3) - 1;
-        std::vector<Vertex> vertices;
-        for (auto [position, icon] : label.icons)
-        {
-            const float advance = measure(label.plain.substr(0, position).c_str()) - measure("");
-            const float cellWidth = size * 0.9f * scale;
-            const float side = std::min(size, cellWidth);
-            const float left = x + advance * scale + (cellWidth - side) * 0.5f - 0.5f;
-            const float top = y - height * bank[6] + (size - side) * 0.5f - 0.5f;
-            const float u = static_cast<float>(icon % 8) / 8.0f;
-            const float v = static_cast<float>(family * 4 + icon / 8) / 16.0f;
-            Vertex tl{ left, top, 0, 1, color, u, v }, tr = tl, bl = tl, br = tl;
-            tr.x = br.x = left + side;
-            bl.y = br.y = top + side;
-            tr.u = br.u = u + 1.0f / 8.0f;
-            bl.v = br.v = v + 1.0f / 16.0f;
-            for (auto vertex : { tl, tr, bl, tr, br, bl }) vertices.push_back(vertex);
-        }
-        DrawIcons(vertices);
-        return result;
-    }
-
     // Tutorial hints that name the default keys: the keys become the pad buttons of the same actions while the pad
     // is the device used last. Ids from the text database; "(Default: ...)" or "Action: key" in every language.
     struct Hint
@@ -317,6 +218,136 @@ export namespace MafiaIcons
         std::array<char, 512> text{};
     };
     std::array<KeyLineText, std::size(keyLines)> keyLineTexts;
+
+    // The game copies a message line's text when it shows the line. The copy of a line that names keys is only a
+    // reference (the marker and the number of the text), so drawing finds the text for the device used last.
+    constexpr char lineMarker = 0x1E;
+    SafetyHookInline addLineHook;
+    const char* LineText(size_t line)
+    {
+        return line < hintTexts.size() ? hintTexts[line].text.data() : keyLineTexts[line - hintTexts.size()].text.data();
+    }
+
+    const char* Shown(const char* text)
+    {
+        return text && *text == lineMarker ? LineText(text[1] - 'A') : text;
+    }
+
+    void __fastcall AddLine(void* hud, void*, const char* text, uint32_t color)
+    {
+        for (size_t line = 0; line < hintTexts.size() + keyLineTexts.size(); ++line)
+        {
+            if (text != LineText(line)) continue;
+            const char reference[] = { lineMarker, static_cast<char>('A' + line), 0 };
+            return addLineHook.unsafe_thiscall<void>(hud, reference, color);
+        }
+        addLineHook.unsafe_thiscall<void>(hud, text, color);
+    }
+
+    double __fastcall Measure(void* fonts, void*, const char* text, float height, unsigned int font, const char* end)
+    {
+        text = Shown(text);
+        if (!text || !std::strchr(text, marker))
+            return measureHook.unsafe_thiscall<double>(fonts, text, height, font, end);
+        auto label = Parse(text, end);
+        return measureHook.unsafe_thiscall<double>(fonts, label.plain.c_str(), height, font, nullptr);
+    }
+
+    struct Vertex
+    {
+        float x, y, z, rhw;
+        uint32_t color;
+        float u, v;
+    };
+
+    void DrawIcons(const std::vector<Vertex>& vertices)
+    {
+        if (vertices.empty() || !texture) return;
+        IDirect3DStateBlock9* state = nullptr;
+        auto device = textureDevice;
+        if (FAILED(device->CreateStateBlock(D3DSBT_ALL, &state))) return;
+        device->SetVertexShader(nullptr);
+        device->SetPixelShader(nullptr);
+        device->SetFVF(D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1);
+        device->SetRenderState(D3DRS_ZENABLE, FALSE);
+        device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+        device->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        device->SetRenderState(D3DRS_LIGHTING, FALSE);
+        device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+        device->SetRenderState(D3DRS_SEPARATEALPHABLENDENABLE, FALSE);
+        device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+        device->SetTexture(0, texture);
+        for (auto [state, value] : { std::pair{ D3DTSS_COLOROP, DWORD(D3DTOP_SELECTARG1) },
+            { D3DTSS_COLORARG1, DWORD(D3DTA_TEXTURE) }, { D3DTSS_COLORARG2, DWORD(D3DTA_DIFFUSE) },
+            { D3DTSS_ALPHAOP, DWORD(D3DTOP_MODULATE) }, { D3DTSS_ALPHAARG1, DWORD(D3DTA_TEXTURE) },
+            { D3DTSS_ALPHAARG2, DWORD(D3DTA_DIFFUSE) } })
+            device->SetTextureStageState(0, state, value);
+        device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+        device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        device->SetSamplerState(0, D3DSAMP_MINFILTER, D3DTEXF_LINEAR);
+        device->SetSamplerState(0, D3DSAMP_MAGFILTER, D3DTEXF_LINEAR);
+        device->SetSamplerState(0, D3DSAMP_MIPFILTER, D3DTEXF_NONE);
+        device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_CLAMP);
+        device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_CLAMP);
+        device->DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(vertices.size() / 3), vertices.data(), sizeof(Vertex));
+        state->Apply();
+        state->Release();
+    }
+
+    double __fastcall Draw(float* fonts, void*, const char* text, float x, float y, float width, float height,
+        uint32_t color, unsigned char flags, unsigned int font, const char* end)
+    {
+        text = Shown(text);
+        if (!text || font >= 4 || !std::strchr(text, marker))
+            return drawHook.unsafe_thiscall<double>(fonts, text, x, y, width, height, color, flags, font, end);
+        auto label = Parse(text, end);
+        const auto result = drawHook.unsafe_thiscall<double>(fonts, label.plain.c_str(), x, y, width, height, color, flags, font, nullptr);
+        const auto bank = fonts + fontBanks / sizeof(float) + 1031 * font;
+        const float size = height * bank[2];
+        const auto measure = [&](const char* string)
+        {
+            return static_cast<float>(measureHook.unsafe_thiscall<double>(fonts, string, size, font, nullptr));
+        };
+        const float total = measure(label.plain.c_str());
+        float scale = 1.0f;
+        if (flags & 2) x += (width - total) * 0.5f;
+        else if (flags & 4) x += width - total;
+        else
+        {
+            if (flags & 8) x += height * 0.5f;
+            if ((flags & 0x10) && total > 0)
+                scale = std::min(1.0f, std::max(0.0f, width - ((flags & 8) ? height : 0.0f)) / total);
+        }
+        static int family = 0;
+        if (iconFamilyChanged.exchange(false))
+            family = std::clamp(std::atoi(FixSettings().Get("MAIN.GamepadIcons").c_str()), 1, 3) - 1;
+        // Dark text stands on paper, where the Xbox set's light shapes don't show: the atlas has dark ones after the sets
+        const bool onPaper = std::max({ color & 0xFF, color >> 8 & 0xFF, color >> 16 & 0xFF }) < 0x80;
+        const int set = family == 0 && onPaper ? 3 : family;
+        std::vector<Vertex> vertices;
+        for (auto [position, icon] : label.icons)
+        {
+            const float advance = measure(label.plain.substr(0, position).c_str()) - measure("");
+            const float cellWidth = size * 0.9f * scale;
+            const float side = std::min(size, cellWidth);
+            const float left = x + advance * scale + (cellWidth - side) * 0.5f - 0.5f;
+            const float top = y - height * bank[6] + (size - side) * 0.5f - 0.5f;
+            const float u = static_cast<float>(icon % 8) / 8.0f;
+            const float v = static_cast<float>(set * 4 + icon / 8) / 16.0f;
+            Vertex tl{ left, top, 0, 1, color, u, v }, tr = tl, bl = tl, br = tl;
+            tr.x = br.x = left + side;
+            bl.y = br.y = top + side;
+            tr.u = br.u = u + 1.0f / 8.0f;
+            bl.v = br.v = v + 1.0f / 16.0f;
+            for (auto vertex : { tl, tr, bl, tr, br, bl }) vertices.push_back(vertex);
+        }
+        DrawIcons(vertices);
+        return result;
+    }
+
     void RefreshKeyLine(size_t index, bool textChanged = false)
     {
         auto& entry = keyLineTexts[index];
@@ -432,6 +463,8 @@ export namespace MafiaIcons
         measureHook = safetyhook::create_inline(measure.get_first(), Measure);
         drawHook = safetyhook::create_inline(draw.get_first(), Draw);
         nameHook = safetyhook::create_inline(name.get_first(), Name);
+        auto addLine = hook::pattern("53 8B 5C 24 08 56 8B F1 85 DB 74 73 8B 8E ? ? ? ? 33 D2 83 F9 05 57 72 18");
+        addLineHook = safetyhook::create_inline(addLine.get_first(), AddLine);
         // The text database lookups: the empty-string and the null-returning one
         auto text = hook::pattern("8B 51 04 B8 00 10 00 00 3B C2 76 0C D1 E8 75 F8 B8 ? ? ? ? C2 04 00");
         auto optionalText = hook::pattern("8B 51 04 B8 00 10 00 00 3B C2 76 09 D1 E8 75 F8 33 C0 C2 04 00");

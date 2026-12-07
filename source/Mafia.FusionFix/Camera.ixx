@@ -147,7 +147,8 @@ namespace Camera
         const int result = shUpdate.unsafe_thiscall<int>(_this, elapsed);
         const int mode = Field<int>(_this, 16);
         GameplayCamera = Field<uintptr_t>(_this, 4);
-        GameplayDriving = mode >= 7 && mode <= 9 && Field<uintptr_t>(_this, 12) && !Field<uint8_t>(_this, 32);
+        // The car is set in every car view, the road, hood and wheel views included
+        GameplayDriving = Field<uintptr_t>(_this, 12) && !Field<uint8_t>(_this, 32);
         GameplayFovEnabled = GameplayCamera && !(nControlFlags & 1) &&
             (mode == 1 || (mode >= 7 && mode <= 9)) && !Field<uint8_t>(_this, 32) &&
             !Field<uint8_t>(_this, 148) && std::abs(Field<float>(_this, 48)) <= 0.001f;
