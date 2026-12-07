@@ -269,7 +269,9 @@ inline constexpr uint32_t radioScriptBWords[]={0x34040018u,0xA204034Du,0x1000000
 inline constexpr uint8_t radioScriptBMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
 inline constexpr uint32_t radioStartWords[]={0xAC93001Cu,0xAC800020u,0x10000026u,0xA2000344u,0x0C000000u,0x02002025u,0x10000022u,0xA202034Du,0x34040008u,0x1000001Fu,0xA204034Du,0x92040009u};
 inline constexpr uint8_t radioStartMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
-inline constexpr std::array<console::AddressRule,123> rules={{
+inline constexpr uint32_t freeAimWords[]={0x0C000000u,0x02002025u,0x44826000u,0x468065A0u,0xAFA000E0u,0x8FA400E4u,0x2410FFFEu,0x00902024u,0xAFA400E4u,0x27B700A0u,0xAFA00130u,0x8FA40134u};
+inline constexpr uint8_t freeAimMasks[]={2,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr std::array<console::AddressRule,124> rules={{
     {0x08822BF8u,0x08822BE8u,burnoutTurnWords,burnoutTurnMasks,12,5,16,0,0,console::AddressKind::Code},
     {0x088646F4u,0x088646F4u,words0,masks0,24,10,0,0,0,console::AddressKind::Code},
     {0x0886ACF4u,0x0886ACE4u,words1,masks1,12,8,16,0,0,console::AddressKind::Code},
@@ -289,6 +291,7 @@ inline constexpr std::array<console::AddressRule,123> rules={{
     {0x08902530u,0x08902520u,words6,masks6,12,33,16,0,0,console::AddressKind::Code},
     {0x08913AD4u,0x08913ADCu,textGet3Words,textGet3Masks,24,39,-8,0,0,console::AddressKind::Code},
     {0x089432B4u,0x089432A4u,words7,masks7,12,32,16,0,0,console::AddressKind::Code},
+    {0x08949184u,0x08949174u,freeAimWords,freeAimMasks,12,20,16,0,0,console::AddressKind::Code},
     {0x08949C30u,0x08949C20u,words8,masks8,12,2,16,0,0,console::AddressKind::Code},
     {0x08949C32u,0x08949C20u,words9,masks9,12,2,18,0,0,console::AddressKind::Code},
     {0x0894A2F4u,0x0894A2F4u,freeAimInitialWords,freeAimInitialMasks,12,36,0,0,0,console::AddressKind::Code},

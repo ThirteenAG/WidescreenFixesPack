@@ -102,8 +102,19 @@ void AimFollow(SafetyMipsContext& regs) {
 // CPlayerPed::PlayerControlFreeAim: f23 = SniperModeLookLeftRight (the target
 // turns by f23 * 0.0003 rad), f22 = SniperModeLookUpDown (the target rises by
 // f22 * 0.000333 * distance). Supply the mouse as the equivalent stick values.
+// The target moves once per frame: at 60 FPS the stick is scaled by the
+// frame's share of a 30 FPS frame (a time step of 5/3).
 void FreeAim(SafetyMipsContext& regs) {
-    if (!MouseControlsActive()) return;
+    if (!MouseControlsActive())
+    {
+        if (settings.sixtyFPS)
+        {
+            const float share = *reinterpret_cast<const float*>(address::timeStep) * (30.0f / 50.0f);
+            regs.f23 = float(regs.f23) * share;
+            regs.f22 = float(regs.f22) * share;
+        }
+        return;
+    }
     regs.f23 = -Take(false) / 0.0003f;
     regs.f22 = Take(true) / 0.00033333333f;
 }

@@ -378,7 +378,11 @@ inline constexpr uint32_t radioModelPtrsWords[]={0x8F840000u,0x00A4382Au,0x10E00
 inline constexpr uint8_t radioModelPtrsMasks[]={1,0,0,0,1,0,0,0,0,0,0,0};
 inline constexpr uint32_t radioModelCountWords[]={0x86040056u,0x04800019u,0x00000000u,0x86050056u,0x8F840000u,0x00A4382Au,0x10E00005u,0x34060000u,0x8F860000u,0x00053880u,0x00C73021u,0x8CC60000u};
 inline constexpr uint8_t radioModelCountMasks[]={0,0,0,0,1,0,0,0,1,0,0,0};
-inline constexpr std::array<console::AddressRule,184> rules={{
+inline constexpr uint32_t freeAimWords[]={0x4482E000u,0x4485F000u,0x34140000u,0x4680E720u,0x30840008u,0x4480B000u,0x27B10080u,0x4600A606u,0x27B200D0u,0x4600F686u,0x27B30130u,0x27B50120u};
+inline constexpr uint8_t freeAimMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t timeStepWords[]={0xC6F00128u,0x461A8403u,0x3C043D23u,0x3484D70Au,0x44848800u,0x460E7B82u,0x460D6342u,0xC78F0000u,0x46118442u,0x46117682u,0x460FD682u,0x46006C85u};
+inline constexpr uint8_t timeStepMasks[]={0,0,0,0,0,0,0,1,0,0,0,0};
+inline constexpr std::array<console::AddressRule,186> rules={{
     {0x08810484u,0x08810474u,words0,masks0,12,36,16,0,0,console::AddressKind::Code},
     {0x0882DC20u,0x0882DC10u,menuCloseWords,menuCloseMasks,12,30,16,0,0,console::AddressKind::Code},
     {0x0882E470u,0x0882E460u,words1,masks1,12,44,16,0,0,console::AddressKind::Code},
@@ -405,6 +409,7 @@ inline constexpr std::array<console::AddressRule,184> rules={{
     {0x0894B7FCu,0x0894B7ECu,words12,masks12,12,24,16,0,0,console::AddressKind::Code},
     {0x0894D1F0u,0x0894D1E0u,driveByTargetWords,driveByTargetMasks,12,46,16,0,0,console::AddressKind::Code},
     {0x0894EF54u,0x0894EF44u,words13,masks13,12,8,16,0,0,console::AddressKind::Code},
+    {0x0894FE64u,0x0894FE54u,freeAimWords,freeAimMasks,12,13,16,0,0,console::AddressKind::Code},
     {0x08950CA8u,0x08950C98u,words14,masks14,12,36,16,0,0,console::AddressKind::Code},
     {0x08950CAAu,0x08950C98u,words15,masks15,12,36,18,0,0,console::AddressKind::Code},
     {0x089513F4u,0x089513E4u,words16,masks16,12,4,16,0,0,console::AddressKind::Code},
@@ -546,6 +551,7 @@ inline constexpr std::array<console::AddressRule,184> rules={{
     {0x08BB2510u,0x08B0BF98u,words147,masks147,12,12,16,0,0,console::AddressKind::GP},
     {0x08BB2514u,0x08B0C48Cu,words148,masks148,12,38,16,0,0,console::AddressKind::GP},
     {0x08BB3B4Cu,0x0880A088u,words149,masks149,12,0,16,0,0,console::AddressKind::GP},
+    {0x08BB3B5Cu,0x089A37DCu,timeStepWords,timeStepMasks,12,6,28,0,0,console::AddressKind::GP},
     {0x08BB3BB8u,0x08A00854u,dmAudioWords,dmAudioMasks,12,20,16,0,0,console::AddressKind::GP},
     {0x08BB3C80u,0x08862C5Cu,words150,masks150,12,8,16,0,0,console::AddressKind::GP},
     {0x08BB3CA4u,0x088693A0u,words151,masks151,12,30,16,0,0,console::AddressKind::GP},

@@ -74,7 +74,18 @@ void PlayerAim(SafetyMipsContext& regs) {
     // Runs after the native SniperModeLookLeftRight/UpDown conversion. The
     // game still updates its target object, attachment transforms, raycasts
     // and weapon range; with the PC scheme the mouse replaces the stick input.
-    if (!KeyboardActive()) return;
+    if (!KeyboardActive())
+    {
+        // The target moves by the stick once per frame. At 60 FPS the stick is
+        // scaled by the frame's share of a 30 FPS frame (a time step of 5/3).
+        if (settings.sixtyFPS)
+        {
+            const float share = *reinterpret_cast<const float*>(0x4CD110) * (30.0f / 50.0f); // CTimer::ms_fTimeStep
+            regs.f22 = float(regs.f22) * share;
+            regs.f25 = float(regs.f25) * share;
+        }
+        return;
+    }
     if (!MouseControlsActive()) { regs.f22 = regs.f25 = 0.0f; return; }
     regs.f22 = mouseMotion.take(false, settings.mouseSensitivity, settings.invertMouse);
     regs.f25 = mouseMotion.take(true, settings.mouseSensitivity, settings.invertMouse);

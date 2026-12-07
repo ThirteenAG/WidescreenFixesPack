@@ -7,6 +7,15 @@ uint32_t originalLimiter;
 bool limited = true, desiredLimited = true;
 bool concert = false, concertWasRunning = false, concertPhase = false;
 unsigned rateRetry;
+// CTimer::ms_fTimeStep: 1.0 = 1/50 s, so a 30 FPS frame is 5/3.
+float FrameShare()
+{
+    return *reinterpret_cast<const float*>(Address<0x8BB3B5C>()) * (30.0f / 50.0f);
+}
+// CPlayerPed::PlayerControlFreeAim moves the aim target by the stick once per
+// frame: it turns by x * 0.0003 rad and rises by y / 3000 of its distance. At
+// 60 FPS the stick is scaled by the frame's share of a 30 FPS frame.
+SafetyMipsMid freeAim;
 
 struct MissionPatch
 {
@@ -188,6 +197,14 @@ void InstallTiming()
     textExists = decltype(textExists)(Address<0x89F64FC>());
     injector::MakeCALL(Address<0x8937A5C>(), Tick);
     if (settings.unthrottle) console::portable::Unthrottle(true);
+    // f28 is the vertical stick; the horizontal one is kept on the stack.
+    freeAim = safetymips::create_mid(Address<0x894FE64>(), [](SafetyMipsContext& regs) {
+        if (limited)
+            return;
+        const float share = FrameShare();
+        *reinterpret_cast<float*>(uint32_t(regs.sp) + 0x314) *= share;
+        regs.f28 = float(regs.f28) * share;
+    });
     readMission.fun = injector::MakeCALL(Address<0x8ABC128>(), ReadMission).get();
     processMission.fun = injector::MakeCALL(Address<0x8ABC174>(), BeginMission).get();
 }

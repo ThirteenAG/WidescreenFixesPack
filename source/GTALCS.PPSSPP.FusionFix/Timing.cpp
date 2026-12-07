@@ -20,6 +20,10 @@ float FrameShare()
 // the turn builds twice as fast, so donuts surge and stall. Scaled by the
 // frame's share of a 30 FPS frame, they spin as at 30.
 SafetyMipsMid burnoutTurn;
+// CPlayerPed::PlayerControlFreeAim moves the aim target by the stick once per
+// frame: it turns by x * 0.0003 rad and rises by y / 3000 of its distance. At
+// 60 FPS the stick is scaled by the frame's share of a 30 FPS frame.
+SafetyMipsMid freeAim;
 // ROTATE_OBJECT and SLIDE_OBJECT move an object by a fixed step each time a
 // script runs them, once per frame (doors, gates, lifts). The steps are
 // scaled after CollectParameters stores them in CTheScripts::ScriptParams.
@@ -252,6 +256,15 @@ void InstallTiming() {
     burnoutTurn = safetymips::create_mid(Address<0x8822BF8>(), [](SafetyMipsContext& regs) {
         if (!limited)
             regs.f14 = float(regs.f14) * FrameShare();
+    });
+    // f22 is the vertical stick; the horizontal one is in f26 and on the stack.
+    freeAim = safetymips::create_mid(Address<0x8949184>(), [](SafetyMipsContext& regs) {
+        if (limited)
+            return;
+        const float share = FrameShare();
+        regs.f26 = float(regs.f26) * share;
+        *reinterpret_cast<float*>(uint32_t(regs.sp) + 0x298) = regs.f26;
+        regs.f22 = float(regs.f22) * share;
     });
     rotateObject = safetymips::create_mid(Address<0x89E33E4>(), [](SafetyMipsContext&) {
         if (!limited)

@@ -58,7 +58,9 @@ int16_t CPad__GetRightStickY(CPad* pad) { return Held(pad,pad->NewState.RIGHTSTI
 int16_t Aim(CPad* pad, int16_t left, int16_t right) {
     const auto& controls = pad->NewState;
     int value = controls.RIGHTSTICKX || controls.RIGHTSTICKY ? right : left;
-    if (!pad->NewState.CROSS && !pad->NewState.DPADDOWN) value *= 2;
+    // The game slows aiming down to 40% while L is held. The modern scheme aims
+    // with L, so there the stick counts double unless Cross or Down is held.
+    if (settings.modernControls && controls.LEFTSHOULDER1 && !controls.CROSS && !controls.DPADDOWN) value *= 2;
     return Held(pad,int16_t(value));
 }
 int16_t aimX(CPad* pad) { return Aim(pad,pad->NewState.LEFTSTICKX,pad->NewState.RIGHTSTICKX); }
