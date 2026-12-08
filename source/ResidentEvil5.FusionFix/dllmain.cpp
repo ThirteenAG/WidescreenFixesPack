@@ -3,6 +3,7 @@
 
 import Camera;
 import System;
+import Movies;
 import Bosses;
 import FrameRate;
 import LightSync;
@@ -30,6 +31,7 @@ void Init()
 
     Camera::Init();
     System::Init();
+    Movies::Init();
     Bosses::Register();
     FrameRate::Register();
     WFP::onInitEvent().executeAll();

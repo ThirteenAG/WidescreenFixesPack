@@ -20,6 +20,7 @@
 - **Cutscene edge line** — With cutscene borders off a thin black line crossed the lower part of cutscenes and the opening movie. It is gone.
 - **Keyboard menus** — The inventory, the pause menu and the shop and item management screens between chapters took only the arrow keys and Enter. The keys you bound to move forward, back, left and right now move the cursor there too, and your Contextual Action key selects and puts down an item you are moving, so your hand can stay on the movement keys. Arrows, Enter and Space still work (and put down a moved item too), and your own key bindings are followed.
 - **Opening movie** — On screens between 16:9 and 2.35:1 (e.g. 21:9) the game enlarged the 2.35:1 opening movie past the screen's sides; it now shows the whole picture.
+- **Movies above 30 fps** — Replaced movies with 60 fps could keep cutting to black, and the opening's subtitles and credits ran at double speed over them. The picture no longer cuts to black, and the text comes at the right time.
 
 ## Options
 
