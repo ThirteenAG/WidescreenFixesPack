@@ -52,6 +52,7 @@ private:
     static inline IDirect3DSurface9* pBlendSurf = nullptr;
     static inline IDirect3DTexture9* pAreaTex = nullptr;
     static inline IDirect3DTexture9* pSearchTex = nullptr;
+    static constexpr DWORD SMAA_SAMPLERS = 3; // the most one of its passes uses
 
     // Blur
     static inline IDirect3DTexture9* pBlurIntermediateTex = nullptr;
@@ -397,6 +398,23 @@ private:
         dev->SetFVF(oldFVF);
     }
 
+    static void SaveSRGBState(IDirect3DDevice9* dev, DWORD& oldWrite, DWORD (&oldTexture)[SMAA_SAMPLERS])
+    {
+        dev->GetRenderState(D3DRS_SRGBWRITEENABLE, &oldWrite);
+        for (DWORD i = 0; i < SMAA_SAMPLERS; i++)
+            dev->GetSamplerState(i, D3DSAMP_SRGBTEXTURE, &oldTexture[i]);
+    }
+
+    // The effect puts its states back with state blocks. The Steam overlay remembers the last sRGB states that were
+    // set directly and sets them again after it has drawn: without these calls that's the output pass's sRGB read and
+    // write, which then stay on for everything the game draws.
+    static void RestoreSRGBState(IDirect3DDevice9* dev, DWORD oldWrite, const DWORD (&oldTexture)[SMAA_SAMPLERS])
+    {
+        dev->SetRenderState(D3DRS_SRGBWRITEENABLE, oldWrite);
+        for (DWORD i = 0; i < SMAA_SAMPLERS; i++)
+            dev->SetSamplerState(i, D3DSAMP_SRGBTEXTURE, oldTexture[i]);
+    }
+
     static IDirect3DSurface9* GetOutputSurface(IDirect3DDevice9* dev,
                                                IDirect3DSurface9* currentRT,
                                                IDirect3DSurface9** ppBB)
@@ -442,6 +460,10 @@ public:
         SaveVertexState(dev, oldVB, oldDecl, oldOffset, oldStride, oldFVF);
         dev->SetFVF(D3DFVF_XYZ | D3DFVF_TEX1);
 
+        // A pure device may refuse to tell its states: the defaults then
+        DWORD oldSRGBWrite = FALSE, oldSRGBTexture[SMAA_SAMPLERS]{};
+        SaveSRGBState(dev, oldSRGBWrite, oldSRGBTexture);
+
         float metrics[] = { 1.0f / (float)backBufferInfo.width, 1.0f / (float)backBufferInfo.height, (float)backBufferInfo.width, (float)backBufferInfo.height };
         pEffect->SetFloatArray(hSMAARTMetrics, metrics, 4);
 
@@ -461,6 +483,8 @@ public:
         pEffect->SetTexture(hColorTex2D, pSceneTex);
         pEffect->SetTexture(hBlendTex2D, pBlendTex);
         DrawAAPass(dev, hOutputTechnique);
+
+        RestoreSRGBState(dev, oldSRGBWrite, oldSRGBTexture);
 
         if (pOutput != currentRT)
             dev->SetRenderTarget(0, currentRT);
