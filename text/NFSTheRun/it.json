@@ -47,6 +47,8 @@
   "GRAPHICS.AmbientOcclusion.description": "Ombre morbide negli angoli, sotto le auto e dove gli oggetti si toccano. Il gioco include questo effetto, ma non lo attiva mai.",
   "GRAPHICS.LampShadows": "Ombre dei lampioni",
   "GRAPHICS.LampShadows.description": "Auto, pali e guardrail vicini proiettano ombre alla luce dei lampioni. Nel gioco lo fanno solo poche luci.",
+  "GRAPHICS.HeadlightShadows": "Ombre dei fari",
+  "GRAPHICS.HeadlightShadows.description": "I fari della tua auto e dell'altra auto più vicina proiettano ombre. Condividono con i lampioni le poche mappe delle ombre del gioco.",
   "GRAPHICS.AntiAliasing": "Antialiasing",
   "GRAPHICS.AntiAliasing.description": "FXAA è quello del gioco. SMAA lo sostituisce e mantiene più nitidi i dettagli fini. Con «No» i bordi restano come sono.",
   "GRAPHICS.DepthOfField": "Profondità di campo",

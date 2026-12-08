@@ -526,6 +526,20 @@
       }
     },
     {
+      "id": "GRAPHICS.HeadlightShadows",
+      "type": "bool",
+      "default": 0,
+      "label": "@GRAPHICS.HeadlightShadows",
+      "description": "@GRAPHICS.HeadlightShadows.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.AntiAliasing",
       "type": "choice",
       "default": 1,
