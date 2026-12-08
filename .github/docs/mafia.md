@@ -97,7 +97,7 @@ If **Plugins** is missing from Options, configure the fix in FusionFixHub or on 
 ## Installation
 
 1. Download the `.zip` from this release.
-2. Extract the contents directly into the game folder - the same folder as `Game.exe`.
+2. Extract the contents directly into the game folder - the same folder as `Game.exe` and `LS3DF.dll`. On Steam this is the inner `Mafia` folder (`steamapps\common\Mafia\Mafia`); the outer folder also has a `Game.exe`, but not the rest of the game.
 3. Launch the game once to create `scripts/Mafia.FusionFix.cfg`.
 4. Configure the fix on fusionfix.io, in FusionFixHub or in the game's menu, then restart the game for settings that require it.
 
