@@ -76,6 +76,7 @@ namespace
         { 186, 274, "MAIN.WindowMode" },
         { 184, 265, "GRAPHICS.ShadowResolution" },            // Graphics > World: after world shadows
         { 184, 266, "GRAPHICS.DisableMotionBlur" },     // after world FX
+        { 184, 266, "GRAPHICS.SunShafts" },
         { 178, 261, "MAIN.HudAspectRatioConstraint" },  // Interface: after the leaderboard
     };
     constexpr int32_t InterfaceScreen = 178;    // the one of those screens the pause menu has too

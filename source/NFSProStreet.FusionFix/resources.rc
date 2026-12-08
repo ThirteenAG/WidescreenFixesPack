@@ -51,6 +51,12 @@ XBOX_L2 TPKDDS "../../textures/NFS/NFSPS/textures/XBOX_L2.dds"
 XBOX_R1 TPKDDS "../../textures/NFS/NFSPS/textures/XBOX_R1.dds"
 XBOX_R2 TPKDDS "../../textures/NFS/NFSPS/textures/XBOX_R2.dds"
 
+// The sun shafts' shaders, compiled from the .hlsl files
+IDR_SUNSHAFTS_VS RCDATA "SunShaftsVS.cso"
+IDR_SUNSHAFTS_MASK_PS RCDATA "SunShaftsMaskPS.cso"
+IDR_SUNSHAFTS_RAYS_PS RCDATA "SunShaftsRaysPS.cso"
+IDR_SUNSHAFTS_COMPOSITE_PS RCDATA "SunShaftsCompositePS.cso"
+
 // The fix's settings (ASI Settings, see source/Shared/AsiSettings) and the text of its options in the game's menus
 SETTINGS ASISETTINGS "settings.json"
 en ASISETTINGS_TEXT "../../text/NFS/en.json"

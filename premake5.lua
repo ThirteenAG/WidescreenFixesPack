@@ -637,6 +637,12 @@ project "NFSMostWanted.FusionFix"
 project "NFSProStreet.FusionFix"
    add_postfx()
    add_overlay_imgui()
+   buildshaders {
+      { files = "source/NFSProStreet.FusionFix/*VS.hlsl", args = "/T vs_3_0 /E main", ext = ".cso" },
+      { files = "source/NFSProStreet.FusionFix/*PS.hlsl", args = "/T ps_3_0 /E main", ext = ".cso" }
+   }
+   defines { "IDR_SUNSHAFTS_VS=210", "IDR_SUNSHAFTS_MASK_PS=211", "IDR_SUNSHAFTS_RAYS_PS=212", "IDR_SUNSHAFTS_COMPOSITE_PS=213" }
+   files { "source/%{prj.name}/*.hlsl" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "textures/NFS/NFSPS/textures/*.dds", "text/NFS/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }

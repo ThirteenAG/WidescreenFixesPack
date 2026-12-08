@@ -515,6 +515,20 @@
       ]
     },
     {
+      "id": "GRAPHICS.SunShafts",
+      "type": "bool",
+      "default": 1,
+      "label": "@WFP_SUNSHAFTS",
+      "description": "@WFP_DESC_SUNSHAFTS",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.ConsoleGamma",
       "type": "bool",
       "default": 0,
