@@ -500,6 +500,11 @@ public:
                         pEffect->End();
                     };
 
+                    DWORD oldSRGBWrite = FALSE, oldSRGBTexture[3]{}; // three samplers: the most one of the passes uses
+                    device->GetRenderState(D3DRS_SRGBWRITEENABLE, &oldSRGBWrite);
+                    for (DWORD i = 0; i < std::size(oldSRGBTexture); i++)
+                        device->GetSamplerState(i, D3DSAMP_SRGBTEXTURE, &oldSRGBTexture[i]);
+
                     // edge detection pass
                     device->SetRenderTarget(0, pEdgeSurface);
                     device->Clear(0, nullptr, D3DCLEAR_TARGET, D3DCOLOR_ARGB(0, 0, 0, 0), 1.0f, 0);
@@ -532,6 +537,13 @@ public:
                     pEffect->CommitChanges();
 
                     DrawAAQuad();
+
+                    // The effect puts its states back with state blocks. The Steam overlay remembers the last sRGB states
+                    // that were set directly and sets them again after it has drawn: without these calls that's the output
+                    // pass's sRGB read and write, which then stay on for everything the game draws.
+                    device->SetRenderState(D3DRS_SRGBWRITEENABLE, oldSRGBWrite);
+                    for (DWORD i = 0; i < std::size(oldSRGBTexture); i++)
+                        device->SetSamplerState(i, D3DSAMP_SRGBTEXTURE, oldSRGBTexture[i]);
                 });
             }
         }
