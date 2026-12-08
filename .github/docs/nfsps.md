@@ -52,7 +52,7 @@
 <img src="https://thirteenag.github.io/screens/nfsps/race2.jpg" width="360" align="left" style="margin: 0 24px 0px 0;" alt="Gameplay">
 
 - **In-Game Options** - settings that belong to one of the game's options are listed next to it: Console Gamma, SMAA, Frame Rate and Display Mode under Graphics > Advanced, Shadow Resolution, Motion Blur and Sun Shafts under Graphics > World, HUD Aspect Ratio under Interface. Everything else is under one new **Plugins** entry of the Options menu (in place of Credits, and at the end of the race's pause Options, where the fix's page also has the graphics settings): it lists Fusion Fix first and then every other loaded plugin with in-game settings. Each opens its page: a **Preset** row first, the settings, and **Restore Defaults** last (accept, then accept again to confirm). When the settings come in several categories (Graphics, Movies & Cutscenes, Camera, Controls, Interface), each category is a sub menu like the game's own Graphics sub menus, and Preset and Restore Defaults are in a **Preset** sub menu first. All settings are stored in `NFSProStreet.FusionFix.cfg` next to the plugin, which the fix writes with every setting and a comment above each; settings can also be changed on fusionfix.io or in FusionFixHub.
-- **Presets** - Vanilla (no free look, a 60 FPS limit, no cutscene borders, no SMAA, sun shafts or raw mouse, intros shown), Recommended (the defaults) or Enhanced (adds console gamma and 4096 shadows), picked with left/right on the Preset row of the fix's page and applied with accept, then accept again to confirm; they never change window mode, language, sensitivities or controls
+- **Presets** - Vanilla (no free look, a 60 FPS limit, no cutscene borders, no SMAA or raw mouse, intros shown), Recommended (the defaults) or Enhanced (adds console gamma, sun shafts and 4096 shadows), picked with left/right on the Preset row of the fix's page and applied with accept, then accept again to confirm; they never change window mode, language, sensitivities or controls
 - **Language** - the game's language on the fix's Interface screen (after a restart), offering only the languages whose text files are installed. Korean, Chinese and Thai crash this exe and aren't offered (#665)
 - **Skip Intro** - bypass startup FMVs
 - **Skip Press Start** - the title screen continues by itself
@@ -65,7 +65,7 @@
 - **Registry-Free Settings** - optionally saves all game settings to `settings.ini` instead of the registry
 - **Shadow Resolution** - configurable dynamic shadow resolution (1024 / 2048 / 4096 / 8192 in the menu, up to 16384 on fusionfix.io or in FusionFixHub)
 - **Motion Blur** - turn motion blur off without affecting the other World FX
-- **Sun Shafts** - rays of sunlight around trees, banners, cars and everything else in front of the sun; on by default, off in the Vanilla preset
+- **Sun Shafts** - rays of sunlight around trees, banners, cars and everything else in front of the sun; off by default, on in the Enhanced preset
 - **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors (off by default, on in Enhanced)
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect (Off or SMAA), listed next to the game's own anti-aliasing; on by default, off in the Vanilla preset
 - **AA Artifact Fix** - hides the 1px lines at the screen edges caused by MSAA (top and left, or all sides)

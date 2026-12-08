@@ -517,14 +517,14 @@
     {
       "id": "GRAPHICS.SunShafts",
       "type": "bool",
-      "default": 1,
+      "default": 0,
       "label": "@WFP_SUNSHAFTS",
       "description": "@WFP_DESC_SUNSHAFTS",
       "page": "graphics",
       "apply": "live",
       "presets": {
         "vanilla": 0,
-        "recommended": 1,
+        "recommended": 0,
         "enhanced": 1
       }
     },
