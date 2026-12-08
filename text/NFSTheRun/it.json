@@ -13,12 +13,12 @@
   "MAIN.SkipIntro": "Salta intro",
   "MAIN.SkipIntro.description": "Salta i video iniziali e le richieste di accesso.",
   "MAIN.WindowMode": "Modalità finestra",
-  "MAIN.WindowMode.description": "Aspetto della modalità finestra del gioco. Del gioco mantiene la finestra originale; Finestra ha la cornice e si può ridimensionare; Senza bordi non ha cornice ed è centrata alla risoluzione scelta. Lo schermo intero si sceglie nelle opzioni video del gioco.",
+  "MAIN.WindowMode.description": "Per la modalità finestra del gioco. Finestra si ridimensiona; Senza bordi è centrata alla risoluzione scelta. Schermo intero: opzioni video.",
   "MAIN.WindowMode.0": "Del gioco",
   "MAIN.WindowMode.1": "Finestra",
   "MAIN.WindowMode.2": "Senza bordi",
   "CAMERA.FreeLook": "Visuale libera",
-  "CAMERA.FreeLook.description": "Visuale libera con mouse e stick destro per la camera d'inseguimento. Libera lo stick destro nei comandi del gioco. Premi LS e RS insieme per passare dalla visuale libera del gioco a questa.",
+  "CAMERA.FreeLook.description": "Mouse e levetta destra muovono la telecamera d'inseguimento. Libera la levetta nei comandi. LS+RS alterna con la visuale libera del gioco.",
   "CAMERA.ReturnDelay": "Ritardo ritorno telecamera",
   "CAMERA.ReturnDelay.description": "Secondi senza input prima che la telecamera torni dietro l'auto.",
   "CAMERA.ReturnSpeed": "Velocità ritorno telecamera",
@@ -99,8 +99,8 @@
   "update.availablehub": "{name} {version} è disponibile. FusionFixHub si aprirà quando chiudi il gioco.",
   "update.availablesite": "{name} {version} è disponibile su {page}",
   "MAIN.HideTakedownHud": "Nascondi HUD nei takedown",
-  "MAIN.HideTakedownHud.description": "Nasconde l’HUD mentre l’inquadratura mostra un’auto della polizia distrutta.",
+  "MAIN.HideTakedownHud.description": "Nasconde l'HUD mentre l'inquadratura mostra un'auto della polizia distrutta.",
   "MAIN.HudAspectRatioConstraint": "Proporzioni HUD",
   "HUD.Auto": "Auto (bordi dello schermo)",
-  "MAIN.HudAspectRatioConstraint.description": "Auto posiziona gli elementi laterali dell’HUD ai bordi dello schermo. Un rapporto li mantiene in un riquadro centrato. Si applica subito."
+  "MAIN.HudAspectRatioConstraint.description": "Auto posiziona gli elementi laterali dell'HUD ai bordi dello schermo. Un rapporto li mantiene in un riquadro centrato. Si applica subito."
 }
