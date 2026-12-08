@@ -960,6 +960,13 @@ export void InitMissions()
     }
 
     {
+        static auto IsFailOnDetectionDisabled = []()
+        {
+            return (bGHOSTDisableMissionFailOnDetection && CurrentGameMode == GHOST) ||
+                   (bCOOPDisableMissionFailOnDetection && CurrentGameMode == COOP) ||
+                   (bCAMPAIGNDisableMissionFailOnDetection && CurrentGameMode == CAMPAIGN);
+        };
+
         pattern = hook::pattern("F6 86 ? ? ? ? ? 0F 84 ? ? ? ? 8B 96 ? ? ? ? 52");
         static auto loc_F1D09C = (uintptr_t)pattern.get_first(0);
 
@@ -968,12 +975,19 @@ export void InitMissions()
         {
             void operator()(injector::reg_pack& regs)
             {
-                if ((bGHOSTDisableMissionFailOnDetection && CurrentGameMode == GHOST) ||
-                    (bCOOPDisableMissionFailOnDetection && CurrentGameMode == COOP) ||
-                    (bCAMPAIGNDisableMissionFailOnDetection && CurrentGameMode == CAMPAIGN))
+                if (IsFailOnDetectionDisabled())
                     *(uintptr_t*)(regs.esp - 4) = loc_F1D09C;
             }
         }; injector::MakeInline<AECooperativeMatchManager__TickSpecial>(pattern.get_first(0), pattern.get_first(6));
+
+        // UCrashOnGroundState::UpdateGroundIdle: where detection fails the mission (match manager +3D4h, 20h) a downed player can't be
+        // revived and dies at once. Without that fail the teammate can revive them, as in the other co-op missions.
+        pattern = hook::pattern("C1 E9 05 F6 C1 01 74 ? 8B 46 48 09 ? 48 09 00 00");
+        static auto UpdateGroundIdle = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+        {
+            if (IsFailOnDetectionDisabled())
+                regs.ecx &= ~0x20;
+        });
     }
 
     if (!sExtractionWaveConfigs.empty() && !iequals(sExtractionWaveConfigs, "Default"))
