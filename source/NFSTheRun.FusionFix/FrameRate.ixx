@@ -1188,13 +1188,13 @@ public:
                     Race.alpha = alpha;
                 });
 
-                // The camera's field of view right after that, which changes on the ticks as well
-                auto cameraFov = hook::pattern("8B 4C 24 10 F3 0F 10 41 3C 0F 2F 05");
+                // The field of view of that camera in degrees, which changes on the ticks as well
+                auto cameraFov = hook::pattern("D9 44 24 10 DC 0D ? ? ? ? DC 35 ? ? ? ? D9 5C 24 0C");
                 static auto RaceFovHook = safetyhook::create_mid(cameraFov.get_first(), [](SafetyHookContext& regs)
                 {
                     if (!Race.known)
                         return;
-                    auto& fov = *reinterpret_cast<float*>(regs.esp + 0xC);
+                    auto& fov = *reinterpret_cast<float*>(regs.esp + 0x10);
                     if (Race.fovTick != Race.tick)
                     {
                         Race.previousFov = Race.cut ? fov : Race.currentFov;
