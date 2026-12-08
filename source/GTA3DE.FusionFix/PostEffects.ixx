@@ -3,6 +3,7 @@ module;
 #include "stdafx.h"
 #include "Shared/RWGTA/DefinitiveColours.hpp"
 #include "Shared/RWGTA/DefinitiveFog.hpp"
+#include "Shared/RWGTA/DefinitiveWater.hpp"
 
 export module PostEffects;
 
@@ -21,6 +22,14 @@ namespace
 
     // Centre of the game's tone mapping curve, per ACEScg channel
     constexpr std::array<float, 3> toneMiddle{ 0.41f, 0.39f, 0.36f };
+
+    // Average colour of the original water texture
+    constexpr std::array<float, 3> waterTexture{ 0.265f, 0.267f, 0.271f };
+
+    // Share of the sky's light that the water returns. Classic Lighting has a brighter picture of the sky for rain.
+    constexpr float waterLightReturned = 0.5f;
+    constexpr float waterLightReturnedClassic = 0.3f;
+    constexpr float waterLightReturnedClassicRain = 0.49f;
 
     void SetWeatherHue(uint8_t* actor, size_t offset, const std::array<float, 3>& colour)
     {
@@ -110,9 +119,14 @@ namespace
         RWGTA::DefinitiveFog::colourRestored = false;
         // The DE style leaves the native colours untouched.
         if (Settings.visualStyle == VisualStyle::DE)
+        {
+            RWGTA::DefinitiveWater::ResetColour();
             return applyValuesHook.ccall<uintptr_t>(actor);
+        }
         const auto weather = GetWeatherColours();
         const bool active = weather.valid && !weather.specialEffect;
+        if (!active || !Settings.restoreWeatherColours)
+            RWGTA::DefinitiveWater::ResetColour();
         if (active)
         {
             if (Settings.restoreWeatherColours)
@@ -129,6 +143,16 @@ namespace
                     value = std::max(value * *reinterpret_cast<float*>(actor + 1076), 0.001f);
                 std::ranges::copy(SceneColour(weather.skyBottom, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 712));
                 std::ranges::copy(SceneColour(weather.skyTop, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 728));
+                // The original water has no colour of its own in the timecycle: the ambient and half of the directional
+                // light colour its texture.
+                std::array<float, 3> water;
+                for (size_t channel = 0; channel < 3; ++channel)
+                    water[channel] = std::min(weather.directional[channel] * 0.5f + weather.ambient[channel], 1.0f) * waterTexture[channel];
+                const bool classicLighting = RWGTA::DefinitiveFog::ClassicLighting(actor);
+                const float rain = *reinterpret_cast<float*>(actor + 9896);
+                const float returned = classicLighting ? std::lerp(waterLightReturnedClassic, waterLightReturnedClassicRain, rain) : waterLightReturned;
+                RWGTA::DefinitiveWater::SetColour(RWGTA::DefinitiveWater::MaterialColour(SceneColour(water, filter, gain, toneMiddle, brightness),
+                    reinterpret_cast<float*>(actor + 696), classicLighting, returned));
                 SetWeatherHue(actor, 744, weather.skyBottom);
                 SetWeatherHue(actor, 792, weather.clouds);
                 SetWeatherHue(actor, 840, weather.lowClouds);
@@ -148,7 +172,7 @@ namespace
                     fog = Warmed(fog, { 1.0f, horizon[1] / horizon[0], horizon[2] / horizon[0] });
                 const auto fogColour = SceneColour(fog, filter, gain, toneMiddle, brightness);
                 auto& fogAmount = *reinterpret_cast<float*>(actor + 988);
-                if (RWGTA::DefinitiveFog::ClassicLighting(actor))
+                if (classicLighting)
                 {
                     // Classic Lighting has its own fog colour and blend amount, and divides the colour by the gain. The
                     // other amount only scales the sun's light in the fog, which the original fog doesn't have.
@@ -202,6 +226,7 @@ public:
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
             RWGTA::DefinitiveFog::Install(Settings.restoreFog);
+            RWGTA::DefinitiveWater::Install();
         };
     }
 } PostEffectsModuleInstance;

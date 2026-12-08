@@ -3,6 +3,8 @@ module;
 #include "stdafx.h"
 #include "Shared/RWGTA/DefinitiveColours.hpp"
 #include "Shared/RWGTA/DefinitiveFog.hpp"
+#include "Shared/RWGTA/DefinitiveLakes.hpp"
+#include "Shared/RWGTA/DefinitiveWater.hpp"
 
 export module PostEffects;
 
@@ -21,6 +23,10 @@ namespace
 
     // Centre of the game's tone mapping curve, per ACEScg channel
     constexpr std::array<float, 3> toneMiddle{ 0.37f, 0.39f, 0.48f };
+
+    // The original water is the weather's water colour, darkened by 0.577 and multiplied by a grey texture of 0.38
+    constexpr float waterTexture = 0.577f * 0.38f;
+    constexpr float waterLightReturned = 0.435f; // Share of the sky's light
 
     void SetWeatherHue(uint8_t* actor, size_t offset, const std::array<float, 3>& colour)
     {
@@ -118,9 +124,18 @@ namespace
         RWGTA::DefinitiveFog::colourRestored = false;
         // The DE style leaves the native colours untouched.
         if (Settings.visualStyle == VisualStyle::DE)
+        {
+            RWGTA::DefinitiveWater::ResetColour();
+            RWGTA::DefinitiveLakes::ResetColour();
             return applyValuesHook.ccall<uintptr_t>(actor);
+        }
         const auto weather = GetWeatherColours();
         const bool active = weather.valid && !weather.specialEffect;
+        if (!active || !Settings.restoreWeatherColours)
+        {
+            RWGTA::DefinitiveWater::ResetColour();
+            RWGTA::DefinitiveLakes::ResetColour();
+        }
         if (active)
         {
             if (Settings.restoreWeatherColours)
@@ -143,6 +158,14 @@ namespace
                     value = std::max(value * *reinterpret_cast<float*>(actor + 1076), 0.001f);
                 std::ranges::copy(SceneColour(weather.skyBottom, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 712));
                 std::ranges::copy(SceneColour(weather.skyTop, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 728));
+                auto water = weather.water;
+                for (auto& value : water)
+                    value *= waterTexture;
+                const auto waterColour = SceneColour(water, filter, gain, toneMiddle, brightness);
+                const auto* skyLight = reinterpret_cast<float*>(actor + 696);
+                const bool classicLighting = RWGTA::DefinitiveFog::ClassicLighting(actor);
+                RWGTA::DefinitiveWater::SetColour(RWGTA::DefinitiveWater::MaterialColour(waterColour, skyLight, classicLighting, waterLightReturned));
+                RWGTA::DefinitiveLakes::SetColour(RWGTA::DefinitiveWater::MaterialColour(waterColour, skyLight, classicLighting, RWGTA::DefinitiveLakes::lightReturned));
                 SetWeatherHue(actor, 744, weather.skyBottom);
                 SetWeatherHue(actor, 792, weather.clouds);
                 SetWeatherHue(actor, 840, weather.lowClouds);
@@ -206,6 +229,8 @@ public:
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
             RWGTA::DefinitiveFog::Install(Settings.restoreFog);
+            RWGTA::DefinitiveWater::Install();
+            RWGTA::DefinitiveLakes::Install();
         };
     }
 } PostEffectsModuleInstance;

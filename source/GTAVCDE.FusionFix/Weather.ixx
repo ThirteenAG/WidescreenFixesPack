@@ -10,7 +10,7 @@ import Settings;
 // regional smog, timecycle boxes, tunnels and underwater transitions.
 export struct WeatherColours
 {
-    std::array<float, 3> ambient{}, skyTop{}, skyBottom{}, clouds{}, lowClouds{}, topClouds{}, directional{};
+    std::array<float, 3> ambient{}, skyTop{}, skyBottom{}, clouds{}, lowClouds{}, topClouds{}, directional{}, water{};
     std::array<float, 4> filter1{}, filter2{};
     bool valid = false;
     bool specialEffect = false;
@@ -44,6 +44,9 @@ namespace
     float* directionalR = nullptr;
     float* directionalG = nullptr;
     float* directionalB = nullptr;
+    float* waterR = nullptr;
+    float* waterG = nullptr;
+    float* waterB = nullptr;
 
     uintptr_t Update()
     {
@@ -65,9 +68,10 @@ export WeatherColours GetWeatherColours()
     result.lowClouds = {static_cast<float>(*lowCloudR) / 255.0f, static_cast<float>(*lowCloudG) / 255.0f, static_cast<float>(*lowCloudB) / 255.0f};
     result.topClouds = {static_cast<float>(*topCloudR) / 255.0f, static_cast<float>(*topCloudG) / 255.0f, static_cast<float>(*topCloudB) / 255.0f};
     result.directional = {static_cast<float>(*directionalR), static_cast<float>(*directionalG), static_cast<float>(*directionalB)};
+    result.water = {*waterR / 255.0f, *waterG / 255.0f, *waterB / 255.0f};
     result.filter1 = {*blurR, *blurG, *blurB, 5.0f};
     result.valid = true;
-    for (const auto* values : {&result.ambient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional})
+    for (const auto* values : {&result.ambient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional, &result.water})
         for (const auto value : *values)
             result.valid &= std::isfinite(value) && value >= 0.0f;
     for (const auto* values : {&result.filter1, &result.filter2})
@@ -107,6 +111,9 @@ public:
             auto directionalRAddress = hook::pattern("F3 0F 10 05 ? ? ? ? F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ? F3 0F 11 05 ? ? ? ?").get_first<uint8_t>(4);
             auto directionalGAddress = hook::pattern("F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 11 0D ? ? ? ? 75 ? 48 8D 0D ? ? ?").get_first<uint8_t>(4);
             auto directionalBAddress = hook::pattern("F3 0F 10 05 ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 11 0D ? ? ? ? 75 ? 48 8D 0D ? ? ?").get_first<uint8_t>(4);
+            auto waterRAddress = hook::pattern("F3 0F 11 0D ? ? ? ? 0F 57 C9 F3 0F 2A C8 0F B6 84 0A 76").get_first<uint8_t>(4);
+            auto waterGAddress = hook::pattern("F3 0F 11 05 ? ? ? ? 0F 57 C0 F3 0F 2A C0 0F B6 04 0F 49").get_first<uint8_t>(4);
+            auto waterBAddress = hook::pattern("F3 0F 11 05 ? ? ? ? 0F 57 C0 F3 0F 2A C0 0F B6 04 0F F3 0F 59").get_first<uint8_t>(4);
             const auto update = hook::pattern("48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 55 41 54 41 55 41 56 41 57 48 8D 6C 24 A0 48 81 EC 60 01 00 00 0F 29 70 C8 0F 29 78 B8 44 0F 29 40 A8 44 0F 29 48 98 44 0F 29 50 88 44 0F 29 98 78 FF FF FF 44 0F 29 A0 68 FF FF FF 44 0F 29 A8 58 FF FF FF 44 0F 29 B0 48 FF FF FF 44 0F 29 B8 38 FF FF FF 48 8B 05 ? ? ? ? 48 33 C4 48 89 45 B0 0F B6 05 ? ? ? ?").get_first();
             skyTopR = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(skyTopRAddress).as_int());
             skyTopG = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(skyTopGAddress).as_int());
@@ -132,6 +139,9 @@ public:
             directionalR = reinterpret_cast<float*>(injector::ReadRelativeOffset(directionalRAddress).as_int());
             directionalG = reinterpret_cast<float*>(injector::ReadRelativeOffset(directionalGAddress).as_int());
             directionalB = reinterpret_cast<float*>(injector::ReadRelativeOffset(directionalBAddress).as_int());
+            waterR = reinterpret_cast<float*>(injector::ReadRelativeOffset(waterRAddress).as_int());
+            waterG = reinterpret_cast<float*>(injector::ReadRelativeOffset(waterGAddress).as_int());
+            waterB = reinterpret_cast<float*>(injector::ReadRelativeOffset(waterBAddress).as_int());
             updateHook = safetyhook::create_inline(update, Update);
             WFP::onGameInitEvent() += []() { weatherReady = false; };
         };

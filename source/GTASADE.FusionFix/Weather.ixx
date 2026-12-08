@@ -10,7 +10,7 @@ import Settings;
 // regional smog, timecycle boxes, tunnels and underwater transitions.
 export struct WeatherColours
 {
-    std::array<float, 3> ambient{}, skyTop{}, skyBottom{}, clouds{}, lowClouds{}, topClouds{}, directional{};
+    std::array<float, 3> ambient{}, skyTop{}, skyBottom{}, clouds{}, lowClouds{}, topClouds{}, directional{}, water{};
     std::array<float, 4> filter1{}, filter2{};
     bool valid = false;
     bool specialEffect = false;
@@ -54,11 +54,13 @@ export WeatherColours GetWeatherColours()
         result.topClouds[channel] = result.clouds[channel];
         result.directional[channel] = 1.0f; // White in every weather; the colour set only has the sun disc's colours.
     }
+    for (size_t channel = 0; channel < 3; ++channel)
+        result.water[channel] = floats[26 + channel] / 255.0f;
     std::copy_n(floats + 30, 4, result.filter1.begin());
     std::copy_n(floats + 34, 4, result.filter2.begin());
     result.specialEffect = *nightVision || *infrared || *darkness;
     result.valid = true;
-    for (const auto* values : {&result.ambient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional})
+    for (const auto* values : {&result.ambient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional, &result.water})
         for (const auto value : *values)
             result.valid &= std::isfinite(value) && value >= 0.0f;
     for (const auto* values : {&result.filter1, &result.filter2})

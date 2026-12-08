@@ -3,6 +3,7 @@ module;
 #include "stdafx.h"
 #include "Shared/RWGTA/DefinitiveColours.hpp"
 #include "Shared/RWGTA/DefinitiveFog.hpp"
+#include "Shared/RWGTA/DefinitiveWater.hpp"
 
 export module PostEffects;
 
@@ -21,6 +22,10 @@ namespace
 
     // Centre of the game's tone mapping curve, per ACEScg channel
     constexpr std::array<float, 3> toneMiddle{ 0.38f, 0.40f, 0.44f };
+
+    // Average colour of the original water texture, which the weather's water colour multiplies
+    constexpr std::array<float, 3> waterTexture{ 0.32f, 0.515f, 0.536f };
+    constexpr float waterLightReturned = 1.0f; // Share of the sky's light
 
     void SetWeatherHue(uint8_t* actor, size_t offset, const std::array<float, 3>& colour)
     {
@@ -118,9 +123,14 @@ namespace
         RWGTA::DefinitiveFog::colourRestored = false;
         // The DE style leaves the native colours untouched.
         if (Settings.visualStyle == VisualStyle::DE)
+        {
+            RWGTA::DefinitiveWater::ResetColour();
             return applyValuesHook.ccall<uintptr_t>(actor);
+        }
         const auto weather = GetWeatherColours();
         const bool active = weather.valid && !weather.specialEffect;
+        if (!active || !Settings.restoreWeatherColours)
+            RWGTA::DefinitiveWater::ResetColour();
         if (active)
         {
             if (Settings.restoreWeatherColours)
@@ -137,6 +147,11 @@ namespace
                     value = std::max(value * *reinterpret_cast<float*>(actor + 1076), 0.001f);
                 std::ranges::copy(SceneColour(weather.skyBottom, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 712));
                 std::ranges::copy(SceneColour(weather.skyTop, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 728));
+                std::array<float, 3> water;
+                for (size_t channel = 0; channel < 3; ++channel)
+                    water[channel] = weather.water[channel] * waterTexture[channel];
+                RWGTA::DefinitiveWater::SetColour(RWGTA::DefinitiveWater::MaterialColour(SceneColour(water, filter, gain, toneMiddle, brightness),
+                    reinterpret_cast<float*>(actor + 696), RWGTA::DefinitiveFog::ClassicLighting(actor), waterLightReturned));
                 SetWeatherHue(actor, 744, weather.skyBottom);
                 SetWeatherHue(actor, 792, weather.clouds);
                 SetWeatherHue(actor, 840, weather.lowClouds);
@@ -206,6 +221,7 @@ public:
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
             RWGTA::DefinitiveFog::Install(Settings.restoreFog);
+            RWGTA::DefinitiveWater::Install();
         };
     }
 } PostEffectsModuleInstance;
