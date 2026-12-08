@@ -39,6 +39,7 @@
 - **Window mode** — Windowed or borderless when the game's full screen option is off.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Shadow resolution** — Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024. Needs a restart.
+- **Water resolution** — Sharper reflections in the water and a sharper view below its surface: 1024 or 2048 textures instead of the level's own, which are mostly 128. Needs a restart.
 - **Colour filter** — Off removes the yellow-orange colour grade of the levels; the game's own Special Settings filters still work.
 - **Increase level of detail** — Characters, enemies, objects and scenery keep their most detailed models at any distance instead of switching to simpler ones far away, whatever the game's LOD option is set to.
 - **Depth of field** — Off keeps the whole picture sharp in cutscenes and the gameplay scenes that blur the background or foreground.

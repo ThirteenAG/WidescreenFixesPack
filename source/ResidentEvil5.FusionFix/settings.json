@@ -325,6 +325,38 @@
       }
     },
     {
+      "id": "GRAPHICS.WaterResolution",
+      "type": "choice",
+      "default": 0,
+      "choices": [
+        {
+          "value": 0,
+          "label": "@WaterResolution.game"
+        },
+        {
+          "value": 1024,
+          "label": "1024"
+        },
+        {
+          "value": 2048,
+          "label": "2048"
+        }
+      ],
+      "label": "@WaterResolution",
+      "description": "@WaterResolution.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "restart",
+      "control": [
+        "cycler"
+      ],
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1024,
+        "enhanced": 2048
+      }
+    },
+    {
       "id": "GRAPHICS.IncreaseLOD",
       "type": "bool",
       "default": 1,

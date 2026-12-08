@@ -156,5 +156,23 @@ export namespace Graphics
                     size = shadowSize;
             });
         }
+
+        // GRAPHICS.WaterResolution: the water draws the mirrored scene and the view below the surface into square textures.
+        // Their size comes from the level or cutscene (mostly 128, at most 512). Only the created textures are larger: the
+        // water keeps the level's value, which it compares to decide whether to create them again. The passes and the blur
+        // read their size from the texture.
+        static const uintptr_t waterSize = FixSettings().Int("GRAPHICS.WaterResolution");
+        if (waterSize)
+        {
+            pattern = hook::pattern("8B 96 C8 02 00 00 6A 01 52 52 8B C8 E8").count(2);
+            auto RaiseSize = [](SafetyHookContext& regs) { regs.edx = std::max(regs.edx, waterSize); };
+            static auto WaterReflectionHook = safetyhook::create_mid(pattern.get(0).get<void>(6), RaiseSize);
+            static auto WaterRefractionHook = safetyhook::create_mid(pattern.get(1).get<void>(6), RaiseSize);
+            pattern = hook::pattern("8B 86 C8 02 00 00 6A 00 6A 00 6A 71 6A 01 50 50");
+            static auto WaterBlurHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
+            {
+                regs.eax = std::max(regs.eax, waterSize);
+            });
+        }
     }
 }
