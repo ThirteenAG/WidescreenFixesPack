@@ -49,6 +49,8 @@
   "GRAPHICS.LampShadows.description": "Auto, pali e guardrail vicini proiettano ombre alla luce dei lampioni. Nel gioco lo fanno solo poche luci.",
   "GRAPHICS.HeadlightShadows": "Ombre dei fari",
   "GRAPHICS.HeadlightShadows.description": "I fari della tua auto e dell'altra auto più vicina proiettano ombre. Condividono con i lampioni le poche mappe delle ombre del gioco.",
+  "GRAPHICS.SunShafts": "Raggi di sole",
+  "GRAPHICS.SunShafts.description": "Raggi di luce attorno a ciò che copre il sole.",
   "GRAPHICS.AntiAliasing": "Antialiasing",
   "GRAPHICS.AntiAliasing.description": "FXAA è quello del gioco. SMAA lo sostituisce e mantiene più nitidi i dettagli fini. Con «No» i bordi restano come sono.",
   "GRAPHICS.DepthOfField": "Profondità di campo",

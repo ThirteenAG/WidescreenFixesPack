@@ -607,6 +607,12 @@ project "NFSTheRun.FusionFix"
    add_overlay_imgui()
    add_smaa11()
    files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp" }
+   buildshaders {
+      { files = "source/NFSTheRun.FusionFix/*VS.hlsl", args = "/T vs_4_0 /E main", ext = ".cso" },
+      { files = "source/NFSTheRun.FusionFix/*PS.hlsl", args = "/T ps_4_0 /E main", ext = ".cso" }
+   }
+   defines { "IDR_SUNSHAFTS_VS=230", "IDR_SUNSHAFTS_MASK_PS=231", "IDR_SUNSHAFTS_RAYS_PS=232", "IDR_SUNSHAFTS_COMPOSITE_PS=233" }
+   files { "source/%{prj.name}/*.hlsl" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "text/NFSTheRun/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }

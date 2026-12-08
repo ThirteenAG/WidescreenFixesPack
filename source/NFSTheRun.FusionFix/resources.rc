@@ -5,3 +5,8 @@ fr ASISETTINGS_TEXT "../../text/NFSTheRun/fr.json"
 de ASISETTINGS_TEXT "../../text/NFSTheRun/de.json"
 it ASISETTINGS_TEXT "../../text/NFSTheRun/it.json"
 es ASISETTINGS_TEXT "../../text/NFSTheRun/es.json"
+
+IDR_SUNSHAFTS_VS RCDATA "SunShaftsVS.cso"
+IDR_SUNSHAFTS_MASK_PS RCDATA "SunShaftsMaskPS.cso"
+IDR_SUNSHAFTS_RAYS_PS RCDATA "SunShaftsRaysPS.cso"
+IDR_SUNSHAFTS_COMPOSITE_PS RCDATA "SunShaftsCompositePS.cso"

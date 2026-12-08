@@ -49,6 +49,8 @@
   "GRAPHICS.LampShadows.description": "Les voitures, poteaux et glissières proches projettent des ombres à la lumière des lampadaires. Dans le jeu, seules quelques lumières le font.",
   "GRAPHICS.HeadlightShadows": "Ombres des phares",
   "GRAPHICS.HeadlightShadows.description": "Les phares de votre voiture et de l'autre voiture la plus proche projettent des ombres. Ils partagent avec les lampadaires les rares cartes d'ombres du jeu.",
+  "GRAPHICS.SunShafts": "Rayons du soleil",
+  "GRAPHICS.SunShafts.description": "Des rayons de lumière autour de ce qui masque le soleil.",
   "GRAPHICS.AntiAliasing": "Anticrénelage",
   "GRAPHICS.AntiAliasing.description": "Le FXAA est celui du jeu. Le SMAA le remplace et garde les détails fins plus nets. « Non » laisse les contours tels quels.",
   "GRAPHICS.DepthOfField": "Profondeur de champ",

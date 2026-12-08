@@ -49,6 +49,8 @@
   "GRAPHICS.LampShadows.description": "Autos, Pfosten und Leitplanken in der Nähe werfen im Licht der Straßenlaternen Schatten. Im Spiel haben das nur wenige Lichter.",
   "GRAPHICS.HeadlightShadows": "Schatten der Scheinwerfer",
   "GRAPHICS.HeadlightShadows.description": "Die Scheinwerfer deines Autos und des nächsten anderen Autos werfen Schatten. Sie teilen sich die wenigen Schattenkarten des Spiels mit den Straßenlaternen.",
+  "GRAPHICS.SunShafts": "Sonnenstrahlen",
+  "GRAPHICS.SunShafts.description": "Lichtstrahlen um alles, was vor der Sonne steht.",
   "GRAPHICS.AntiAliasing": "Kantenglättung",
   "GRAPHICS.AntiAliasing.description": "FXAA ist die Kantenglättung des Spiels. SMAA ersetzt sie und erhält feine Details schärfer. Aus lässt die Kanten, wie sie sind.",
   "GRAPHICS.DepthOfField": "Tiefenschärfe",
