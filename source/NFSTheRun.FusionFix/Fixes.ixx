@@ -287,6 +287,13 @@ public:
             pattern = hook::pattern("83 F8 01 76 0B 8B 77 08 89 74 24 10 85 F6 75 12");
             injector::WriteMemory<uint8_t>(pattern.get_first(3), 0xEB, true);
 
+            // All sounds that play from the disk are read one after another, each read waiting for its data. Music is
+            // read with low priority, after all textures and models that wait to be loaded, which holds up the reads of
+            // speech behind it. The game loads while it waits for the next frame, so with less waiting than at 30 frames
+            // per second this takes long enough for speech to stop in the middle of a line. All sounds get high priority.
+            pattern = hook::pattern("39 7E 04 7F 0F 8B 0D ? ? ? ? E8 ? ? ? ? 84 C0 74 05 BF 01 00 00 00");
+            injector::WriteMemory<uint8_t>(pattern.get_first(3), 0xEB, true);
+
             // The race HUD's periodic heading check reads the player vehicle through a weak reference without a null
             // check. When the vehicle is already gone (leaving a stage from the post-race screen) the check is skipped,
             // as the HUD update that calls it already does.

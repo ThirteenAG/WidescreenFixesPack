@@ -19,6 +19,7 @@
 - **High frame rates** - snow spray, drift smoke and dirt dust no longer fill the screen above 30 FPS, the wheels turn on every frame, and the engine sound no longer gets stuck at one tone
 - **Cutscene effects** - the depth of field blur and the film grain of the security camera scenes look as strong at high resolutions as at 720p
 - **Cutscene crash** - fixes an occasional crash when a cutscene starts
+- **Dialogue** - speech no longer stops in the middle of a line while the game is loading in the background
 - **Smooth Reflections** - the car reflections move with the car on every frame instead of 30 times a second
 - **Controllers** - Xbox controllers always have the right buttons and working triggers, on any controller slot and when connected during the game; the game uses the controller you pressed last
 - **Button prompts** - show controller or keyboard icons for the device you used last, in menus and races
