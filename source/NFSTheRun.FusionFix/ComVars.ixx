@@ -28,6 +28,8 @@ export struct StickData
 } g_RightStick;
 
 export bool bHideCursorForMouseLook = false;
+export unsigned long nPadSlot = 0;    // XInput slot of the pad in use
+export bool bPadConnected = false;
 
 export GameRef<HWND> hWnd;
 export GameRef<void*> pRenderDevice;

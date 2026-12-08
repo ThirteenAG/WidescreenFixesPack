@@ -49,8 +49,7 @@ void Update()
     }
 
     XINPUT_STATE state{};
-    DWORD slot{};
-    if (PadInput::Read(state, slot))
+    if (bPadConnected && PadInput::XInput().getState(nPadSlot, &state) == ERROR_SUCCESS)
     {
         // Convert XInput signed (-32768..32767) to DInput unsigned (0..65535)
         // DInput Y axis is inverted (down = higher value), XInput Y up = positive

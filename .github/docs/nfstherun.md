@@ -20,6 +20,8 @@
 - **Cutscene effects** - the depth of field blur and the film grain of the security camera scenes look as strong at high resolutions as at 720p
 - **Cutscene crash** - fixes an occasional crash when a cutscene starts
 - **Smooth Reflections** - the car reflections move with the car on every frame instead of 30 times a second
+- **Controllers** - Xbox controllers always have the right buttons and working triggers, on any controller slot and when connected during the game; the game uses the controller you pressed last
+- **Button prompts** - show controller or keyboard icons for the device you used last, in menus and races
 
 ---
 
@@ -99,7 +101,7 @@
 
 - Separate movie display modes are not supported.
 - The garage monitor "shake" in one cutscene also happens in the original at 30 FPS.
-- The game's own input is used for controller prompts; there is no controller icon setting.
+- Button prompts have Xbox and keyboard icons only.
 
 ## Support the project
 

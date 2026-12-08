@@ -130,6 +130,16 @@ namespace
             return true;
         }
 
+        bool GetBool(uint32_t key)
+        {
+            if (!Ready())
+                return false;
+            Value value;
+            auto manager = *pManager;
+            (*(void(__thiscall**)(void*, uint32_t, void*))(*(uintptr_t*)manager + 0x48))(manager, key, value.bytes);
+            return value.Type() == 2 && value.bytes[0];
+        }
+
         void Set(uint32_t key, Value& value)
         {
             auto manager = *pManager;
@@ -683,6 +693,24 @@ namespace
         invoke(movie, pop.c_str(), nullptr, nullptr, 0);
     }
 
+}
+
+export namespace GameUI
+{
+    void* Manager()
+    {
+        return UIData::Ready() ? *UIData::pManager : nullptr;
+    }
+
+    bool GetString(uint32_t key, std::string& text)
+    {
+        return UIData::Get(key, text);
+    }
+
+    bool GetBool(uint32_t key)
+    {
+        return UIData::GetBool(key);
+    }
 }
 
 class Options
