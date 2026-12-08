@@ -2,7 +2,6 @@ module;
 
 #include <stdafx.h>
 #include <d3d9.h>
-#include <format>
 #include "FixSettings.hpp"
 #include "Shared/RWGTA/UpdateCheck.hpp"
 #include "rawinput.hpp"
@@ -74,86 +73,12 @@ void InstallInit()
     pattern = hook::pattern("8B 44 24 08 50 E8 ? ? ? ? C3");
     injector::MakeCALL(pattern.get_first(5), sub_4059F0, true);
 
-    static auto exe_567CC4 = *hook::pattern("8B 0D ? ? ? ? 85 C9 74 05 E8 ? ? ? ? 8B 0D ? ? ? ? 85 C9 74 05 E8 ? ? ? ? 8B 0D ? ? ? ? 85 C9 74 05 E9 ? ? ? ? C3").get_first<uint32_t>(32);
-    static auto exe_567C78 = []()
-    {
-        const auto base = reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
-        const auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
-        const auto pe = reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew);
-        const auto sections = IMAGE_FIRST_SECTION(pe);
-        const auto data = std::find_if(sections, sections + pe->FileHeader.NumberOfSections,
-            [](const IMAGE_SECTION_HEADER& section) { return std::memcmp(section.Name, ".rdata", 6) == 0; });
-        const auto start = base + data->VirtualAddress;
-        const auto name = reinterpret_cast<uintptr_t>(hook::range_pattern(start, start + data->Misc.VirtualSize,
-            "49 4C 54 44 72 61 77 50 72 69 6D 2E 44 65 66 61 75 6C 74 00").get_first());
-        const auto registration = std::format("6A 00 68 {:02X} {:02X} {:02X} {:02X} 68 ? ? ? ? E8 ? ? ? ? 68 ? ? ? ? E8 ? ? ? ? 83 C4 10 C3",
-            name & 0xFF, (name >> 8) & 0xFF, (name >> 16) & 0xFF, (name >> 24) & 0xFF);
-        return *hook::pattern(registration).get_first<uint32_t>(8);
-    }();
-    static auto exe_567CF8 = *hook::get_pattern<uint32_t>("8B 0D ? ? ? ? 85 C9 74 05 E8 ? ? ? ? 8B 0D ? ? ? ? 85 C9 74 05 E8 ? ? ? ? 8B 0D ? ? ? ? 85 C9", 2) + 0x28;
-    static auto exe_5701F8 = *hook::get_pattern<uint32_t>("56 8B F1 8D 46 0C 68 ? ? ? ? 50", 7);
-
+    // The screen-space transform of 2D drawing
     pattern = hook::pattern("8B C3 D9 5C 24 24 F3 A5 5F 5E 83 C4 38 C3");
-    struct HudHook
+    static auto ScreenTransformHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
     {
-        void operator()(injector::reg_pack& regs)
-        {
-            float f = 0.0f;
-            regs.eax = regs.ebx;
-            _asm {fstp dword ptr[f]}
-            *(float*)(regs.esp + 0x24) = f;
-
-            auto w = *(uint32_t*)(regs.esp + 0x08);
-            auto h = *(uint32_t*)(regs.esp + 0x0C);
-            CondemnedHud::MenuTransform(*(float*)(regs.esp + 0x10), *(float*)(regs.esp + 0x1C));
-
-            // Return addresses into the executable or GameClient; looked up once, not for every quad
-            const auto imageSize = [](size_t base) -> size_t
-            {
-                const auto dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
-                return reinterpret_cast<const IMAGE_NT_HEADERS*>(base + dos->e_lfanew)->OptionalHeader.SizeOfImage;
-            };
-            static const auto exe = (size_t)GetModuleHandle(NULL);
-            static const auto exeSize = imageSize(exe);
-            static size_t client = 0, clientSize = 0;
-            if (!client)
-            {
-                client = (size_t)GetModuleHandle(L"GameClient");
-                clientSize = client ? imageSize(client) : 0;
-            }
-
-            uint32_t arr[10]{};
-            for (size_t i = regs.esp, j = 0; j < 9; i += 4)
-            {
-                if ((*(size_t*)i > exe && *(size_t*)i < exe + exeSize) || (*(size_t*)i > client && *(size_t*)i < client + clientSize))
-                {
-                    arr[j] = *(size_t*)i;
-                    ++j;
-                }
-
-                if (i > regs.esp + 0x100)
-                    break;
-            }
-
-            if ((arr[0] == exe_567CC4 && arr[1] == exe_5701F8 && arr[6] == arr[7] && arr[7] == arr[8]) ||
-                (arr[0] == exe_567CC4 && arr[1] == exe_5701F8 && arr[6] == arr[7] && ((arr[7] == gc_16C900 || (arr[7] == gc_16DD00)))))
-            {
-                *(float*)(regs.esp + 0x24) *= (((float)w / (float)h) / (4.0f / 3.0f)); //y fix
-                *(float*)(regs.esp + 0x2C) *= (((float)w / (float)h) / (4.0f / 3.0f)); //y fix
-            }
-            else
-            {
-                if (arr[0] == exe_567CC4 && arr[1] == exe_5701F8 && arr[6] == exe_567CF8 && arr[7] == exe_567C78)
-                {
-                    if (*(uint32_t*)(regs.esp + 0xC4) == 3 && *(uint32_t*)(regs.esp + 0x114) > 0 && *(uint32_t*)(regs.esp + 0x114) <= 10)
-                    {
-                        *(float*)(regs.esp + 0x24) *= (((float)w / (float)h) / (4.0f / 3.0f)); //y fix
-                        *(float*)(regs.esp + 0x2C) *= (((float)w / (float)h) / (4.0f / 3.0f)); //y fix
-                    }
-                }
-            }
-        }
-    }; injector::MakeInline<HudHook>(pattern.get_first(0), pattern.get_first(6)); //0x504C89
+        CondemnedHud::MenuTransform(*reinterpret_cast<float*>(regs.esp + 0x10), *reinterpret_cast<float*>(regs.esp + 0x1C));
+    }); //0x504C8F
 
     CondemnedWindow::Install(IniFile.WindowMode);
     CondemnedRenderer::Init(IniFile.WindowMode);
@@ -217,10 +142,6 @@ void InstallGameClient()
         for (auto site : callSites)
             injector::MakeCALL(site, ComputeCameraFov, true);
     }
-
-    auto unk_10169F30 = *hook::module_pattern(GetModuleHandle(L"GameClient"), "C7 05 ? ? ? ? ? ? ? ? C7 05 ? ? ? ? ? ? ? ? E8 ? ? ? ? 6A 04").get_first<void**>(6);
-    gc_16C900 = (uint32_t)(unk_10169F30 + 0xA74);
-    gc_16DD00 = (uint32_t)(unk_10169F30 + 0xF74);
 
     // Interface rectangle (HUD): the whole screen or a centred box instead of the 16:9 design box
     CondemnedHud::Init(gameClient);
