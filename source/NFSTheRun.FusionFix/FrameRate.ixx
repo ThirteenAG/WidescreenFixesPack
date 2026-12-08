@@ -211,13 +211,13 @@ namespace
         uintptr_t car = 0;                  // the player's
         Transform carPlace{};               // as drawn in the frame being made
         Transform previous{}, current{};    // the camera in the car's space at the last two ticks
-        float previousFov = 0.0f;           // its field of view at them
-        float currentFov = 0.0f;
+        std::array<float, 4> previousLens{};    // its field of view, the picture's centre and the focus distance at them
+        std::array<float, 4> currentLens{};
         float alpha = 0.0f;                 // where the frame is between them
         uint32_t tick = 0;                  // the ticks so far
         uint32_t carTick = 0;               // the tick the player was last seen in the car
         uint32_t cameraTick = 0;            // the tick of the current place
-        uint32_t fovTick = 0;               // and of the current field of view
+        uint32_t lensTick = 0;              // and of the current lens
         bool placed = false;                // the car's place is known
         bool known = false;                 // the camera's places are known
         bool cut = false;                   // the camera's last two places don't belong together
@@ -1188,20 +1188,30 @@ public:
                     Race.alpha = alpha;
                 });
 
-                // The field of view of that camera in degrees, which changes on the ticks as well
+                // The lens of that camera, which changes on the ticks as well: its field of view in degrees, then what the
+                // view in the manager (ebx) has taken from the camera before
                 auto cameraFov = hook::pattern("D9 44 24 10 DC 0D ? ? ? ? DC 35 ? ? ? ? D9 5C 24 0C");
-                static auto RaceFovHook = safetyhook::create_mid(cameraFov.get_first(), [](SafetyHookContext& regs)
+                static auto RaceLensHook = safetyhook::create_mid(cameraFov.get_first(), [](SafetyHookContext& regs)
                 {
                     if (!Race.known)
                         return;
+                    const auto view = regs.ebx + 0xA50;
                     auto& fov = *reinterpret_cast<float*>(regs.esp + 0x10);
-                    if (Race.fovTick != Race.tick)
+                    auto& focus = *reinterpret_cast<float*>(view + 0x58);
+                    auto* centre = reinterpret_cast<float*>(view + 0x7C);   // twice
+                    if (Race.lensTick != Race.tick)
                     {
-                        Race.previousFov = Race.cut ? fov : Race.currentFov;
-                        Race.currentFov = fov;
-                        Race.fovTick = Race.tick;
+                        const std::array lens{ fov, centre[0], centre[1], focus };
+                        Race.previousLens = Race.cut ? lens : Race.currentLens;
+                        Race.currentLens = lens;
+                        Race.lensTick = Race.tick;
                     }
-                    fov = std::lerp(Race.previousFov, Race.currentFov, Race.alpha);
+                    const auto between = [](size_t i) { return std::lerp(Race.previousLens[i], Race.currentLens[i], Race.alpha); };
+                    fov = between(0);
+                    centre[0] = centre[2] = between(1);
+                    centre[1] = centre[3] = between(2);
+                    focus = between(3);
+                    *reinterpret_cast<uint32_t*>(view + 0xA0) |= 9;     // the projection has changed
                 });
             }
 
