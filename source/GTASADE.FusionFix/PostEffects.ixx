@@ -4,6 +4,7 @@ module;
 #include "Shared/RWGTA/DefinitiveColours.hpp"
 #include "Shared/RWGTA/DefinitiveFog.hpp"
 #include "Shared/RWGTA/DefinitiveLakes.hpp"
+#include "Shared/RWGTA/DefinitiveReflections.hpp"
 #include "Shared/RWGTA/DefinitiveWater.hpp"
 
 export module PostEffects;
@@ -125,6 +126,7 @@ namespace
         // The DE style leaves the native colours untouched.
         if (Settings.visualStyle == VisualStyle::DE)
         {
+            RWGTA::DefinitiveReflections::Disable();
             RWGTA::DefinitiveWater::ResetColour();
             RWGTA::DefinitiveLakes::ResetColour();
             return applyValuesHook.ccall<uintptr_t>(actor);
@@ -133,6 +135,7 @@ namespace
         const bool active = weather.valid && !weather.specialEffect;
         if (!active || !Settings.restoreWeatherColours)
         {
+            RWGTA::DefinitiveReflections::Disable();
             RWGTA::DefinitiveWater::ResetColour();
             RWGTA::DefinitiveLakes::ResetColour();
         }
@@ -162,11 +165,20 @@ namespace
                 for (auto& value : water)
                     value *= waterTexture;
                 const auto waterColour = SceneColour(water, filter, gain, toneMiddle, brightness);
-                const auto* skyLight = reinterpret_cast<float*>(actor + 696);
+                // The water sends back the sky light almost only as a reflection.
+                const auto reflected = RWGTA::DefinitiveReflections::ReflectedLight(reinterpret_cast<float*>(actor + 696));
                 const bool classicLighting = RWGTA::DefinitiveFog::ClassicLighting(actor);
-                RWGTA::DefinitiveWater::SetColour(RWGTA::DefinitiveWater::MaterialColour(waterColour, skyLight, classicLighting, waterLightReturned));
-                RWGTA::DefinitiveLakes::SetColour(RWGTA::DefinitiveWater::MaterialColour(waterColour, skyLight, classicLighting, RWGTA::DefinitiveLakes::lightReturned));
-                SetWeatherHue(actor, 744, weather.skyBottom);
+                RWGTA::DefinitiveWater::SetColour(RWGTA::DefinitiveWater::MaterialColour(waterColour, reflected.data(), classicLighting, waterLightReturned));
+                RWGTA::DefinitiveLakes::SetColour(RWGTA::DefinitiveWater::MaterialColour(waterColour, reflected.data(), classicLighting, RWGTA::DefinitiveLakes::lightReturned));
+                auto waterMaterials = RWGTA::DefinitiveLakes::Materials();
+                waterMaterials.back() = RWGTA::DefinitiveWater::Material();
+                RWGTA::DefinitiveReflections::Enable(waterMaterials);
+                // The sky in the reflections. The original filter brightens the sky, but the screen can't show more than full
+                // brightness: the pink sky of the desert ends up almost white.
+                auto reflectedSky = weather.skyBottom;
+                for (auto& value : reflectedSky)
+                    value = std::min(value, 1.0f / Luminance(filter));
+                SetWeatherHue(actor, 744, reflectedSky);
                 SetWeatherHue(actor, 792, weather.clouds);
                 SetWeatherHue(actor, 840, weather.lowClouds);
                 SetWeatherHue(actor, 856, weather.clouds);
@@ -229,6 +241,7 @@ public:
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
             RWGTA::DefinitiveFog::Install(Settings.restoreFog);
+            RWGTA::DefinitiveReflections::Install();
             RWGTA::DefinitiveWater::Install();
             RWGTA::DefinitiveLakes::Install();
         };

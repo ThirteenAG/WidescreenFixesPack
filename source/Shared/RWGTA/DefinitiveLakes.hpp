@@ -1,4 +1,5 @@
 #pragma once
+#include <ranges>
 #include <string_view>
 #include <vector>
 #include "Shared/RWGTA/DefinitiveWater.hpp"
@@ -70,6 +71,14 @@ namespace RWGTA::DefinitiveLakes
             alignas(16) const auto value = colour;
             DefinitiveWater::detail::setParameter(lake.material, &lake.game.info, &value);
         }
+    }
+
+    // The loaded materials, with at least one free place after them
+    inline std::array<uint8_t*, 8> Materials()
+    {
+        std::array<uint8_t*, 8> materials{};
+        std::ranges::transform(detail::lakes | std::views::take(materials.size() - 1), materials.begin(), &detail::Lake::material);
+        return materials;
     }
 
     inline void SetColour(const std::array<float, 3>& colour)

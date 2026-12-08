@@ -3,6 +3,7 @@ module;
 #include "stdafx.h"
 #include "Shared/RWGTA/DefinitiveColours.hpp"
 #include "Shared/RWGTA/DefinitiveFog.hpp"
+#include "Shared/RWGTA/DefinitiveReflections.hpp"
 #include "Shared/RWGTA/DefinitiveWater.hpp"
 
 export module PostEffects;
@@ -120,13 +121,17 @@ namespace
         // The DE style leaves the native colours untouched.
         if (Settings.visualStyle == VisualStyle::DE)
         {
+            RWGTA::DefinitiveReflections::Disable();
             RWGTA::DefinitiveWater::ResetColour();
             return applyValuesHook.ccall<uintptr_t>(actor);
         }
         const auto weather = GetWeatherColours();
         const bool active = weather.valid && !weather.specialEffect;
         if (!active || !Settings.restoreWeatherColours)
+        {
+            RWGTA::DefinitiveReflections::Disable();
             RWGTA::DefinitiveWater::ResetColour();
+        }
         if (active)
         {
             if (Settings.restoreWeatherColours)
@@ -149,10 +154,13 @@ namespace
                 for (size_t channel = 0; channel < 3; ++channel)
                     water[channel] = std::min(weather.directional[channel] * 0.5f + weather.ambient[channel], 1.0f) * waterTexture[channel];
                 const bool classicLighting = RWGTA::DefinitiveFog::ClassicLighting(actor);
+                // The water sends back the sky light almost only as a reflection.
+                const auto reflected = RWGTA::DefinitiveReflections::ReflectedLight(reinterpret_cast<float*>(actor + 696));
                 const float rain = *reinterpret_cast<float*>(actor + 9896);
                 const float returned = classicLighting ? std::lerp(waterLightReturnedClassic, waterLightReturnedClassicRain, rain) : waterLightReturned;
                 RWGTA::DefinitiveWater::SetColour(RWGTA::DefinitiveWater::MaterialColour(SceneColour(water, filter, gain, toneMiddle, brightness),
-                    reinterpret_cast<float*>(actor + 696), classicLighting, returned));
+                    reflected.data(), classicLighting, returned));
+                RWGTA::DefinitiveReflections::Enable({ RWGTA::DefinitiveWater::Material() });
                 SetWeatherHue(actor, 744, weather.skyBottom);
                 SetWeatherHue(actor, 792, weather.clouds);
                 SetWeatherHue(actor, 840, weather.lowClouds);
@@ -226,6 +234,7 @@ public:
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
             RWGTA::DefinitiveFog::Install(Settings.restoreFog);
+            RWGTA::DefinitiveReflections::Install();
             RWGTA::DefinitiveWater::Install();
         };
     }

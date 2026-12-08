@@ -46,6 +46,8 @@ namespace RWGTA::DefinitiveWater
         }
     }
 
+    using detail::Material;
+
     // Scene is the light that the water has to send to the camera. Only the sky light (a colour and its intensity)
     // lights the water, and its material returns a share of it.
     inline std::array<float, 3> MaterialColour(const std::array<float, 3>& scene, const float* skyLight, bool classicLighting, float returned)
