@@ -111,11 +111,19 @@ namespace Splitscreen
         return pad < XUSER_MAX_COUNT ? shXInputSetState.stdcall<DWORD>(pad, vibration) : ERROR_DEVICE_NOT_CONNECTED;
     }
 
+    // player 2's pad, read directly
+    bool player2PadConnected = true;
+    WORD ReadPlayer2Buttons()
+    {
+        XINPUT_STATE state{};
+        player2PadConnected = shXInputGetState.stdcall<DWORD>(padPlayer2 - 1, &state) == ERROR_SUCCESS;
+        return player2PadConnected ? state.Gamepad.wButtons : 0;
+    }
+
     // buttons of player 2's pad that were just pressed, polled by a caller with its own state
     WORD PollPlayer2(WORD& previous)
     {
-        XINPUT_STATE state{};
-        WORD buttons = shXInputGetState.stdcall<DWORD>(padPlayer2 - 1, &state) == ERROR_SUCCESS ? state.Gamepad.wButtons : 0;
+        WORD buttons = ReadPlayer2Buttons();
         WORD pressed = buttons & ~previous;
         previous = buttons;
         return pressed;
@@ -217,10 +225,33 @@ namespace Splitscreen
 
     // player 2's pad read by player 1's input, its events (pad keys from 196 on) get player 2's controller
     bool sharedUpdate = false;
+    int32_t sharedMode = 0; // the gamepad mode outside this update
     ULONGLONG sharedUpdateTime = 0;
 
     // the menus show the prompts of the last used device: player 2's pad or the keyboard and mouse
     bool lastInputPad = false;
+
+    // player 2 pressed X in the lobby, their gear screen opens in gamepad mode
+    bool player2GearPending = false;
+
+    // A screen owned by player 2 covers the whole window and takes their pad only: player 1's pad, keys and mouse (still playing when the
+    // screen opens) moved its selection and switched its prompts. Player 1 can use it when player 2's pad is disconnected.
+    bool IsOnlyPlayer2()
+    {
+        return IsPlaying() && IsPlayer2Screen() && player2PadConnected;
+    }
+
+    // the input's pad buttons held (+3434h, keys 200-215)
+    uint8_t* GetHeldButtons(uint8_t* input)
+    {
+        return input + 0x3434 + 200;
+    }
+
+    bool HasHeldButtons(uint8_t* input)
+    {
+        auto buttons = GetHeldButtons(input);
+        return std::any_of(buttons, buttons + 16, [](uint8_t held) { return held != 0; });
+    }
 
     // Offline, the pause menus take some buttons from the primary controller only, player 2 is primary on their screens in the
     // mission (in the lobby it breaks their pad on the gear screen)
@@ -561,6 +592,37 @@ namespace Splitscreen
             guest[0x2D] = 1;
     }
 
+    // player 1's input takes another pad (controller, -1 for none)
+    void ChangePad(uint8_t* input, int32_t controller)
+    {
+        if (GetInputController(input) == controller)
+            return;
+        SetInputController(input, controller);
+
+        // pad buttons held when the pad changed never get their release, the input ignores presses of held keys (+3434h)
+        std::memset(input + 0x3434 + 196, 0, 224 - 196);
+        if (controller != controllerPlayer2)
+            return;
+
+        // the button that opened player 2's screen isn't pressed on it: held in their input in the mission, X in the lobby
+        if (auto split = GetSplitViewport())
+            std::memcpy(GetHeldButtons(input), GetHeldButtons(*reinterpret_cast<uint8_t**>(split + 0x54)), 16);
+        else if (IsPlayer2Screen())
+            GetHeldButtons(input)[2] = 1;
+    }
+
+    // The gear screen at a supply crate makes its prompts as it opens: player 2's is in gamepad mode before that (the next input update
+    // was too late, the prompts of the first selected row were missing)
+    void GearScreenOpening()
+    {
+        auto first = GetFirstViewport();
+        auto input = first ? *reinterpret_cast<uint8_t**>(first + 0x54) : nullptr;
+        if (padPlayer1 || !input || !GetSplitViewport() || !IsOnlyPlayer2())
+            return;
+        ChangePad(input, controllerPlayer2);
+        SwitchMode(input, false);
+    }
+
     // UWindowsViewport input update, player 2's pad is read in gamepad mode while player 1 stays on keyboard and mouse
     SafetyHookInline shUpdateInput{};
     void __fastcall UpdateInput(uint8_t* viewport, void* edx, uint8_t* input, uint32_t delta1, uint32_t delta2, int32_t a4)
@@ -589,7 +651,28 @@ namespace Splitscreen
             singleController = INT32_MIN;
         }
 
-        if (!padPlayer1 && viewport != GetSplitViewport() && IsSplitSession())
+        auto player1 = viewport != GetSplitViewport();
+        if (player1 && IsPlaying() && IsPlayer2Screen())
+            ReadPlayer2Buttons();
+
+        if (padPlayer1 && player1 && IsPlaying())
+        {
+            // Both players with pads: the lobby has player 1's input only, it reads player 2's pad on player 2's gear screen. It goes back to
+            // player 1's pad once player 2 let go of the buttons, the UI waits for the release of a pressed button.
+            // In the mission player 2's own input works on their screens.
+            auto shared = !GetSplitViewport() && (IsOnlyPlayer2() || (GetInputController(input) == controllerPlayer2 && HasHeldButtons(input)));
+            ChangePad(input, shared ? controllerPlayer2 : controllerPlayer1);
+            if (shared)
+            {
+                sharedMode = GamepadMode;
+                sharedUpdate = true;
+                shUpdateInput.thiscall<void>(viewport, input, delta1, delta2, a4);
+                sharedUpdate = false;
+                return;
+            }
+        }
+
+        if (!padPlayer1 && player1 && IsSplitSession())
         {
             // Player 1 without a pad stays in keyboard and mouse mode from the split screen lobby on (the profile's gamepad setting
             // switches to gamepad mode, a pad would also press player 2's START). In the menus after player 2 joined, this input also
@@ -598,15 +681,9 @@ namespace Splitscreen
             // only, player 2's loadout at a supply crate (locked to their controller) got no input from anyone.
             if (singleController == INT32_MIN)
                 singleController = GetInputController(input);
-            auto shared = IsPlaying() && (!GetSplitViewport() || IsPlayer2Screen());
-            auto controller = shared ? controllerPlayer2 : -1;
-            if (GetInputController(input) != controller)
-            {
-                SetInputController(input, controller);
-
-                // pad buttons held when the pad changed never get their release, the input ignores presses of held keys (+3434h)
-                std::memset(input + 0x3434 + 196, 0, 224 - 196);
-            }
+            // It reads the pad until the buttons are released, the one that closed the screen isn't pressed in the mission.
+            auto shared = IsPlaying() && (!GetSplitViewport() || IsPlayer2Screen() || (GetInputController(input) == controllerPlayer2 && HasHeldButtons(input)));
+            ChangePad(input, shared ? controllerPlayer2 : -1);
 
             // moving the mouse also switches back to keyboard and mouse
             static POINT lastCursor{};
@@ -618,15 +695,11 @@ namespace Splitscreen
             }
 
             // the menus switch to gamepad mode the game's way when player 2's pad was used last, the UI updates its prompts
-            auto gamepad = IsPlaying() && lastInputPad && (shared || IsPlayer2Screen());
+            auto gamepad = IsPlaying() && ((player2GearPending && !GetSplitViewport()) || IsOnlyPlayer2() || (lastInputPad && (shared || IsPlayer2Screen())));
             // the gamepad mode can be on already (set by a pad event) with the input still in the keyboard layout
+            // (the held pad buttons stay: a button held during the switch would be pressed again)
             if ((GamepadMode != 0) != gamepad || (gamepad && HasKeyboardLayout(input)))
-            {
                 SwitchMode(input, !gamepad);
-
-                // the layout remaps the pad keys, a press can miss its release and the input ignores presses of held keys (+3434h)
-                std::memset(input + 0x3434 + 196, 0, 224 - 196);
-            }
 
             // in the lobby menus (not while a mission loads) the cursor comes back the game's way: a pad key hides it until the mouse
             // moves (+5D0h, player 2's pad or player 1's in single player before), viewport virtual +9Ch shows it outside gamepad mode
@@ -637,18 +710,21 @@ namespace Splitscreen
             }
             if (shared)
             {
-                int32_t mode = GamepadMode;
+                sharedMode = GamepadMode;
                 GamepadMode = 1;
                 sharedUpdate = true;
                 sharedUpdateTime = GetTickCount64();
                 shUpdateInput.thiscall<void>(viewport, input, delta1, delta2, a4);
                 sharedUpdate = false;
-                GamepadMode = mode;
+                GamepadMode = sharedMode;
                 return;
             }
         }
         // player 2's own input waits while player 1's reads their pad for their screen (the screen got every button twice)
-        if (!padPlayer1 && viewport == GetSplitViewport() && IsPlayer2Screen() && GetTickCount64() - sharedUpdateTime < 250)
+        auto first = GetFirstViewport();
+        auto player1Input = first ? *reinterpret_cast<uint8_t**>(first + 0x54) : nullptr;
+        if (!padPlayer1 && !player1 && GetTickCount64() - sharedUpdateTime < 250 &&
+            (IsPlayer2Screen() || (player1Input && GetInputController(player1Input) == controllerPlayer2)))
             return;
         WithGamepadMode(IsPlaying() && GetInputController(input) == controllerPlayer2, [&] { shUpdateInput.thiscall<void>(viewport, input, delta1, delta2, a4); return 0; });
     }
@@ -665,11 +741,11 @@ namespace Splitscreen
             // a press of a key the input still has as held (+3434h) is dropped, a release can be missed when the pad changes
             reinterpret_cast<uint8_t*>(args[0])[0x3434 + args[1]] = 0;
         }
-        else if (!player2Pad && (args[2] == 1 || ((args[1] == 228 || args[1] == 229) && *reinterpret_cast<float*>(&args[3]) != 0.0f)))
+        else if (!player2Pad && !IsOnlyPlayer2() && (args[2] == 1 || ((args[1] == 228 || args[1] == 229) && *reinterpret_cast<float*>(&args[3]) != 0.0f)))
             lastInputPad = false;
 
-        // player 2's events, keyboard and mouse also work on a screen owned by player 2 (either player can close it)
-        if ((sharedUpdate && args[1] >= 196) || (IsPlaying() && (viewport == GetSplitViewport() || IsPlayer2Screen())))
+        // player 2's events, player 1's work on a screen owned by player 2 when their pad is disconnected
+        if ((sharedUpdate && args[1] >= 196) || (IsPlaying() && (viewport == GetSplitViewport() || (IsPlayer2Screen() && !player2PadConnected))))
             args[4] = controllerPlayer2;
     }
 
@@ -689,17 +765,29 @@ namespace Splitscreen
             layout = 0;
 
         // The menus take an event's key from player 1's input (its current key, +3648h): player 2's own pad events reached their pause
-        // menu as player 1's last key (A, B and the D-pad did nothing). Player 1's input has player 2's key meanwhile. START (207) is
-        // given to the pause menu by PauseMenuPlayer2.
+        // menu as player 1's last key (A, B and the D-pad did nothing). Player 1's input has player 2's key meanwhile. The pause
+        // menu gets START (207) from PauseMenuPlayer2 and no key here: the release of the START that opened it closed it again, as player 1's
+        // last key it opened the settings (A) or closed the menu (B).
+        static bool startOnScreen = false;
+        if (player2Pad && key == 207 && action == 1)
+            startOnScreen = IsPlayer2Screen() && !IsPaused();
         auto first = GetFirstViewport();
         auto player1Input = first ? *reinterpret_cast<uint8_t**>(first + 0x54) : nullptr;
-        auto firstKey = player1Input && !sharedUpdate && viewport == GetSplitViewport() && player2Pad && key != 207 && IsPlayer2Screen() ?
+        auto firstKey = player1Input && !sharedUpdate && viewport == GetSplitViewport() && player2Pad && IsPlayer2Screen() ?
             reinterpret_cast<int32_t*>(player1Input + 0x3648) : nullptr;
         auto savedKey = firstKey ? *firstKey : 0;
         if (firstKey)
-            *firstKey = key;
+            *firstKey = key != 207 || startOnScreen ? key : 0;
+
+        // player 1's keys and mouse buttons in this update open screens in their own mode (a clicked screen had pad prompts)
+        int32_t mode = GamepadMode;
+        auto player1Key = sharedUpdate && key < 196;
+        if (player1Key)
+            GamepadMode = sharedMode;
 
         auto result = shViewportInput.thiscall<int32_t>(viewport, input, key, action, delta, int32_t(args[4]), a7);
+        if (player1Key)
+            GamepadMode = mode;
         if (firstKey)
             *firstKey = savedKey;
         if (player2Pad)
@@ -724,18 +812,13 @@ namespace Splitscreen
         {
             // X customizes player 2's gear (in gamepad mode the button bar takes X before the lobby, then does nothing for player 2)
             // it opens once the input update switched to gamepad mode and out of the keyboard layout
-            static bool pendingX = false;
             auto ui = UIManager.is_initialized() ? UIManager.get() : nullptr;
             if (pressed & XINPUT_GAMEPAD_X)
+                lastInputPad = player2GearPending = true;
+            if (player2GearPending && GamepadMode && !HasKeyboardLayout(firstInput))
             {
-                lastInputPad = true;
-                pendingX = true;
-            }
-            pendingX = pendingX && lastInputPad;
-            if (pendingX && GamepadMode && !HasKeyboardLayout(firstInput))
-            {
-                pendingX = false;
-                if (ui && !ui[0x78])
+                player2GearPending = false;
+                if (ui && !ui[0x78] && !IsMenuBlockingInput()) // not behind a message box
                 {
                     LastPad = controllerPlayer2;
                     ButtonX(lobby, nullptr);
@@ -743,6 +826,8 @@ namespace Splitscreen
             }
             return;
         }
+
+        player2GearPending = false;
 
         // player 2 joins with START on their pad
         if (!(pressed & XINPUT_GAMEPAD_START))
@@ -868,9 +953,12 @@ namespace Splitscreen
     // Action prompts (BehaviorActionControllerIcon, element at +2Ch) are made when the HUD is created and when the controls change,
     // outside the scene ticks: player 2's HUD and selection wheel kept the keyboard keys. The prompt takes the mode of the player whose
     // HUD scene has it (an element's parent at +178h), player 1 without a pad keeps the keys.
+    // DX11: the prompt in ecx, the input on the stack, DX9: the other way around.
     SafetyHookInline shActionIcon{};
-    char __fastcall ActionIcon(uint8_t* behavior, void* edx, void* input)
+    bool actionIconOnStack = false;
+    char __fastcall ActionIcon(uint8_t* self, void* edx, uint8_t* argument)
     {
+        auto behavior = actionIconOnStack ? argument : self;
         void* scene = nullptr;
         if (IsPlaying() && GetSplitViewport())
         {
@@ -882,14 +970,14 @@ namespace Splitscreen
             }
         }
         if (!scene)
-            return shActionIcon.thiscall<char>(behavior, input);
+            return shActionIcon.thiscall<char>(self, argument);
 
         int32_t mode = GamepadMode;
         if (IsPlayer2Scene(scene))
             GamepadMode = 1;
         else if (!padPlayer1)
             GamepadMode = 0;
-        auto result = shActionIcon.thiscall<char>(behavior, input);
+        auto result = shActionIcon.thiscall<char>(self, argument);
         GamepadMode = mode;
         return result;
     }
@@ -1218,9 +1306,19 @@ export void InitSplitscreen()
         Splitscreen::LobbyTick(reinterpret_cast<uint8_t*>(regs.esi));
     });
 
+    // the gear screen's reset, after it's locked to the player (DX11 / DX9)
+    auto gearScreen = hook::pattern("8B 86 D8 02 00 00 50 E8 ? ? ? ? 8B 8E D8 02 00 00 83 C4 04 85 C9 74 07 8B 11 8B 42 28 FF D0 83 BE D8 02 00 00 00");
+    if (gearScreen.empty())
+        gearScreen = hook::pattern("8B 8E D8 02 00 00 51 E8 ? ? ? ? 8B 8E D8 02 00 00 83 C4 04 85 C9 74 07 8B 11 8B 42 28 FF D0 83 BE D8 02 00 00 00");
+    static auto GearScreen = safetyhook::create_mid(gearScreen.get_first(), [](SafetyHookContext& regs)
+    {
+        Splitscreen::GearScreenOpening();
+    });
+
     Splitscreen::shViewportInput = safetyhook::create_inline(viewportEvent.get_first(), Splitscreen::ViewportInput);
 
     auto actionIcon = hook::pattern("55 8B EC 6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 83 EC 20 53 56 57 A1 ? ? ? ? 33 C5 50 8D 45 F4 64 A3 00 00 00 00 8B 7D 08 33 DB 3B ? 74 21 8B 41 20 3B ? 4C 75 19 8B ? 38 50 E8 ? ? ? ? 83 ? 38 6F 89 ? 34 75 07 C7 ? 34 82 00 00 00"); // DX9
+    Splitscreen::actionIconOnStack = !actionIcon.empty();
     if (actionIcon.empty()) // DX11
         actionIcon = hook::pattern("55 8B EC 6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 83 EC 20 53 56 57 A1 ? ? ? ? 33 C5 50 8D 45 F4 64 A3 00 00 00 00 8B D9 89 5D EC 8B 4D 08 33 FF 3B ? 74 21 8B 41 20 3B ? 4C 75 19 8B ? 38 50 E8 ? ? ? ? 83 ? 38 6F 89 ? 34 75 07 C7 ? 34 82 00 00 00");
     Splitscreen::shActionIcon = safetyhook::create_inline(actionIcon.get_first(), Splitscreen::ActionIcon);
