@@ -181,11 +181,55 @@ namespace
         return std::hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
     }
 
+    // A transform in the space of another one, and back. The other one's axes have a length of 1.
+    void ToSpace(const float* a, const float* space, float* out)
+    {
+        for (int row = 0; row < 16; row += 4)
+        {
+            float v[3] = { a[row], a[row + 1], a[row + 2] };
+            for (int i = 0; row == 12 && i < 3; ++i)
+                v[i] -= space[12 + i];
+            for (int i = 0; i < 3; ++i)
+                out[row + i] = v[0] * space[4 * i] + v[1] * space[4 * i + 1] + v[2] * space[4 * i + 2];
+            out[row + 3] = row == 12 ? 1.0f : 0.0f;
+        }
+    }
+
+    void FromSpace(const float* a, const float* space, float* out)
+    {
+        for (int row = 0; row < 16; row += 4)
+        {
+            for (int i = 0; i < 3; ++i)
+                out[row + i] = a[row] * space[i] + a[row + 1] * space[4 + i] + a[row + 2] * space[8 + i] + (row == 12 ? space[12 + i] : 0.0f);
+            out[row + 3] = row == 12 ? 1.0f : 0.0f;
+        }
+    }
+
+    // The camera of a race in 1.0, which is placed on the ticks only
+    struct RaceCamera
+    {
+        uintptr_t car = 0;                  // the player's
+        Transform carPlace{};               // as drawn in the frame being made
+        Transform previous{}, current{};    // the camera in the car's space at the last two ticks
+        float previousFov = 0.0f;           // its field of view at them
+        float currentFov = 0.0f;
+        float alpha = 0.0f;                 // where the frame is between them
+        uint32_t tick = 0;                  // the ticks so far
+        uint32_t carTick = 0;               // the tick the player was last seen in the car
+        uint32_t cameraTick = 0;            // the tick of the current place
+        uint32_t fovTick = 0;               // and of the current field of view
+        bool placed = false;                // the car's place is known
+        bool known = false;                 // the camera's places are known
+        bool cut = false;                   // the camera's last two places don't belong together
+    };
+    RaceCamera Race;
+
     // Cutscene ticks simulated to their end, as at 30 frames per second, with the frames drawn between them
     struct WholeTicks
     {
         bool active = false;                // the current ticks are simulated to their end
         bool inTick = false;                // the simulation of such a tick is running
+        bool first = false;                 // it's the first one after driving
         float alpha = 1.0f;                 // the place between the ticks of the frame with the ticks
         float frameAlpha = 1.0f;            // the place between the ticks of the frame being made
         uint32_t tick = 0;                  // the ticks simulated to their end
@@ -194,6 +238,12 @@ namespace
 
     uint32_t SimulationTick = 0;            // the ticks simulated, in cutscenes and outside them
     float FramePlace = 1.0f;                // the place between the ticks of the frame being made
+    bool DrivingTick = false;               // the player was driving at the last tick
+
+    bool IsDriving()
+    {
+        return fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
+    }
 
     // A light's place as given at its last two ticks
     struct LightTicks
@@ -207,7 +257,7 @@ namespace
     };
     std::unordered_map<uintptr_t, LightTicks> LightPoses;
 
-    // A car's physics poses at its last two ticks
+    // A car's places at its last two ticks: as drawn in races, its physics poses in cutscenes
     struct VehicleTicks
     {
         Transform previous{}, current{};
@@ -469,10 +519,15 @@ public:
                         std::copy_n(physics, moved.size(), moved.begin());
                         regs.eax = reinterpret_cast<uintptr_t>(moved.data());
                     }
+                    if (regs.esi == Race.car)
+                    {
+                        std::copy_n(reinterpret_cast<const float*>(regs.eax), 16, Race.carPlace.begin());
+                        Race.placed = true;
+                    }
 
                     // With a cutscene's ticks simulated to their end a car stays at its last physics pose until the next
                     // tick. It's drawn between its last two instead.
-                    if (!Cutscene.active)
+                    if (!SimulationTick)
                         return;
                     static std::mutex mutex;
                     const std::lock_guard lock(mutex);
@@ -481,9 +536,16 @@ public:
                     auto [it, added] = VehiclePoses.try_emplace(regs.esi);
                     auto& poses = it->second;
                     poses.seen = VehicleFrame;
-                    // A scene can place a car more than once in a tick, or leave it where it is
-                    const auto tick = Cutscene.tick;
+                    const auto tick = SimulationTick;
                     const bool follows = !added && tick - poses.tick == 1, newTick = added || poses.tick != tick;
+                    // The first tick of a cutscene carries on from where the car was last drawn, like the camera
+                    if (!Cutscene.active)
+                    {
+                        std::copy_n(reinterpret_cast<const float*>(regs.eax), 16, poses.current.begin());
+                        poses.tick = tick;
+                        return;
+                    }
+                    // A scene can place a car more than once in a tick, or leave it where it is
                     if (follows)
                         poses.previous = poses.current;
                     std::copy_n(physics, 16, poses.current.begin());
@@ -542,6 +604,7 @@ public:
                     uintptr_t manager = 0;              // +0xEF0: the camera's pose at the last tick, +0xF30: the one before
                     std::array<float, 3> move{};        // the camera's way in the last tick
                     float turn = 0.0f;                  // and its turn, in radians
+                    Transform drawn{};                  // as last drawn in the race
                     bool moveKnown = false;
                     uint64_t moveTick = 0;
                     uint64_t cutTick = ~0ull;           // a tick drawn at its end, because it starts another shot
@@ -558,7 +621,7 @@ public:
                             (angle > 0.35f + 3.0f * turn || std::hypot(way[0] - move[0], way[1] - move[1], way[2] - move[2]) > 1.5f);
                         move = way;
                         turn = angle;
-                        moveKnown = !native && !jump;
+                        moveKnown = !native && !jump && !Cutscene.first;    // that tick also makes up for the last one in the race
                         moveTick = tick;
                         return native || jump;
                     }
@@ -580,11 +643,12 @@ public:
                     auto* info = *reinterpret_cast<float**>(regs.esp + 4);
                     ++SimulationTick;
                     FramePlace = info[2];
-                    const bool driving = fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
-                    Cutscene.active = !driving && state.cinebot && info[2] < 1.0f;
+                    const bool drove = std::exchange(DrivingTick, IsDriving());
+                    Cutscene.active = !DrivingTick && state.cinebot && info[2] < 1.0f;
                     if (!Cutscene.active)
                         return;
                     Cutscene.inTick = true;
+                    Cutscene.first = drove;
                     ++Cutscene.tick;
                     Cutscene.alpha = info[2];
                     info[2] = info[3] = 1.0f;
@@ -907,7 +971,6 @@ public:
                 static auto CameraFrameHook = safetyhook::create_mid(frameUpdate.get_first(5), [](SafetyHookContext& regs)
                 {
                     state.blend = false;
-                    const bool driving = fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
                     const auto camera = regs.edi;
                     const bool switched = camera != state.activeCamera;
                     const bool nativeCut = std::ranges::find(state.cuts, camera) != state.cuts.end();
@@ -945,7 +1008,8 @@ public:
                         return;
                     }
 
-                    if (driving && state.cinebot && IsCinebotDrivingView())
+                    // The cars change over to a cutscene on the next tick, and the camera with them
+                    if (DrivingTick && state.cinebot && IsCinebotDrivingView())
                     {
                         const float turn = current[8] * previous[8] + current[9] * previous[9] + current[10] * previous[10];
                         const float alignment = output[8] * current[8] + output[9] * current[9] + output[10] * current[10];
@@ -962,7 +1026,7 @@ public:
 
                     state.alpha = alpha;
                     state.blend = true;
-                    BlendTransform(previous, current, alpha, output);
+                    BlendTransform(Cutscene.active && Cutscene.first ? state.drawn.data() : previous, current, alpha, output);
                 });
 
                 auto afterUpdate = hook::pattern("8B 0D ? ? ? ? D9 1C 24 E8 ? ? ? ? D9 43 04 51 D9 1C 24");
@@ -973,6 +1037,8 @@ public:
                     const auto manager = *pManager;
                     if (!state.activeCamera || !manager)
                         return;
+                    if (DrivingTick)
+                        std::copy_n(reinterpret_cast<const float*>(manager + 0x60), 16, state.drawn.begin());
                     const auto view = manager + 0xA50;
                     auto* fov = reinterpret_cast<float*>(view + 0x48);
                     const float own = *fov;
@@ -1062,6 +1128,80 @@ public:
                 {
                     if (letterbox.active)
                         regs.xmm6.f32[0] = letterbox.height;
+                });
+            }
+
+            // 1.1 moves the race camera between the ticks. 1.0 has no code for that: the cars are drawn at a new place on
+            // every frame, while the camera stays where the last tick placed it, so the whole picture moves at 30 frames
+            // per second. The tick places the camera against the car as it's drawn in that frame. The camera's place in
+            // the car's space is blended between the last two ticks and put back on the car of each frame.
+            if (bUnlockFrameRate && hook::pattern("56 8B F1 57 8D 86 F0 04 00 00 8D BE 80 05 00 00 50 8B CF E8 ? ? ? ? D9 44 24 0C 6A 01").empty())
+            {
+                auto postSimUpdate = hook::pattern("8D BD 30 0F 00 00 B9 10 00 00 00 F3 A5");
+                static auto RaceTickHook = safetyhook::create_mid(postSimUpdate.get_first(), [](SafetyHookContext&)
+                {
+                    ++Race.tick;
+                    if (!SimulationTick)
+                        DrivingTick = IsDriving();
+                });
+
+                // The update of a car's resets on every tick: ebx = the car, eax = its driver, with a flag for the player
+                auto resets = hook::pattern("F6 80 7B 03 00 00 08 74 ? 83 7E 20 00 75");
+                static auto PlayerCarHook = safetyhook::create_mid(resets.get_first(), [](SafetyHookContext& regs)
+                {
+                    if (!(*reinterpret_cast<const uint8_t*>(regs.eax + 0x37B) & 8))
+                        return;
+                    if (std::exchange(Race.car, regs.ebx) != regs.ebx)
+                        Race.placed = false;
+                    Race.carTick = Race.tick;
+                });
+
+                // After the cameras' updates of a frame: edi = the active camera, ebx = the manager
+                auto frameUpdate = hook::pattern("0F 28 46 30 0F 59 C0 0F 28 D0 0F 28 C8");
+                static auto RaceCameraHook = safetyhook::create_mid(frameUpdate.get_first(), [](SafetyHookContext& regs)
+                {
+                    const float alpha = *reinterpret_cast<const float*>(regs.ebp + 0x10);
+                    if (!DrivingTick || !Race.placed || Race.tick - Race.carTick > 2 || !(alpha >= 0.0f && alpha <= 1.0f) ||
+                        !IsCinebotDrivingView() || !IsCinebotCamera(regs.edi))
+                    {
+                        Race.known = false;
+                        return;
+                    }
+
+                    if (!Race.known || Race.cameraTick != Race.tick)
+                    {
+                        const bool follows = Race.known && Race.tick - Race.cameraTick == 1;
+                        Race.previous = Race.current;
+                        ToSpace(reinterpret_cast<const float*>(regs.ebx + 0xEF0), Race.carPlace.data(), Race.current.data());
+                        // Looking back and other views are there at once
+                        const auto& a = Race.previous;
+                        const auto& b = Race.current;
+                        Race.cut = !follows || Distance(a.data(), b.data()) > 1.0f || a[8] * b[8] + a[9] * b[9] + a[10] * b[10] < 0.5f;
+                        if (Race.cut)
+                            Race.previous = Race.current;
+                        Race.cameraTick = Race.tick;
+                        Race.known = true;
+                    }
+                    alignas(16) Transform between;
+                    BlendTransform(Race.previous.data(), Race.current.data(), alpha, between.data());
+                    FromSpace(between.data(), Race.carPlace.data(), reinterpret_cast<float*>(regs.edi + 0x10));
+                    Race.alpha = alpha;
+                });
+
+                // The camera's field of view right after that, which changes on the ticks as well
+                auto cameraFov = hook::pattern("8B 4C 24 10 F3 0F 10 41 3C 0F 2F 05");
+                static auto RaceFovHook = safetyhook::create_mid(cameraFov.get_first(), [](SafetyHookContext& regs)
+                {
+                    if (!Race.known)
+                        return;
+                    auto& fov = *reinterpret_cast<float*>(regs.esp + 0xC);
+                    if (Race.fovTick != Race.tick)
+                    {
+                        Race.previousFov = Race.cut ? fov : Race.currentFov;
+                        Race.currentFov = fov;
+                        Race.fovTick = Race.tick;
+                    }
+                    fov = std::lerp(Race.previousFov, Race.currentFov, Race.alpha);
                 });
             }
 
