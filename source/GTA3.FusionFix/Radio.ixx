@@ -14,6 +14,9 @@ namespace Radio
     constexpr int ChangeRadioStationAction = 16;
     constexpr int MouseWheelUp = 4;
     constexpr int MouseWheelDown = 5;
+    constexpr int Stations = 10;            // nine stations and off
+    constexpr int StationsWithMP3 = 11;
+    constexpr uint8_t ReplayPlayback = 1;
 
     struct CMouseControllerState
     {
@@ -26,9 +29,10 @@ namespace Radio
     int (__fastcall* GetMouseButtonAssociatedWithAction)(void* manager, void* edx, int action) = nullptr;
     bool (__fastcall* ChangeStationJustDown)(void* pad, void* edx) = nullptr;
     bool (__fastcall* IsMP3RadioChannelAvailable)(void* sampleManager, void* edx) = nullptr;
+    bool (__fastcall* UsesPoliceRadio)(void* music, void* edx, void* vehicle) = nullptr;
     void* SampleManager = nullptr;
     int32_t* NumRetunePresses = nullptr;
-    bool Previous = false;
+    uint8_t* ReplayMode = nullptr;
 
     bool PreviousStationJustDown()
     {
@@ -45,13 +49,22 @@ namespace Radio
 
     bool __fastcall ChangeStation(void* pad, void* edx)
     {
-        Previous = false;
         if (ChangeStationJustDown(pad, edx))
             return true;
 
         // CPad::m_bDisablePlayerControls, as the pad's own check reads it
-        Previous = !*reinterpret_cast<uint8_t*>(uintptr_t(pad) + 0xDF) && PreviousStationJustDown();
-        return Previous;
+        if (*reinterpret_cast<uint8_t*>(uintptr_t(pad) + 0xDF) || !PreviousStationJustDown())
+            return false;
+
+        // The game's own conditions for a press to count
+        const auto vehicle = FindPlayerVehicle();
+        if (*ReplayMode == ReplayPlayback || !vehicle || UsesPoliceRadio(nullptr, nullptr, vehicle))
+            return false;
+
+        // The game counts this press as one station on: go back two first
+        const int stations = IsMP3RadioChannelAvailable(SampleManager, nullptr) ? StationsWithMP3 : Stations;
+        *NumRetunePresses = (*NumRetunePresses + stations - 2) % stations;
+        return true;
     }
 }
 
@@ -103,6 +116,10 @@ namespace LockStation
     injector::hook_back<uint8_t(__fastcall*)(void*, void*)> hbGetNextCarTuning;
     uint8_t __fastcall GetNextCarTuning(void* music, void* edx)
     {
+        // With the MP3 player, a whole round from off would end on the police radio: keep the station
+        if (*Radio::NumRetunePresses == Radio::StationsWithMP3 && Radio::IsMP3RadioChannelAvailable(Radio::SampleManager, nullptr))
+            *Radio::NumRetunePresses = 0;
+
         // The player tuned the radio
         const auto station = hbGetNextCarTuning.fun(music, edx);
         if (Enabled && IsStation(station))
@@ -128,25 +145,20 @@ public:
             ControlsManager = *pattern.get_first<void*>(6);
             GetMouseButtonAssociatedWithAction = reinterpret_cast<decltype(GetMouseButtonAssociatedWithAction)>(injector::GetBranchDestination(pattern.get_first()).as_int());
 
+            // cMusicManager::Initialise
+            pattern = hook::pattern("C7 05 ? ? ? ? 00 00 00 00 C7 05 ? ? ? ? 00 00 00 00 C6 06 01");
+            NumRetunePresses = *pattern.get_first<int32_t*>(2);
+
+            // cAudioManager::IsMP3RadioChannelAvailable
+            pattern = hook::pattern("83 C4 08 C2 04 00 00 00 00 00 80 39 00 74 0B B9 ? ? ? ? E8 ? ? ? ? C3");
+            SampleManager = *pattern.get_first<void*>(16);
+            IsMP3RadioChannelAvailable = reinterpret_cast<decltype(IsMP3RadioChannelAvailable)>(injector::GetBranchDestination(pattern.get_first(20)).as_int());
+
             // cMusicManager::ServiceGameMode
             pattern = hook::pattern("89 C1 E8 ? ? ? ? 84 C0 74 72 80 3D ? ? ? ? 01 74 69 E8");
+            ReplayMode = *pattern.get_first<uint8_t*>(13);
             ChangeStationJustDown = reinterpret_cast<decltype(ChangeStationJustDown)>(injector::GetBranchDestination(pattern.get_first(2)).as_int());
             injector::MakeCALL(pattern.get_first(2), ChangeStation, true);
-
-            // A press counts one station on; a previous station press counts the whole round less one
-            pattern = hook::pattern("C7 05 ? ? ? ? 1E 00 00 00 FF 05 ? ? ? ? E8 ? ? ? ? B9 ? ? ? ? E8");
-            NumRetunePresses = *pattern.get_first<int32_t*>(12);
-            SampleManager = *pattern.get_first<void*>(22);
-            IsMP3RadioChannelAvailable = reinterpret_cast<decltype(IsMP3RadioChannelAvailable)>(injector::GetBranchDestination(pattern.get_first(26)).as_int());
-            static auto RetuneHook = safetyhook::create_mid(pattern.get_first(10), [](SafetyHookContext& regs)
-            {
-                if (!Previous)
-                    return;
-
-                // Ten stations and off; the MP3 player makes it eleven
-                const int stations = IsMP3RadioChannelAvailable(SampleManager, nullptr) ? 11 : 10;
-                *NumRetunePresses = (*NumRetunePresses + stations - 2) % stations;
-            });
 
             using namespace LockStation;
 
@@ -159,6 +171,7 @@ public:
 
             // A mission sets the station of the player's vehicle (eax): it keeps it until the player gets out
             pattern = hook::pattern("89 C6 89 E9 56 E8 ? ? ? ? 84 C0 74 06 C6 45 03 0A");
+            UsesPoliceRadio = reinterpret_cast<decltype(UsesPoliceRadio)>(injector::GetBranchDestination(pattern.get_first(5)).as_int());
             static auto ScriptStationHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 Tuned = regs.eax;
