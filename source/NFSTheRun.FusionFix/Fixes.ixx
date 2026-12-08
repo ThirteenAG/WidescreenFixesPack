@@ -105,6 +105,130 @@ namespace
     }
 }
 
+// Tyre marks and other decals are drawn with the stencil settings of the road. Some of them float above it and reach in
+// front of the player's car. Where they do, they replace the car's stencil value (8, set for vehicles and characters)
+// with the road's: the car is then lit and motion blurred as a part of the road there. The decals get their own copy of
+// the settings that leaves out pixels of moving objects and keeps the stencil values.
+namespace
+{
+    struct StencilState
+    {
+        uint8_t mode, reference, readMask, writeMask;
+        uint8_t operations[12];
+    };
+
+    struct ViewBlock
+    {
+        uint8_t data[88];
+        const StencilState* stencil;
+        uint8_t rest[20];
+    };
+
+    struct DecalBlock
+    {
+        ViewBlock view;
+        StencilState stencil;
+    };
+
+    static_assert(sizeof(StencilState) == 16 && sizeof(ViewBlock) == 112 && sizeof(DecalBlock) % 16 == 0);
+
+    // The memory that the renderer's blocks of the current frame are in
+    struct FrameMemory
+    {
+        uintptr_t base;
+        uint32_t unused[2];
+        volatile long used;
+    };
+
+    struct ShaderSystem
+    {
+        struct
+        {
+            void* unused[14];
+            FrameMemory*(__thiscall* GetFrameMemory)(ShaderSystem*);
+        }* vtable;
+    };
+
+    GameRef<ShaderSystem*> Shaders;
+
+    void SetDecalStencil(SafetyHookContext& regs)
+    {
+        auto& view = *reinterpret_cast<const ViewBlock**>(regs.esp + 0x54);
+        ShaderSystem* shaders = Shaders;
+        const auto memory = shaders->vtable->GetFrameMemory(shaders);
+        const auto block = reinterpret_cast<DecalBlock*>(memory->base + _InterlockedExchangeAdd(&memory->used, sizeof(DecalBlock)));
+        block->view = *view;
+        block->stencil = *view->stencil;
+        block->stencil.readMask |= 8;
+        block->stencil.writeMask = 0;
+        block->view.stencil = &block->stencil;
+        view = &block->view;
+    }
+}
+
+// The police car that Jack takes in Chicago has its siren and emergency lights on. The scene in which he drives off turns
+// the siren off, and with it the lights for the whole race. They now stay on. Other scenes, and the player's own switch for
+// the siren, still turn off both.
+namespace
+{
+    struct StoryEvent
+    {
+        uint8_t unused[12];
+        const char* name;
+    };
+
+    struct StoryMode
+    {
+        uint8_t unused[16];
+        const StoryEvent* event;
+    };
+
+    struct GameFlow
+    {
+        uint8_t unused[4];
+        int32_t mode;
+    };
+
+    constexpr int32_t ModeStory = 2;
+
+    GameRef<GameFlow*> Flow;
+    GameRef<StoryMode*> Story;
+    uintptr_t SceneSirenReturn = 0;
+
+    void SetSirenLights(SafetyHookContext& regs)
+    {
+        const auto stack = reinterpret_cast<const uintptr_t*>(regs.esp);
+        if (stack[1] != SceneSirenReturn || *reinterpret_cast<const float*>(&stack[2]) > 0.0f)
+            return;
+
+        GameFlow* flow = Flow;
+        StoryMode* story = Story;
+        if (flow->mode != ModeStory || std::string_view(story->event->name) != "_c4/Gameplay/TheRun/Challenges/10_5")
+            return;
+
+        const auto vehicle = regs.esi - 0xE0;
+        const auto data = *reinterpret_cast<uintptr_t*>(vehicle + 0x14);
+        // Without lights, only the siren is switched
+        if (std::string_view(*reinterpret_cast<const char**>(data + 0xC4)) == "_c4/VEHICLES/NFS/FOR_POL_INT_11/KITS/FOR_POL_INT_11")
+            regs.ecx = 0;
+    }
+}
+
+// The sounds of scenes are loaded first and started later. One that is started before it has finished loading isn't playing
+// in the next update, so the game takes it for a sound that has ended and adds it a second time. At 30 frames per second
+// the next update almost always comes after the loading.
+namespace
+{
+    constexpr uint32_t SoundPrepared = 0x10000000;
+
+    void QueueNextSound(SafetyHookContext& regs)
+    {
+        // Leaves the function, as for a sound that already has a next one
+        if (*reinterpret_cast<uint32_t*>(regs.esi + 120) & SoundPrepared)
+            regs.eflags &= ~0x40u;
+    }
+}
+
 class Fixes
 {
 public:
@@ -131,6 +255,22 @@ public:
             pattern = hook::pattern("80 7E 40 00 8B 46 38 0F 84 ? ? ? ? 8B 5E 58 6A 01 53 6A 01 50 89 44 24 ? 8D 84 24 ? ? ? ? 8D BD");
             SectionMessagesOffset = *pattern.get_first<int32_t>(35);
             static auto CreateSectionHook = safetyhook::create_mid(pattern.get_first(13), FinishSection);
+
+            pattern = hook::pattern("8B 0D ? ? ? ? 8B 11 8B 42 38 68 00 10 00 00 FF D0 50 8B CF");
+            Shaders.SetAddress(*pattern.get_first<ShaderSystem**>(2));
+            pattern = hook::pattern("8B 84 24 ? ? ? ? 8B 8B ? ? ? ? 8B 93 ? ? ? ? 8B F8 83 C0 70 C7 44 24 30 ? ? ? ? C7 44 24 3C 20 00 00 00");
+            static auto DecalPassHook = safetyhook::create_mid(pattern.get_first(), SetDecalStencil);
+
+            pattern = hook::pattern("8B 0D ? ? ? ? 83 79 04 02 75 ? 8B 0D ? ? ? ? E8");
+            Flow.SetAddress(*pattern.get_first<GameFlow**>(2));
+            Story.SetAddress(*pattern.get_first<StoryMode**>(14));
+            pattern = hook::pattern("8B 87 A0 00 00 00 51 8B CE D9 1C 24 FF D0 E9");
+            SceneSirenReturn = reinterpret_cast<uintptr_t>(pattern.get_first(14));
+            pattern = hook::pattern("F3 0F 10 4C 24 04 0F 57 C0 0F 2F C8 56 8B F1 76 08 F3 0F 10 05 ? ? ? ? 8B 4E ? 85 C9 74 18");
+            static auto SirenLightsHook = safetyhook::create_mid(pattern.get_first(0x3B), SetSirenLights);
+
+            pattern = hook::pattern("56 8B F1 83 7E 48 00 0F 85 ? ? ? ? 8A 54 24 1C 84 D2 74 0B 66 83 7E 5C 00");
+            static auto QueueNextSoundHook = safetyhook::create_mid(pattern.get_first(7), QueueNextSound);
 
             // Effect spawns at a transform, found by the code after the spawn that adds the effect to the table
             pattern = hook::pattern("8B F8 85 FF 74 11 8B 4D 08 6A FF 56 57 51 8B CB E8");
