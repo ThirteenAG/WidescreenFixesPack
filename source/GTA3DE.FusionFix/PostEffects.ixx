@@ -141,6 +141,15 @@ namespace
                 // interior blending and uploads the colours to UE components.
                 const auto tint = HorizonTint(weather);
                 SetWeatherHue(actor, 696, Warmed(weather.ambient, tint));
+                // The engine keeps a light's colour in 8 bits per channel and cuts everything above full brightness. An
+                // orange evening light would lose its red and, together with the blue-grey sky, turn the streets green.
+                // The intensity has no limit, so it takes over the red that the original ambient colour has.
+                auto* skyLight = reinterpret_cast<float*>(actor + 696);
+                const float ambientRed = skyLight[1] * ToLinear(weather.ambient[0]) / std::max(ToLinear(weather.ambient[1]), 0.0001f);
+                const float excess = std::max(std::min(skyLight[0], ambientRed), 1.0f);
+                for (size_t channel = 0; channel < 3; ++channel)
+                    skyLight[channel] /= excess;
+                skyLight[3] *= excess;
                 const auto filter = ColourFilter(weather);
                 const float brightness = *reinterpret_cast<float*>(actor + 760);
                 auto gain = SceneGain(filter);
@@ -155,7 +164,7 @@ namespace
                     water[channel] = std::min(weather.directional[channel] * 0.5f + weather.ambient[channel], 1.0f) * waterTexture[channel];
                 const bool classicLighting = RWGTA::DefinitiveFog::ClassicLighting(actor);
                 // The water sends back the sky light almost only as a reflection.
-                const auto reflected = RWGTA::DefinitiveReflections::ReflectedLight(reinterpret_cast<float*>(actor + 696));
+                const auto reflected = RWGTA::DefinitiveReflections::ReflectedLight(skyLight);
                 const float rain = *reinterpret_cast<float*>(actor + 9896);
                 const float returned = classicLighting ? std::lerp(waterLightReturnedClassic, waterLightReturnedClassicRain, rain) : waterLightReturned;
                 RWGTA::DefinitiveWater::SetColour(RWGTA::DefinitiveWater::MaterialColour(SceneColour(water, filter, gain, toneMiddle, brightness),
