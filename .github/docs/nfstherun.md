@@ -39,6 +39,7 @@
 - **Ambient Occlusion** - soft shadows in corners, under cars and where objects meet, from an effect the game has but never turns on; on by default, off in the Vanilla preset
 - **Street Lamp Shadows** - cars, posts and rails cast shadows in the light of street lamps, which the game has only for a few lights. Up to three lamps around the car have them at a time; the low lamps with round globes stay without. On by default, off in the Vanilla preset
 - **Headlight Shadows** - cars, posts and rails block the headlights of your car and of the nearest other car within 60 metres, and cast shadows. Lamps and headlights share three shadow maps, and headlights come first, so fewer street lamps have shadows with it. Off by default, on in the Enhanced preset
+- **Road Shadows** - bridges, raised roads, and the walls and barriers along the road cast shadows, so sunlight and car lights no longer shine through them. Some tunnels and underpasses get darker, as sunlight no longer leaks in. Off by default, on in the Enhanced preset
 - **Sun Shafts** - rays of sunlight around trees, buildings, cars and everything else in front of the sun; off by default, on in the Enhanced preset
 - **Anti-Aliasing** - SMAA (the default) smooths edges before the HUD is drawn and keeps fine detail sharper than the game's own FXAA, which has no option in the game; FXAA keeps the original, Off uses neither
 - **Hide HUD in takedowns** - hides the race HUD while the camera shows a wrecked police car; messages and XP stay. Off by default, on in the Enhanced preset

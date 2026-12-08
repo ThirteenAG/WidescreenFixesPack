@@ -49,6 +49,8 @@
   "GRAPHICS.LampShadows.description": "Autos, Pfosten und Leitplanken in der Nähe werfen im Licht der Straßenlaternen Schatten. Im Spiel haben das nur wenige Lichter.",
   "GRAPHICS.HeadlightShadows": "Schatten der Scheinwerfer",
   "GRAPHICS.HeadlightShadows.description": "Die Scheinwerfer deines Autos und des nächsten anderen Autos werfen Schatten. Sie teilen sich die wenigen Schattenkarten des Spiels mit den Straßenlaternen.",
+  "GRAPHICS.RoadShadows": "Schatten der Straßen",
+  "GRAPHICS.RoadShadows.description": "Brücken, Mauern und Leitwände werfen Schatten. Manche Tunnel und Unterführungen werden ohne Sonnenlicht dunkler.",
   "GRAPHICS.SunShafts": "Sonnenstrahlen",
   "GRAPHICS.SunShafts.description": "Lichtstrahlen um alles, was vor der Sonne steht.",
   "GRAPHICS.AntiAliasing": "Kantenglättung",

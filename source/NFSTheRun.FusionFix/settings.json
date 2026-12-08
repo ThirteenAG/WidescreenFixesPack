@@ -540,6 +540,20 @@
       }
     },
     {
+      "id": "GRAPHICS.RoadShadows",
+      "type": "bool",
+      "default": 0,
+      "label": "@GRAPHICS.RoadShadows",
+      "description": "@GRAPHICS.RoadShadows.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.SunShafts",
       "type": "bool",
       "default": 0,

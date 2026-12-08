@@ -49,6 +49,8 @@
   "GRAPHICS.LampShadows.description": "Los coches, postes y barandillas cercanos proyectan sombras a la luz de las farolas. En el juego solo lo hacen unas pocas luces.",
   "GRAPHICS.HeadlightShadows": "Sombras de los faros",
   "GRAPHICS.HeadlightShadows.description": "Los faros de tu coche y del otro coche más cercano proyectan sombras. Comparten con las farolas los pocos mapas de sombras del juego.",
+  "GRAPHICS.RoadShadows": "Sombras de la carretera",
+  "GRAPHICS.RoadShadows.description": "Puentes, muros y barreras proyectan sombras. Algunos túneles y pasos inferiores se oscurecen al no entrar el sol.",
   "GRAPHICS.SunShafts": "Rayos de sol",
   "GRAPHICS.SunShafts.description": "Rayos de luz alrededor de lo que tapa el sol.",
   "GRAPHICS.AntiAliasing": "Suavizado",
