@@ -752,6 +752,35 @@ namespace FThermalSonarVisionComponent
     }
 }
 
+// In co-op, an enemy that loses its target (UB_*_Combat::STOP_ATTACK) gives the other player to every enemy in combat with the same target
+// (AEAIManager +404h: pawns, +408h: count). Enemies that leave combat are removed from that list, and removing the last one frees it.
+// The soldiers' loop reads the count again each time; the drone, dog, machine gunner, sniper, tech and Sadiq loops keep the count from before,
+// so they crash if the list is emptied meanwhile. They now read the current count too.
+namespace CombatTargetChange
+{
+    template<int32_t CountOffset>
+    void UpdateCount(SafetyHookContext& regs)
+    {
+        const auto controller = *reinterpret_cast<uint8_t**>(regs.esi + 0xA0);
+        const auto manager = *reinterpret_cast<uint8_t**>(controller + 0x584);
+        *reinterpret_cast<int32_t*>(regs.ebp - CountOffset) = *reinterpret_cast<int32_t*>(manager + 0x408);
+    }
+
+    void Init()
+    {
+        // the loops' cmp ebx, [count]
+        static std::vector<SafetyHookMid> hooks;
+        hook::pattern("8B 82 04 04 00 00 8B 0C 98 8B B9 10 09 00 00 8B 8F D0 09 00 00 E8 ? ? ? ? 3B 45 EC 75 0F 8B 55 E8 8B 8F D0 09 00 00 52 E8 ? ? ? ? 43 3B 5D F0 7C C0").count(5).for_each_result([](hook::pattern_match match)
+        {
+            hooks.push_back(safetyhook::create_mid(match.get<void>(47), UpdateCount<0x10>));
+        });
+
+        // Sadiq
+        auto pattern = hook::pattern("8B 88 04 04 00 00 8B 14 99 8B BA 10 09 00 00 8B 8F D0 09 00 00 E8 ? ? ? ? 3B 45 FC 75 0F 8B 45 F8 8B 8F D0 09 00 00 50 E8 ? ? ? ? 43 3B 5D F4 7C C0");
+        hooks.push_back(safetyhook::create_mid(pattern.get_first(47), UpdateCount<0xC>));
+    }
+}
+
 export void InitMissions()
 {
     auto& settings = FixSettings();
@@ -785,6 +814,8 @@ export void InitMissions()
 
     static auto bCAMPAIGNDisableMissionFailOnDetection = settings.Int("CAMPAIGN.DisableMissionFailOnDetection") != 0;
     auto bEnableRunDuringForcedWalk = settings.Int("CAMPAIGN.EnableRunDuringForcedWalk") != 0;
+
+    CombatTargetChange::Init();
 
     // GameMode
     auto pattern = hook::pattern("55 8B EC 83 3D ? ? ? ? ? 75 55");
