@@ -611,16 +611,19 @@ namespace Splitscreen
             GetHeldButtons(input)[2] = 1;
     }
 
-    // The gear screen at a supply crate makes its prompts as it opens: player 2's is in gamepad mode before that (the next input update
-    // was too late, the prompts of the first selected row were missing)
-    void GearScreenOpening()
+    // Player 2's screen in the mission in gamepad mode, outside the input update (player 1 on keyboard and mouse):
+    // - the gear screen at a supply crate makes its prompts as it opens, the next input update was too late for the first selected row
+    // - player 1's input isn't updated while paused, the pause menu had no pad prompts
+    // The game switches to gamepad mode for an input with a pad only.
+    void ShowPlayer2Screen()
     {
         auto first = GetFirstViewport();
         auto input = first ? *reinterpret_cast<uint8_t**>(first + 0x54) : nullptr;
         if (padPlayer1 || !input || !GetSplitViewport() || !IsOnlyPlayer2())
             return;
         ChangePad(input, controllerPlayer2);
-        SwitchMode(input, false);
+        if (!GamepadMode || HasKeyboardLayout(input))
+            SwitchMode(input, false);
     }
 
     // UWindowsViewport input update, player 2's pad is read in gamepad mode while player 1 stays on keyboard and mouse
@@ -924,6 +927,7 @@ namespace Splitscreen
 
         // player 1's input reads player 2's pad on their screens while it updates, START then reaches the menu the usual way
         auto pressed = PollPlayer2(previous);
+        ShowPlayer2Screen();
         if (GetTickCount64() - sharedUpdateTime < 250)
             return;
         if ((pressed & XINPUT_GAMEPAD_START) && IsPlayer2Screen())
@@ -1312,7 +1316,7 @@ export void InitSplitscreen()
         gearScreen = hook::pattern("8B 8E D8 02 00 00 51 E8 ? ? ? ? 8B 8E D8 02 00 00 83 C4 04 85 C9 74 07 8B 11 8B 42 28 FF D0 83 BE D8 02 00 00 00");
     static auto GearScreen = safetyhook::create_mid(gearScreen.get_first(), [](SafetyHookContext& regs)
     {
-        Splitscreen::GearScreenOpening();
+        Splitscreen::ShowPlayer2Screen();
     });
 
     Splitscreen::shViewportInput = safetyhook::create_inline(viewportEvent.get_first(), Splitscreen::ViewportInput);
@@ -1322,6 +1326,22 @@ export void InitSplitscreen()
     if (actionIcon.empty()) // DX11
         actionIcon = hook::pattern("55 8B EC 6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 83 EC 20 53 56 57 A1 ? ? ? ? 33 C5 50 8D 45 F4 64 A3 00 00 00 00 8B D9 89 5D EC 8B 4D 08 33 FF 3B ? 74 21 8B 41 20 3B ? 4C 75 19 8B ? 38 50 E8 ? ? ? ? 83 ? 38 6F 89 ? 34 75 07 C7 ? 34 82 00 00 00");
     Splitscreen::shActionIcon = safetyhook::create_inline(actionIcon.get_first(), Splitscreen::ActionIcon);
+
+    // Views drawn to a texture (the character on the gear screen at a supply crate) are at most as wide as player 1's viewport, rounded
+    // down to a power of two: with half of the window the character wasn't on the screen. The limit is the whole width (+4B0h).
+    auto textureView = hook::pattern("8B B8 A0 04 00 00 3B F9 7C 02 8B F9 8B 80 A4 04 00 00");
+    static auto TextureView = safetyhook::create_mid(textureView.get_first(6), [](SafetyHookContext& regs)
+    {
+        if (Splitscreen::GetSplitViewport())
+            regs.edi = std::max(regs.edi, *reinterpret_cast<uint32_t*>(regs.eax + 0x4B0));
+    });
+    // all of them, when the renderer's resources are created again
+    auto textureViews = hook::pattern("8B 98 A0 04 00 00 3B D9 7C 02 8B D9 8B 80 A4 04 00 00");
+    static auto TextureViews = safetyhook::create_mid(textureViews.get_first(6), [](SafetyHookContext& regs)
+    {
+        if (Splitscreen::GetSplitViewport())
+            regs.ebx = std::max(regs.ebx, *reinterpret_cast<uint32_t*>(regs.eax + 0x4B0));
+    });
 
     // Menus' mouse position (movie 1280x720 by the viewport's size, mid frame player 1's half in split screen): the menus are drawn over
     // the whole window, the position is by the whole width (+4B0h), the buttons answered on the left half only
