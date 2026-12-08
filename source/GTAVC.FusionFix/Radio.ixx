@@ -31,7 +31,7 @@ namespace Radio
     bool (__fastcall* IsMP3RadioChannelAvailable)(void* audio, void* edx) = nullptr;
     void* DMAudio = nullptr;
     int32_t* NumRetunePresses = nullptr;
-    bool Previous = false;
+    injector::hook_back<uint32_t(__fastcall*)(void*, void*)> hbGetNextCarTuning;
 
     bool PreviousStationJustDown()
     {
@@ -48,13 +48,34 @@ namespace Radio
 
     bool __fastcall ChangeStation(void* pad, void* edx)
     {
-        Previous = false;
         if (ChangeStationJustDown(pad, edx))
             return true;
 
         // CPad::m_bDisablePlayerControls, as the pad's own check reads it
-        Previous = !*reinterpret_cast<uint16_t*>(uintptr_t(pad) + 0xF0) && PreviousStationJustDown();
-        return Previous;
+        if (*reinterpret_cast<uint16_t*>(uintptr_t(pad) + 0xF0) || !PreviousStationJustDown())
+            return false;
+
+        // On foot the game doesn't count it
+        if (!FindPlayerVehicle())
+            return false;
+
+        // Without presses to apply, the game only looks up the station of the player's vehicle. A press doesn't
+        // count on a police or taxi radio, which are numbered past off
+        const int pressed = std::exchange(*NumRetunePresses, 0);
+        const uint32_t station = hbGetNextCarTuning.fun(nullptr, nullptr);
+        *NumRetunePresses = pressed;
+        if (station > RadioOff)
+            return false;
+
+        // One station back is the whole round less one. Without the MP3 player the game steps over its slot
+        // forwards, so step over it backwards here
+        int presses = Stations - 1;
+        if ((station + pressed + presses) % Stations == MP3Player && !IsMP3RadioChannelAvailable(DMAudio, nullptr))
+            --presses;
+
+        // The game counts this press as one station on
+        *NumRetunePresses = (pressed + presses - 1) % Stations;
+        return true;
     }
 }
 
@@ -82,11 +103,10 @@ namespace LockStation
         }
     }
 
-    injector::hook_back<uint32_t(__fastcall*)(void*, void*)> hbGetNextCarTuning;
     uint32_t __fastcall GetNextCarTuning(void* music, void* edx)
     {
         // The player tuned the radio
-        const auto station = hbGetNextCarTuning.fun(music, edx);
+        const auto station = Radio::hbGetNextCarTuning.fun(music, edx);
         if (Enabled && station <= Radio::RadioOff)
             Remembered = station;
         return station;
@@ -114,32 +134,12 @@ public:
             pattern = hook::pattern("B9 ? ? ? ? E8 ? ? ? ? C7 05 ? ? ? ? 00 00 00 00 0F B6 83 3C 02 00 00");
             DMAudio = *pattern.get_first<void*>(1);
             IsMP3RadioChannelAvailable = reinterpret_cast<decltype(IsMP3RadioChannelAvailable)>(injector::GetBranchDestination(pattern.get_first(5)).as_int());
+            NumRetunePresses = *pattern.get_first<int32_t*>(12);
 
             // cMusicManager::ServiceGameMode
             pattern = hook::pattern("89 C1 E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 85 F6 0F 84");
             ChangeStationJustDown = reinterpret_cast<decltype(ChangeStationJustDown)>(injector::GetBranchDestination(pattern.get_first(2)).as_int());
             injector::MakeCALL(pattern.get_first(2), ChangeStation, true);
-
-            // A press counts one station on; a previous station press counts the whole round less one. Without
-            // the MP3 player the station name display steps over its slot forwards, so step over it backwards here
-            pattern = hook::pattern("FF 05 ? ? ? ? C7 05 ? ? ? ? 14 00 00 00 C6 05");
-            NumRetunePresses = *pattern.get_first<int32_t*>(2);
-            static auto RetuneHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-            {
-                if (!Previous)
-                    return;
-
-                // The player's vehicle, with its station at +0x23C
-                uint8_t station = *reinterpret_cast<uint8_t*>(regs.esi + 0x23C);
-                if (station > RadioOff)
-                    station = RadioOff;
-
-                int presses = Stations - 1;
-                if ((station + *NumRetunePresses + presses) % Stations == MP3Player && !IsMP3RadioChannelAvailable(DMAudio, nullptr))
-                    --presses;
-
-                *NumRetunePresses = (*NumRetunePresses + presses - 1) % Stations;
-            });
 
             using namespace LockStation;
 
