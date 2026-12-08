@@ -119,6 +119,17 @@ public:
                 });
             }
 
+            // CPopulation::PlaceGangMembersInCircle: the first member is the leader the others must see. Without ground
+            // under him he isn't created, and the next one was checked against a position that was never set, which
+            // crashed the game. The first member created leads now: cmp index, 0 -> test created, created (ebp)
+            constexpr std::array<uint8_t, 5> NoneCreated = { 0x85, 0xED, 0x0F, 0x1F, 0x00 };
+            pattern = hook::pattern("83 7C 24 14 00 DD DA D9 03");
+            injector::WriteMemory(pattern.get_first(), NoneCreated, true);
+            pattern = hook::pattern("83 7C 24 14 00 75 04 B1 01 EB 22");
+            injector::WriteMemory(pattern.get_first(), NoneCreated, true);
+            pattern = hook::pattern("83 7C 24 14 00 D9 EE 75 04 B2 01");
+            injector::WriteMemory(pattern.get_first(), NoneCreated, true);
+
             // The camera settings' hooks are installed the first time they're turned on
             InstallCarSpeedDependantFOV();
             OnSettingChange("MISC.CarSpeedDependantFOV", []() { InstallCarSpeedDependantFOV(); });
