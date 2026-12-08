@@ -192,6 +192,9 @@ namespace
     };
     WholeTicks Cutscene;
 
+    uint32_t SimulationTick = 0;            // the ticks simulated, in cutscenes and outside them
+    float FramePlace = 1.0f;                // the place between the ticks of the frame being made
+
     // A light's place as given at its last two ticks
     struct LightTicks
     {
@@ -575,6 +578,8 @@ public:
                 {
                     // +0x08: the frame's place between the ticks, +0x0C: the place of the frame before
                     auto* info = *reinterpret_cast<float**>(regs.esp + 4);
+                    ++SimulationTick;
+                    FramePlace = info[2];
                     const bool driving = fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
                     Cutscene.active = !driving && state.cinebot && info[2] < 1.0f;
                     if (!Cutscene.active)
@@ -596,7 +601,7 @@ public:
                     auto* frame = *reinterpret_cast<float**>(regs.esp + 4);
                     if (Cutscene.active && state.cutTick == state.tick)
                         frame[1] = frame[2] = 1.0f;
-                    Cutscene.frameAlpha = frame[1];
+                    Cutscene.frameAlpha = FramePlace = frame[1];
                 });
                 static auto FrameAfterTicksHook = safetyhook::create_mid(frameOnly.get_first(12), [](SafetyHookContext& regs)
                 {
@@ -701,52 +706,94 @@ public:
                 auto lightTransform = hook::pattern("83 EC 10 56 8B 74 24 18 8B C1 80 B8 80 00 00 00 00 57 8D 78 20 B9 10 00 00 00 F3 A5 5F 5E 75 35");
                 shSetLightTransform = safetyhook::create_inline(lightTransform.get_first(), LightTransform::Set);
 
-                // A static model fastened to a car or a character (the map device on the dashboard) is placed on the
-                // ticks only, at the end of the tick, while its parent is drawn between the ticks: it shakes against it.
-                // It's drawn between its last two places as well.
-                struct FastenedModel
+                // Static models that a scene moves (the planes over Chicago) and static models fastened to a car or a
+                // character (the map device on the dashboard) are placed on the ticks only. They're drawn between their
+                // places at the last two ticks, like everything else. 1.1 does this for the models that a scene moves,
+                // but it takes the place before a second placement in the same tick for the one of the tick before, and
+                // keeps models that no longer move between their last two places.
+                struct PlacedModel
                 {
                     Transform previous{}, current{};
                     uint32_t tick = 0;
                 };
-                static std::shared_mutex fastenedMutex;
-                static std::unordered_map<uintptr_t, FastenedModel> fastenedModels;
-                static std::atomic<uint32_t> fastenedTick = 0;
+                static std::shared_mutex placedMutex;
+                static std::unordered_map<uintptr_t, PlacedModel> placedModels;
+                static std::array<std::atomic<uint32_t>, 4096> placedTicks{};       // by a part of the model's address
+                static constexpr auto PlacedTick = [](uintptr_t model) -> std::atomic<uint32_t>&
+                {
+                    return placedTicks[(model >> 4) % placedTicks.size()];
+                };
+                static constexpr auto PlaceModel = [](uintptr_t model, const float* transform)
+                {
+                    const auto tick = SimulationTick;
+                    const std::lock_guard lock(placedMutex);
+                    static uint32_t prunedTick = 0;
+                    if (placedModels.size() > 256 && std::exchange(prunedTick, tick) != tick)
+                        std::erase_if(placedModels, [tick](const auto& entry) { return tick - entry.second.tick > 8; });
+                    auto [it, added] = placedModels.try_emplace(model);
+                    auto& placed = it->second;
+                    const bool follows = !added && tick - placed.tick == 1, newTick = added || placed.tick != tick;
+                    if (follows)
+                        placed.previous = placed.current;
+                    std::copy_n(transform, 16, placed.current.begin());
+                    if (newTick && !follows)
+                        placed.previous = placed.current;
+                    placed.tick = tick;
+                    PlacedTick(model) = tick;
+                };
+
                 auto fasten = hook::pattern("8B 11 8B 52 50 8D 84 24 ? ? 00 00 50 FF D2 5F 5E 5B 8B E5 5D C3");
                 static auto FastenModelHook = safetyhook::create_mid(fasten.get_first(12), [](SafetyHookContext& regs)
                 {
-                    if (!Cutscene.inTick)
-                        return;
-                    const auto transform = reinterpret_cast<const float*>(regs.eax);
-                    const auto tick = Cutscene.tick;
-                    const std::lock_guard lock(fastenedMutex);
-                    if (fastenedModels.size() > 64)
-                        std::erase_if(fastenedModels, [tick](const auto& entry) { return tick - entry.second.tick > 1; });
-                    auto [it, added] = fastenedModels.try_emplace(regs.ecx);
-                    auto& model = it->second;
-                    const bool follows = !added && tick - model.tick == 1;
-                    if (follows)
-                        model.previous = model.current;
-                    std::copy_n(transform, 16, model.current.begin());
-                    if (!follows && model.tick != tick)
-                        model.previous = model.current;
-                    model.tick = tick;
-                    fastenedTick = tick;
+                    if (Cutscene.inTick)
+                        PlaceModel(regs.ecx, reinterpret_cast<const float*>(regs.eax));
                 });
 
-                static constexpr auto PlaceFastenedModel = [](uintptr_t model, float* between)
+                auto moveModel = hook::pattern("8D 83 90 00 00 00 8B F0 8D 7B 50 B9 10 00 00 00 F3 A5 8B F8 8B 03");
+                if (!moveModel.empty())
                 {
-                    const auto tick = Cutscene.tick;
-                    const float alpha = Cutscene.frameAlpha;
-                    if (!Cutscene.active || fastenedTick != tick || !(alpha >= 0.0f && alpha < 1.0f))
+                    static auto MoveModelHook = safetyhook::create_mid(moveModel.get_first(), [](SafetyHookContext& regs)
+                    {
+                        PlaceModel(regs.ebx, reinterpret_cast<const float*>(regs.esp + 0x30));
+                    });
+                    auto blended = hook::pattern("C6 83 1E 01 00 00 01 FF D2");
+                    injector::WriteMemory<uint8_t>(blended.get_first(6), 0, true);
+                }
+                else
+                {
+                    moveModel = hook::pattern("8B 06 8B 50 50 8D 4C 24 30 51 8B CE FF D2 8B 4E 14 8D 44 24 18 50 E8"); // 1.0
+                    static auto MoveModelHook = safetyhook::create_mid(moveModel.get_first(), [](SafetyHookContext& regs)
+                    {
+                        PlaceModel(regs.esi, reinterpret_cast<const float*>(regs.esp + 0x30));
+                    });
+                }
+
+                static constexpr auto PlaceBetweenTicks = [](uintptr_t model, float* between)
+                {
+                    const auto tick = SimulationTick;
+                    const float alpha = FramePlace;
+                    if (PlacedTick(model) != tick || !(alpha >= 0.0f && alpha < 1.0f))
                         return false;
-                    const std::shared_lock lock(fastenedMutex);
-                    const auto it = fastenedModels.find(model);
-                    if (it == fastenedModels.end() || it->second.tick != tick ||
-                        Distance(it->second.previous.data(), it->second.current.data()) > 15.0f)
+                    const std::shared_lock lock(placedMutex);
+                    const auto it = placedModels.find(model);
+                    if (it == placedModels.end() || it->second.tick != tick)
+                        return false;
+                    const auto& [previous, current, placedTick] = it->second;
+                    if (Distance(previous.data(), current.data()) > 15.0f)
                         return false;
                     for (size_t i = 0; i < 16; ++i)
-                        between[i] = std::lerp(it->second.previous[i], it->second.current[i], alpha);
+                        between[i] = std::lerp(previous[i], current[i], alpha);
+                    // The axes keep their lengths while the model turns
+                    for (size_t axis = 0; axis < 12; axis += 4)
+                    {
+                        const auto length = [axis](const float* m) { return std::hypot(m[axis], m[axis + 1], m[axis + 2]); };
+                        const float own = length(between);
+                        if (own <= 0.0f)
+                            return false;
+                        const float scale = std::lerp(length(previous.data()), length(current.data()), alpha) / own;
+                        for (size_t i = axis; i < axis + 3; ++i)
+                            between[i] *= scale;
+                    }
                     return true;
                 };
                 auto drawModel = hook::pattern("8B 17 8B 52 58 8D 84 24 D0 00 00 00 50 8B CF FF D2 8B 46 04 8B 4E 0C");
@@ -754,7 +801,9 @@ public:
                 {
                     static auto DrawModelHook = safetyhook::create_mid(drawModel.get_first(), [](SafetyHookContext& regs)
                     {
-                        PlaceFastenedModel(regs.edi, reinterpret_cast<float*>(regs.esp + 0x60));
+                        alignas(16) Transform between;
+                        if (PlaceBetweenTicks(regs.edi, between.data()))
+                            std::copy_n(between.begin(), 16, reinterpret_cast<float*>(regs.esp + 0x60));
                     });
                 }
                 else
@@ -764,10 +813,57 @@ public:
                     static auto DrawModelHook = safetyhook::create_mid(drawModel.get_first(), [](SafetyHookContext& regs)
                     {
                         alignas(16) static thread_local Transform between{};
-                        if (PlaceFastenedModel(regs.ebx, between.data()))
+                        if (PlaceBetweenTicks(regs.ebx, between.data()))
                             regs.edi = reinterpret_cast<uintptr_t>(between.data());
                     });
                 }
+
+                // The parts of a car that open (doors, hood, trunk) are placed on the ticks only as well, and only while
+                // they move. They're placed between the ticks on every frame, and at their last place once they've stopped.
+                // The code after both calls is a jump's target, so the hooks are before the calls. The last row of the
+                // first matrix isn't written yet there.
+                auto placePart = hook::pattern("0F 29 8C 24 A4 00 00 00 FF D2 80 7B 6A 00");
+                static auto PlacePartHook = safetyhook::create_mid(placePart.get_first(), [](SafetyHookContext& regs)
+                {
+                    alignas(16) Transform transform;
+                    std::copy_n(*reinterpret_cast<const float**>(regs.esp), 12, transform.begin());
+                    std::copy_n(regs.xmm1.f32, 4, transform.begin() + 12);
+                    PlaceModel(regs.ecx, transform.data());
+                });
+                auto placeLoosePart = hook::pattern("8D 8C 24 D0 00 00 00 51 8B CE FF D2 C6 43 18 01 5F 5E 5B 8B E5 5D C2 18 00");
+                static auto PlaceLoosePartHook = safetyhook::create_mid(placeLoosePart.get_first(), [](SafetyHookContext& regs)
+                {
+                    PlaceModel(regs.esi, reinterpret_cast<const float*>(regs.esp + 0xD0));
+                });
+
+                static constexpr auto LastPlace = [](uintptr_t model, float* last)
+                {
+                    const auto tick = SimulationTick;
+                    if (tick - PlacedTick(model) > 8)
+                        return false;
+                    const std::shared_lock lock(placedMutex);
+                    const auto it = placedModels.find(model);
+                    if (it == placedModels.end() || tick - it->second.tick > 8)
+                        return false;
+                    std::copy_n(it->second.current.begin(), 16, last);
+                    return true;
+                };
+
+                // Where a car takes its place on every frame. Its parts are in a list (+0x1C to +0x20).
+                auto placeCar = hook::pattern("8B 86 ? ? 00 00 85 C0 74 ? 8B 88 E0 00 00 00 8B 01 8B 50 0C FF D2");
+                static auto PlacePartsHook = safetyhook::create_mid(placeCar.get_first(), [](SafetyHookContext& regs)
+                {
+                    const auto parts = *reinterpret_cast<const uintptr_t*>(regs.esi + 0xEC);
+                    if (!parts || Cutscene.inTick)
+                        return;
+                    const auto end = *reinterpret_cast<const uintptr_t* const*>(parts + 0x20);
+                    for (auto part = *reinterpret_cast<const uintptr_t* const*>(parts + 0x1C); part != end; ++part)
+                    {
+                        alignas(16) Transform place;
+                        if (PlaceBetweenTicks(*part, place.data()) || LastPlace(*part, place.data()))
+                            (*reinterpret_cast<void(__thiscall***)(uintptr_t, const float*)>(*part))[13](*part, place.data());
+                    }
+                });
 
                 // The newer Cinebot blends the incoming shot with the outgoing one before committing it.
                 // Commit the complete incoming shot and lens on every evaluation. The incoming shot
