@@ -2,6 +2,8 @@ module;
 
 #include <stdafx.h>
 #include "Shared/PadInput.hpp"
+#include <cfgmgr32.h>
+#pragma comment(lib, "cfgmgr32.lib")
 
 export module Gamepad;
 
@@ -100,11 +102,48 @@ namespace
     bool bButtonsChanged = false;
     int nPromptButton = 0;
 
+    // Reads the hex number after a marker, as in "VID_045E" or "VID&0002045E"
+    bool HexAfter(const std::wstring& id, const wchar_t* marker, unsigned& value)
+    {
+        const auto at = id.find(marker);
+        return at != std::wstring::npos && swscanf_s(id.c_str() + at + wcslen(marker), L"%x", &value) == 1;
+    }
+
+    // Any device of the system with "IG_" in its ID and this product's IDs. A pad on a wireless receiver has the
+    // receiver's IDs in DirectInput and other ones on its input device.
+    bool HasXInputDeviceID(const GUID* product)
+    {
+        constexpr ULONG PresentOnly = 0x100;    // CM_GETIDLIST_FILTER_PRESENT, hidden by the targeted Windows version
+        ULONG size = 0;
+        if (CM_Get_Device_ID_List_SizeW(&size, nullptr, PresentOnly) != CR_SUCCESS)
+            return false;
+        std::vector<wchar_t> list(size + 1);
+        if (CM_Get_Device_ID_ListW(nullptr, list.data(), size, PresentOnly) != CR_SUCCESS)
+            return false;
+
+        for (auto id = list.data(); *id; id += wcslen(id) + 1)
+        {
+            std::wstring upper(id);
+            std::transform(upper.begin(), upper.end(), upper.begin(), towupper);
+            if (upper.find(L"IG_") == std::wstring::npos)
+                continue;
+            unsigned vendor = 0, device = 0;
+            if ((HexAfter(upper, L"VID_", vendor) || HexAfter(upper, L"VID&", vendor)) &&
+                (HexAfter(upper, L"PID_", device) || HexAfter(upper, L"PID&", device)) &&
+                MAKELONG(vendor & 0xFFFF, device & 0xFFFF) == (LONG)product->Data1)
+                return true;
+        }
+        return false;
+    }
+
     // Windows adds "IG_" to the path of every device that XInput reads. The game asked WMI for these paths, and a
     // failed or late answer, or an ID written differently (Bluetooth), made it read an Xbox pad through DirectInput,
     // in another button order and without triggers.
     bool __cdecl IsXInputDevice(const GUID* product)
     {
+        if (HasXInputDeviceID(product))
+            return true;
+
         UINT count = 0;
         GetRawInputDeviceList(nullptr, &count, sizeof(RAWINPUTDEVICELIST));
         std::vector<RAWINPUTDEVICELIST> devices(count + 16);
