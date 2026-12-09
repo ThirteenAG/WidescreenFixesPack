@@ -51,6 +51,8 @@
   "GRAPHICS.HeadlightShadows.description": "The headlights of your car and of the nearest other car cast shadows. They share the game's few shadow maps with the street lamps.",
   "GRAPHICS.RoadShadows": "Road Shadows",
   "GRAPHICS.RoadShadows.description": "Bridges, walls and barriers cast shadows. Some tunnels and underpasses get darker, as sunlight no longer leaks in.",
+  "GRAPHICS.FullReflections": "Full Car Reflections",
+  "GRAPHICS.FullReflections.description": "Bridges, overpasses and other objects that the game leaves out of the car reflections show in them too.",
   "GRAPHICS.SunShafts": "Sun Shafts",
   "GRAPHICS.SunShafts.description": "Rays of sunlight around everything in front of the sun.",
   "GRAPHICS.AntiAliasing": "Anti-Aliasing",

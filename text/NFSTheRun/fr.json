@@ -51,6 +51,8 @@
   "GRAPHICS.HeadlightShadows.description": "Les phares de votre voiture et de la plus proche projettent des ombres. Ils partagent les rares cartes d'ombres du jeu avec les lampadaires.",
   "GRAPHICS.RoadShadows": "Ombres de la route",
   "GRAPHICS.RoadShadows.description": "Ponts, murs et barrières font de l'ombre. Sans soleil, certains tunnels et passages souterrains sont plus sombres.",
+  "GRAPHICS.FullReflections": "Reflets complets",
+  "GRAPHICS.FullReflections.description": "Les ponts, passerelles et autres objets que le jeu omet dans les reflets de la voiture s'y reflètent aussi.",
   "GRAPHICS.SunShafts": "Rayons du soleil",
   "GRAPHICS.SunShafts.description": "Des rayons de lumière autour de ce qui masque le soleil.",
   "GRAPHICS.AntiAliasing": "Anticrénelage",

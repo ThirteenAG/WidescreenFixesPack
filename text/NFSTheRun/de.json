@@ -51,6 +51,8 @@
   "GRAPHICS.HeadlightShadows.description": "Die Scheinwerfer deines und des nächsten Autos werfen Schatten. Sie teilen sich die wenigen Schattenkarten mit den Straßenlaternen.",
   "GRAPHICS.RoadShadows": "Schatten der Straßen",
   "GRAPHICS.RoadShadows.description": "Brücken, Mauern und Leitwände werfen Schatten. Manche Tunnel und Unterführungen werden ohne Sonnenlicht dunkler.",
+  "GRAPHICS.FullReflections": "Vollständige Spiegelungen",
+  "GRAPHICS.FullReflections.description": "Brücken, Überführungen und andere Objekte, die das Spiel in den Spiegelungen am Auto weglässt, spiegeln sich mit.",
   "GRAPHICS.SunShafts": "Sonnenstrahlen",
   "GRAPHICS.SunShafts.description": "Lichtstrahlen um alles, was vor der Sonne steht.",
   "GRAPHICS.AntiAliasing": "Kantenglättung",

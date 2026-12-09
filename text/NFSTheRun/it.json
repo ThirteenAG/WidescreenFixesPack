@@ -51,6 +51,8 @@
   "GRAPHICS.HeadlightShadows.description": "I fari della tua auto e dell'altra auto più vicina proiettano ombre. Condividono con i lampioni le poche mappe delle ombre del gioco.",
   "GRAPHICS.RoadShadows": "Ombre della strada",
   "GRAPHICS.RoadShadows.description": "Ponti, muri e barriere proiettano ombre. Alcune gallerie e sottopassi diventano più bui, senza il sole che filtra.",
+  "GRAPHICS.FullReflections": "Riflessi completi",
+  "GRAPHICS.FullReflections.description": "Ponti, cavalcavia e altri oggetti che il gioco esclude dai riflessi dell'auto vi compaiono anch'essi.",
   "GRAPHICS.SunShafts": "Raggi di sole",
   "GRAPHICS.SunShafts.description": "Raggi di luce attorno a ciò che copre il sole.",
   "GRAPHICS.AntiAliasing": "Antialiasing",

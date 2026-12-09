@@ -554,6 +554,20 @@
       }
     },
     {
+      "id": "GRAPHICS.FullReflections",
+      "type": "bool",
+      "default": 0,
+      "label": "@GRAPHICS.FullReflections",
+      "description": "@GRAPHICS.FullReflections.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.SunShafts",
       "type": "bool",
       "default": 0,
