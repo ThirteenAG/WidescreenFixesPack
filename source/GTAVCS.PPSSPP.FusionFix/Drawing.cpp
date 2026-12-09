@@ -35,7 +35,7 @@ void InstallDrawing() {
     Phase<0x89bd108,Anchor::TopRight,void(void*)>();
     Phase<0x89bd59c,Anchor::TopRight,void(void*)>();
     Phase<0x89bda30,Anchor::TopRight,void(void*)>();
-    Phase<0x89bdd20,Anchor::TopRight,void(void*)>();
+    Phase<0x89bdd20,Anchor::TopRight,int(void*)>(); // Stamina: the armour bar is drawn when it returns 0
     Phase<0x89bf4f0,Anchor::TopRight,void(void*)>();
     Phase<0x89bff80,Anchor::TopRight,void(void*)>();
     Phase<0x89c4858,Anchor::TopRight,void(void*)>();
