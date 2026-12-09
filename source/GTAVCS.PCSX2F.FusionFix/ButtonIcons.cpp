@@ -43,7 +43,7 @@ pcsx2::GameFunction<void(Sprite*,const Rect*,const Color*,float,float,float,floa
 pcsx2::GameFunction<void()> flush;
 pcsx2::GameFunction<uint64_t(int,uintptr_t)> state;
 struct Glyph { int16_t left,width,right,height; uint16_t character,x,y; };
-safetymips::GameInline<void(void*,const Glyph*,const Rect*,const Color*)> drawGlyph;
+safetymips::GameInline<void(void*,const Glyph*,const Rect*,const Color*,float)> drawGlyph;
 struct String { char *begin,*end; uint32_t unused; char* capacity; };
 struct MenuImage {
     String name;
@@ -211,7 +211,7 @@ template<bool focused> void DrawImage(MenuImage* item,int context) {
     if constexpr(focused)drawFocusedImage.call(item,context);
     else drawImage.call(item,context);
 }
-void DrawGlyph(void* font,const Glyph* glyph,const Rect* rect,const Color* color) {
+void DrawGlyph(void* font,const Glyph* glyph,const Rect* rect,const Color* color,float widthRatio) {
     // Standard glyphs can have the same character as an extended button token.
     // Only the font's distinct extended table is eligible for replacement.
     auto table=*reinterpret_cast<const Glyph**>(static_cast<char*>(font)+12);
@@ -249,7 +249,7 @@ void DrawGlyph(void* font,const Glyph* glyph,const Rect* rect,const Color* color
         state(1,raster);
         return;
     }
-    drawGlyph.call(font,glyph,rect,color);
+    drawGlyph.call(font,glyph,rect,color,widthRatio);
 }
 }
 const uint16_t* ButtonText(const char* key) {
