@@ -2,8 +2,8 @@ module;
 
 #include <stdafx.h>
 #include "Shared/PadInput.hpp"
-#include <cfgmgr32.h>
-#pragma comment(lib, "cfgmgr32.lib")
+#define DIRECTINPUT_VERSION 0x0800
+#include <dinput.h>
 
 export module Gamepad;
 
@@ -102,48 +102,11 @@ namespace
     bool bButtonsChanged = false;
     int nPromptButton = 0;
 
-    // Reads the hex number after a marker, as in "VID_045E" or "VID&0002045E"
-    bool HexAfter(const std::wstring& id, const wchar_t* marker, unsigned& value)
-    {
-        const auto at = id.find(marker);
-        return at != std::wstring::npos && swscanf_s(id.c_str() + at + wcslen(marker), L"%x", &value) == 1;
-    }
-
-    // Any device of the system with "IG_" in its ID and this product's IDs. A pad on a wireless receiver has the
-    // receiver's IDs in DirectInput and other ones on its input device.
-    bool HasXInputDeviceID(const GUID* product)
-    {
-        constexpr ULONG PresentOnly = 0x100;    // CM_GETIDLIST_FILTER_PRESENT, hidden by the targeted Windows version
-        ULONG size = 0;
-        if (CM_Get_Device_ID_List_SizeW(&size, nullptr, PresentOnly) != CR_SUCCESS)
-            return false;
-        std::vector<wchar_t> list(size + 1);
-        if (CM_Get_Device_ID_ListW(nullptr, list.data(), size, PresentOnly) != CR_SUCCESS)
-            return false;
-
-        for (auto id = list.data(); *id; id += wcslen(id) + 1)
-        {
-            std::wstring upper(id);
-            std::transform(upper.begin(), upper.end(), upper.begin(), towupper);
-            if (upper.find(L"IG_") == std::wstring::npos)
-                continue;
-            unsigned vendor = 0, device = 0;
-            if ((HexAfter(upper, L"VID_", vendor) || HexAfter(upper, L"VID&", vendor)) &&
-                (HexAfter(upper, L"PID_", device) || HexAfter(upper, L"PID&", device)) &&
-                MAKELONG(vendor & 0xFFFF, device & 0xFFFF) == (LONG)product->Data1)
-                return true;
-        }
-        return false;
-    }
-
     // Windows adds "IG_" to the path of every device that XInput reads. The game asked WMI for these paths, and a
     // failed or late answer, or an ID written differently (Bluetooth), made it read an Xbox pad through DirectInput,
     // in another button order and without triggers.
     bool __cdecl IsXInputDevice(const GUID* product)
     {
-        if (HasXInputDeviceID(product))
-            return true;
-
         UINT count = 0;
         GetRawInputDeviceList(nullptr, &count, sizeof(RAWINPUTDEVICELIST));
         std::vector<RAWINPUTDEVICELIST> devices(count + 16);
@@ -182,10 +145,12 @@ namespace
             bit(pad.sThumbRX > Stick, 22) | bit(pad.sThumbRX < -Stick, 23) | bit(pad.sThumbRY > Stick, 24) | bit(pad.sThumbRY < -Stick, 25);
     }
 
+    std::array<bool, XUSER_MAX_COUNT> aXInputConnected{};
+
     // Finds the XInput pad used last; true if a control was pressed since the last call
     bool ReadXInput(DWORD& slot)
     {
-        static std::array<bool, XUSER_MAX_COUNT> connected{};
+        auto& connected = aXInputConnected;
         static std::array<uint32_t, XUSER_MAX_COUNT> pressed{};
         static DWORD nextEmpty = 0;
         static ULONGLONG nextSearch = 0;
@@ -231,6 +196,25 @@ namespace
         return used;
     }
 
+    // A pad or joystick read through DirectInput, not a wheel or another kind of controller
+    bool IsPadLike(InputDevice* pad)
+    {
+        static std::map<InputDevice*, bool> kinds;
+        auto [kind, added] = kinds.try_emplace(pad, false);
+        if (added)
+        {
+            auto device = pad->At<IDirectInputDevice8A*>(4);
+            DIDEVCAPS caps{ sizeof(caps) };
+            if (SUCCEEDED(device->GetCapabilities(&caps)))
+            {
+                const auto type = GET_DIDEVICE_TYPE(caps.dwDevType);
+                kind->second = type == DI8DEVTYPE_GAMEPAD || type == DI8DEVTYPE_JOYSTICK ||
+                    type == DI8DEVTYPE_1STPERSON || type == DI8DEVTYPE_FLIGHT;
+            }
+        }
+        return kind->second;
+    }
+
     // True if a DirectInput pad was used since the last call. Its axes may rest anywhere.
     bool ReadDirectInput(InputDevice* pad, float time, int partial)
     {
@@ -268,6 +252,10 @@ namespace
     {
         auto& selected = *(InputDevice**)(mapping + SelectedPad);
         static bool started = false;
+        const bool used = ReadXInput(nPadSlot);
+        // While XInput has a pad, pads and joysticks of DirectInput are left out: an Xbox pad shows up in both,
+        // and DirectInput reads it in another button order and without triggers
+        const bool xinputPad = std::find(aXInputConnected.begin(), aXInputConnected.end(), true) != aXInputConnected.end();
         auto devices = GetDevices();
         for (auto device = devices->begin; device != devices->end; ++device)
         {
@@ -276,6 +264,8 @@ namespace
                 continue;
             if (!pad->IsXInput())
             {
+                if (xinputPad && IsPadLike(pad))
+                    continue;
                 if (ReadDirectInput(pad, time, partial))
                 {
                     selected = pad;
@@ -284,9 +274,8 @@ namespace
                 continue;
             }
 
-            const bool used = ReadXInput(nPadSlot);
             SelectSlot(pad, nPadSlot);
-            if (used || !started)
+            if (used || !started || (xinputPad && selected && !selected->IsXInput() && IsPadLike(selected)))
                 selected = pad;
             if (used)
                 bPadUsedLast = true;
