@@ -972,6 +972,45 @@ public:
                     });
                 }
 
+                // Mesh proxies take their place from what they show whenever that moves. The trees that an avalanche
+                // knocks down move on the ticks only, so they're drawn between their places at the last two ticks too.
+                // A proxy that's placed between the ticks as well is drawn where it's placed.
+                struct ProxyPlacement
+                {
+                    uint32_t tick = 0;
+                    float place = 0.0f;         // the frame's place between the ticks then
+                    bool betweenTicks = false;
+                };
+                static std::mutex proxyMutex;
+                static std::unordered_map<uintptr_t, ProxyPlacement> proxyPlacements;
+                auto placeProxy = hook::pattern("0F B7 43 7C 56 57 8D 7B 20 B9 10 00 00 00 8B F2 F3 A5");
+                static auto PlaceProxyHook = safetyhook::create_mid(placeProxy.get_first(6), [](SafetyHookContext& regs)
+                {
+                    const auto tick = SimulationTick;
+                    const float place = FramePlace;
+                    {
+                        const std::lock_guard lock(proxyMutex);
+                        static uint32_t prunedTick = 0;
+                        if (proxyPlacements.size() > 256 && std::exchange(prunedTick, tick) != tick)
+                            std::erase_if(proxyPlacements, [tick](const auto& entry) { return tick - entry.second.tick > 8; });
+                        auto& placement = proxyPlacements[regs.ebx];
+                        if (placement.tick == tick && placement.place != place)
+                            placement.betweenTicks = true;
+                        placement.tick = tick;
+                        placement.place = place;
+                        if (placement.betweenTicks)
+                            return;
+                    }
+                    PlaceModel(regs.ebx, reinterpret_cast<const float*>(regs.edx));
+                });
+                auto drawProxy = hook::pattern("80 BB 84 00 00 00 00 0F 84 ? ? ? ? 8D 73 20 B9 10 00 00 00 8D 7C 24 40 F3 A5 8B 7B 70");
+                static auto DrawProxyHook = safetyhook::create_mid(drawProxy.get_first(27), [](SafetyHookContext& regs)
+                {
+                    alignas(16) Transform between;
+                    if (PlaceBetweenTicks(regs.ebx, between.data()))
+                        std::copy_n(between.begin(), 16, reinterpret_cast<float*>(regs.esp + 0x40));
+                });
+
                 // The parts of a car that open (doors, hood, trunk) are placed on the ticks only as well, and only while
                 // they move. They're placed between the ticks on every frame, and at their last place once they've stopped.
                 // The code after both calls is a jump's target, so the hooks are before the calls. The last row of the
