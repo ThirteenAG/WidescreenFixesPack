@@ -236,6 +236,17 @@ namespace
     };
     WholeTicks Cutscene;
 
+    // What a scene's sequence takes its time from instead of the ticks
+    struct SequenceClock
+    {
+        float time = 0.0f;          // in seconds, at the last tick
+        float place = 0.0f;         // the frame's place between the ticks then
+        float reference = 0.0f;     // the place the time is kept at
+        uint32_t followed = 0;      // the ticks it has gone by the frames' places
+        uint32_t seen = 0;
+    };
+    std::unordered_map<uintptr_t, SequenceClock> SequenceClocks;
+
     uint32_t SimulationTick = 0;            // the ticks simulated, in cutscenes and outside them
     float FramePlace = 1.0f;                // the place between the ticks of the frame being made
     bool DrivingTick = false;               // the player was driving at the last tick
@@ -257,7 +268,7 @@ namespace
     };
     std::unordered_map<uintptr_t, LightTicks> LightPoses;
 
-    // A car's places at its last two ticks: as drawn in races, its physics poses in cutscenes
+    // A vehicle's places at its last two ticks
     struct VehicleTicks
     {
         Transform previous{}, current{};
@@ -477,6 +488,41 @@ public:
                 });
             }
 
+            // The sections of the world are loaded around one place. When that place jumps by more than 400 m, the game
+            // leaves out one update, in case it jumps back, as at the start of some scenes, where it's the race's start for
+            // a moment. At 30 frames per second an update takes long enough for that. Above it the next update comes within
+            // a few milliseconds, all sections around the scene are unloaded, and the scene plays in an empty world until
+            // they're loaded again. A jump only counts once it has lasted as long as an update at 30 frames per second.
+            if (bUnlockFrameRate)
+            {
+                auto pattern = hook::pattern("8B 08 89 8B 70 01 00 00 8B 50 04 89 93 74 01 00 00 32 C0 5F 5E 5B 8B E5 5D C2 0C 00");
+                static const auto placeOffset = *pattern.get_first<uint32_t>(4);
+                // Only the update that has found a jump comes here: it keeps the new place as the one to compare with and
+                // leaves out the update. Updates without a jump take another way.
+                static auto StreamingJumpHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+                {
+                    using namespace std::chrono;
+                    // since: when the jump to x, z was first found. A place that has gone back in between leaves the last
+                    // jump unfinished; a second later it counts as a new one.
+                    static float x = 0.0f, z = 0.0f;
+                    static steady_clock::time_point since{};
+                    static bool jumped = false;
+                    const auto* place = reinterpret_cast<const float*>(regs.eax);
+                    const auto now = steady_clock::now();
+                    if (!jumped || std::fabs(place[0] - x) > 400.0f || std::fabs(place[1] - z) > 400.0f || now - since > 1s)
+                    {
+                        since = now;
+                        jumped = true;
+                    }
+                    x = place[0];
+                    z = place[1];
+                    if (now - since < duration<float>(1.0f / 30.0f))
+                        regs.eax = regs.ebx + placeOffset;      // the place it's loaded around already
+                    else
+                        jumped = false;
+                });
+            }
+
             // The engine sound's pitch glides to each new value. Above 30 frames per second a new value comes before
             // the glide moves, the glide starts over and the pitch stays where it was, so the engine sounds stuck at one
             // tone. Then the glide carries on to the new value instead of starting over.
@@ -499,19 +545,57 @@ public:
                 static const auto bodyOffset = *vehicleTransform.get_first<uint32_t>(34);
                 auto pull = hook::pattern("8B 86 ? ? 00 00 85 C0 74 ? 8B 88 E0 00 00 00 8B 01 8B 50 0C FF D2 50 8B CE E8");
                 static const auto sourceOffset = *pull.get_first<uint32_t>(2);
+
+                // With a cutscene's ticks simulated to their end a vehicle stays where the last tick put it until the next
+                // one. It's drawn between its places at the last two instead. drawn: where the game draws it now, place:
+                // where the last tick put it
+                static constexpr auto PlaceVehicle = [](uintptr_t vehicle, const float* drawn, const float* place) -> const float*
+                {
+                    if (!SimulationTick)
+                        return drawn;
+                    static std::mutex mutex;
+                    const std::lock_guard lock(mutex);
+                    if (++VehicleFrame % 1024 == 0)
+                        std::erase_if(VehiclePoses, [](const auto& entry) { return VehicleFrame - entry.second.seen > 1024; });
+                    auto [it, added] = VehiclePoses.try_emplace(vehicle);
+                    auto& poses = it->second;
+                    poses.seen = VehicleFrame;
+                    const auto tick = SimulationTick;
+                    const bool follows = !added && tick - poses.tick == 1, newTick = added || poses.tick != tick;
+                    // The first tick of a cutscene carries on from where the car was last drawn, like the camera. A scene
+                    // can place a car more than once in a tick, or leave it where it is.
+                    if (Cutscene.active && follows)
+                        poses.previous = poses.current;
+                    std::copy_n(Cutscene.active ? place : drawn, 16, poses.current.begin());
+                    if (Cutscene.active && newTick && !follows)
+                        poses.previous = poses.current;
+                    poses.tick = tick;
+                    const float alpha = Cutscene.frameAlpha;
+                    if (!Cutscene.active || Cutscene.inTick || !(alpha >= 0.0f && alpha < 1.0f) ||
+                        Distance(poses.previous.data(), poses.current.data()) > 15.0f)
+                        return drawn;
+                    static thread_local Transform between{};
+                    BlendTransform(poses.previous.data(), poses.current.data(), alpha, between.data());
+                    return between.data();
+                };
+
                 static auto VehicleTransformHook = safetyhook::create_mid(pull.get_first(23), [](SafetyHookContext& regs)
                 {
                     // The car's source entity, its component that gives the transform from the physics body
                     const auto source = *reinterpret_cast<const uintptr_t*>(regs.esi + sourceOffset);
                     const auto component = *reinterpret_cast<const uintptr_t*>(source + 0xE0);
+                    const auto drawn = reinterpret_cast<const float*>(regs.eax);
                     if ((*reinterpret_cast<const uintptr_t* const*>(component))[3] != getVehicleTransform)
+                    {
+                        // A car that a scene drives
+                        regs.eax = reinterpret_cast<uintptr_t>(PlaceVehicle(regs.esi, drawn, drawn));
                         return;
+                    }
                     const auto holder = *reinterpret_cast<const uintptr_t*>(component + bodyOffset);
                     const auto body = reinterpret_cast<uintptr_t(__thiscall*)(uintptr_t)>((*reinterpret_cast<const uintptr_t* const*>(holder))[2])(holder);
                     if (!body)
                         return;
                     const auto physics = reinterpret_cast<const float*(__thiscall*)(uintptr_t)>((*reinterpret_cast<const uintptr_t* const*>(body))[14])(body);
-                    const auto drawn = reinterpret_cast<const float*>(regs.eax);
                     const float x = drawn[12] - physics[12], y = drawn[13] - physics[13], z = drawn[14] - physics[14];
                     if (x * x + y * y + z * z > 15.0f * 15.0f)
                     {
@@ -525,39 +609,15 @@ public:
                         Race.placed = true;
                     }
 
-                    // With a cutscene's ticks simulated to their end a car stays at its last physics pose until the next
-                    // tick. It's drawn between its last two instead.
-                    if (!SimulationTick)
-                        return;
-                    static std::mutex mutex;
-                    const std::lock_guard lock(mutex);
-                    if (++VehicleFrame % 1024 == 0)
-                        std::erase_if(VehiclePoses, [](const auto& entry) { return VehicleFrame - entry.second.seen > 1024; });
-                    auto [it, added] = VehiclePoses.try_emplace(regs.esi);
-                    auto& poses = it->second;
-                    poses.seen = VehicleFrame;
-                    const auto tick = SimulationTick;
-                    const bool follows = !added && tick - poses.tick == 1, newTick = added || poses.tick != tick;
-                    // The first tick of a cutscene carries on from where the car was last drawn, like the camera
-                    if (!Cutscene.active)
-                    {
-                        std::copy_n(reinterpret_cast<const float*>(regs.eax), 16, poses.current.begin());
-                        poses.tick = tick;
-                        return;
-                    }
-                    // A scene can place a car more than once in a tick, or leave it where it is
-                    if (follows)
-                        poses.previous = poses.current;
-                    std::copy_n(physics, 16, poses.current.begin());
-                    if (newTick && !follows)
-                        poses.previous = poses.current;
-                    poses.tick = tick;
-                    const float alpha = Cutscene.frameAlpha;
-                    if (Cutscene.inTick || !(alpha >= 0.0f && alpha < 1.0f) || Distance(poses.previous.data(), poses.current.data()) > 15.0f)
-                        return;
-                    static thread_local Transform between{};
-                    BlendTransform(poses.previous.data(), poses.current.data(), alpha, between.data());
-                    regs.eax = reinterpret_cast<uintptr_t>(between.data());
+                    regs.eax = reinterpret_cast<uintptr_t>(PlaceVehicle(regs.esi, reinterpret_cast<const float*>(regs.eax), physics));
+                });
+
+                // A vehicle that a scene moves itself (the police helicopter over Chicago) takes its place elsewhere
+                auto scripted = hook::pattern("8B 88 80 02 00 00 8B 01 8B 50 0C FF D2 50 8B CE E8");
+                static auto ScriptedVehicleHook = safetyhook::create_mid(scripted.get_first(13), [](SafetyHookContext& regs)
+                {
+                    const auto drawn = reinterpret_cast<const float*>(regs.eax);
+                    regs.eax = reinterpret_cast<uintptr_t>(PlaceVehicle(regs.esi, drawn, drawn));
                 });
             }
 
@@ -676,6 +736,36 @@ public:
                     // the frame's time, its place between the ticks, the place it's moved on from; the game in +0x30
                     float frame[3] = { *reinterpret_cast<const float*>(regs.ebx + 4), Cutscene.alpha, Cutscene.alpha };
                     updateBetweenTicks(*reinterpret_cast<const uintptr_t*>(regs.esi + 0x30), frame);
+                });
+
+                // A scene with speech takes its time from the sound, and that goes up to the frame's place between the
+                // ticks, while the characters' animations go by whole ticks. The place is the same at every tick as long
+                // as the frames are even. After a slow frame it isn't: the scene and its camera go on by up to two ticks
+                // in one and stand still in the next, and the characters in front of the camera jump. The sound's time is
+                // kept at one place. Sequences are given other values than a time as well, such as the position of a
+                // lever; only what has gone by the frames' places for a while is a time.
+                auto sequenceTime = hook::pattern("F3 0F 10 00 8B 44 24 1C 0F 5A C0 F2 0F 59 05 ? ? ? ? 8B CD 2B C8");
+                static auto SequenceTimeHook = safetyhook::create_mid(sequenceTime.get_first(4), [](SafetyHookContext& regs)
+                {
+                    const float time = regs.xmm0.f32[0];
+                    const float step = reinterpret_cast<const float*>(*reinterpret_cast<const uintptr_t*>(regs.esp + 0x98))[1];
+                    if (!Cutscene.active || !(step > 0.0f))
+                        return;
+                    static std::mutex mutex;
+                    const std::lock_guard lock(mutex);
+                    if (SequenceClocks.size() > 256)
+                        std::erase_if(SequenceClocks, [](const auto& entry) { return SimulationTick - entry.second.seen > 1; });
+                    auto& clock = SequenceClocks[regs.esi];
+                    const float place = FramePlace;
+                    const float expected = clock.time + (1.0f + place - clock.place) * step;
+                    const bool follows = SimulationTick - clock.seen == 1 && std::fabs(time - expected) < 0.002f;
+                    clock.followed = follows ? clock.followed + 1 : 0;
+                    if (clock.followed < 8)
+                        clock.reference = place;
+                    clock.time = time;
+                    clock.place = place;
+                    clock.seen = SimulationTick;
+                    regs.xmm0.f32[0] = time - (place - clock.reference) * step;
                 });
 
                 // A character's box for the culling is placed on the ticks only, at the end of the tick. The frames before
