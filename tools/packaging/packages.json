@@ -464,6 +464,48 @@
       ]
     },
     {
+      "id": "GTAV.FusionFix",
+      "producers": [
+        {
+          "project": "GTAV.FusionFix",
+          "solution": "Win64",
+          "source": "data/GTAV.FusionFix/plugins/GTAV.FusionFix.asi",
+          "destination": "plugins/GTAV.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "dinput8.dll"
+        }
+      ]
+    },
+    {
+      "id": "GTAVEnhanced.FusionFix",
+      "producers": [
+        {
+          "project": "GTAVEnhanced.FusionFix",
+          "solution": "Win64",
+          "source": "data/GTAVEnhanced.FusionFix/plugins/GTAVEnhanced.FusionFix.asi",
+          "destination": "plugins/GTAVEnhanced.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "version.dll"
+        }
+      ]
+    },
+    {
       "id": "GTACTW.PPSSPP.FusionFix",
       "producers": [
         {

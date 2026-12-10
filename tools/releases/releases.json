@@ -265,6 +265,30 @@
       "unmanagedAssets": []
     },
     {
+      "tag": "gtavenhanced",
+      "name": "GTA V Enhanced Fusion Fix",
+      "packages": [
+        "GTAVEnhanced.FusionFix"
+      ],
+      "platforms": [
+        "Win64"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "gtav",
+      "name": "GTA V Legacy Fusion Fix",
+      "packages": [
+        "GTAV.FusionFix"
+      ],
+      "platforms": [
+        "Win64"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
       "tag": "gtavcde",
       "name": "GTA VC The Definitive Edition Fusion Fix",
       "packages": [

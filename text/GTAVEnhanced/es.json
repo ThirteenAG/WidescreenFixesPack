@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Grand Theft Auto V Enhanced Fusion Fix",
+  "page.game": "Juego",
+  "SkipIntro": "Saltar introducción",
+  "SkipIntro.description": "Empieza directamente en la pantalla de carga, sin el vídeo del logotipo de Rockstar Games ni la pantalla de avisos legales. Desactivado, se muestran como en el juego original. Requiere reiniciar.",
+  "SkipMenu": "Saltar menú",
+  "SkipMenu.description": "Inicia directamente el modo Historia en lugar de mostrar la página de inicio donde se elige entre el modo Historia y GTA Online, como GTA V Legacy. Desactivado, se muestra la página de inicio. Requiere reiniciar."
+}

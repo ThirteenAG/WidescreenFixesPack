@@ -1,0 +1,55 @@
+{
+  "format": "asi-settings",
+  "version": "1.0",
+  "plugin": {
+    "name": "@plugin.name",
+    "priority": 100,
+    "games": [
+      {
+        "name": "Grand Theft Auto V Enhanced",
+        "exe": [
+          "GTA5_Enhanced.exe"
+        ]
+      }
+    ]
+  },
+  "pages": [
+    {
+      "id": "game",
+      "title": "@page.game",
+      "section": "gameplay"
+    }
+  ],
+  "settings": [
+    {
+      "id": "MAIN.SkipIntro",
+      "type": "bool",
+      "default": true,
+      "label": "@SkipIntro",
+      "description": "@SkipIntro.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "restart",
+      "presets": {
+        "vanilla": false,
+        "recommended": true,
+        "enhanced": true
+      }
+    },
+    {
+      "id": "MAIN.SkipMenu",
+      "type": "bool",
+      "default": false,
+      "label": "@SkipMenu",
+      "description": "@SkipMenu.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "restart",
+      "presets": {
+        "vanilla": false,
+        "recommended": false,
+        "enhanced": true
+      }
+    }
+  ]
+}

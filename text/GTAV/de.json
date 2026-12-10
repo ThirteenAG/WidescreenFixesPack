@@ -1,0 +1,6 @@
+{
+  "plugin.name": "Grand Theft Auto V Legacy Fusion Fix",
+  "page.game": "Spiel",
+  "SkipIntro": "Intro überspringen",
+  "SkipIntro.description": "Startet direkt im Ladebildschirm, ohne das Logo-Video von Rockstar Games und den Bildschirm mit den rechtlichen Hinweisen. Aus zeigt sie wie im Originalspiel. Erfordert einen Neustart."
+}

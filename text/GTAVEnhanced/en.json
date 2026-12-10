@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Grand Theft Auto V Enhanced Fusion Fix",
+  "page.game": "Game",
+  "SkipIntro": "Skip intro",
+  "SkipIntro.description": "Starts at the loading screen, past the Rockstar Games logo movie and the legal screen. Off shows them as in the original game. Needs a restart.",
+  "SkipMenu": "Skip menu",
+  "SkipMenu.description": "Starts Story Mode right away instead of showing the landing page where you choose between Story Mode and GTA Online, as GTA V Legacy does. Off shows the landing page. Needs a restart."
+}

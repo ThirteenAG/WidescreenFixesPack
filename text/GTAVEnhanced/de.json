@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Grand Theft Auto V Enhanced Fusion Fix",
+  "page.game": "Spiel",
+  "SkipIntro": "Intro überspringen",
+  "SkipIntro.description": "Startet direkt im Ladebildschirm, ohne das Logo-Video von Rockstar Games und den Bildschirm mit den rechtlichen Hinweisen. Aus zeigt sie wie im Originalspiel. Erfordert einen Neustart.",
+  "SkipMenu": "Menü überspringen",
+  "SkipMenu.description": "Startet sofort den Story-Modus, statt der Startseite mit der Wahl zwischen Story-Modus und GTA Online, wie GTA V Legacy. Aus zeigt die Startseite. Erfordert einen Neustart."
+}

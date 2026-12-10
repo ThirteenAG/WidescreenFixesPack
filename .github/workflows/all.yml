@@ -84,6 +84,24 @@ jobs:
         tag: gtavcde
         artifacts: data/Archives/GTAVCDE.FusionFix.zip
 
+    - name: GTA V Legacy Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: gtav
+        release_name: 'GTA V Legacy Fusion Fix'
+        artifacts: data/Archives/GTAV.FusionFix.zip
+
+    - name: GTA V Enhanced Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: gtavenhanced
+        release_name: 'GTA V Enhanced Fusion Fix'
+        artifacts: data/Archives/GTAVEnhanced.FusionFix.zip
+
     - name: Grand Theft Auto Vice City Stories Fusion Fix [PCSX2F]
       uses: ./.github/workflows/release_tag
       with:

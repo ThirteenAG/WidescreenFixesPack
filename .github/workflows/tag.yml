@@ -25,6 +25,8 @@ on:
         - gta2
         - gta3
         - gta3de
+        - gtav
+        - gtavenhanced
         - gtactwpsp
         - gtalcs
         - gtalcspsp
@@ -118,6 +120,8 @@ env:
   gta2: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTA2_FusionFix /p:Configuration=Release
   gta3: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTA3_FusionFix /p:Configuration=Release
   gta3de: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTA3DE_FusionFix /p:Configuration=Release
+  gtav: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTAV_FusionFix /p:Configuration=Release
+  gtavenhanced: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTAVEnhanced_FusionFix /p:Configuration=Release
   gtactwpsp: msbuild -m build/PPSSPP.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTACTW_PPSSPP_FusionFix /p:Configuration=Release
   gtalcs: msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTALCS_PCSX2F_FusionFix /p:Configuration=Release
   gtalcspsp: msbuild -m build/PPSSPP.WidescreenFixesPack.slnx /t:GrandTheftAuto\\GTALCS_PPSSPP_FusionFix /p:Configuration=Release

@@ -1,0 +1,6 @@
+{
+  "plugin.name": "Grand Theft Auto V Legacy Fusion Fix",
+  "page.game": "Game",
+  "SkipIntro": "Skip intro",
+  "SkipIntro.description": "Starts at the loading screen, past the Rockstar Games logo movie and the legal screen. Off shows them as in the original game. Needs a restart."
+}

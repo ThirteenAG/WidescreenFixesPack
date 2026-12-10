@@ -1037,6 +1037,16 @@ project "GTASADE.FusionFix"
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTASADE/en.json') }
    setpaths("GTA_SAN_ANDREAS_DEFINITIVE_EDITION_DIR", "Gameface/Binaries/Win64/SanAndreas.exe", "Gameface/Binaries/Win64/scripts/")
+project "GTAV.FusionFix"
+   files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/GTAV/*.json" }
+   dependson { "AsiSettingsValidator" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTAV/en.json') }
+   setpaths("GTA_V_DIR", "GTA5.exe", "plugins/")
+project "GTAVEnhanced.FusionFix"
+   files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/GTAVEnhanced/*.json" }
+   dependson { "AsiSettingsValidator" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTAVEnhanced/en.json') }
+   setpaths("GTA_V_ENHANCED_DIR", "GTA5_Enhanced.exe", "plugins/")
 group ""
 
 project "MafiaDefinitiveEdition.FusionFix"
