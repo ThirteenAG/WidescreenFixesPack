@@ -358,6 +358,10 @@ public:
             pattern = hook::pattern("A1 ? ? ? ? 83 EC 40 53 56 BE 01 00 00 00 57 33 FF 3B C6 89 3D");
             shSetDefaultVideoOptions = safetyhook::create_inline(pattern.get_first(), SetDefaultVideoOptions);
 
+            // The Level of Detail slider also moves the Racing Resolution option to the first or second resolution
+            pattern = hook::pattern("C7 41 6C 00 00 00 00 83 BB 48 01 00 00 03 7E 0D 8B 93 44 01 00 00 C7 42 6C 01 00 00 00");
+            injector::MakeJMP(pattern.get_first(), pattern.get_first(29), true);
+
             pattern = hook::pattern("A1 ? ? ? ? 83 F8 ? 0F 87 ? ? ? ? FF 24 85 ? ? ? ? 8B 44 24 ? 8B 4C 24 ? ? ? ? ? ? ? ? ? ? ? ? ? C2");
             shsub_6C27D0 = safetyhook::create_inline(pattern.count_hint(2).get(0).get<void*>(), GetRacingResolution);
             shsub_6C28B0 = safetyhook::create_inline(pattern.count_hint(2).get(1).get<void*>(), sub_6C28B0);
@@ -368,8 +372,9 @@ public:
             pattern = hook::pattern("E8 ? ? ? ? 83 C4 ? 84 C0 8D 6C 24 ? 75 ? 8B 6E ? 8B 56");
             shGetLocalizedWideString = safetyhook::create_inline(injector::GetBranchDestination(pattern.get_first()).as_int(), GetLocalizedWideString);
 
-            pattern = hook::pattern("8B 77 ? 85 F6 74 ? 81 4E ? ? ? ? ? 89 46 ? 8B 0D ? ? ? ? 85 C9 74 ? ? ? 56 ? ? 8B 46 ? 83 E0 ? 0D ? ? ? ? 89 46 ? 5F 5E C3");
-            static auto GetLocg_RacingResolution = safetyhook::create_mid(pattern.count_hint(4).get(1).get<void*>(0), [](SafetyHookContext& regs)
+            // The Racing Resolution option's text: after the switch over the game's own six resolutions
+            pattern = hook::pattern("8B 15 ? ? ? ? 8B 0A 8B 49 6C 33 C0 83 F9 05 77 ? FF 24 8D");
+            static auto GetLocg_RacingResolution = safetyhook::create_mid(pattern.get_first(0x41), [](SafetyHookContext& regs)
             {
                 int* pCurrentIndex = reinterpret_cast<int*>(*reinterpret_cast<uintptr_t*>(*pOptions) + 108);
                 int currentIndex = *pCurrentIndex;
