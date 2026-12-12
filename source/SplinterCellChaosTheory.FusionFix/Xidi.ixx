@@ -1,8 +1,11 @@
 module;
 
 #include <stdafx.h>
+#include <dinput.h>
 #include <atomic>
 #include <stdexcept>
+
+#pragma comment(lib, "dxguid.lib")
 
 export module Xidi;
 
@@ -21,7 +24,8 @@ namespace
 
     struct Joystick
     {
-        std::byte device[48];
+        IDirectInputDevice8W* device;
+        DIDEVCAPS caps;
         uint16_t vendor, product;
         std::byte properties[12];
         int strafe, forward, turn, look, fire, altFire;
@@ -49,6 +53,7 @@ namespace
     NativeString* (__thiscall* assignString)(NativeString*, const NativeString&);
     int (__thiscall* readCurrentBindings)(JoystickManager*, int, BindingList*);
     SafetyHookInline readDefaults;
+    SafetyHookInline loadProfile;
 
     void SetBinding(NativeString& target, std::wstring_view binding)
     {
@@ -84,15 +89,53 @@ namespace
         joystick.forward = 2;
         joystick.turn = 3;
         joystick.look = 6;
+        joystick.fire = 0;
+        joystick.altFire = 0;
         SetDefaultBindings(joystick.buttons, joystick.count, joystick.dpad);
+    }
+
+    BOOL CALLBACK FindAxis(const DIDEVICEOBJECTINSTANCEW* object, void* axes)
+    {
+        const GUID* const types[] = { &GUID_XAxis, &GUID_YAxis, &GUID_ZAxis, &GUID_RxAxis, &GUID_RyAxis, &GUID_RzAxis };
+        for (int i = 0; i < int(std::size(types)); ++i)
+        {
+            if (object->guidType == *types[i])
+                *static_cast<uint32_t*>(axes) |= 1u << (i + 1);
+        }
+        return DIENUM_CONTINUE;
+    }
+
+    // The menu edits buttons only: sticks on axes the controller doesn't have, or a D-pad bound as a hat it doesn't have,
+    // mean the stored section was written for another controller layout, so its buttons don't match this one either.
+    bool IsForAnotherLayout(const Joystick& joystick)
+    {
+        uint32_t axes = 0;
+        if (FAILED(joystick.device->EnumObjects(FindAxis, &axes, DIDFT_AXIS)))
+            return false;
+        for (const int axis : { joystick.strafe, joystick.forward, joystick.turn, joystick.look })
+        {
+            if (!(axes & (1u << axis)))
+                return true;
+        }
+        return !joystick.caps.dwPOVs && std::any_of(std::begin(joystick.dpad), std::end(joystick.dpad),
+            [](const NativeString& binding) { return binding.count > 1; });
+    }
+
+    // Joysticks.ini keeps a section for each controller ever found, by its USB id. All mapped controllers have the same ids whatever
+    // their layout is, and one found before the fix knew its defaults was saved with the bindings of the game's generic fallback:
+    // no right stick and nothing on the D-pad.
+    int __stdcall LoadProfile(Joystick* joystick)
+    {
+        const int result = loadProfile.stdcall<int>(joystick);
+        if (IsXidiController(*joystick) && IsForAnotherLayout(*joystick))
+            SetControllerDefaults(*joystick);
+        return result;
     }
 
     int __fastcall ReadDefaultBindings(JoystickManager* manager, void*, int index, BindingList* pending)
     {
-        if (readDefaults.thiscall<int>(manager, index, pending))
-            return 1;
         if (index < 0 || index >= manager->count || !IsXidiController(manager->devices[index]))
-            return 0;
+            return readDefaults.thiscall<int>(manager, index, pending);
 
         // The native getter pads the editable list to sixteen buttons and appends four hat directions.
         // Only the menu's Save action should change the player's active bindings.
@@ -114,6 +157,9 @@ export void InitControllerDefaults()
     pattern = hook::pattern("8B 44 24 04 83 EC 0C 85 C0 56 57 0F 8C ? ? ? ? 3B 41 40 0F 8D ? ? ? ? 8B 51 3C 69 C0 9C 00 00 00");
     readDefaults = safetyhook::create_inline(pattern.get_first(), ReadDefaultBindings);
 
+    pattern = hook::pattern("83 EC 24 53 8B 5C 24 2C 55 56 57 33 ED 33 FF A1");
+    loadProfile = safetyhook::create_inline(pattern.get_first(), LoadProfile);
+
     // The game has populated the button array from its generic fallback because neither profile matched.
     pattern = hook::pattern("8B 44 24 28 68 ? ? ? ? 89 BB 94 00 00 00 8B 0D");
     static auto newController = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
@@ -121,12 +167,17 @@ export void InitControllerDefaults()
         SetControllerDefaults(*reinterpret_cast<Joystick*>(regs.ebx));
     });
 
-    // Restore Defaults normally reads the device's section from JoysticksDefault.
+    // Restore Defaults reads the section of JoysticksDefault with the same number as the controller's own in Joysticks, which can be
+    // another controller's, and never its axes.
     pattern = hook::pattern("FF 52 18 85 C0 5F 74 ? 8B 44 24 08 85 C0 8B 44 24 04");
     static auto resetController = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
     {
-        if (!regs.eax)
-            SetControllerDefaults(*reinterpret_cast<Joystick*>(regs.esi));
+        auto& joystick = *reinterpret_cast<Joystick*>(regs.esi);
+        if (IsXidiController(joystick))
+        {
+            SetControllerDefaults(joystick);
+            regs.eax = 0;
+        }
     });
 }
 
