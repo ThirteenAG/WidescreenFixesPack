@@ -17,16 +17,41 @@ export namespace CameraFrame
         return kind == 8 || (kind == 2 && (mode == 248 || mode == 249 || mode == 250));
     }
 
+    // A blend between two cameras (CameraEntity_Blender), its angle goes from one camera's to the other's
+    inline bool Blend(int kind)
+    {
+        return kind == 4;
+    }
+
+    // Aiming over the shoulder or through a scope, and throwing (the modes named _Zoom, _Scope and _Arc)
+    inline bool Aiming(int mode)
+    {
+        constexpr int modes[] =
+        {
+            3, 4, 7, 8, 11, 12, 14, 15, 16, 17, 21, 22, 51, 54, 59, 61,
+            63, 66, 70, 71, 72, 80, 82, 84, 91, 97, 102, 104, 106, 108, 110, 112,
+            114, 115, 117, 119, 121, 123, 125, 126, 128, 130, 131, 133, 135, 136, 138, 140,
+            141, 143, 145, 146, 148, 150, 151, 153, 155, 156, 158, 160, 161, 163, 165, 166,
+            168, 169, 171, 173, 174, 176, 178, 179, 181, 183, 184, 186, 189, 191, 192, 193,
+            195, 197, 198, 200, 201, 203, 204, 206, 210, 212, 214, 216, 218, 220, 222, 224,
+            225, 227, 254, 256, 318, 319, 321, 322, 325, 326, 327, 328, 330, 331, 334, 335,
+            336, 337, 346, 352, 354, 364, 366, 388, 390
+        };
+        return std::binary_search(std::begin(modes), std::end(modes), mode);
+    }
+
+    // Cameras that don't follow the player: gadgets, the remote sniper, drones, turrets, fixed and cinematic cameras, kills and Mark and
+    // Execute shots, scripted events, interactive screens, rails
+    inline bool Authored(int mode)
+    {
+        return (mode >= 230 && mode <= 252) || (mode >= 258 && mode <= 316) || (mode >= 338 && mode <= 340) || mode == 384 || mode == 391;
+    }
+
+    // The camera that follows the player (CameraEntity_Mode), whatever the player does: all of its modes have to be wider or narrower
+    // together, the view would jump when the player climbs, carries a body, peeks or runs otherwise
     inline bool Gameplay(int kind, int mode)
     {
-        constexpr int locomotion[] =
-        {
-            2, 5, 6, 10, 13, 19, 20, 23, 24, 27, 30, 31,
-            32, 33, 36, 49, 57, 64, 68, 90, 92, 93, 94, 95,
-            118, 122, 127, 132, 137, 142, 147, 152, 157, 162, 167, 172,
-            177, 182, 187, 188, 194, 207, 208, 317, 320, 323, 329, 332
-        };
-        return kind == 2 && std::find(std::begin(locomotion), std::end(locomotion), mode) != std::end(locomotion);
+        return kind == 2 && mode >= 0 && !Aiming(mode) && !Authored(mode);
     }
 
     inline bool Valid(float angle, float aspect)

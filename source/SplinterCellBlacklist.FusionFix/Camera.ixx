@@ -85,6 +85,20 @@ namespace
         return width > 0 && height > 0 ? float(width) / height : CameraFrame::Reference;
     }
 
+    // How much of the multiplier a camera gets. The game goes from one camera mode to the next with a blend, also between two that follow
+    // the player, and a blend can start from another one that hasn't ended: it gets the share of the cameras it's between.
+    float Share(uintptr_t entity)
+    {
+        const int kind = *reinterpret_cast<const int*>(entity + 8);
+        if (CameraFrame::Blend(kind))
+        {
+            const auto from = Share(*reinterpret_cast<const uintptr_t*>(entity + 0x2C4));
+            const auto to = Share(*reinterpret_cast<const uintptr_t*>(entity + 0x2C8));
+            return std::lerp(from, to, std::clamp(*reinterpret_cast<const float*>(entity + 0x2D4), 0.0f, 1.0f));
+        }
+        return CameraFrame::Gameplay(kind, *reinterpret_cast<const int*>(entity + 12)) ? 1.0f : 0.0f;
+    }
+
     void Target(SafetyHookContext& regs)
     {
         const auto camera = regs.esi;
@@ -95,7 +109,8 @@ namespace
         const int kind = entity ? *reinterpret_cast<const int*>(entity + 8) : -1;
         const int mode = entity ? *reinterpret_cast<const int*>(entity + 12) : -1;
         const bool cinematic = CameraFrame::Cinematic(kind, mode) || (controller && (*reinterpret_cast<const uint32_t*>(controller + 0x3A4) & 4));
-        const bool gameplay = !cinematic && CameraFrame::Gameplay(kind, mode);
+        const float share = entity && !cinematic ? Share(entity) : 0.0f;
+        const bool gameplay = share > 0.0f;
         auto& angle = *reinterpret_cast<float*>(regs.ebp - 4);
         const float originalTarget = angle;
         const auto now = GetTickCount64();
@@ -119,7 +134,7 @@ namespace
         if (!gameplay)
             return;
         const auto aspect = Aspect(viewport);
-        angle = CameraFrame::Target(angle, Multiplier(), aspect);
+        angle = std::lerp(angle, CameraFrame::Target(angle, Multiplier(), aspect), share);
     }
 
     Context Current(uintptr_t viewport, uintptr_t controller)
