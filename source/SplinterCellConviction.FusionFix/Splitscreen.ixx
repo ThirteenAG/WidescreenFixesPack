@@ -244,6 +244,22 @@ namespace Splitscreen
         StringDestructor(name2, nullptr);
     }
 
+    // A profile signed in (sub_4D7C0C, the game info's profile manager callback): its settings are applied to player 1's controller, whichever
+    // slot it's in. On PC only player 1's profile signs in; player 2's, signed in right after it at startup, replaced player 1's settings
+    // until they were changed in the menu: Use Controller was off with the menu showing player 1's, on, also the sound volume and inversion.
+    // Player 2's are applied to player 2's controller when it's created (sub_54F5BF).
+    SafetyHookInline shProfileSignedIn = {};
+    int __fastcall ProfileSignedIn(uintptr_t controlsSettings, void* edx, int32_t slot, int32_t a3, int32_t signedIn)
+    {
+        if (auto profileManager = GetProfileManager())
+        {
+            auto player1 = *reinterpret_cast<int32_t*>(profileManager + 0x230);
+            if (player1 >= 0 && slot != player1)
+                return 1;
+        }
+        return shProfileSignedIn.fastcall<int>(controlsSettings, edx, slot, a3, signedIn);
+    }
+
     void InitProfiles()
     {
         StringFromChars = reinterpret_cast<decltype(StringFromChars)>(hook::get_pattern("33 C0 56 8B F1 57 8B 7C 24 0C 89 46 04 89 46 08 89 06 89 46 0C 38 07 74"));
@@ -251,6 +267,7 @@ namespace Splitscreen
         GetEngine = reinterpret_cast<decltype(GetEngine)>(hook::get_pattern("83 3D ? ? ? ? 00 75 09 A1 ? ? ? ? 85 C0 75 05 A1 ? ? ? ? C3"));
         shSignIn = safetyhook::create_inline(hook::get_pattern("55 8B EC 53 56 57 FF 75 0C 8B F1 FF 75 08 8B 06 FF 90 00 01 00 00"), SignIn);
         shStartupSignIn = safetyhook::create_inline(hook::get_pattern("55 8B EC 83 EC 14 56 8B F1 8B 06 FF 90 F0 01 00 00 85 C0 0F 84 ? ? ? ? 53 57 B9"), StartupSignIn);
+        shProfileSignedIn = safetyhook::create_inline(hook::get_pattern("56 8B F1 E8 ? ? ? ? 8B 10 8B C8 FF 92 F0 01 00 00 83 7C 24 10 00 74 11 85 C0 74 0D 6A 00 FF 74 24 0C"), ProfileSignedIn);
     }
 
     void* GetProfile1 = nullptr; // sub_7909A0
