@@ -149,10 +149,11 @@ public:
             nCpuClass = 4;
             nVideoMemory = 0x10000000;
 
-            // Stereo panning: the sound library caches "Stereo" as already applied, so the saved Stereo setting never
-            // reached the engine and sounds played in mono
-            auto soundMode = hook::pattern("68 00 00 80 3F C7 05 ? ? ? ? 01 00 00 00 C7 05 ? ? ? ? FF FF FF FF");
-            injector::WriteMemory<int32_t>(soundMode.get_first(11), -1, true);
+            // Stereo panning: the sound library starts with "Stereo" cached as already applied and ignores a request for
+            // the cached mode, so the saved Stereo setting never reached the engine and sounds played in mono. The mode
+            // is passed on every time; the library's startup code differs in the GOG version.
+            auto soundMode = hook::pattern("A1 ? ? ? ? 56 8B 74 24 08 3B C6 74 21 56 E8");
+            injector::MakeNOP(soundMode.get_first(12), 2, true);
 
             // Cutscenes at 30 FPS instead of 15
             auto cutsceneRate = hook::pattern("0F 94 C0 A3 ? ? ? ? EB ? C3");
