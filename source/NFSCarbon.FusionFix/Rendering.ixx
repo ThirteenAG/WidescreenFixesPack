@@ -163,9 +163,11 @@ public:
 
             // Car shadows: the shadow under each car is a 4x4 grid of points set 2 cm above the collision mesh.
             // The drawn sidewalks, curbs and road markings sit a little above that mesh, and between the points
-            // the grid cut through curbs, so parts of the shadow went under the visible surface and vanished,
-            // changing from frame to frame as the car moved. Each point is raised to the highest of its
-            // neighbours that is within curb height of the car's ground, with a few centimetres more clearance.
+            // the grid cuts through curbs, so parts of the shadow went under the visible surface and vanished,
+            // changing from frame to frame as the car moved. Each point gets a few centimetres more clearance, and
+            // where the ground steps up next to it (within curb height), the height of that step. It's moved up
+            // along its line to the camera: the shadow keeps its place and size on the screen. Moved straight up
+            // it slid away from the camera, under the car.
             {
                 static GameRef<int> GameFlowState;
                 GameFlowState.SetAddress(*hook::pattern("8B 15 ? ? ? ? D9 83 80 03 00 00").count(1).get(0).get<int*>(2));
@@ -177,30 +179,39 @@ public:
                     if (GameFlowState == FrontEnd)
                         return;
 
-                    // The grid's points (x, y, z, w) are on the stack from esp+0x150, the car's ground height at +0x13D4
-                    auto z = [&](int row, int column) -> float& { return *reinterpret_cast<float*>(regs.esp + 0x158 + (row * 4 + column) * 16); };
+                    // The view's camera has its position at +0x40. The up axis of the car's matrix gives the slope it's on.
+                    auto view = *reinterpret_cast<uintptr_t*>(regs.ebp + 0x8);
+                    auto& camera = *reinterpret_cast<bVector3*>(*reinterpret_cast<uintptr_t*>(view + 0x40) + 0x40);
+                    auto& up = (*reinterpret_cast<bMatrix4**>(regs.ebp + 0x14))->at(2);
+                    if (up.z < 0.5f)
+                        return;
+
+                    // The grid's points are on the stack from esp+0x150, the car's ground height at +0x13D4
+                    auto points = reinterpret_cast<bVector4*>(regs.esp + 0x150);
                     float ground = *reinterpret_cast<float*>(regs.ebx + 0x13D4);
 
-                    float heights[4][4];
-                    for (int row = 0; row < 4; ++row)
-                        for (int column = 0; column < 4; ++column)
-                            heights[row][column] = z(row, column);
-
-                    for (int row = 0; row < 4; ++row)
+                    float raise[16];
+                    for (int i = 0; i < 16; ++i)
                     {
-                        for (int column = 0; column < 4; ++column)
+                        raise[i] = Clearance;
+                        for (int j = 0; j < 16; ++j)
                         {
-                            float height = heights[row][column];
-                            for (int r = std::max(row - 1, 0); r <= std::min(row + 1, 3); ++r)
-                            {
-                                for (int c = std::max(column - 1, 0); c <= std::min(column + 1, 3); ++c)
-                                {
-                                    if (std::fabs(heights[r][c] - ground) < CurbHeight)
-                                        height = std::max(height, heights[r][c]);
-                                }
-                            }
-                            z(row, column) = height + Clearance;
+                            if (std::abs(i / 4 - j / 4) > 1 || std::abs(i % 4 - j % 4) > 1 || std::fabs(points[j].z - ground) >= CurbHeight)
+                                continue;
+                            float slope = -(up.x * (points[j].x - points[i].x) + up.y * (points[j].y - points[i].y)) / up.z;
+                            raise[i] = std::max(raise[i], points[j].z - points[i].z - slope + Clearance);
                         }
+                    }
+
+                    for (int i = 0; i < 16; ++i)
+                    {
+                        float height = camera.z - points[i].z;
+                        if (height <= 0.0f)
+                            continue;
+                        float part = std::min(raise[i] / height, 0.25f);
+                        points[i].x += (camera.x - points[i].x) * part;
+                        points[i].y += (camera.y - points[i].y) * part;
+                        points[i].z += height * part;
                     }
                 });
             }
