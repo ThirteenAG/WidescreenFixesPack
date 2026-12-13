@@ -197,6 +197,22 @@ export namespace Input
     LookInput Look;
     SteadyClock::time_point LastStickUpdate = {};
 
+    // The right stick of a pad, when it's read. The game reads all of its joysticks every time, and Xidi offers
+    // virtual controllers at rest without a pad behind them: the stick pushed furthest turns the camera.
+    void UpdateStick(const void* pad, float x, float y)
+    {
+        static const void* current = nullptr;
+        auto now = SteadyClock::now();
+        if (pad == current || now - LastStickUpdate > std::chrono::milliseconds(100) ||
+            std::hypot(x, y) > std::hypot(Look.stickX, Look.stickY))
+        {
+            current = pad;
+            Look.stickX = x;
+            Look.stickY = y;
+            LastStickUpdate = now;
+        }
+    }
+
     // Called once per camera update; mouse deltas accumulate between calls. The stick only counts while its pad
     // is read: a pad that is unplugged doesn't leave the camera turning.
     LookInput ConsumeLook()
@@ -593,13 +609,13 @@ public:
                     return;
                 }
 
-                Input::Look.stickX = axis(state->lRx);
-                Input::Look.stickY = axis(state->lRy);
-                Input::LastStickUpdate = SteadyClock::now();
+                float stickX = axis(state->lRx);
+                float stickY = axis(state->lRy);
+                Input::UpdateStick(device, stickX, stickY);
 
                 bool triggers = kind == PadKind::Xidi ? (axis(state->lZ) > 0.5f || axis(state->lRz) > 0.5f) : std::fabs(axis(state->lZ)) > 0.5f;
                 bool active = std::fabs(axis(state->lX)) > 0.5f || std::fabs(axis(state->lY)) > 0.5f ||
-                    std::fabs(Input::Look.stickX) > 0.5f || std::fabs(Input::Look.stickY) > 0.5f ||
+                    std::fabs(stickX) > 0.5f || std::fabs(stickY) > 0.5f ||
                     triggers || LOWORD(state->rgdwPOV[0]) != 0xFFFF;
                 for (int i = 0; i < PadButtonCount && !active; ++i)
                     active = (state->rgbButtons[i] & 0x80) != 0;
