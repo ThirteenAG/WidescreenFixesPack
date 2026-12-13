@@ -47,6 +47,7 @@ export namespace SonicHud
     inline int32_t SceneSlot = -1;
     inline uintptr_t Archive = 0;
     inline uintptr_t Popups[3] = {};
+    inline uintptr_t Message = 0;
 
     inline SafetyHookInline LoadHook;
     inline SafetyHookInline DrawHook;
@@ -237,12 +238,13 @@ export namespace SonicHud
         return result;
     }
 
-    // Numbers of the HUD (score, time, rings, lives...): positions are fractions of the 4:3 canvas
+    // Numbers of the HUD (score, time, rings, lives...): positions are fractions of the 4:3 canvas. Subtitles and other
+    // messages come through here too, one character per call on a centred line, and stay where the game puts them.
     inline int __cdecl Text(uintptr_t font, uintptr_t text, float size, float* position, uintptr_t colour)
     {
         const auto caller = reinterpret_cast<uintptr_t>(_ReturnAddress());
         const bool popup = caller == Popups[0] || caller == Popups[1] || caller == Popups[2];
-        if (!Drawing || !position || popup)
+        if (!Drawing || !position || popup || caller == Message)
             return TextHook.ccall<int>(font, text, size, position, colour);
 
         // Split screen: the left half of the canvas is the left player's, the right half the right player's
@@ -296,12 +298,14 @@ export namespace SonicHud
         auto device = hook::pattern("A1 ? ? ? ? 56 8B 74 24 08 3B C6 74 27 A1 ? ? ? ? 56 50 8B 08 FF 91 30 01 00 00");
         auto popups = hook::pattern("D8 0D ? ? ? ? 8B 46 04 83 C4 14 51 8D 56 F8 52 51 8B 0D ? ? ? ? D9 1C 24 50 51 E8").count(2);
         auto popup = hook::pattern("68 ? ? ? ? 51 8B 0D ? ? ? ? D9 1C 24 51 52 E8");
+        auto message = hook::pattern("E8 ? ? ? ? 8B 15 ? ? ? ? 8A 42 13 83 C4 14 3C 06 75 16");
 
         HudGameState.SetAddress(*draw.get_first<uintptr_t*>(1));
         HudDevice.SetAddress(*device.get_first<IDirect3DDevice8**>(15));
         Popups[0] = reinterpret_cast<uintptr_t>(popups.get(0).get<void>(0x1D + 5));
         Popups[1] = reinterpret_cast<uintptr_t>(popups.get(1).get<void>(0x1D + 5));
         Popups[2] = reinterpret_cast<uintptr_t>(popup.get_first(0x11 + 5));
+        Message = reinterpret_cast<uintptr_t>(message.get_first(5));
 
         LoadHook = safetyhook::create_inline(load.get_first(), &Load);
         DrawHook = safetyhook::create_inline(draw.get_first(), &Draw);
