@@ -1,10 +1,20 @@
 <div align="center">
 
-**Grand Theft Auto V Legacy Fusion Fix** skips the startup logo movie and the legal screen.
+**Grand Theft Auto V Legacy Fusion Fix** skips the startup logo movie and the legal screen, and makes cutscenes, the minimap and the pause menu smooth at high frame rates.
 
 [Website](https://thirteenag.github.io/wfp#gtav) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/GTAV.FusionFix/dllmain.cpp)
 
 </div>
+
+---
+
+## Fixes
+
+Always active:
+
+- **Cutscenes** — Characters and cameras move evenly at any frame rate and stay in step with the sound.
+- **Minimap** — The map, its markers and the north sign turn smoothly with the camera instead of one whole degree at a time.
+- **Pause menu** — Removes pauses of the picture while the game waits for its sound engine, most noticeable in the pause menu at high frame rates.
 
 ---
 

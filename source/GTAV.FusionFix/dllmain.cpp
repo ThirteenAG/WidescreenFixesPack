@@ -3,6 +3,10 @@
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
+import AudioSync;
+import Cutscenes;
+import Minimap;
+
 void Init()
 {
     if (FixSettings().Bool("MAIN.SkipIntro"))
