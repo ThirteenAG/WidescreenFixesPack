@@ -78,7 +78,8 @@ namespace
         constexpr size_t ButtonMenuAction = 0x98;   // [16]
         constexpr size_t Index = 0x130;
         constexpr size_t DeviceType = 0x134;
-        constexpr size_t ConfigMode = 0x23C;
+        constexpr size_t ConfigMode = 0x23C;        // the action being bound in the controls menu, 0 if none
+        constexpr size_t ConfigSlot = 0x240;        // 1 while its secondary binding is being bound
         constexpr size_t AxisOffset = 0x244;        // [4]: steer, throttle, brake, combined pedals
         constexpr size_t AxisSign = 0x254;          // [4]
         constexpr size_t AxisEnabled = 0x264;       // [4] bytes
@@ -615,6 +616,7 @@ namespace
     uint8_t* JoyStates = nullptr;                   // the states the game reads, JoyStateSize each
     uintptr_t JoystickChannel[MaxJoysticks] = {};   // the channel of each joystick, to see what it's binding
     bool VirtualPressed[MaxJoysticks][PadAllButtonCount] = {};
+    bool NewPress[MaxJoysticks] = {};               // a button went down in the last read
 
     void AddVirtualButtons(int index, DIJOYSTATE2& state)
     {
@@ -641,6 +643,163 @@ namespace
         // Without Xidi both triggers are on Z: LT above the centre, RT below it
         update(PadLTButton, state.lZ);
         update(PadRTButton, kind == PadKind::Xidi ? state.lRz : -state.lZ);
+    }
+
+    void UpdateNewPress(int index, const DIJOYSTATE2& state)
+    {
+        static uint32_t held[MaxJoysticks] = {};
+        uint32_t buttons = 0;
+        for (int i = 0; i < PadAllButtonCount; ++i)
+        {
+            if (state.rgbButtons[i] & 0x80)
+                buttons |= 1u << i;
+        }
+        NewPress[index] = (buttons & ~held[index]) != 0;
+        held[index] = buttons;
+    }
+}
+
+// Binding in the controls menu. The game has steering and the pedals on an axis or on buttons and the other
+// actions on buttons only. It never takes an axis away from a pedal that is bound to a button, and doesn't know
+// that a trigger or stick direction is both an axis and a button. Here a pedal gives up its axis for a button
+// like any other binding, and a trigger or stick direction keeps only the action it was bound to last.
+namespace
+{
+    struct AxisInput
+    {
+        DWORD offset;
+        int direction;
+    };
+
+    // The axis and direction of a stick direction or trigger that is reported as a button
+    std::optional<AxisInput> VirtualButtonAxis(PadKind kind, int button)
+    {
+        switch (button)
+        {
+            case PadLeftStickUp: return AxisInput{ OfsLeftY, -1 };
+            case PadLeftStickDown: return AxisInput{ OfsLeftY, 1 };
+            case PadRightStickUp: return AxisInput{ OfsRightY, -1 };
+            case PadRightStickDown: return AxisInput{ OfsRightY, 1 };
+            case PadLTButton: return AxisInput{ OfsLT, 1 };
+            case PadRTButton: return kind == PadKind::Xidi ? AxisInput{ OfsRT, 1 } : AxisInput{ OfsLT, -1 };
+        }
+        return std::nullopt;
+    }
+
+    uint8_t& AxisEnabled(uintptr_t channel, int axis) { return Channel::At<uint8_t>(channel, Channel::AxisEnabled + axis); }
+    DWORD& AxisOffset(uintptr_t channel, int axis) { return Channel::At<DWORD>(channel, Channel::AxisOffset + axis * 4); }
+    int32_t& AxisSign(uintptr_t channel, int axis) { return Channel::At<int32_t>(channel, Channel::AxisSign + axis * 4); }
+
+    // Throttle and brake on the two halves of one axis: each gets its half as an axis of its own
+    void SplitCombinedPedals(uintptr_t channel)
+    {
+        auto& combined = Channel::At<uint8_t>(channel, Channel::CombinedPedals);
+        if (combined && AxisEnabled(channel, 3))
+        {
+            AxisOffset(channel, ActionThrottle) = AxisOffset(channel, ActionBrake) = AxisOffset(channel, 3);
+            AxisSign(channel, ActionBrake) = AxisSign(channel, 3);
+            AxisSign(channel, ActionThrottle) = -AxisSign(channel, 3);
+            AxisEnabled(channel, ActionThrottle) = AxisEnabled(channel, ActionBrake) = 1;
+            AxisEnabled(channel, 3) = 0;
+        }
+        combined = 0;
+    }
+
+    // The pedals' axes have the numbers of their actions
+    void ReleasePedalAxis(uintptr_t channel, int pedal)
+    {
+        SplitCombinedPedals(channel);
+        AxisEnabled(channel, pedal) = 0;
+        // The game combines the pedals when one is bound to the other half of the other one's axis, without
+        // looking whether that one still has it
+        AxisOffset(channel, pedal) = DWORD(-1);
+    }
+
+    bool HasAxis(uintptr_t channel, int action)
+    {
+        if (action == ActionSteerLeft || action == ActionSteerRight)
+            return AxisEnabled(channel, 0) != 0;
+        if (Channel::At<uint8_t>(channel, Channel::CombinedPedals))
+            return AxisEnabled(channel, 3) != 0;
+        return AxisEnabled(channel, action) != 0;
+    }
+
+    // Before an action goes to a button or d-pad direction; button is -1 for the d-pad
+    void ReleaseAxes(uintptr_t channel, int button)
+    {
+        auto kind = GetPadKind(GetJoystick(Channel::At<int32_t>(channel, Channel::Index)));
+        if (kind == PadKind::None)
+            return;
+
+        auto action = Channel::At<int32_t>(channel, Channel::ConfigMode);
+        if ((action == ActionThrottle || action == ActionBrake) && Channel::At<int32_t>(channel, Channel::ConfigSlot) != 1)
+            ReleasePedalAxis(channel, action);
+
+        if (auto input = VirtualButtonAxis(kind, button))
+        {
+            if (AxisEnabled(channel, 0) && AxisOffset(channel, 0) == input->offset)
+                AxisEnabled(channel, 0) = 0;
+            if (Channel::At<uint8_t>(channel, Channel::CombinedPedals) && AxisEnabled(channel, 3) && AxisOffset(channel, 3) == input->offset)
+                SplitCombinedPedals(channel);
+            for (int pedal : { ActionThrottle, ActionBrake })
+            {
+                if (!Channel::At<uint8_t>(channel, Channel::CombinedPedals) && AxisEnabled(channel, pedal) &&
+                    AxisOffset(channel, pedal) == input->offset && AxisSign(channel, pedal) * input->direction > 0)
+                    ReleasePedalAxis(channel, pedal);
+            }
+        }
+    }
+
+    // Before an action goes to an axis
+    void ReleaseButtons(uintptr_t channel, DWORD offset, int direction)
+    {
+        auto kind = GetPadKind(GetJoystick(Channel::At<int32_t>(channel, Channel::Index)));
+        auto action = Channel::At<int32_t>(channel, Channel::ConfigMode);
+        if (kind == PadKind::None || action < ActionThrottle || action > ActionSteerRight)
+            return;
+
+        auto actions = &Channel::At<int32_t>(channel, Channel::ButtonGameAction);
+        constexpr int ActionCount = 32;     // the buttons, then the d-pad directions
+
+        // An axis is always the first binding. Without one, the button in the slot being bound makes way for it.
+        if (!HasAxis(channel, action))
+        {
+            int slot = Channel::At<int32_t>(channel, Channel::ConfigSlot) == 1 ? 1 : 0;
+            for (int i = 0; i < ActionCount; ++i)
+            {
+                if (actions[i] == action && slot-- == 0)
+                {
+                    actions[i] = ActionNone;
+                    break;
+                }
+            }
+        }
+
+        bool steering = action == ActionSteerLeft || action == ActionSteerRight;
+        for (int button = PadButtonCount; button < PadAllButtonCount; ++button)
+        {
+            auto input = VirtualButtonAxis(kind, button);
+            if (input && input->offset == offset && (steering || input->direction * direction > 0))
+                actions[button] = ActionNone;
+        }
+    }
+
+    // While an action is being bound only the pad of the open page is listened to. Xidi's second controller
+    // always looks plugged in: without a pad behind it the menu would wait forever. A press on the other pad ends
+    // the wait there, as Escape does on the keyboard's page.
+    void CancelBindingOnIdlePad(uintptr_t channel, uint8_t& waiting)
+    {
+        int index = Channel::At<int32_t>(channel, Channel::Index);
+        if (GetPadKind(GetJoystick(index)) != PadKind::Xidi || NewPress[index])
+            return;
+        for (int other = 0; other < MaxJoysticks; ++other)
+        {
+            if (other != index && NewPress[other])
+            {
+                Channel::At<int32_t>(channel, Channel::ConfigMode) = 0;
+                waiting = 0;
+            }
+        }
     }
 }
 
@@ -725,8 +884,8 @@ namespace
     // Xidi.ini puts each trigger on its own half axis, so a released trigger reads as centred like a stick:
     // the game's own default binding (combined pedals) and the menus never see a trigger as pressed. The game
     // reads a throttle or brake axis as a full axis (minimum = released), which would be half pressed at
-    // rest; a trigger bound there goes from 0 at rest to 254 when fully pressed.
-    void ReadTriggerPedals(uintptr_t channel, const DIJOYSTATE2* state)
+    // rest; a trigger or stick direction bound there goes from 0 at rest to 254 when fully pressed.
+    void ReadPedals(uintptr_t channel, const DIJOYSTATE2* state)
     {
         if (Channel::At<uint8_t>(channel, Channel::CombinedPedals) && Channel::At<uint8_t>(channel, Channel::AxisEnabled + 3))
             return;
@@ -734,7 +893,7 @@ namespace
         auto pedal = [&](int axis, size_t byte)
         {
             auto offset = Channel::At<DWORD>(channel, Channel::AxisOffset + axis * 4);
-            if (!Channel::At<uint8_t>(channel, Channel::AxisEnabled + axis) || (offset != OfsLT && offset != OfsRT))
+            if (!Channel::At<uint8_t>(channel, Channel::AxisEnabled + axis))
                 return;
             auto value = *reinterpret_cast<const LONG*>(reinterpret_cast<const uint8_t*>(state) + offset);
             if (Channel::At<int32_t>(channel, Channel::AxisSign + axis * 4) < 0)
@@ -821,7 +980,7 @@ namespace
             return;
         }
 
-        ReadTriggerPedals(channel, state);
+        ReadPedals(channel, state);
 
         if (DeveloperOverlay::BlocksInput())
             return;
@@ -919,6 +1078,44 @@ public:
                 shGetJoystickBindingName = safetyhook::create_inline(pattern.get_first(), GetJoystickBindingNameRussian);
             }
 
+            // The game's binding functions, with their arguments in registers and on the stack
+            pattern = hook::pattern("8A 88 64 02 00 00 84 C9 B2 01 74 12 8B 88 3C 02 00 00");
+            static auto BindButtonHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                ReleaseAxes(regs.eax, *reinterpret_cast<int*>(regs.esp + 4));
+            });
+            pattern = hook::pattern("8A 86 64 02 00 00 84 C0 B2 01 74 12 8B 86 3C 02 00 00 83 F8 03");
+            static auto BindPovHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                ReleaseAxes(regs.esi, -1);
+            });
+            pattern = hook::pattern("53 55 8D A8 44 02 00 00 57 33 DB 33 D2 8B FD");
+            static auto BindAxisHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                ReleaseButtons(regs.eax, regs.esi, int(regs.ecx));
+            });
+
+            // The game saves which axes are in use, but loading the controls puts both pedals back on their axes
+            // (or the combined one): a pedal left without a trigger or moved to a button got its axis again
+            pattern = hook::pattern("88 8D 67 02 00 00 88 85 66 02 00 00 88 85 65 02 00 00");
+            injector::MakeNOP(pattern.get_first(), 18, true);
+            static auto LoadBindingsHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                if (regs.ecx & 0xFF)
+                    AxisEnabled(regs.ebp, ActionThrottle) = AxisEnabled(regs.ebp, ActionBrake) = 0;
+                else
+                    AxisEnabled(regs.ebp, 3) = 0;
+            });
+
+            // Set while the controls menu waits for a key or button
+            pattern = hook::pattern("89 4C 90 18 C7 80 3C 02 00 00 00 00 00 00 C6 05 ? ? ? ? 00");
+            static auto pWaitingForBinding = *pattern.get_first<uint8_t*>(16);
+            pattern = hook::pattern("8B 8F 30 01 00 00 33 C0 69 C9 10 01 00 00 53 56 8B 35 ? ? ? ? 8D 14 31 B3 80");
+            static auto CaptureBindingHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                CancelBindingOnIdlePad(regs.edi, *pWaitingForBinding);
+            });
+
             pattern = hook::pattern("E8 ? ? ? ? 8B 46 08 8B 3D");
             static auto JoystickChannelHook = safetyhook::create_mid(pattern.get_first(5), [](SafetyHookContext& regs)
             {
@@ -939,7 +1136,11 @@ public:
             {
                 int index = int(regs.ebp / JoyStateSize);
                 if (int32_t(regs.eax) >= 0 && index >= 0 && index < MaxJoysticks)
-                    AddVirtualButtons(index, *reinterpret_cast<DIJOYSTATE2*>(JoyStates + JoyStateSize * index));
+                {
+                    auto& state = *reinterpret_cast<DIJOYSTATE2*>(JoyStates + JoyStateSize * index);
+                    AddVirtualButtons(index, state);
+                    UpdateNewPress(index, state);
+                }
             });
 
             // While the controls menu is open the game enumerates all game controllers every 32 frames to
