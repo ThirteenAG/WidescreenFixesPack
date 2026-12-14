@@ -702,8 +702,9 @@ export namespace SRSMenu
         auto point = hook::pattern("51 53 8B D9 8B 83 88 00 00 00 57 33 FF 85 C0 89 44 24 08 74 04 C6 40 0C 00 56 8B B3 8C 00 00 00").get_first();
         state.moveHook = safetyhook::create_inline(move, Move);
         state.pointHook = safetyhook::create_inline(point, Point);
-        // The DirectInput adapter's poll; the mouse state (DIMOUSESTATE) is at +400
-        auto poll = hook::pattern("51 53 56 8B F1 8B 46 08 8B 08 57 50 FF 51 1C 8B 46 1C 8B 10 50 FF 52 1C 8B 46 08 8B 08 50 FF 51 64").get_first();
+        // The DirectInput adapter's poll; the mouse state (DIMOUSESTATE) is at +400. In Debug builds the developer overlay
+        // has already hooked its first five bytes.
+        auto poll = hook::pattern("8B 46 08 8B 08 57 50 FF 51 1C 8B 46 1C 8B 10 50 FF 52 1C 8B 46 08 8B 08 50 FF 51 64").get_first(-5);
         state.pollHook = safetyhook::create_inline(poll, Poll);
     }
 }
