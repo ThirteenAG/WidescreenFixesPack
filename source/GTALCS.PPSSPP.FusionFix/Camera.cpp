@@ -30,8 +30,9 @@ void SetFov(float degrees) {
     const float aspect = framing ? CinematicAspect(Drawing::settings.aspect, cinematic.aspect,
         borders.amount, settings.cutsceneBorders) : Drawing::settings.aspect;
     const float factor = cutscene ? 1.0f : settings.fov;
-    degrees = console::horizontal_fov(degrees, cinematic.aspect, aspect * factor);
-    *reinterpret_cast<float*>(Address<0x8B30D64>()) = console::bounded(degrees, 1.0f, 175.0f, 70.0f);
+    const float wide = console::bounded(console::horizontal_fov(degrees, cinematic.aspect, aspect * factor), 1.0f, 175.0f, 70.0f);
+    *reinterpret_cast<float*>(Address<0x8B30D64>()) = wide;
+    SetSpriteScale(degrees, wide);
 }
 void DrawCutsceneBorders(void*) {
     UpdateBorders();

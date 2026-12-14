@@ -17,11 +17,13 @@ void CameraSize(void* camera, int flags, float viewWindow, float aspect) {
 void SetFov(float degrees) {
     const bool cutscene = CutsceneActive();
     const float aspect = cutscene ? cinematic.fovAspect(Drawing::settings.aspect) : Drawing::settings.aspect;
-    degrees = console::horizontal_fov(degrees, cinematic.aspect, aspect);
+    const float wide = console::horizontal_fov(degrees, cinematic.aspect, aspect);
     const float factor = cutscene ? 1.0f : settings.fov;
     // The factor stops at a 150-degree horizontal FOV, past which the perspective collapses on wide screens
-    const float high = degrees > 150.0f ? (degrees < 175.0f ? degrees : 175.0f) : 150.0f;
-    *reinterpret_cast<float*>(Address<0x8BADB10>()) = console::bounded(degrees * factor, 1.0f, high, 70.0f);
+    const float high = wide > 150.0f ? (wide < 175.0f ? wide : 175.0f) : 150.0f;
+    const float used = console::bounded(wide * factor, 1.0f, high, 70.0f);
+    *reinterpret_cast<float*>(Address<0x8BADB10>()) = used;
+    SetSpriteScale(degrees, used);
 }
 void DrawCutsceneBorders(void*) {
     const auto camera = Address<0x8BC7E30>();

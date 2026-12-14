@@ -402,8 +402,17 @@ inline constexpr uint32_t particleSpriteWords[]={0x460EB443u,0x02C02025u,0x02A02
 inline constexpr uint8_t particleSpriteMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
 inline constexpr uint32_t crosshairCoorsWords[]={0x27A50010u,0x27A60020u,0x27A70024u,0x02402025u,0x0C000000u,0x34080001u,0x104000FBu,0x00000000u,0x0C000000u,0x00000000u,0x80440CBEu,0x3C053F80u};
 inline constexpr uint8_t crosshairCoorsMasks[]={0,0,0,0,2,0,0,0,2,0,0,0};
-inline constexpr std::array<console::AddressRule,196> rules={{
+inline constexpr uint32_t lockOnTriangleWords[]={0x27BDFF90u,0x3C094480u,0x44898800u,0x3C0940C9u,0x35290FDBu,0x46119442u,0x44899800u,0x46138C43u,0xAFB10048u,0x00078C00u,0xAFB40054u,0x309400FFu};
+inline constexpr uint8_t lockOnTriangleMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t rotatedSpriteWords[]={0x27BDFF90u,0xAFB40054u,0x309400FFu,0x3C044013u,0x34843333u,0xAFB10048u,0x44848800u,0x00078C00u,0xAFB2004Cu,0xAFB30050u,0x4611703Cu,0x30B300FFu};
+inline constexpr uint8_t rotatedSpriteMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t laserDotCoorsWords[]={0x27A40090u,0x27A600A0u,0x27A700A4u,0x02202825u,0x0C000000u,0x34080001u,0x10400033u,0x00000000u,0xC7AD00A0u,0x3C0442FAu,0x44846000u,0x460D603Eu};
+inline constexpr uint8_t laserDotCoorsMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
+inline constexpr uint32_t nameTagCoorsWords[]={0x02202025u,0x27A60150u,0x27A70154u,0x34080001u,0x0C000000u,0xE7AC0118u,0x1040006Fu,0x3C044348u,0xC7AC0150u,0x44846800u,0x460D6703u,0x3C063EA3u};
+inline constexpr uint8_t nameTagCoorsMasks[]={0,0,0,0,2,0,0,0,0,0,0,0};
+inline constexpr std::array<console::AddressRule,200> rules={{
     {0x08810484u,0x08810474u,words0,masks0,12,36,16,0,0,console::AddressKind::Code},
+    {0x088136B4u,0x088136A4u,nameTagCoorsWords,nameTagCoorsMasks,12,41,16,0,0,console::AddressKind::Code},
     {0x0882DC20u,0x0882DC10u,menuCloseWords,menuCloseMasks,12,30,16,0,0,console::AddressKind::Code},
     {0x0882E470u,0x0882E460u,words1,masks1,12,44,16,0,0,console::AddressKind::Code},
     {0x0882E518u,0x0882E508u,words2,masks2,12,16,16,0,0,console::AddressKind::Code},
@@ -541,8 +550,11 @@ inline constexpr std::array<console::AddressRule,196> rules={{
     {0x08A3AF58u,0x08A3AF48u,words116,masks116,12,40,16,0,0,console::AddressKind::Code},
     {0x08A3AF60u,0x08A3AF50u,words117,masks117,12,32,16,0,0,console::AddressKind::Code},
     {0x08A3AF64u,0x08A3AF54u,words118,masks118,12,28,16,0,0,console::AddressKind::Code},
+    {0x08A41F08u,0x08A41EF8u,laserDotCoorsWords,laserDotCoorsMasks,12,36,16,0,0,console::AddressKind::Code},
     {0x08AA82D4u,0x08AA82D4u,screenCoorsWords,screenCoorsMasks,12,10,0,0,0,console::AddressKind::Code},
     {0x08AA8C8Cu,0x08AA8C8Cu,translucentWords,translucentMasks,12,0,0,0,0,console::AddressKind::Code},
+    {0x08AA9084u,0x08AA9084u,rotatedSpriteWords,rotatedSpriteMasks,12,16,0,0,0,console::AddressKind::Code},
+    {0x08AA96A4u,0x08AA962Cu,lockOnTriangleWords,lockOnTriangleMasks,12,12,120,0,0,console::AddressKind::Code},
     {0x08AAA530u,0x08AAA4F8u,rotateSpriteWords,rotateSpriteMasks,12,34,56,0,0,console::AddressKind::Code},
     {0x08ABC128u,0x08ABC118u,missionReadWords,missionReadMasks,12,46,16,0,0,console::AddressKind::Code},
     {0x08ABC174u,0x08ABC170u,words119,masks119,12,45,4,0,0,console::AddressKind::Code},

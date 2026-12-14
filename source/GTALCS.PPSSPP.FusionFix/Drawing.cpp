@@ -86,20 +86,64 @@ uint64_t TranslucentSprite(uint8_t red, uint8_t green, uint8_t blue, int16_t int
 }
 // World sprites: CSprite::CalcScreenCoors gives a width for the original 480x272 display.
 SafetyMipsInline screenCoorsHook;
-SafetyMipsMid rotateSpriteHook;
+SafetyMipsMid rotateSpriteHook, lockOnTriangleHook, lockOnSpriteHook;
+float spriteScale = 1.0f;
 float SpriteRatio() { return (480.0f / 272.0f) / Drawing::settings.aspect; }
-int NativeScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
+// The game scales sprites by 70 / FOV. The FOV is the widened one here, so undo the widening:
+// a sprite keeps its size against the world, and zooming still enlarges it.
+int SquareScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
 {
-    return screenCoorsHook.call<int>(position, screen, width, height, farClip);
+    const int visible = screenCoorsHook.call<int>(position, screen, width, height, farClip);
+    if (visible)
+    {
+        *width *= spriteScale;
+        *height *= spriteScale;
+    }
+    return visible;
 }
 int ScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
 {
-    const int visible = NativeScreenCoors(position, screen, width, height, farClip);
+    const int visible = SquareScreenCoors(position, screen, width, height, farClip);
     if (visible)
     {
         *width *= SpriteRatio();
     }
     return visible;
+}
+// The lock-on marker places its parts by the width and sizes them in screen pixels.
+// Both are narrowed around the centre of the marker.
+float markerX;
+int MarkerScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
+{
+    const int visible = SquareScreenCoors(position, screen, width, height, farClip);
+    markerX = screen[0];
+    return visible;
+}
+float MarkerPartX(float x)
+{
+    return markerX + (x - markerX) * SpriteRatio();
+}
+// f17 and f0 are the horizontal parts of the turned half width and half height.
+void LockOnTriangle(SafetyMipsContext& regs)
+{
+    regs.f12 = MarkerPartX(regs.f12);
+    regs.f17 *= SpriteRatio();
+    regs.f0 *= SpriteRatio();
+    regs.f2 = regs.f12 - regs.f17;
+}
+void LockOnSprite(SafetyMipsContext& regs)
+{
+    const uintptr_t offset = regs.ra - Address<0x8869754>();
+    if (offset > 0x230)
+    {
+        return;
+    }
+    // The first one is the free-aim crosshair, which stays in its place on the screen.
+    if (offset > 0x100)
+    {
+        regs.f12 = MarkerPartX(regs.f12);
+    }
+    regs.f15 *= SpriteRatio();
 }
 // Clouds and rotating particles are turned in screen pixels, after their width was
 // corrected. Turn them as if pixels were square, so that their shape stays the same at
@@ -113,6 +157,14 @@ void RotateSprite(SafetyMipsContext& regs)
     regs.f0 *= SpriteRatio();
     regs.f15 /= SpriteRatio();
 }
+}
+void SetSpriteScale(float gameFov, float usedFov)
+{
+    constexpr float halfRadians = 0.01745329251994329577f * 0.5f;
+    // The first part gives the size of the game's own FOV, the second one is the height of the
+    // world against the game's: 1 at any window shape, less when FOVFactor widens the view.
+    const float world = std::tan(gameFov * halfRadians) / (std::tan(usedFov * halfRadians) * SpriteRatio());
+    spriteScale = usedFov / gameFov * world;
 }
 void InstallDrawing() {
     menu_font::Initialize();
@@ -132,9 +184,13 @@ void InstallDrawing() {
     spriteHook=safetymips::create_inline(Address<0x8A26024>(),TranslucentSprite);
     screenCoorsHook=safetymips::create_inline(Address<0x8A25970>(),ScreenCoors);
     rotateSpriteHook=safetymips::create_mid<&RotateSprite>(Address<0x8A27A60>());
-    // The lock-on marker and the text of the pickup labels are corrected where they are drawn.
-    injector::MakeCALL(Address<0x8869754>(),NativeScreenCoors);
-    injector::MakeCALL(Address<0x8A85BD0>(),NativeScreenCoors);
+    lockOnTriangleHook=safetymips::create_mid<&LockOnTriangle>(Address<0x8A269CC>());
+    lockOnSpriteHook=safetymips::create_mid<&LockOnSprite>(Address<0x8A263E4>());
+    injector::MakeCALL(Address<0x8869754>(),MarkerScreenCoors);
+    // The width is a text size or a distance here.
+    injector::MakeCALL(Address<0x8A85BD0>(),SquareScreenCoors); // Pickup labels
+    injector::MakeCALL(Address<0x8852368>(),SquareScreenCoors); // Laser dot
+    injector::MakeCALL(Address<0x896D644>(),SquareScreenCoors); // Multiplayer name tags
     Phase<0x898e624,Anchor::Center,void()>();
     Phase<0x89870bc,Anchor::TopRight,int(int16_t)>();
     Phase<0x8987568,Anchor::TopRight,int(int16_t)>();

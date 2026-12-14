@@ -37,6 +37,7 @@ void ApplyFrameRate();
 void InstallControls();
 void InstallCamera();
 void InstallDrawing();
+void SetSpriteScale(float gameFov, float usedFov);
 void InstallTiming();
 void InstallMenu();
 void ReadSettingsPreservingMenuEdits(void (*read)());

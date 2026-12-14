@@ -46,6 +46,7 @@ void TickIcons(unsigned now);
 bool IconsAvailable();
 bool IconDataValid();
 void InstallDrawing();
+void SetSpriteScale(float gameFov, float usedFov);
 void InstallTiming();
 void TickCheats();
 void ResetCheatInput();
