@@ -313,7 +313,7 @@ namespace
     std::vector<std::string> PageTexts;
     std::vector<const char*> PageLabels;
     std::vector<std::string> PageValues;
-    uint8_t* PageScreen = nullptr;
+    uint8_t* PageScreen = nullptr;      // until the game destroys it, on leaving the page
 
     void BuildPage(const Entry& entry)
     {
@@ -392,6 +392,14 @@ namespace
             return shCreateItem.unsafe_thiscall<void*>(screen, 0, PageLabels.data(), int(PageLabels.size()), id, ScreenValue(screen, EditedValue));
         }
         return shCreateItem.unsafe_thiscall<void*>(screen, type, labels, count, id, selected);
+    }
+
+    // FEOptionsScreen's destructor
+    SafetyHookMid shDestroyScreen = {};
+    void DestroyScreen(SafetyHookContext& regs)
+    {
+        if (regs.ecx == reinterpret_cast<uintptr_t>(PageScreen))
+            PageScreen = nullptr;
     }
 
     // FEOptionsScreen::CommitChanges: the page's value is accepted
@@ -526,15 +534,15 @@ namespace
                     {
                         if (OtherPlugins::ApplyPreset(*pending.plugin, pending.preset))
                             WFPPlugins::RestartNeeded() = true;
+                        // The preset page stays open with the preset that's now in use, without asking to keep a change
+                        if (PageScreen)
+                            ScreenValue(PageScreen, OriginalValue) = ScreenValue(PageScreen, EditedValue);
                     }
                     else
                     {
                         auto exclude = pending.plugin->module == FixPlugin.module ? PlacedIds : std::vector<std::string>{};
                         WFPPlugins::RestoreDefaults(*pending.plugin, exclude);
                     }
-                    // The preset page goes back to the preset that's now in use, without asking to keep a change
-                    if (PageScreen && ActiveEntry && ActiveEntry->kind == Kind::Preset)
-                        ScreenValue(PageScreen, OriginalValue) = ScreenValue(PageScreen, EditedValue);
                 }
                 // The dialog's "no": back to the state before it
                 Original<void(__fastcall*)(void**, void*, int32_t)>(DialogResultSlot)(manager, edx, 0);
@@ -771,6 +779,7 @@ public:
             auto stateManager = GetPattern("C7 06 ? ? ? ? E8 ? ? ? ? 88 5E 7C");
             auto commit = GetPattern("51 53 56 8B F1 57 8B BE 88 00 00 00");
             auto createItem = GetPattern("81 EC D8 04 00 00 A1 ? ? ? ? 33 C4 89 84 24 D4 04 00 00");
+            auto destroyScreen = GetPattern("56 8B F1 33 C0 C7 06 ? ? ? ? 88 86 90 00 00 00 39 35 ? ? ? ? 75 05 A3");
             auto addScreenLevel = GetPattern("6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 51 53 55 56 57 A1 ? ? ? ? 33 C4 50 8D 44 24 18 64 A3 00 00 00 00 8B E9 33 DB");
             auto getScreen = GetPattern("56 8B B1 30 01 00 00 33 C0 85 F6 57 7C 1B");
             // The screen manager: the global that's passed to the screen lookup, here for screen 39 (the code around it
@@ -853,6 +862,7 @@ public:
 
             shSearchString = safetyhook::create_inline(search.get_first(), SearchString);
             shCreateItem = safetyhook::create_inline(createItem.get_first(), CreateItem);
+            shDestroyScreen = safetyhook::create_mid(destroyScreen.get_first(), DestroyScreen);
             shCommitChanges = safetyhook::create_inline(commit.get_first(), CommitChanges);
 
             auto begin = reinterpret_cast<uintptr_t>(Tree.data());
