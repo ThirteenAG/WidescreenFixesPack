@@ -38,7 +38,7 @@ export void InitFusionFix()
     WFP::onInitEvent().executeAll();
     initialiseHook = safetyhook::create_inline(hook::pattern("48 89 5C 24 10 48 89 6C 24 18 48 89 74 24 20 48 89 4C 24 08 57 41 54 41 55 41 56 41 57 48 83 EC 30 45 33 FF 48 8D 3D ?").get_first(), Initialise);
     // CGame::Process, rather than CCamera::Process (which also runs in loads).
-    static auto processHook = safetyhook::create_mid(hook::pattern("40 53 55 41 54 41 57 48 83 EC 48 E8 ? ? ? ? E8 ? ? ? ? 48 63 05").get_first(), [](SafetyHookContext&)
+    static auto processHook = safetyhook::create_mid(hook::pattern("E8 ? ? ? ? E8 ? ? ? ? 48 63 05 ? ? ? ? 4C 8D 25").get_first(), [](SafetyHookContext&)
     {
         WFP::onGameProcessEvent().executeAll();
     });
