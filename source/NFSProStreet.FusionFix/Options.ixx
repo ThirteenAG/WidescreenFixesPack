@@ -2817,7 +2817,7 @@ namespace
         OriginalContextNotify(context, edx, message, a, b, c);
     }
 
-    SafetyHookInline shConstructPage, shClearNodes;
+    SafetyHookInline shConstructPage, shRestorePage, shClearNodes;
     uint8_t* __fastcall ConstructPage(uint8_t* page, void* edx, ListLink* nodes, void* screen)
     {
         NativeScope scope;
@@ -2851,6 +2851,16 @@ namespace
                 parent->parent == NativeDefaults.parent && parent->pause == NativeDefaults.pause)
                 NativeDefaults.replacement = owner;
         }
+        return result;
+    }
+
+    // The game saves a menu when it leaves it for another one, such as the garage or a car lot, and makes its pages
+    // again from the saved ones on the way back
+    uint8_t* __fastcall RestorePage(uint8_t* page, void* edx, void* saved, void* screen)
+    {
+        NativeScope scope;
+        auto result = shRestorePage.unsafe_fastcall<uint8_t*>(page, edx, saved, screen);
+        Pages.insert(page);
         return result;
     }
 
@@ -3145,6 +3155,7 @@ public:
             hook::range_pattern(converter + 0x32, converter + 0x34, "83 3D").get_first();
             auto formatter = hook::pattern("83 EC 10 8B 44 24 18 53 55 33 D2 56 32 DB 38 10 57 89 54 24 14 C7 44 24 10 FF FF FF FF 0F 84");
             auto basePage = hook::pattern("8D 7E 0C C7 06 ? ? ? ? 89 3F 89 7F 04 8B 4C 24 24 8B 44 24 28 33 DB 57 51 8B CE");
+            auto restoredPage = hook::pattern("8D 7E 0C C7 06 ? ? ? ? 89 3F 89 7F 04 8B 6C 24 24 8B 44 24 28 57 8D 4D 08 51 8B CE");
             auto repaintRows = hook::pattern("56 8B F1 8B 06 8B 50 08 6A 00 FF D2 8B 46 20 6A 01 50 8B CE E8 ? ? ? ? 8B 4E 14 C6 41 32 00 5E C3");
             RepaintRows = reinterpret_cast<decltype(RepaintRows)>(repaintRows.get_first());
             auto createPreview = hook::pattern("8B F9 8B 74 24 1C 85 F6 74 6C 39 36 74 68 83 7F 34 00 75 62 80 7F 30 00 74 5C 56 E8 ? ? ? ? 83 C4 04 84 C0");
@@ -3210,6 +3221,7 @@ public:
 
             shCreatePreview = safetyhook::create_inline(createPreview.get_first(-0x22), CreatePreview);
             shConstructPage = safetyhook::create_inline(basePage.get_first(-0x2A), ConstructPage);
+            shRestorePage = safetyhook::create_inline(restoredPage.get_first(-0x2A), RestorePage);
             shClearNodes = safetyhook::create_inline(clearNodes.get_first(), ClearNodes);
             shPopupItem = safetyhook::create_inline(popupItem.get_first(-0x28), ConstructPopupItem);
             shPopupDraw = safetyhook::create_inline(popupDraw.get_first(), DrawPopupItem);
