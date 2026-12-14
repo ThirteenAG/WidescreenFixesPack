@@ -15,7 +15,7 @@ export namespace PunMenu
     {
         uintptr_t optionsInit{}, optionsInput{}, gameInit{}, gameInput{}, defaults{}, draw{};
         uintptr_t measure{}, select{}, press{}, repeat{}, hit{};
-        uintptr_t options{}, optionsList{}, optionsBackground{}, gameSettings{}, gameLabels{}, gameValues{};
+        uintptr_t options{}, optionsList{}, optionsBackground{}, gameSettings{}, gameBackground{}, gameLabels{}, gameValues{};
         uintptr_t listTable{}, dataTable{};
     };
 
@@ -31,8 +31,9 @@ export namespace PunMenu
             a.options = operand(a.optionsInit + 0x3B);
             a.optionsList = operand(a.optionsInit + 0x5B);
             a.optionsInput = reinterpret_cast<uintptr_t>(hook::pattern("A1 ? ? ? ? 83 EC 08 85 C0 0F 85 5A 01 00 00 6A 00 6A 00 8D 44 24 0C").get_first());
-            // GameSettingsMenu::Init: screen, label list and value list
+            // GameSettingsMenu::Init: background, screen, label list and value list
             a.gameInit = reinterpret_cast<uintptr_t>(hook::pattern("E8 ? ? ? ? 84 C0 B9 ? ? ? ? 74 1E C7 05 ? ? ? ? 00 00 00 00").get_first());
+            a.gameBackground = operand(a.gameInit + 8);
             a.gameSettings = operand(a.gameInit + 0x49);
             a.gameLabels = operand(a.gameInit + 0x70);
             a.gameValues = operand(a.gameInit + 0x7C);

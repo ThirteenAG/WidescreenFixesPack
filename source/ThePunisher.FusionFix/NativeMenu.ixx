@@ -17,9 +17,9 @@ import MenuLayout;
 export namespace PunMenu
 {
     inline uintptr_t Options{}, OptionsList{}, OptionsBackground{};
-    inline uintptr_t GameSettings{}, GameLabels{}, GameValues{};
+    inline uintptr_t GameSettings{}, GameBackground{}, GameLabels{}, GameValues{};
 
-    inline const std::set<std::string> joined{ "MAIN.HudAspectRatioConstraint", "MAIN.FOVFactor" };
+    inline const std::set<std::string> joined{ "MAIN.HudAspectRatioConstraint", "MAIN.HudScale", "MAIN.SubtitleScale", "MAIN.FOVFactor" };
     // The lists hold up to 20 rows; every page of the menu is shown whole (rows, then help lines when they fit)
     constexpr size_t Capacity{ 18 };
     constexpr size_t Rows{ Capacity };
@@ -131,6 +131,11 @@ export namespace PunMenu
             Write<const char***>(provider, 376, slots.data());
             Write<uint8_t*>(provider, 388, enabled.data());
             Write<int>(widget, 56, std::max(rectangle[3], static_cast<int>(text.size()) * Read<int>(widget, 92)));
+        }
+        // The game points its rows at another text when their value changes
+        void Refresh()
+        {
+            for (size_t i = 0; i < slots.size() && i < static_cast<size_t>(count); ++i) slots[i] = Original(i);
         }
         void Restore()
         {
@@ -422,6 +427,9 @@ export namespace PunMenu
     {
         auto& state = Get();
         if (state.busy || !Current(Options)) return state.optionsInput.ccall<uintptr_t>(input, origin);
+        // One press arrives for more than one screen; only the one for this screen counts, also right after it closed the list
+        if (reinterpret_cast<uintptr_t>(origin) != Options)
+            return state.open || GetTickCount64() - state.lastDiscrete < 180 ? 0 : state.optionsInput.ccall<uintptr_t>(input, origin);
         auto event = Events(input, Options, OptionsList);
         if (!state.open)
         {
@@ -458,7 +466,8 @@ export namespace PunMenu
     inline uintptr_t __cdecl GameInput(int input, void* origin)
     {
         auto& state = Get();
-        if (state.busy || !Current(GameSettings) || !state.labels.bound)
+        // One press arrives for more than one screen; the game acts only on the one for this screen
+        if (state.busy || !Current(GameSettings) || !state.labels.bound || reinterpret_cast<uintptr_t>(origin) != GameSettings)
             return state.gameInput.ccall<uintptr_t>(input, origin);
         auto event = Events(input, GameSettings, GameLabels);
         if (state.screen == Screen::Settings)
@@ -596,9 +605,10 @@ export namespace PunMenu
             state.values.Restore();
             if (state.titleRoot == GameSettings) RestoreTitle();
         }
-        else if (!state.labels.bound && state.screen != Screen::Settings)
+        else if (state.screen != Screen::Settings)
         {
-            Joined();
+            if (!state.labels.bound) Joined();
+            state.values.Refresh();
         }
         if (Tick) Tick();
         const bool shown = state.open && ((root == Options && state.screen == Screen::List) || (root == GameSettings && state.screen == Screen::Settings));
@@ -647,15 +657,22 @@ export namespace PunMenu
         UpdateDraw(address);
         PunMenuLayout::Scope layout(address);
         auto& state = Get();
-        if (address != Options || state.open || !state.options.bound)
+        const bool options = address == Options && !state.open && state.options.bound;
+        const bool settings = address == GameSettings && state.labels.bound && state.values.bound;
+        if (!options && !settings)
             return state.draw.fastcall<uintptr_t>(root, nullptr);
 
-        // The pause menu clips the list at the bottom of its paper background.
-        const int addedHeight = Read<int>(OptionsList, 56) - state.options.rectangle[3];
-        const int backgroundHeight = Read<int>(OptionsBackground, 56);
-        Write<int>(OptionsBackground, 56, backgroundHeight + addedHeight);
+        // The pause menu clips the lists at the edges of their paper background.
+        const auto background = options ? OptionsBackground : GameBackground;
+        const auto& list = options ? state.options : state.labels;
+        const int width = Read<int>(background, 52);
+        const int height = Read<int>(background, 56);
+        if (settings)
+            Write<int>(background, 52, width + Read<int>(GameValues, 52) - state.values.rectangle[2]);
+        Write<int>(background, 56, height + Read<int>(list.widget, 56) - list.rectangle[3]);
         const auto result = state.draw.fastcall<uintptr_t>(root, nullptr);
-        Write<int>(OptionsBackground, 56, backgroundHeight);
+        Write<int>(background, 52, width);
+        Write<int>(background, 56, height);
         return result;
     }
     inline void Init()
@@ -667,6 +684,7 @@ export namespace PunMenu
         OptionsList = native.optionsList;
         OptionsBackground = native.optionsBackground;
         GameSettings = native.gameSettings;
+        GameBackground = native.gameBackground;
         GameLabels = native.gameLabels;
         GameValues = native.gameValues;
 

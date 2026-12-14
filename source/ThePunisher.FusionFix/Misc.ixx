@@ -85,7 +85,17 @@ void InitPatches()
         const float aspect = parsed && std::isfinite(*parsed) && *parsed > 0
             ? std::clamp(*parsed, 4.0f / 3.0f, 32.0f / 9.0f) : 0.0f;
         RequestedHudAspect.store(aspect, std::memory_order_release);
-        HudCoordinatesPending.store(true, std::memory_order_release);
+        HudLayoutPending.store(true, std::memory_order_release);
+    });
+    ObservePunisherSetting("MAIN.HudScale", []()
+    {
+        RequestedHudScale.store(std::clamp(PunisherNumericSetting("MAIN.HudScale", 1.0f), 0.5f, 1.25f), std::memory_order_release);
+        HudLayoutPending.store(true, std::memory_order_release);
+    });
+    ObservePunisherSetting("MAIN.SubtitleScale", []()
+    {
+        RequestedSubtitleScale.store(std::clamp(PunisherNumericSetting("MAIN.SubtitleScale", 1.0f), 0.5f, 1.5f), std::memory_order_release);
+        HudLayoutPending.store(true, std::memory_order_release);
     });
 
     if (PunisherNumericSetting("MAIN.WindowMode", 0) == 2 || Screen.Width <= 0 || Screen.Height <= 0)
@@ -156,6 +166,7 @@ void InitPatches()
     PunMenu::Init();
     PunisherUpdates::Init();
     PunisherPad::Init();
+    InitHudScale();
 }
 
 
