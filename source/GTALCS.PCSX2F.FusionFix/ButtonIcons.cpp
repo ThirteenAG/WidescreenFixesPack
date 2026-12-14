@@ -59,6 +59,7 @@ safetymips::GameInline<int(const uint16_t*, uint16_t*)> substitute;
 safetymips::GameInline<uint64_t(int, float, float)> printChar;
 safetymips::GameInline<float(int, int)> rawWidth;
 safetymips::GameInline<float(int)> scaledWidth;
+safetymips::GameInline<float(const uint16_t*, int)> stringWidth;
 safetymips::GameInline<uint64_t(Sprite*, const Color*, float, float, float, float)> drawButton;
 pcsx2::GameFunction<uint64_t(const Rect*, const Color*, float, float, float, float, float, float, float, float)> batchQuad;
 pcsx2::GameFunction<uint64_t()> flushBatch;
@@ -181,6 +182,28 @@ float ScaledWidth(int glyph) {
     return index < 0 ? scaledWidth.call(glyph) : scaledWidth.call(buttonGlyph) * Aspect(unsigned(index));
 }
 
+// CFont::GetStringWidth(text, spaces) up to the next space, or of the whole
+// text. It has the width table lookup written out and counts nothing for the
+// key icons, so lines with keys ran out of the text box. Add their widths over
+// the same characters.
+float StringWidth(const uint16_t* text, int spaces) {
+    float width = stringWidth.call(text, spaces);
+    for (auto* p = text; *p; ++p) {
+        if (*p == u'~') {
+            do ++p; while (*p && *p != u'~');
+            if (!*p) break;
+            continue;
+        }
+        if (*p == u' ' && !spaces) {
+            const uint16_t next = p[1];
+            if (next != u'!' && next != u'?' && next != u'.' && next != u',' && next != u':' && next != u';') break;
+        }
+        const uint16_t glyph = uint16_t(*p - 32);
+        if (Icon(glyph) >= 0) width += ScaledWidth(glyph);
+    }
+    return width;
+}
+
 // Menu footer prompts draw the frontend button sprites (CMenuManager +1196,
 // four bytes each, from "btn_*_PSP") with sub_320D20. Key for each button
 // while the PC scheme drives the menus (Controls.cpp).
@@ -298,6 +321,7 @@ void InstallButtonIcons() {
     substitute = safetymips::create_inline_game(0x2F8F58, Substitute);
     rawWidth = safetymips::create_inline_game(0x1670B0, RawWidth);
     scaledWidth = safetymips::create_inline_game(0x167258, ScaledWidth);
+    stringWidth = safetymips::create_inline_game(0x1662A0, StringWidth);
     printChar = safetymips::create_inline_game(0x164C50, PrintChar);
     drawButton = safetymips::create_inline_game(0x320D20, DrawButton);
 }

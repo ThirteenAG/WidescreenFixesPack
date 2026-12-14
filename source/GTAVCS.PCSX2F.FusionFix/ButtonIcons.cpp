@@ -104,6 +104,19 @@ bool GlyphKey(unsigned character,uint8_t& key) {
 // plugin-owned glyph sized from the font's cross button, so measuring,
 // wrapping and drawing all go through the native extended-glyph path.
 constexpr uint16_t iconCharacter=0xE100;
+// The font's button cell is as high as a line of text. Its own buttons are
+// dark discs around a small sign, but bright artwork filling the cell runs
+// into the lines above and below and to the edge of the text box. Pictures
+// take this part of the cell, around its centre.
+constexpr float pictureScale=0.8f;
+Rect PictureRect(const Rect& cell,float widthScale) {
+    const float x=(cell.left+cell.right)*0.5f,y=(cell.top+cell.bottom)*0.5f;
+    const float halfWidth=(cell.right-cell.left)*0.5f*widthScale,halfHeight=(cell.bottom-cell.top)*0.5f*pictureScale;
+    Rect rect=cell;
+    rect.left=x-halfWidth;rect.right=x+halfWidth;
+    rect.top=y-halfHeight;rect.bottom=y+halfHeight;
+    return rect;
+}
 Glyph keyGlyphs[artworkCount]{};
 safetymips::GameInline<const Glyph*(void*,int)> glyphExtended;
 const Glyph* GlyphExtended(void* font,int character) {
@@ -113,7 +126,7 @@ const Glyph* GlyphExtended(void* font,int character) {
     if(!cross)return nullptr;
     auto& glyph=keyGlyphs[index];
     glyph=*cross;
-    glyph.width=int16_t(float(cross->width)*float(art::artwork[index].contentWidth)/float(art::height)+0.5f);
+    glyph.width=int16_t(float(cross->width)*pictureScale*float(art::artwork[index].contentWidth)/float(art::height)+0.5f);
     glyph.character=uint16_t(character);
     return &glyph;
 }
@@ -223,7 +236,8 @@ void DrawGlyph(void* font,const Glyph* glyph,const Rect* rect,const Color* color
         const auto fontSprite=*reinterpret_cast<Sprite**>(0x489F70);
         uintptr_t raster=fontSprite && fontSprite->texture ? *reinterpret_cast<uint32_t*>(fontSprite->texture):0;
         Color white{255,255,255,color->alpha};
-        Icon(art::artwork[(at-keys)/sizeof(Glyph)],*rect,white);
+        // The glyph already has the picture's width.
+        Icon(art::artwork[(at-keys)/sizeof(Glyph)],PictureRect(*rect,1.0f),white);
         state(1,raster);
         return;
     }
@@ -234,7 +248,7 @@ void DrawGlyph(void* font,const Glyph* glyph,const Rect* rect,const Color* color
         const auto fontSprite=*reinterpret_cast<Sprite**>(0x489F70);
         uintptr_t raster=fontSprite && fontSprite->texture ? *reinterpret_cast<uint32_t*>(fontSprite->texture):0;
         Color white{255,255,255,color->alpha};
-        PadIcon(family,button,*rect,white);
+        PadIcon(family,button,PictureRect(*rect,pictureScale),white);
         state(1,raster);
         return;
     }
@@ -244,8 +258,8 @@ void DrawGlyph(void* font,const Glyph* glyph,const Rect* rect,const Color* color
         const auto fontSprite=*reinterpret_cast<Sprite**>(0x489F70);
         uintptr_t raster=fontSprite && fontSprite->texture ? *reinterpret_cast<uint32_t*>(fontSprite->texture):0;
         Color white{255,255,255,color->alpha};
-        // The glyph's advance is fixed by the font, so keys fill its cell.
-        Icon(*art::Find(key),*rect,white);
+        // The glyph's advance is fixed by the font, so keys stay centred in its cell.
+        Icon(*art::Find(key),PictureRect(*rect,pictureScale),white);
         state(1,raster);
         return;
     }

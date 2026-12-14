@@ -5,6 +5,7 @@ module;
 #include "common.h"
 #include "FixSettings.hpp"
 #include "Shared/RWGTA/ButtonIconAtlas.hpp"
+#include "Shared/RWGTA/ButtonIconDraw.hpp"
 #include <wincodec.h>
 #pragma comment(lib, "windowscodecs.lib")
 
@@ -314,7 +315,7 @@ namespace
     {
         const wchar_t* resource;
         int width, height;
-        RwTexture* texture = nullptr;
+        std::array<RwTexture*, AtlasLevels> textures{};     // full, half and quarter size
         bool failed = false;
     };
     Atlas PadAtlases[] = { { L"BUTTONICONS_XBOX", 512, 256 }, { L"BUTTONICONS_PLAYSTATION", 512, 256 }, { L"BUTTONICONS_NINTENDO", 512, 256 } };
@@ -363,18 +364,10 @@ namespace
         return ok;
     }
 
-    RwTexture* TextureOf(Atlas& atlas)
+    RwTexture* CreateTexture(const std::vector<uint8_t>& pixels, int width, int height)
     {
-        if (atlas.texture || atlas.failed)
-            return atlas.texture;
-        atlas.failed = true;
-        if (!Rw.RasterCreate)
-            return nullptr;
-        std::vector<uint8_t> pixels;
-        if (!DecodePng(atlas.resource, atlas.width, atlas.height, pixels))
-            return nullptr;
         constexpr int rwRASTERTYPETEXTURE = 0x04, rwRASTERFORMAT8888 = 0x0500, rwRASTERLOCKWRITE = 0x01;
-        auto raster = Rw.RasterCreate(atlas.width, atlas.height, 0, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+        auto raster = Rw.RasterCreate(width, height, 0, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
         if (!raster)
             return nullptr;
         if (auto bits = Rw.RasterLock(raster, 0, rwRASTERLOCKWRITE))
@@ -382,15 +375,38 @@ namespace
             std::memcpy(bits, pixels.data(), pixels.size());
             Rw.RasterUnlock(raster);
         }
-        atlas.texture = Rw.TextureCreate(raster);
-        if (atlas.texture)
+        auto texture = Rw.TextureCreate(raster);
+        if (texture)
         {
             // Bilinear filtering, clamped
-            auto& flags = *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(atlas.texture) + 80);
+            auto& flags = *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(texture) + 80);
             flags = (flags & 0xFFFF0000u) | 2 | (3 << 8) | (3 << 12);
-            atlas.failed = false;
         }
-        return atlas.texture;
+        return texture;
+    }
+
+    // The atlas for pictures drawn at this height
+    RwTexture* TextureOf(Atlas& atlas, float height)
+    {
+        const int level = AtlasLevel(height);
+        if (atlas.textures[level] || atlas.failed)
+            return atlas.textures[level];
+        atlas.failed = true;
+        if (!Rw.RasterCreate)
+            return nullptr;
+        std::vector<uint8_t> pixels;
+        if (!DecodePng(atlas.resource, atlas.width, atlas.height, pixels))
+            return nullptr;
+        for (int i = 0; i < AtlasLevels; ++i)
+        {
+            if (i > 0)
+                pixels = HalfSize(pixels, atlas.width >> (i - 1), atlas.height >> (i - 1));
+            atlas.textures[i] = CreateTexture(pixels, atlas.width >> i, atlas.height >> i);
+            if (!atlas.textures[i])
+                return nullptr;
+        }
+        atlas.failed = false;
+        return atlas.textures[level];
     }
 
     struct Picture
@@ -399,19 +415,19 @@ namespace
         float u0, v0, u1, v1;
     };
 
-    std::optional<Picture> PictureOf(uint8_t c)
+    std::optional<Picture> PictureOf(uint8_t c, float height)
     {
         if (c >= KeyFirst)
         {
             auto key = KeyOf(c);
-            auto texture = TextureOf(KeyAtlas);
+            auto texture = TextureOf(KeyAtlas, height);
             if (!key || !texture)
                 return std::nullopt;
             float u = (key->cell % 8) * 128.0f / 1024.0f, v = (key->cell / 8) * 64.0f / 1024.0f;
             return Picture{ texture, u, v, u + key->width / 1024.0f, v + 64.0f / 1024.0f };
         }
         auto& atlas = PadAtlases[int(Pad::Style()) - 1];
-        auto texture = TextureOf(atlas);
+        auto texture = TextureOf(atlas, height);
         if (!texture)
             return std::nullopt;
         int cell = c - PadFirst;
@@ -426,8 +442,20 @@ namespace
     GameRef<float> FontScaleY;              // CFont::Scale.y
     void* Sprite2dDraw = nullptr;           // CSprite2d::Draw(const CRect&, const CRGBA&, u1, v1, u2, v2, u3, v3, u4, v4)
 
-    // The font's button symbols are 17 units of the height scale wide
+    // The font moves on by 17 units of the height scale after a button symbol
     constexpr float SymbolWidth = 17.0f;
+
+    // The picture's place in the font's 18 units high line. The capital letters reach from 4.2 to 15.3; the picture is
+    // centred on them and a little taller, so that it stands in the line like a letter, clear of the help box's edges
+    // and of the pictures in the lines above and below.
+    constexpr float PictureHeight = 13.0f;
+    constexpr float PictureCenter = 9.75f;
+    constexpr float PictureGap = 1.0f;
+
+    float PictureAdvance(uint8_t c)
+    {
+        return PictureHeight * Aspect(c) + PictureGap * 2.0f;
+    }
 
     struct CSprite2d
     {
@@ -456,14 +484,13 @@ namespace
             return shPrintChar.unsafe_ccall(x, y, letter);
         if (y < 0.0f || y > SCREEN_HEIGHT || x < 0.0f || x > SCREEN_WIDTH || !Sprite2dDraw)
             return;
-        auto picture = PictureOf(c);
+        float scale = *RenderHeight, height = PictureHeight * scale;
+        auto picture = PictureOf(c, height);
         if (!picture)
             return;
-        // As the font's symbols: from 2 to 19 units below the line's top, as wide as the picture is
-        float h = *RenderHeight;
-        float width = SymbolWidth * h * Aspect(c), inset = h;
+        auto place = PlacePicture(x + PictureAdvance(c) * scale * 0.5f, y + PictureCenter * scale, height, Aspect(c));
         // CRect: left, bottom, right, top (y grows down: "bottom" is the larger y)
-        float rect[4] = { x + inset * 0.5f, y + 19.0f * h, x + width - inset * 0.5f, y + 2.0f * h };
+        float rect[4] = { place.left, place.bottom, place.right, place.top };
         uint8_t color[4] = { 255, 255, 255, *RenderAlpha };
         CSprite2d sprite{ picture->texture };
         auto draw = reinterpret_cast<void(__thiscall*)(CSprite2d*, float*, uint8_t*, float, float, float, float, float, float, float, float)>(Sprite2dDraw);
@@ -633,17 +660,17 @@ public:
             {
                 auto token = reinterpret_cast<const uint8_t*>(regs.esi);
                 if (IsIcon(token[1]) && token[2] == '~')
-                    *reinterpret_cast<float*>(regs.esp + 0xC) += SymbolWidth * *FontScaleY * Aspect(token[1]);
+                    *reinterpret_cast<float*>(regs.esp + 0xC) += PictureAdvance(token[1]) * *FontScaleY;
             });
 
-            // CFont::RenderFontBuffer moves on by 17 height units after a symbol: a wider picture by its width
+            // CFont::RenderFontBuffer moves on by 17 height units after a symbol: after a picture by its own width
             static auto AdvanceHook = safetyhook::create_mid(advance.get_first(13), [](SafetyHookContext& regs)
             {
                 auto c = uint8_t(regs.edx & 0xFF);
                 if (!IsIcon(c))
                     return;
                 auto& x = *reinterpret_cast<float*>(regs.esp + 0xC);
-                x += SymbolWidth * *RenderHeight * (Aspect(c) - 1.0f);
+                x += (PictureAdvance(c) - SymbolWidth) * *RenderHeight;
             });
 
             // CHud::SetHelpMessage and its buffers

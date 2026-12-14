@@ -4,6 +4,7 @@ module;
 #include "common.h"
 #include "FixSettings.hpp"
 #include "Shared/RWGTA/ButtonIconAtlas.hpp"
+#include "Shared/RWGTA/ButtonIconDraw.hpp"
 #include <wincodec.h>
 #pragma comment(lib, "windowscodecs.lib")
 
@@ -281,7 +282,7 @@ namespace
     {
         const wchar_t* resource;
         int width, height;
-        RwTexture* texture = nullptr;
+        std::array<RwTexture*, AtlasLevels> textures{};     // full, half and quarter size
         bool failed = false;
     };
     Atlas PadAtlases[] = { { L"BUTTONICONS_XBOX", 512, 256 }, { L"BUTTONICONS_PLAYSTATION", 512, 256 }, { L"BUTTONICONS_NINTENDO", 512, 256 } };
@@ -330,18 +331,10 @@ namespace
         return ok;
     }
 
-    RwTexture* TextureOf(Atlas& atlas)
+    RwTexture* CreateTexture(const std::vector<uint8_t>& pixels, int width, int height)
     {
-        if (atlas.texture || atlas.failed)
-            return atlas.texture;
-        atlas.failed = true;
-        if (!Rw.RasterCreate)
-            return nullptr;
-        std::vector<uint8_t> pixels;
-        if (!DecodePng(atlas.resource, atlas.width, atlas.height, pixels))
-            return nullptr;
         constexpr int rwRASTERTYPETEXTURE = 0x04, rwRASTERFORMAT8888 = 0x0500, rwRASTERLOCKWRITE = 0x01;
-        auto raster = Rw.RasterCreate(atlas.width, atlas.height, 0, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+        auto raster = Rw.RasterCreate(width, height, 0, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
         if (!raster)
             return nullptr;
         if (auto bits = Rw.RasterLock(raster, 0, rwRASTERLOCKWRITE))
@@ -349,15 +342,38 @@ namespace
             std::memcpy(bits, pixels.data(), pixels.size());
             Rw.RasterUnlock(raster);
         }
-        atlas.texture = Rw.TextureCreate(raster);
-        if (atlas.texture)
+        auto texture = Rw.TextureCreate(raster);
+        if (texture)
         {
             // Bilinear filtering, clamped
-            auto& flags = *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(atlas.texture) + 80);
+            auto& flags = *reinterpret_cast<uint32_t*>(reinterpret_cast<uint8_t*>(texture) + 80);
             flags = (flags & 0xFFFF0000u) | 2 | (3 << 8) | (3 << 12);
-            atlas.failed = false;
         }
-        return atlas.texture;
+        return texture;
+    }
+
+    // The atlas for pictures drawn at this height
+    RwTexture* TextureOf(Atlas& atlas, float height)
+    {
+        const int level = AtlasLevel(height);
+        if (atlas.textures[level] || atlas.failed)
+            return atlas.textures[level];
+        atlas.failed = true;
+        if (!Rw.RasterCreate)
+            return nullptr;
+        std::vector<uint8_t> pixels;
+        if (!DecodePng(atlas.resource, atlas.width, atlas.height, pixels))
+            return nullptr;
+        for (int i = 0; i < AtlasLevels; ++i)
+        {
+            if (i > 0)
+                pixels = HalfSize(pixels, atlas.width >> (i - 1), atlas.height >> (i - 1));
+            atlas.textures[i] = CreateTexture(pixels, atlas.width >> i, atlas.height >> i);
+            if (!atlas.textures[i])
+                return nullptr;
+        }
+        atlas.failed = false;
+        return atlas.textures[level];
     }
 
     struct Picture
@@ -367,19 +383,19 @@ namespace
         float aspect;               // width / height
     };
 
-    std::optional<Picture> PictureOf(wchar_t c)
+    std::optional<Picture> PictureOf(wchar_t c, float height)
     {
         if (c >= KeyFirst)
         {
             auto& key = KeyPictures[c - KeyFirst];
-            auto texture = TextureOf(KeyAtlas);
+            auto texture = TextureOf(KeyAtlas, height);
             if (!texture)
                 return std::nullopt;
             float u = (key.cell % 8) * 128.0f / 1024.0f, v = (key.cell / 8) * 64.0f / 1024.0f;
             return Picture{ texture, u, v, u + key.width / 1024.0f, v + 64.0f / 1024.0f, key.width / 64.0f };
         }
         auto& atlas = PadAtlases[int(Pad::Style()) - 1];
-        auto texture = TextureOf(atlas);
+        auto texture = TextureOf(atlas, height);
         if (!texture)
             return std::nullopt;
         int cell = c - PadFirst;
@@ -387,8 +403,11 @@ namespace
         return Picture{ texture, u, v, u + 64.0f / 512.0f, v + 64.0f / 256.0f, 1.0f };
     }
 
-    // The picture's size in the font: a little taller than the capital letters
-    constexpr float PictureHeight = 18.0f;
+    // The picture's place in the font's 18 units high line. The capital letters reach from 4 to 16.6; the picture is
+    // centred on them and a little taller, so that it stands in the line like a letter and the help box, which begins at
+    // the line's top, stays visible around it.
+    constexpr float PictureHeight = 14.0f;
+    constexpr float PictureCenter = 10.3f;
     constexpr float PictureGap = 1.5f;
 
     float PictureAdvance(wchar_t c)
@@ -409,15 +428,14 @@ namespace
         // Not again for the outline's passes nor for the drop shadow
         if (CFont::OutlinePass || !Sprite2dDraw)
             return;
-        auto picture = PictureOf(c);
+        auto& details = *CFont::Details;
+        // The pictures keep their proportions whatever the font's width scale
+        float height = PictureHeight * details.m_vecScale.y;
+        auto picture = PictureOf(c, height);
         if (!picture)
             return;
-        auto& details = *CFont::Details;
-        float sx = details.m_vecScale.x, sy = details.m_vecScale.y;
-        // The pictures keep their proportions whatever the font's width scale
-        float h = PictureHeight * sy, w = h * picture->aspect;
-        float left = x + PictureGap * sx, top = y + 1.0f * sy;
-        CRect rect(left, top, left + w, top + h);
+        auto place = PlacePicture(x + PictureAdvance(c) * 0.5f, y + PictureCenter * details.m_vecScale.y, height, picture->aspect);
+        CRect rect(place.left, place.top, place.right, place.bottom);
         CRGBA color(255, 255, 255, details.m_Color.a);
         CSprite2d sprite{ picture->texture };
         auto draw = reinterpret_cast<void(__thiscall*)(CSprite2d*, CRect*, CRGBA*, float, float, float, float, float, float, float, float)>(Sprite2dDraw);
@@ -449,11 +467,18 @@ namespace
         return shGetCharacterSize.unsafe_ccall<float>(c);
     }
 
+    // Where the text wraps. The help box ends right behind it: a picture at the end of a line wraps a little earlier,
+    // so that it has as much of the box on its right as one at the start of a line has on its left. CFont measures the
+    // next word with GetStringWidth and then compares it with this in place of the wrap position itself.
+    constexpr float PictureWrapMargin = 3.0f;
+    float WrapLimit = 0.0f;
+
     // CFont::GetStringWidth: as the game's, with the pictures' widths
     SafetyHookInline shGetStringWidth;
     float __cdecl GetStringWidth(wchar_t* s, bool spaces)
     {
         float width = 0.0f;
+        bool endsWithPicture = false;
         while (true)
         {
             wchar_t c = *s;
@@ -469,8 +494,11 @@ namespace
                     break;
             }
             width += GetCharacterSize(uint16_t(*s - L' '));
+            endsWithPicture = IsIcon(*s);
             ++s;
         }
+        auto& details = *CFont::Details;
+        WrapLimit = details.m_fWrapX - (endsWithPicture ? PictureWrapMargin * details.m_vecScale.y : 0.0f);
         return width;
     }
 
@@ -560,6 +588,14 @@ public:
             shPrintChar = safetyhook::create_inline(printChar.get_first(), PrintChar);
             shGetCharacterSize = safetyhook::create_inline(injector::GetBranchDestination(characterSize.get_first()).as_int(), GetCharacterSize);
             shGetStringWidth = safetyhook::create_inline(stringWidth.get_first(), GetStringWidth);
+
+            // The wrap checks of left-aligned text: CFont::PrintString, GetNumberLines and the text's rectangle
+            auto wrapPrint = hook::pattern("D9 05 ? ? ? ? D9 5C 24 18 D9 EE D9 EE");
+            auto wrapLines = hook::pattern("84 C9 D9 5C 24 08 75 08 D9 05 ? ? ? ? EB 06");
+            auto wrapRect = hook::pattern("84 C9 D9 5C 24 10 75 08 D9 05 ? ? ? ? EB 06");
+            injector::WriteMemory(wrapPrint.get_first(2), &WrapLimit, true);
+            injector::WriteMemory(wrapLines.get_first(10), &WrapLimit, true);
+            injector::WriteMemory(wrapRect.get_first(10), &WrapLimit, true);
 
             auto settingText = hook::pattern("8B 54 24 04 53 31 DB 55 8D 2C 95 00 00 00 00 8B 44 24 10 39 84 E9 0C 0F 00 00");
             shGetControllerSettingText = safetyhook::create_inline(settingText.get_first(), GetControllerSettingText);
