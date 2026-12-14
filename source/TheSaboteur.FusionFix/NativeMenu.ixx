@@ -51,8 +51,7 @@ export namespace SaboteurMenu
     inline void* ActiveMovie = nullptr;
     inline std::atomic<bool> MenuOpen{ false }, PendingHelp{ false };
     inline bool HelpHeld = false;
-    // The thread the menu movie calls from, the wheel's notches from the window, the last call of a menu movie
-    inline std::atomic<DWORD> MovieThread{ 0 };
+    // The wheel's notches from the window, the last call of a menu movie
     inline MenuList::WheelNotches Notches;
     inline std::atomic<ULONGLONG> LastMenuCall{ 0 };
     // The gamma screen at startup (gamma.gfx) comes before the menu movies: it counts as a menu until one of them calls
@@ -197,6 +196,15 @@ export namespace SaboteurMenu
         Invoke(movie, "_global.FFMarks", { Value(!Details && window.Above() ? 1.0 : 0.0), Value(!Details && window.Below() ? 1.0 : 0.0) });
     }
 
+    inline void Dismiss()
+    {
+        Model.Close();
+        ActiveMovie = nullptr;
+        MenuOpen.store(false);
+        PendingHelp.store(false);
+        Notice.clear();
+    }
+
     inline void Back(void* movie)
     {
         if (!Notice.empty())
@@ -211,11 +219,8 @@ export namespace SaboteurMenu
         }
         else
         {
-            Model.Close();
+            Dismiss();
             Invoke(movie, "_global.FFClose", {});
-            ActiveMovie = nullptr;
-            MenuOpen.store(false);
-            PendingHelp.store(false);
         }
     }
 
@@ -296,7 +301,6 @@ export namespace SaboteurMenu
     {
         if (command && command[0] == 'F' && command[1] == 'F')
         {
-            MovieThread = GetCurrentThreadId();
             LastMenuCall = GetTickCount64();
             GammaShown = false;
         }
@@ -341,13 +345,7 @@ export namespace SaboteurMenu
             if (name == "FFDismiss")
             {
                 if (movie == ActiveMovie)
-                {
-                    Model.Close();
-                    ActiveMovie = nullptr;
-                    MenuOpen.store(false);
-                    PendingHelp.store(false);
-                    Notice.clear();
-                }
+                    Dismiss();
                 return 0;
             }
         }
@@ -385,6 +383,13 @@ export namespace SaboteurMenu
         CallbackHook = safetyhook::create_inline(pattern.get_first(), Callback);
         pattern = hook::pattern("6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 08 53 55 57 33 DB 8D 44 24 0C 89 5C 24 0C");
         FileHook = safetyhook::create_inline(pattern.get_first(), File);
+        // The pause button closes the whole menu and frees its movie without another call from it
+        pattern = hook::pattern("8B 41 08 8B 40 04 33 D2 FF D0 C7 46 10 00 00 00 00 8B 4E 30");
+        static auto ReleaseMovieHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+        {
+            if (ActiveMovie && reinterpret_cast<void*>(regs.ecx) == ActiveMovie)
+                Dismiss();
+        });
     }
 
     inline void Initialize()
@@ -438,8 +443,6 @@ export namespace SaboteurMenu
         Poll(blocked);
         // The menu movies call in while the start screen or pause menu is shown: no drops over them
         RainDroplets::MenuOpen(GammaShown.load() || GetTickCount64() - LastMenuCall.load() < 1000);
-        if (ActiveMovie && GetCurrentThreadId() == MovieThread.load())
-            Scroll(ActiveMovie);
     }
 
     void WindowMessage(UINT message, WPARAM wParam)

@@ -298,6 +298,8 @@ ffPanel.onEnterFrame = function()
         }
         ancestor = ancestor._parent;
     }
-    if(++ffTick % 15 == 0) fscommand(ffOpen ? "FFRefresh" : "FFLabel", "");
+    // The open page takes the wheel and the page keys with it
+    if(ffOpen) fscommand("FFRefresh", "");
+    else if(++ffTick % 15 == 0) fscommand("FFLabel", "");
 };
 fscommand("FFLabel", "");
