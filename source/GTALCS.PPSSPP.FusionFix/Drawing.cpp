@@ -1,11 +1,10 @@
 #include "Game.hpp"
 #include "Shared/Console/PatchNotice.hpp"
-#include "TextSpacing.hpp"
+#include "TextDrawing.hpp"
 #include "MenuFont.hpp"
 #include "MenuFrontend.hpp"
-#include "ButtonGlyph.hpp"
-#include <algorithm>
 #include <array>
+#include <cmath>
 namespace lcsws {
 namespace {
 bool inHud = false;
@@ -21,32 +20,81 @@ int PrintText(const uint16_t* text, void* lines, float x, float y)
 template<uintptr_t Reference, Anchor Mode, class Signature=void()>
 void Phase() { console::portable::StoryDrawPhase<Drawing,Reference,Mode,Signature>::Install(Address<Reference>()); }
 std::array<SafetyMipsMid,6> boundaries;
-SafetyMipsMid buttonGlyphHook;
-void ButtonGlyph(SafetyMipsContext& regs) {
-    const uintptr_t address = uintptr_t(regs.v0);
-    if (address < 0x08000000u || address > 0x0DD00000u - sizeof(console::Rect) || (address & 3)) return;
-    auto* rect = reinterpret_cast<console::Rect*>(address);
-    // Limit narrow-screen enlargement to leave room for adjacent letters.
-    const float scale = std::min((480.0f / 272.0f) / Drawing::settings.aspect, 1.15f);
-    const float width = rect->right - rect->left;
-    const float adjustedWidth = width * scale;
-    if (adjustedWidth > width) rect->left -= (adjustedWidth - width) * 0.5f;
-    rect->right = rect->left + adjustedWidth;
+// The game rounds the position and the width of every letter to whole pixels of its own
+// picture, and line breaks, centring and the text box rely on it. Text is therefore laid out and
+// rounded the original way, and only the finished letters are scaled. The game stores their corners
+// as whole numbers, which would spoil the spacing again, so they are drawn with fractional ones.
+constexpr unsigned TransformCount = 64;   // More lines than the game can queue
+constexpr unsigned CornerCount = 1024;    // More letter corners than the game collects for one draw
+console::Transform lineTransforms[TransformCount];
+unsigned lineCount;
+struct Corner { float x, y; } corners[CornerCount];
+const uint32_t* letterLine;
+const console::portable::StoryVertex* drawnLetters;
+int drawnCorners;
+injector::hook_back<int(int, const console::portable::StoryVertex*, int, const uint16_t*, int)> drawIndexed;
+SafetyMipsMid vertexFormatHook;
+unsigned CornerIndex(const console::portable::StoryVertex* vertex)
+{
+    return unsigned(reinterpret_cast<uintptr_t>(vertex) / sizeof(*vertex)) % CornerCount;
 }
-void QueuedText(SafetyMipsContext& regs) {
-    // The complete 60-byte font record still lives in a0 here. Correct it once
-    // before the native renderer can flush; do not transform its glyphs again.
-    auto* record=reinterpret_cast<float*>(uintptr_t(regs.a0));
+void QueuedText(SafetyMipsContext& regs)
+{
+    // The complete 60-byte line record still lives in a0 here. The game does not use its first field.
+    auto* record = reinterpret_cast<float*>(uintptr_t(regs.a0));
     // The clock and the zone/vehicle name share one CHud section; text in the
     // lower half of a right-anchored section keeps to the bottom edge.
-    Drawing::Scope scope(Drawing::anchor==Anchor::TopRight && record[2]>136.0f ? Anchor::BottomRight : Drawing::anchor);
-    auto transform = Centered() ? Drawing::Contained(false) :
-        Drawing::TransformFor(false, record[1], record[2]);
-    record[1]=transform.x(record[1]); record[2]=transform.y(record[2]);
-    record[3]*=transform.scaleX; record[4]*=transform.scaleY;
-    record[6]*=transform.scaleX;
-    record[7]*=transform.scaleY/transform.scaleX;
-    record[8]=transform.x(record[8]); record[9]=transform.y(record[9]);
+    Drawing::Scope scope(Drawing::anchor == Anchor::TopRight && record[2] > 136.0f ? Anchor::BottomRight : Drawing::anchor);
+    const unsigned line = lineCount++ % TransformCount;
+    const float x = record[1] * Drawing::Width(true) / 480.0f, y = record[2] * Drawing::Height(true) / 272.0f;
+    lineTransforms[line] = Centered() ? Drawing::Contained(true) : Drawing::TransformFor(true, x, y);
+    *reinterpret_cast<uint32_t*>(record) = line;
+}
+void LetterCorners(console::portable::StoryVertex* buffer, const console::Rect* rect,
+    const console::portable::StoryColor* a, const console::portable::StoryColor* b,
+    const console::portable::StoryColor* c, const console::portable::StoryColor* d,
+    float u0, float v0, float u1, float v1, float u2, float v2, float u3, float v3)
+{
+    Drawing::bufferedHook.call<void>(buffer, rect, a, b, c, d, u0, v0, u1, v1, u2, v2, u3, v3);
+    const auto& transform = lineTransforms[*letterLine % TransformCount];
+    for (unsigned i = 0; i < 4; ++i)
+    {
+        corners[CornerIndex(buffer + i)] = {transform.x(buffer[i].x), transform.y(buffer[i].y)};
+    }
+}
+struct FractionalVertex
+{
+    int16_t u, v;
+    uint8_t color[4];
+    float x, y, z;
+};
+static_assert(sizeof(FractionalVertex) == 20);
+int DrawLetters(int primitive, const console::portable::StoryVertex* vertices, int count, const uint16_t* indices, int indexCount)
+{
+    drawnLetters = vertices;
+    drawnCorners = count;
+    // Five original vertices hold four fractional ones.
+    const int result = drawIndexed.fun(primitive, vertices, count + (count + 3) / 4, indices, indexCount);
+    drawnCorners = 0;
+    return result;
+}
+// The vertices were just copied for the GPU to s3; a0 is the command with their format.
+void VertexFormat(SafetyMipsContext& regs)
+{
+    if (!drawnCorners)
+    {
+        return;
+    }
+    const auto* source = reinterpret_cast<const console::portable::StoryVertex*>(uintptr_t(regs.s3));
+    auto* target = reinterpret_cast<FractionalVertex*>(uintptr_t(regs.s3));
+    for (int i = drawnCorners - 1; i >= 0; --i)
+    {
+        const auto vertex = source[i];
+        const auto corner = corners[CornerIndex(drawnLetters + i)];
+        target[i] = {vertex.u, vertex.v, {vertex.color[0], vertex.color[1], vertex.color[2], vertex.color[3]}, corner.x, corner.y, float(uint16_t(vertex.z))};
+    }
+    constexpr uint32_t floatPosition = 3 << 7;
+    regs.a0 |= floatPosition;
 }
 // Frontend artwork (menu backgrounds) draws a full-screen textured rectangle
 // through the untextured vertex path; contain it and fill the sides.
@@ -203,30 +251,21 @@ void InstallDrawing() {
     boundaries[2]=safetymips::create_mid(Address<0x898B9A4>(),[](SafetyMipsContext&){Drawing::anchor=Anchor::TopRight;});
     boundaries[3]=safetymips::create_mid(Address<0x898C20C>(),[](SafetyMipsContext&){Drawing::anchor=Anchor::Radar;});
     boundaries[4]=safetymips::create_mid(Address<0x898C398>(),[](SafetyMipsContext&){Drawing::anchor=Anchor::Center;});
-    if (menu_font::available && text_spacing::profile.initialize({pattern.text_addr,
+    if (menu_font::available && text_drawing::profile.initialize({pattern.text_addr,
         reinterpret_cast<const uint8_t*>(pattern.text_addr), pattern.text_size, console::portable::gameGP}))
     {
-        // Keep fractional advances after scaling. Native pixel rounding would
-        // otherwise accumulate a different error for every character width.
-        const auto advance = text_spacing::profile.get<0x08A565D0>();
-        injector::MakeNOP(advance + 0x2C);
-        injector::MakeNOP(advance + 0x30);
         // The complete print call includes its background and every queued
         // line; they must share the same top-left transform.
         printHook = safetymips::create_inline(menu_font::profile.get<0x08A56AD4>(), PrintText);
         boundaries[5]=safetymips::create_mid<&QueuedText>(Address<0x8A569A0>());
+        letterLine=reinterpret_cast<const uint32_t*>(text_drawing::profile.get<0x08E55980>());
+        injector::MakeCALL(text_drawing::profile.get<0x08AD37BC>(), LetterCorners);
+        drawIndexed.fun=injector::MakeCALL(text_drawing::profile.get<0x08AD38B8>(), DrawLetters).get();
+        vertexFormatHook=safetymips::create_mid<&VertexFormat>(text_drawing::profile.get<0x088683A0>());
     }
     else
     {
-        logger.Write("Text correction disabled: unsupported glyph advance code.\n");
-        console::portable::PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
-    }
-    if (button_glyph::profile.initialize({pattern.text_addr,
-        reinterpret_cast<const uint8_t*>(pattern.text_addr), pattern.text_size, console::portable::gameGP}))
-        buttonGlyphHook=safetymips::create_mid<&ButtonGlyph>(button_glyph::profile.get<0x08A55F88>());
-    else
-    {
-        logger.Write("Button glyph correction unavailable: unsupported font code.\n");
+        logger.Write("Text correction disabled: unsupported font drawing code.\n");
         console::portable::PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
     }
     menuSprite=safetymips::create_inline(Address<0x8AD39E0>(),MenuSprite);

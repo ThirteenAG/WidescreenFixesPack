@@ -37,7 +37,7 @@ struct Original
     uint8_t mark[16];
 };
 Original originals[AssetCount]{};
-alignas(64) uint8_t backup[96 * 1024];
+alignas(64) uint8_t backup[112 * 1024];
 alignas(64) uint8_t setData[96 * 1024];
 uint32_t setSize, setHash;
 ScePspDateTime loadedTime{};
@@ -61,7 +61,9 @@ Texture* FindTexture(const char* name)
     // leave the active list. Read the owner afresh; never retain its pointers.
     uintptr_t owned = 0;
     if (!std::strcmp(name, "font2"))
-        owned = *reinterpret_cast<const uintptr_t*>(icon_profile::profile.get<0x08E55970>());
+        owned = reinterpret_cast<const uintptr_t*>(icon_profile::profile.get<0x08E55970>())[0];
+    else if (!std::strcmp(name, "font1")) // Help boxes, subtitles and mission text
+        owned = reinterpret_cast<const uintptr_t*>(icon_profile::profile.get<0x08E55970>())[1];
     else
     {
         const uintptr_t menu = Address<0x08B8EE20>();

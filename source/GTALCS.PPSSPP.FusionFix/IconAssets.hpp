@@ -20,5 +20,6 @@ inline constexpr Asset assets[] = {
     {"fe_arrows_onfoot_layout1", 8256u, 0x77A4AE59u},
     {"fe_controller_new", 16448u, 0x431317F6u},
     {"font2", 32832u, 0x1AF39B14u},
+    {"font1", 32832u, 0x8586FF6Au},
 };
 }
