@@ -189,6 +189,14 @@ public:
             ApplyDepthOfField();
             FixSettings().OnChange("GRAPHICS.DepthOfField", []() { ApplyDepthOfField(); });
 
+            // The occlusion is multiplied onto the picture, and replaces the picture's alpha with its own. The alpha is how
+            // sharp each pixel stays when the race's speed blur is mixed in afterwards, so nothing is blurred any more. The
+            // blend factors of the alpha (one and zero, the last two arguments) are swapped, which keeps the picture's.
+            pattern = hook::pattern("33 FF 57 6A 01 57 6A 06 FF D0");
+            injector::WriteMemoryRaw(pattern.get_first(2), (void*)"\x6A\x01\x57\x57", 4, true);
+            pattern = hook::pattern("33 DB 53 6A 01 53 6A 06 FF D0");
+            injector::WriteMemoryRaw(pattern.get_first(2), (void*)"\x6A\x01\x53\x53", 4, true);
+
             bAmbientOcclusion = FixSettings().Bool("GRAPHICS.AmbientOcclusion");
             FixSettings().OnChange("GRAPHICS.AmbientOcclusion", []() { bAmbientOcclusion = FixSettings().Bool("GRAPHICS.AmbientOcclusion"); });
 

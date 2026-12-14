@@ -53,6 +53,8 @@
   "GRAPHICS.RoadShadows.description": "Brücken, Mauern und Leitwände werfen Schatten. Manche Tunnel und Unterführungen werden ohne Sonnenlicht dunkler.",
   "GRAPHICS.FullReflections": "Vollständige Spiegelungen",
   "GRAPHICS.FullReflections.description": "Brücken, Überführungen und andere Objekte, die das Spiel in den Spiegelungen am Auto weglässt, spiegeln sich mit.",
+  "GRAPHICS.HideBarrierReflections": "Barrierenspiegelung ausblenden",
+  "GRAPHICS.HideBarrierReflections.description": "Die orangefarbenen Pfeilbarrieren erscheinen nicht mehr als grelle weiße Flächen in den Spiegelungen am Auto.",
   "GRAPHICS.SunShafts": "Sonnenstrahlen",
   "GRAPHICS.SunShafts.description": "Lichtstrahlen um alles, was vor der Sonne steht.",
   "GRAPHICS.AntiAliasing": "Kantenglättung",
@@ -102,6 +104,8 @@
   "update.availablesite": "{name} {version} ist auf {page} verfügbar.",
   "MAIN.HideTakedownHud": "HUD bei Takedowns ausblenden",
   "MAIN.HideTakedownHud.description": "Blendet das HUD aus, während die Kamera ein zerstörtes Polizeiauto zeigt.",
+  "MAIN.HideAutolog": "Autolog-Zeiten ausblenden",
+  "MAIN.HideAutolog.description": "Blendet den Vergleich mit dem Etappenführer oder dem nächsten Freund im Renn-HUD aus. Rennzeit und Position bleiben.",
   "MAIN.HudAspectRatioConstraint": "HUD-Seitenverhältnis",
   "HUD.Auto": "Auto (Bildschirmränder)",
   "MAIN.HudAspectRatioConstraint.description": "Auto platziert seitlich verankerte HUD-Elemente an den Bildschirmrändern. Ein Seitenverhältnis begrenzt sie auf einen mittigen Bereich."

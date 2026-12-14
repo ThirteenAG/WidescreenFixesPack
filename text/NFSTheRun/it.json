@@ -53,6 +53,8 @@
   "GRAPHICS.RoadShadows.description": "Ponti, muri e barriere proiettano ombre. Alcune gallerie e sottopassi diventano più bui, senza il sole che filtra.",
   "GRAPHICS.FullReflections": "Riflessi completi",
   "GRAPHICS.FullReflections.description": "Ponti, cavalcavia e altri oggetti che il gioco esclude dai riflessi dell'auto vi compaiono anch'essi.",
+  "GRAPHICS.HideBarrierReflections": "Nascondi riflessi barriere",
+  "GRAPHICS.HideBarrierReflections.description": "Le barriere con frecce arancioni non appaiono più come macchie bianche brillanti nei riflessi dell'auto.",
   "GRAPHICS.SunShafts": "Raggi di sole",
   "GRAPHICS.SunShafts.description": "Raggi di luce attorno a ciò che copre il sole.",
   "GRAPHICS.AntiAliasing": "Antialiasing",
@@ -102,6 +104,8 @@
   "update.availablesite": "{name} {version} è disponibile su {page}",
   "MAIN.HideTakedownHud": "Nascondi HUD nei takedown",
   "MAIN.HideTakedownHud.description": "Nasconde l'HUD mentre l'inquadratura mostra un'auto della polizia distrutta.",
+  "MAIN.HideAutolog": "Nascondi tempi Autolog",
+  "MAIN.HideAutolog.description": "Nasconde il confronto con il leader della tappa o l'amico più vicino. Tempo e posizione restano visibili.",
   "MAIN.HudAspectRatioConstraint": "Proporzioni HUD",
   "HUD.Auto": "Auto (bordi dello schermo)",
   "MAIN.HudAspectRatioConstraint.description": "Auto posiziona gli elementi laterali dell'HUD ai bordi dello schermo. Un rapporto li mantiene in un riquadro centrato. Si applica subito."

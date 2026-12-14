@@ -107,6 +107,10 @@ void Init()
     fb::Settings::pManager = *pattern.get_first<void**>(11);
     fb::Settings::getContainer = (decltype(fb::Settings::getContainer))injector::GetBranchDestination(pattern.get_first(20)).as_int();
 
+    // The level, where the game hides it for its load screen
+    pattern = hook::pattern("8B 15 ? ? ? ? 8D 4C 24 08 C6 82 24 01 00 00 00");
+    LoadScreen::ppLevel = *pattern.get_first<uint8_t**>(2);
+
     // The update of the player's car control
     pattern = hook::pattern("80 7E ? ? 57 74 ? 33 C0");
     static auto VehicleControlHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)

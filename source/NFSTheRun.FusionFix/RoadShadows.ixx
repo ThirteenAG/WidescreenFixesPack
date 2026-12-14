@@ -89,7 +89,8 @@ public:
     {
         WFP::onInitEvent() += []()
         {
-            auto pattern = hook::pattern("8A 4B 16 F6 C2 01 75 05 F6 C1 10 75");
+            // Without the jump after it, which FullReflections removes
+            auto pattern = hook::pattern("8A 4B 16 F6 C2 01 75 05 F6 C1 10");
             AddMeshHook = safetyhook::create_mid(pattern.get_first(), AddRoadShadows, SafetyHookMid::StartDisabled);
 
             Apply();

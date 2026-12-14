@@ -11,6 +11,9 @@ import ComVars;
 // draw list if its asset is marked for it, and many bridges, overpasses and other large objects aren't. With the
 // setting on, the check is skipped and every mesh near the car is drawn into the map at the level of detail the map
 // already picks. With it off, the game's code is left as it is.
+// GRAPHICS.HideBarrierReflections: the map keeps a colour and its brightness apart. The see-through strips with the
+// orange arrows along a corner are added to both, over their whole area, and the car reflects them as bright white
+// shapes. With the setting on they're left out of the map.
 
 namespace
 {
@@ -22,6 +25,44 @@ namespace
         size_t size = 0;
     };
     std::array<Check, 3> Checks;
+
+    struct MeshLayout
+    {
+        uint32_t type;
+        uint32_t flags;
+    };
+
+    struct Mesh
+    {
+        uint8_t pad00[0x10];
+        MeshLayout* layout;
+    };
+
+    struct DrawItem
+    {
+        Mesh* mesh;
+        uint8_t pad04[0x12];
+        uint8_t lists;      // one bit for each subset list, and what the view is for
+    };
+    static_assert(offsetof(DrawItem, lists) == 0x16);
+
+    SafetyHookMid BarrierHook;
+
+    // A rigid mesh is added to the draw list of a view. The strips are made like the roads, and nothing else that's made
+    // that way is see-through.
+    void HideBarrier(SafetyHookContext& regs)
+    {
+        constexpr uint32_t RoadMesh = 0x400;
+        constexpr uint8_t TransparentList = 1 << 1, ReflectionView = 1 << 4;
+        const auto item = *reinterpret_cast<DrawItem* const*>(regs.esp + 4);
+        if ((item->lists & ReflectionView) && (item->mesh->layout->flags & RoadMesh))
+            item->lists &= ~TransparentList;
+    }
+
+    void ApplyBarriers()
+    {
+        (void)(FixSettings().Bool("GRAPHICS.HideBarrierReflections") ? BarrierHook.enable() : BarrierHook.disable());
+    }
 
     void Apply()
     {
@@ -45,7 +86,7 @@ public:
         {
             const std::array<std::pair<const char*, ptrdiff_t>, 3> patterns
             {{
-                { "8A 4B 16 F6 C2 01 75 05 F6 C1 10 75", 11 },
+                { "75 05 F6 C1 10 75", 5 },     // right after the code that RoadShadows hooks
                 { "F6 C2 01 75 06 F6 45 16 10 75", 9 },
                 { "F6 C2 01 75 0A F6 46 16 10 0F 85", 9 },
             }};
@@ -60,6 +101,12 @@ public:
             if (FixSettings().Bool("GRAPHICS.FullReflections"))
                 Apply();
             FixSettings().OnChange("GRAPHICS.FullReflections", []() { Apply(); });
+
+            // Up to the code that RoadShadows hooks
+            auto pattern = hook::pattern("53 8B 5C 24 08 8B 03 8B 40 10 8B 40 04 8B D0 C1 EA 02 57 8B F9");
+            BarrierHook = safetyhook::create_mid(pattern.get_first(), HideBarrier, SafetyHookMid::StartDisabled);
+            ApplyBarriers();
+            FixSettings().OnChange("GRAPHICS.HideBarrierReflections", []() { ApplyBarriers(); });
         };
     }
 } FullReflections;

@@ -233,13 +233,29 @@ export namespace FramePacing
 export namespace LoadScreen
 {
     bool bEnabled = false;
+    uint8_t** ppLevel = nullptr;
 
     bool IsActive()
     {
         if (!bEnabled)
             return false;
+
+        // The level's script ends InLoadScreen, in many races only seconds after the scene before the start has begun.
+        // The load screen is gone once the level is shown (+0x124). It's marked as shown when it's created as well,
+        // and hidden a little later.
+        static std::atomic<bool> hidden{ false };
         auto inLoadScreen = fb::Settings::Field<bool>("ClientSettings", "InLoadScreen");
-        return inLoadScreen && *inLoadScreen;
+        const auto level = *ppLevel;
+        if (!inLoadScreen || !*inLoadScreen || !level)
+        {
+            hidden = false;
+            return inLoadScreen && *inLoadScreen;
+        }
+        if (!level[0x124])
+            hidden = true;
+        else if (hidden)
+            return false;
+        return true;
     }
 
     bool SkipPresent()

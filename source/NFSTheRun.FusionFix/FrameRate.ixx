@@ -205,11 +205,12 @@ namespace
         }
     }
 
-    // The camera of a race in 1.0, which is placed on the ticks only
+    // The camera of a race, which 1.0 places on the ticks only, and the player's car
     struct RaceCamera
     {
         uintptr_t car = 0;                  // the player's
         Transform carPlace{};               // as drawn in the frame being made
+        Transform carTickPlace{};           // at the end of the last tick
         Transform previous{}, current{};    // the camera in the car's space at the last two ticks
         std::array<float, 4> previousLens{};    // its field of view, the picture's centre and the focus distance at them
         std::array<float, 4> currentLens{};
@@ -427,8 +428,7 @@ public:
                     static auto reloadSetting = *pattern.get_first<uint8_t*>(9);
                     static auto ApplyVSyncHook = safetyhook::create_mid(injector::GetBranchDestination(pattern.get_first(14)).as_int(), [](SafetyHookContext& regs)
                     {
-                        auto inLoadScreen = fb::Settings::Field<bool>("ClientSettings", "InLoadScreen");
-                        if (inLoadScreen && *inLoadScreen)
+                        if (LoadScreen::IsActive())
                         {
                             *vsync = 0;
                             *reloadSetting = 1;
@@ -606,6 +606,7 @@ public:
                     if (regs.esi == Race.car)
                     {
                         std::copy_n(reinterpret_cast<const float*>(regs.eax), 16, Race.carPlace.begin());
+                        std::copy_n(physics, 16, Race.carTickPlace.begin());
                         Race.placed = true;
                     }
 
@@ -1060,13 +1061,14 @@ public:
 
                 // The newer Cinebot blends the incoming shot with the outgoing one before committing it.
                 // Commit the complete incoming shot and lens on every evaluation. The incoming shot
-                // can be published a tick after the transition marks the cut.
+                // can be published a tick after the transition marks the cut. The views of a race are there at once,
+                // the game blends them between the ticks from then on.
                 auto commit = hook::pattern("55 8B EC 83 E4 F0 8B 45 08 83 EC 44 80 B8 80 00 00 00 00 53 56 57 8B D9");
                 static auto CommitShotHook = safetyhook::create_mid(commit.get_first(6), [](SafetyHookContext& regs)
                 {
                     auto& shot = *reinterpret_cast<uintptr_t*>(regs.ebp + 8);
                     const auto camera = regs.ecx;
-                    if (shot != camera + 0x580 || (fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500))
+                    if (shot != camera + 0x580)
                         return;
 
                     const auto list = camera + 0x3C0;
@@ -1074,7 +1076,7 @@ public:
                         return;
                     const auto transition = *reinterpret_cast<const uintptr_t*>(*reinterpret_cast<const uintptr_t*>(list + 4) + 8);
                     const auto incoming = camera + 0x460;
-                    const bool cutTick = camera == state.activeCamera && state.snapCut && state.tick - state.lastCutTick <= 1;
+                    const bool cutTick = camera == state.activeCamera && state.snapCut && state.tick - state.lastCutTick <= (IsDriving() ? 0 : 1);
                     if ((cutTick || *reinterpret_cast<const bool*>(transition + 0x50)) && *reinterpret_cast<const bool*>(incoming + 0x80))
                         shot = incoming;
                 });
@@ -1129,24 +1131,25 @@ public:
 
                     auto* output = reinterpret_cast<float*>(camera + 0x10);
                     const bool recentCut = state.tick - state.lastCutTick <= 1;
-                    // Look-back switches and most scene cuts use the native cut flag. Keep the whole simulation pose
+                    // The cars change over to a cutscene on the next tick, and the camera with them
+                    if (DrivingTick && state.cinebot && IsCinebotDrivingView())
+                    {
+                        // The game places the camera between the ticks itself. Only the tick that cuts to another view is
+                        // drawn at its end, so the camera is put on the car as it's drawn in this frame.
+                        if (state.snapCut && state.lastCutTick == state.tick && Race.placed)
+                        {
+                            Transform view;
+                            ToSpace(output, Race.carTickPlace.data(), view.data());
+                            FromSpace(view.data(), Race.carPlace.data(), output);
+                        }
+                        return;
+                    }
+
+                    // Most scene cuts use the native cut flag. Keep the whole simulation pose
                     // until both endpoints can be blended in the new shot.
                     if ((recentCut && state.snapCut) || state.cutTick == state.tick)
                     {
                         memcpy(output, current, 0x40);
-                        return;
-                    }
-
-                    // The cars change over to a cutscene on the next tick, and the camera with them
-                    if (DrivingTick && state.cinebot && IsCinebotDrivingView())
-                    {
-                        const float turn = current[8] * previous[8] + current[9] * previous[9] + current[10] * previous[10];
-                        const float alignment = output[8] * current[8] + output[9] * current[9] + output[10] * current[10];
-                        if (!cut && turn < 0.5f && alignment < 0.5f)
-                        {
-                            memcpy(output, current, 0x40);
-                            return;
-                        }
                         return;
                     }
 
@@ -1260,6 +1263,20 @@ public:
                 });
             }
 
+            if (bUnlockFrameRate)
+            {
+                // The update of a car's resets on every tick: ebx = the car, eax = its driver, with a flag for the player
+                auto resets = hook::pattern("F6 80 7B 03 00 00 08 74 ? 83 7E 20 00 75");
+                static auto PlayerCarHook = safetyhook::create_mid(resets.get_first(), [](SafetyHookContext& regs)
+                {
+                    if (!(*reinterpret_cast<const uint8_t*>(regs.eax + 0x37B) & 8))
+                        return;
+                    if (std::exchange(Race.car, regs.ebx) != regs.ebx)
+                        Race.placed = false;
+                    Race.carTick = Race.tick;
+                });
+            }
+
             // 1.1 moves the race camera between the ticks. 1.0 has no code for that: the cars are drawn at a new place on
             // every frame, while the camera stays where the last tick placed it, so the whole picture moves at 30 frames
             // per second. The tick places the camera against the car as it's drawn in that frame. The camera's place in
@@ -1272,17 +1289,6 @@ public:
                     ++Race.tick;
                     if (!SimulationTick)
                         DrivingTick = IsDriving();
-                });
-
-                // The update of a car's resets on every tick: ebx = the car, eax = its driver, with a flag for the player
-                auto resets = hook::pattern("F6 80 7B 03 00 00 08 74 ? 83 7E 20 00 75");
-                static auto PlayerCarHook = safetyhook::create_mid(resets.get_first(), [](SafetyHookContext& regs)
-                {
-                    if (!(*reinterpret_cast<const uint8_t*>(regs.eax + 0x37B) & 8))
-                        return;
-                    if (std::exchange(Race.car, regs.ebx) != regs.ebx)
-                        Race.placed = false;
-                    Race.carTick = Race.tick;
                 });
 
                 // After the cameras' updates of a frame: edi = the active camera, ebx = the manager

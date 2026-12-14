@@ -9,7 +9,10 @@ import ComVars;
 import Camera;
 
 // MAIN.HideTakedownHud: while the camera shows a takedown, the HUD draws its widgets as if the race didn't want them,
-// except the messages with the XP for it. What the race and the level set for each widget stays as it is.
+// except the messages with the XP for it.
+// MAIN.HideAutolog: the same for the widget with the Autolog comparison, the time against the stage's leader or the
+// closest friend.
+// What the race and the level set for each widget stays as it is.
 namespace
 {
     struct Widget
@@ -22,8 +25,10 @@ namespace
 
     constexpr int WidgetCount = 22;
     constexpr uint32_t MessageWidgets = 1u << 2 | 1u << 3;      // a message such as "Clean Pass", and the XP below it
+    constexpr uint32_t AutologWidget = 1u << 8;
 
-    std::atomic<bool> Hiding{ false };
+    std::atomic<uint32_t> Hidden{ 0 };      // the widgets hidden now
+    bool HidingTakedown = false;
 
     Widget* Widgets(uintptr_t hud)
     {
@@ -34,8 +39,7 @@ namespace
     SafetyHookInline SetWantedHook;
     void __fastcall SetWanted(uintptr_t hud, void* edx, int index, bool wanted)
     {
-        const auto hide = Hiding && !(MessageWidgets & 1u << index);
-        SetWantedHook.unsafe_thiscall<void>(hud, index, wanted && !hide);
+        SetWantedHook.unsafe_thiscall<void>(hud, index, wanted && !(Hidden & 1u << index));
         Widgets(hud)[index].wanted = wanted;
     }
 
@@ -54,24 +58,26 @@ namespace
     SafetyHookMid UpdateHook;
     void Update(SafetyHookContext& regs)
     {
-        const auto hide = FixSettings().Bool("MAIN.HideTakedownHud") &&
-                          (IsTakedownCamera() || (Hiding && HasTakedownCamera() && Letterbox >= 1.0f));
-        if (Hiding == hide)
+        HidingTakedown = FixSettings().Bool("MAIN.HideTakedownHud") &&
+                         (IsTakedownCamera() || (HidingTakedown && HasTakedownCamera() && Letterbox >= 1.0f));
+        const auto hidden = (HidingTakedown ? ~MessageWidgets : 0u) | (FixSettings().Bool("MAIN.HideAutolog") ? AutologWidget : 0u);
+        if (Hidden == hidden)
             return;
 
-        Hiding = hide;
+        Hidden = hidden;
         for (int i = 0; i < WidgetCount; ++i)
             SetWanted(regs.ecx, nullptr, i, Widgets(regs.ecx)[i].wanted);
     }
 
-    // The hooks are only in place while the setting is on. Switched off during a takedown, the update still has to bring
-    // the widgets back.
+    // The hooks are only in place while one of the settings is on. Switched off while widgets are hidden, the update still
+    // has to bring them back.
     void Apply()
     {
-        const auto on = FixSettings().Bool("MAIN.HideTakedownHud");
-        (void)(on ? LetterboxHook.enable() : LetterboxHook.disable());
-        (void)(on || Hiding ? SetWantedHook.enable() : SetWantedHook.disable());
-        (void)(on || Hiding ? UpdateHook.enable() : UpdateHook.disable());
+        const auto takedown = FixSettings().Bool("MAIN.HideTakedownHud");
+        const auto on = takedown || FixSettings().Bool("MAIN.HideAutolog");
+        (void)(takedown ? LetterboxHook.enable() : LetterboxHook.disable());
+        (void)(on || Hidden ? SetWantedHook.enable() : SetWantedHook.disable());
+        (void)(on || Hidden ? UpdateHook.enable() : UpdateHook.disable());
     }
 }
 
@@ -95,6 +101,7 @@ public:
 
             Apply();
             FixSettings().OnChange("MAIN.HideTakedownHud", []() { Apply(); });
+            FixSettings().OnChange("MAIN.HideAutolog", []() { Apply(); });
         };
     }
 } TakedownHud;

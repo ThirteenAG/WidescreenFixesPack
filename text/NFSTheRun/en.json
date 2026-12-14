@@ -53,6 +53,8 @@
   "GRAPHICS.RoadShadows.description": "Bridges, walls and barriers cast shadows. Some tunnels and underpasses get darker, as sunlight no longer leaks in.",
   "GRAPHICS.FullReflections": "Full Car Reflections",
   "GRAPHICS.FullReflections.description": "Bridges, overpasses and other objects that the game leaves out of the car reflections show in them too.",
+  "GRAPHICS.HideBarrierReflections": "Hide Barrier Reflections",
+  "GRAPHICS.HideBarrierReflections.description": "The orange arrow barriers no longer show up as bright white shapes in the car reflections.",
   "GRAPHICS.SunShafts": "Sun Shafts",
   "GRAPHICS.SunShafts.description": "Rays of sunlight around everything in front of the sun.",
   "GRAPHICS.AntiAliasing": "Anti-Aliasing",
@@ -102,6 +104,8 @@
   "update.availablesite": "{name} {version} is available at {page}",
   "MAIN.HideTakedownHud": "Hide HUD in takedowns",
   "MAIN.HideTakedownHud.description": "Hides the HUD while the camera shows a wrecked police car.",
+  "MAIN.HideAutolog": "Hide Autolog times",
+  "MAIN.HideAutolog.description": "Hides the comparison with the stage leader or the closest friend in the race HUD. Race time and position stay.",
   "MAIN.HudAspectRatioConstraint": "HUD aspect ratio",
   "HUD.Auto": "Auto (screen edges)",
   "MAIN.HudAspectRatioConstraint.description": "Auto places side-anchored HUD widgets at the screen edges. A ratio keeps them inside a centered box. Applies immediately."

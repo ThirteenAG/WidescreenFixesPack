@@ -140,6 +140,20 @@
       }
     },
     {
+      "id": "MAIN.HideAutolog",
+      "type": "bool",
+      "default": 0,
+      "label": "@MAIN.HideAutolog",
+      "description": "@MAIN.HideAutolog.description",
+      "page": "display",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "MAIN.WindowMode",
       "type": "choice",
       "default": 2,
@@ -564,6 +578,20 @@
       "presets": {
         "vanilla": 0,
         "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "GRAPHICS.HideBarrierReflections",
+      "type": "bool",
+      "default": 1,
+      "label": "@GRAPHICS.HideBarrierReflections",
+      "description": "@GRAPHICS.HideBarrierReflections.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
         "enhanced": 1
       }
     },

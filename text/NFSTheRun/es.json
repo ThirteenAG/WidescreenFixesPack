@@ -53,6 +53,8 @@
   "GRAPHICS.RoadShadows.description": "Puentes, muros y barreras proyectan sombras. Algunos túneles y pasos inferiores se oscurecen al no entrar el sol.",
   "GRAPHICS.FullReflections": "Reflejos completos",
   "GRAPHICS.FullReflections.description": "Puentes, pasos elevados y otros objetos que el juego deja fuera de los reflejos del coche también se reflejan.",
+  "GRAPHICS.HideBarrierReflections": "Ocultar reflejo de barreras",
+  "GRAPHICS.HideBarrierReflections.description": "Las barreras de flechas naranjas ya no aparecen como manchas blancas brillantes en los reflejos del coche.",
   "GRAPHICS.SunShafts": "Rayos de sol",
   "GRAPHICS.SunShafts.description": "Rayos de luz alrededor de lo que tapa el sol.",
   "GRAPHICS.AntiAliasing": "Suavizado",
@@ -102,6 +104,8 @@
   "update.availablesite": "{name} {version} está disponible en {page}",
   "MAIN.HideTakedownHud": "Ocultar HUD en derribos",
   "MAIN.HideTakedownHud.description": "Oculta el HUD mientras la cámara muestra un coche de policía destrozado.",
+  "MAIN.HideAutolog": "Ocultar tiempos de Autolog",
+  "MAIN.HideAutolog.description": "Oculta la comparación con el líder de la etapa o el amigo más cercano. El tiempo y la posición siguen visibles.",
   "MAIN.HudAspectRatioConstraint": "Relación de aspecto del HUD",
   "HUD.Auto": "Auto (bordes de pantalla)",
   "MAIN.HudAspectRatioConstraint.description": "Auto coloca los elementos laterales del HUD en los bordes de la pantalla. Una relación los limita a un área centrada."

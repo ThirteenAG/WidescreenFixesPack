@@ -77,7 +77,7 @@ export bool IsCinebotDrivingView()
 {
     return vCameraStack.empty() || std::ranges::any_of(vCameraStack, [](const auto& mode)
     {
-        return mode.ends_with("chaseMode") || mode.ends_with("lookBackMode");
+        return mode.ends_with("chaseMode") || mode.ends_with("lookBackMode") || mode.ends_with("hoodMode") || mode.ends_with("bumperMode");
     });
 }
 

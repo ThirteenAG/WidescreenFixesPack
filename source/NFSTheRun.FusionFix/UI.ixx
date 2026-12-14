@@ -149,6 +149,64 @@ public:
                 });
             }
 
+            {
+                // A held direction moves the selection on again after six updates that count its time and a seventh that
+                // only moves, so every 0.23 seconds at 30 frames per second. Above that the updates are shorter and it
+                // moves every 0.19 seconds, before the car selection's slide to the next car has ended. A held direction
+                // is updated as often as at 30 frames per second.
+                static bool update = true;
+                auto actions = hook::pattern("85 DB 0F 84 ? ? ? ? 56 57 33 FF 8B 33 6A 00 6A 01 57");
+                static auto UpdateActionsHook = safetyhook::create_mid(actions.get_first(), [](SafetyHookContext& regs)
+                {
+                    constexpr float step = 1.0f / 30.0f;
+                    static float time = 0.0f;
+                    auto& frameTime = *(float*)(regs.esp + 0x18);
+                    update = frameTime >= step * 0.95f;
+                    if (update)
+                        return;
+
+                    time += frameTime;
+                    update = time >= step;
+                    if (update)
+                    {
+                        time = std::fmod(time, step);
+                        frameTime = step;
+                    }
+                });
+                auto held = hook::pattern("F3 0F 10 40 10 0F 57 C9 0F 2F C1 0F 82 ? ? ? ? F3 0F 10 50 18");
+                static auto nextHeldAction = (uintptr_t)held.get_first(17) + *held.get_first<int32_t>(13);
+                static auto HeldActionHook = safetyhook::create_mid(held.get_first(), [](SafetyHookContext& regs)
+                {
+                    if (!update)
+                        regs.eip = nextHeldAction;
+                });
+            }
+
+            {
+                // The menus are movies with 30 frames per second. The next one comes once the added up times of the game's
+                // frames reach its length, which is every second frame at 60 frames per second. The times are never exact
+                // though: when the sum ends up right at that length, it's reached a frame early or late every now and then,
+                // and the menu stutters until the sum has drifted away from there. With the length close to a whole number
+                // of frames, the sum is moved to half a frame from that point, by a small part of a frame at a time.
+                auto advance = hook::pattern("F3 0F 11 86 18 01 00 00 E8 ? ? ? ? 8B AE 94 24 00 00");
+                static auto AdvanceMovieHook = safetyhook::create_mid(advance.get_first(), [](SafetyHookContext& regs)
+                {
+                    static float average = 0.0f;
+                    const float frameTime = *reinterpret_cast<const float*>(regs.esp + 0x68);
+                    const float length = *reinterpret_cast<const float*>(regs.esi + 0x11C);
+                    if (frameTime <= 0.0f || length <= 0.0f)
+                        return;
+                    average = average > 0.0f ? std::lerp(average, std::min(frameTime, average * 2.0f), 0.05f) : frameTime;
+
+                    auto& sum = regs.xmm0.f32[0];
+                    const float over = sum - length;
+                    const float frames = length / average;
+                    if (over < 0.0f || over >= length || frames < 0.96f || std::fabs(frames - std::round(frames)) > 0.04f)
+                        return;
+                    sum += std::clamp(average * 0.5f - over, average * -0.05f, average * 0.05f);
+                });
+            }
+
             auto bSkipIntro = FixSettings().Int("MAIN.SkipIntro") != 0;
 
             if (bSkipIntro)
