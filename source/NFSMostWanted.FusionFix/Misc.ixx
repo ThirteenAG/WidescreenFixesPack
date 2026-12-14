@@ -2,6 +2,7 @@ module;
 
 #include <stdafx.h>
 #include "FixSettings.hpp"
+#include "Shared/NFS/SimulationStep.hpp"
 
 export module Misc;
 
@@ -72,10 +73,11 @@ namespace IntroMovies
 
 // Frame rate. The game simulates in fixed steps and draws one frame per step: it waits until a step's
 // time has passed, then runs the steps due. The step is 1/60 s, which capped the game at 60 FPS. The
-// step is set to the frame rate limit, so the game runs smoothly at any refresh rate.
+// step is close to the frame rate limit, so the game runs smoothly at any refresh rate, and the steps of
+// every frame cover exactly the frame's time.
 namespace FrameRate
 {
-    float fStepTime = 1.0f / 60.0f;
+    float fStepTime = 1.0f / 60.0f;     // of the frame rate limit
 
     LARGE_INTEGER Frequency = []() { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return f; }();
     LONGLONG NextFrame = 0;     // when the next frame is due
@@ -127,19 +129,62 @@ namespace FrameRate
 
     // Sim::Service: waits for the frame and runs the simulation steps due. The game slept for whole
     // milliseconds and measured with the time of the previous frames (the game's clock advances at the end
-    // of a frame), so frames came early and late and got 0, 1 or 2 steps: the game judders above 60 FPS.
-    // This waits on the real clock, and the steps are the game's elapsed time in steps, rounded to the
-    // nearest step with the rest carried over: a frame on time always gets one step, and the simulation
-    // still follows the game's clock over time.
+    // of a frame), so frames came early and late and got 0, 1 or 2 steps: the car and the camera stopped or
+    // jumped although the frames were shown evenly. This waits on the real clock, and the step length is set
+    // for every frame so that its steps cover the frame's time.
     void* GetTime = nullptr;                                        // thiscall (int32_t* ticks), 4000 ticks per second
     void* RunSteps = nullptr;                                       // thiscall (unsigned steps), at most 6 steps
+    constexpr int MaxSteps = 6;
+    GameRef<int32_t> OnlineState;
+    constexpr int32_t OnlineStateRacing = 5;
+    GameRef<uintptr_t> Simulation;                                  // the running simulation, with its step time at +0x18
+
+    // The frame time is measured when the game starts a frame, which varies more than the time the frame is shown.
+    // The game advances by the average frame time instead, with the difference to real time worked in slowly. A
+    // frame that took much longer or shorter is a hitch: the game advances by its time, and the average of the
+    // frames around it stays, until a few of them in a row show that the frame rate changed.
+    class FrameClock
+    {
+        float average{ 0.0f };
+        float lag{ 0.0f };          // how far the time given out is behind real time
+        int hitches{ 0 };
+
+    public:
+        float Advance(float elapsed)
+        {
+            if (average <= 0.0f)
+                average = elapsed;
+
+            if (elapsed > average * 1.75f || elapsed < average / 3.0f)
+            {
+                if (++hitches >= 3)
+                    average = elapsed;
+                return elapsed;
+            }
+
+            hitches = 0;
+            average += (elapsed - average) * 0.05f;
+            float advance = std::max(average + lag * 0.1f, 0.0f);
+            if (std::abs(lag + elapsed - advance) > average * 2.0f)
+                advance = std::max(elapsed + lag, 0.0f);
+            lag += elapsed - advance;
+            return advance;
+        }
+    } Clock;
+
+    void SetStepTime(uintptr_t sim, float step)
+    {
+        *reinterpret_cast<float*>(sim + 0x20) = step;
+        if (*Simulation)
+            *reinterpret_cast<float*>(*Simulation + 0x18) = step;
+    }
 
     double __fastcall SimService(uintptr_t sim, void*, uint8_t forceSteps)
     {
         auto& lastTicks = *reinterpret_cast<int32_t*>(sim + 0x14);
         auto& totalTime = *reinterpret_cast<float*>(sim + 0x18);
-        auto& fraction = *reinterpret_cast<float*>(sim + 0x1C);     // steps carried over, -0.5 to 0.5
-        float step = *reinterpret_cast<float*>(sim + 0x20);
+        auto& fraction = *reinterpret_cast<float*>(sim + 0x1C);     // steps carried over
+        auto& step = *reinterpret_cast<float*>(sim + 0x20);
 
         int32_t ticks = 0;
         reinterpret_cast<void(__thiscall*)(uintptr_t, int32_t*)>(GetTime)(sim, &ticks);
@@ -152,13 +197,35 @@ namespace FrameRate
             WaitForFrame();
 
         totalTime += elapsed;
-        float due = elapsed / step + fraction;
-        uint32_t steps = due > 0.5f ? static_cast<uint32_t>(due + 0.5f) : 0;
-        fraction = due - static_cast<float>(steps);
+        uint32_t steps = 0;
         if (forceSteps)
         {
+            SetStepTime(sim, fStepTime);
             steps = 4;
             fraction = 0.0f;
+        }
+        else if (OnlineState == OnlineStateRacing)
+        {
+            // The elapsed time is the difference between the network's and the simulation's clock: the steps keep
+            // their length, rounded to the nearest step with the rest carried over
+            SetStepTime(sim, fStepTime);
+            float due = elapsed / step + fraction;
+            steps = due > 0.5f ? static_cast<uint32_t>(due + 0.5f) : 0;
+            fraction = due - static_cast<float>(steps);
+        }
+        else if (elapsed > 0.0f)
+        {
+            float due = std::max(Clock.Advance(elapsed) + fraction * step, 0.0f);
+            SetStepTime(sim, WFPSimulationStep::Length(due, fStepTime));
+            steps = static_cast<uint32_t>(due / step);
+            if (steps > MaxSteps)
+            {
+                SetStepTime(sim, std::min(due / MaxSteps, std::max(fStepTime, 1.0f / 60.0f)));
+                steps = MaxSteps;
+                fraction = 0.0f;
+            }
+            else
+                fraction = due / step - static_cast<float>(steps);
         }
 
         reinterpret_cast<void(__thiscall*)(uintptr_t, uint32_t)>(RunSteps)(sim, steps);
@@ -466,6 +533,8 @@ public:
             FrameRate::GetTime = injector::GetBranchDestination(pattern.get_first(10)).get();
             auto runSteps = hook::range_pattern(reinterpret_cast<uintptr_t>(service), reinterpret_cast<uintptr_t>(service) + 0x100, "57 8B CE E8");
             FrameRate::RunSteps = injector::GetBranchDestination(runSteps.get_first(3)).get();
+            FrameRate::OnlineState.SetAddress(*hook::pattern("83 3D ? ? ? ? 05 57 8B F9 75 ? 56 B9").get_first<int32_t*>(2));
+            FrameRate::Simulation.SetAddress(*hook::pattern("A1 ? ? ? ? 85 C0 74 04 D9 40 1C C3 D9 05").get_first<uintptr_t*>(1));
             static auto SimServiceHook = safetyhook::create_inline(service, FrameRate::SimService);
 
             // The real time counter in 1/60 s frames (animated textures, shader time, the streamer): it counts
