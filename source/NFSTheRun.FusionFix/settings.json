@@ -126,6 +126,20 @@
       }
     },
     {
+      "id": "MAIN.TakedownCutscenes",
+      "type": "bool",
+      "default": 1,
+      "label": "@MAIN.TakedownCutscenes",
+      "description": "@MAIN.TakedownCutscenes.description",
+      "page": "display",
+      "apply": "live",
+      "presets": {
+        "vanilla": 1,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.HideTakedownHud",
       "type": "bool",
       "default": 0,

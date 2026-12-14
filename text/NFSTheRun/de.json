@@ -104,6 +104,8 @@
   "MAIN.FPSLimit.refresh": "Bildwiederholrate",
   "update.availablehub": "{name} {version} ist verfügbar. FusionFixHub öffnet sich, wenn du das Spiel beendest.",
   "update.availablesite": "{name} {version} ist auf {page} verfügbar.",
+  "MAIN.TakedownCutscenes": "Takedown-Szenen",
+  "MAIN.TakedownCutscenes.description": "Zeigt ein zerstörtes Polizeiauto in Zeitlupe. Aus behält die Rennkamera bei, und du fährst selbst weiter.",
   "MAIN.HideTakedownHud": "HUD bei Takedowns ausblenden",
   "MAIN.HideTakedownHud.description": "Blendet das HUD aus, während die Kamera ein zerstörtes Polizeiauto zeigt.",
   "MAIN.HideAutolog": "Autolog-Zeiten ausblenden",

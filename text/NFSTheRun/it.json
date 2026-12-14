@@ -104,6 +104,8 @@
   "MAIN.FPSLimit.refresh": "Frequenza dello schermo",
   "update.availablehub": "{name} {version} è disponibile. FusionFixHub si aprirà quando chiudi il gioco.",
   "update.availablesite": "{name} {version} è disponibile su {page}",
+  "MAIN.TakedownCutscenes": "Scene dei takedown",
+  "MAIN.TakedownCutscenes.description": "Mostra l'auto della polizia distrutta al rallentatore. Se disattivato, resta la visuale di gara e continui a guidare.",
   "MAIN.HideTakedownHud": "Nascondi HUD nei takedown",
   "MAIN.HideTakedownHud.description": "Nasconde l'HUD mentre l'inquadratura mostra un'auto della polizia distrutta.",
   "MAIN.HideAutolog": "Nascondi tempi Autolog",

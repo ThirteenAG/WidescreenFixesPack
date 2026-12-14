@@ -104,6 +104,8 @@
   "MAIN.FPSLimit.refresh": "Refresh rate",
   "update.availablehub": "{name} {version} is available. FusionFixHub opens when you close the game.",
   "update.availablesite": "{name} {version} is available at {page}",
+  "MAIN.TakedownCutscenes": "Takedown cutscenes",
+  "MAIN.TakedownCutscenes.description": "Shows a wrecked police car in slow motion. Off keeps the race camera and leaves you in control.",
   "MAIN.HideTakedownHud": "Hide HUD in takedowns",
   "MAIN.HideTakedownHud.description": "Hides the HUD while the camera shows a wrecked police car.",
   "MAIN.HideAutolog": "Hide Autolog times",

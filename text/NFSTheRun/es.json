@@ -104,6 +104,8 @@
   "MAIN.FPSLimit.refresh": "Frecuencia de pantalla",
   "update.availablehub": "{name} {version} está disponible. FusionFixHub se abrirá al cerrar el juego.",
   "update.availablesite": "{name} {version} está disponible en {page}",
+  "MAIN.TakedownCutscenes": "Escenas de derribo",
+  "MAIN.TakedownCutscenes.description": "Muestra el coche de policía destrozado a cámara lenta. Desactivado, se mantiene la cámara de carrera y sigues conduciendo.",
   "MAIN.HideTakedownHud": "Ocultar HUD en derribos",
   "MAIN.HideTakedownHud.description": "Oculta el HUD mientras la cámara muestra un coche de policía destrozado.",
   "MAIN.HideAutolog": "Ocultar tiempos de Autolog",
