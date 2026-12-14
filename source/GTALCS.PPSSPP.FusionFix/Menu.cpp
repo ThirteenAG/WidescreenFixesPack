@@ -373,7 +373,8 @@ const uint16_t* ValueText(uintptr_t, int option) {
     if (settings.MenuLanguage() != TextLanguage::English) return empty;
     static const uint16_t unavailable[] = {'U','N','A','V','A','I','L','A','B','L','E',0};
     static const uint16_t pressAgain[] = {'P','R','E','S','S',' ','A','G','A','I','N',0};
-    static const uint16_t pressX[] = {'P','R','E','S','S',' ','X',0};
+    // The game's fonts hold the picture of the Cross button at this character; it follows the icon set.
+    static const uint16_t pressCross[] = {'P','R','E','S','S',' ',0xE2,0};
     static const uint16_t inUse[] = {'I','N',' ','U','S','E',0};
     auto& out = values[option - FrameRate];
     const uint16_t* source = nullptr;
@@ -398,10 +399,10 @@ const uint16_t* ValueText(uintptr_t, int option) {
         return names[shownPreset < 0 ? 3 : shownPreset];
     }
     else if (option == ApplyPreset) {
-        return shownPreset < 0 ? empty : confirmPreset ? pressAgain : PresetMatches(shownPreset) ? inUse : pressX;
+        return shownPreset < 0 ? empty : confirmPreset ? pressAgain : PresetMatches(shownPreset) ? inUse : pressCross;
     }
     else if (option == FixDefaults) {
-        return confirmDefaults ? pressAgain : DefaultsMatch() ? inUse : pressX;
+        return confirmDefaults ? pressAgain : DefaultsMatch() ? inUse : pressCross;
     }
     else if (option == CutsceneBorders) {
         static const uint16_t borders[][12] = {{'O','F','F',0}, {'L','E','T','T','E','R','B','O','X',0},

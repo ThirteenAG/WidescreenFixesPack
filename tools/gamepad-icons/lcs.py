@@ -1,28 +1,28 @@
-"""Offline converter for the help text icons of GTALCS.PPSSPP.FusionFix.
+"""Offline converter for the help text icons and the controller picture of GTALCS.PPSSPP.FusionFix.
 
 The help boxes, subtitles and mission text of Liberty City Stories use the font
-texture font1, whose last row holds the button pictures. This adds a font1 entry
-to every set file in the plugin's icons folder, drawn from the PPSSPP replacement
-art in textures/GTAVCS/replacements/buttons/<set>. The other entries are kept.
+texture font1, whose last row holds the button pictures. This writes the entries of
+font1 and of the controller picture in every set file in the plugin's icons folder,
+drawn from the PPSSPP replacement art in textures/GTAVCS/replacements/buttons/<set>.
+The other entries are kept.
 
 All 16 colours of the font are in use, but a few dark greys are nearly the same:
 the letters share the remaining ones, which frees colours for the pictures.
 
---original is the raster of font1 as the game loads it: 256x256, 4-bit, swizzled,
-followed by its palette.
+The original rasters come from a running game: --originals points at a folder with
+font1.raw, fe_controller_new.raw and an info.json, as for convert.py.
 
-usage: python tools/gamepad-icons/lcs.py --original font1.raw [--preview out.png]
+usage: python tools/gamepad-icons/lcs.py --originals DIR [--preview out.png]
 """
-import argparse, glob, os, struct, sys
+import argparse, glob, json, os, struct, sys
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import png
-from convert import ROOT, SETS, decode, distance, encode, quantize, resize, runs
+from convert import ROOT, SETS, convert, decode, encode, entry, paint, palette, resize, share
 
 ART = os.path.join(ROOT, 'textures', 'GTAVCS', 'replacements', 'buttons')
 ICONS = os.path.join(ROOT, 'data', 'GTALCS.PPSSPP.FusionFix', 'memstick', 'PSP', 'PLUGINS', 'GTALCS.PPSSPP.FusionFix', 'icons')
-NAME = b'font1'
-INFO = {'levels': 1, 'w': 256, 'h': 256, 'stride': 128, 'depth': 4, 'flags': 0x4504, 'bytes': 32832}
+FONT, CONTROLLER = 'font1', 'fe_controller_new'
 TOP, CELL = 240, 16
 # Art file, width and height of the game's own picture inside its 16x16 cell.
 CELLS = [('triangle', 15, 15), ('square', 15, 15), ('cross', 15, 15), ('circle', 15, 15), ('left', 13, 15), ('down', 14, 13), ('right', 12, 15)]
@@ -39,21 +39,11 @@ def picture(folder, name, width, height):
     scale = min(width / art.shape[1], height / art.shape[0])
     w, h = round(art.shape[1] * scale), round(art.shape[0] * scale)
     small = resize(np.repeat(np.repeat(art, h, 0), w, 1), h, w)
+    small[small[..., 3] < 64] = 0  # the font has no faint colours, they would become specks
     cell = np.zeros((CELL, CELL, 4))
     x, y = (width - w) // 2, (height - h + 1) // 2
     cell[y:y + h, x:x + w] = small
     return cell
-
-
-def palette(pixels, pal):
-    """Start from the colours the letters lack the most, so that every button keeps its own one."""
-    pal = pal.astype(np.float64).copy()
-    known = [k for k in range(16) if k not in FREE]
-    chroma = np.ptp(pixels[:, :3], axis=1) * pixels[:, 3] / 255.0
-    for k in FREE:
-        pal[k] = pixels[(distance(pixels, pal[known]).min(1) * (16.0 + chroma)).argmax()]
-        known.append(k)
-    return quantize(pixels, pal, FREE)
 
 
 def entries(blob):
@@ -68,30 +58,28 @@ def entries(blob):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--original', required=True)
+    ap.add_argument('--originals', required=True)
     ap.add_argument('--preview')
     a = ap.parse_args()
-    raw = open(a.original, 'rb').read()
-    assert len(raw) == INFO['bytes']
-    (index,), pal, lay, pal_off = decode(raw, INFO)
-    kept = [k for k in range(16) if k not in FREE]
-    shared = np.arange(16)
-    shared[FREE] = np.array(kept)[distance(pal[FREE].astype(float), pal[kept].astype(float)).argmin(1)]
+    info = json.load(open(os.path.join(a.originals, 'info.json')))
+    raw = {name: open(os.path.join(a.originals, name + '.raw'), 'rb').read() for name in (FONT, CONTROLLER)}
+    (index,), pal, lay, pal_off = decode(raw[FONT], info[FONT])
+    shared = share(pal, FREE)
     previews = []
     for code, folder in SETS:
-        row = np.concatenate([picture(folder, *cell) for cell in CELLS], 1)
-        colours = palette(row.reshape(-1, 4), pal)
+        cells = [picture(folder, *cell) for cell in CELLS]
+        row = np.concatenate(cells, 1)
+        owner = np.repeat(np.arange(len(cells)), CELL)[None].repeat(CELL, 0)
+        colours, own = palette(row, owner, len(cells), pal, FREE)
         out = shared[index].astype(np.uint8)
-        out[TOP:TOP + CELL, :row.shape[1]] = distance(row.reshape(-1, 4), colours).argmin(1).reshape(row.shape[:2])
-        new = encode([out], colours, lay, pal_off, INFO['bytes'])
-        changed = runs(raw, new)
-        entry = NAME.ljust(32, b'\0') + struct.pack('<BBBBhHII', 8, 8, INFO['depth'], INFO['levels'], INFO['stride'],
-                                                    INFO['flags'], INFO['bytes'], len(changed))
-        for offset, data in changed:
-            entry += struct.pack('<II', offset, len(data)) + data
-            entry += b'\0' * (-len(entry) % 4)
+        out[TOP:TOP + CELL, :row.shape[1]] = paint(row, owner, colours, own)
+        font = encode([out], colours, lay, pal_off, info[FONT]['bytes'])
+        art = png.read(os.path.join(ART, folder, CONTROLLER + '.png'))
+        controller = convert(CONTROLLER, info[CONTROLLER], raw[CONTROLLER], art, None)[0]
+        new = {name: entry(name, info[name], raw[name], data) for name, data in ((CONTROLLER, controller), (FONT, font))}
         path = os.path.join(ICONS, code + '.bin')
-        blob = b''.join(e for e in entries(open(path, 'rb').read()) if e[:32].rstrip(b'\0') != NAME) + entry
+        old = {e[:32].rstrip(b'\0').decode(): e for e in entries(open(path, 'rb').read())}
+        blob = b''.join({**old, **new}.values())
         open(path, 'wb').write(blob)
         print(code, len(blob), 'bytes')
         previews.append(colours[out][TOP - 40:TOP + CELL])
