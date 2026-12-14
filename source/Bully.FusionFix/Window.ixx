@@ -186,6 +186,11 @@ export namespace BullyWindow
             return DISP_CHANGE_SUCCESSFUL;
         if (!Window)
             return ChangeDisplaySettingsA(mode, flags);
+        // The game fills in the mode on its stack and leaves the size of the driver data behind the structure unset.
+        // ChangeDisplaySettingsA ignores that size; ChangeDisplaySettingsExA copies that many bytes, which can run past
+        // the end of the stack.
+        if (mode)
+            mode->dmDriverExtra = 0;
         auto monitor = Monitor();
         return ChangeDisplaySettingsExA(monitor.szDevice, mode, nullptr, flags, nullptr);
     }
