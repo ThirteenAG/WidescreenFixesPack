@@ -14,6 +14,35 @@ void DrawFocusedImage(void* item) { ImageBackground(item); focusedImageHook.call
 template<uintptr_t Reference, Anchor Mode, class Signature=void()>
 void Phase() { console::portable::StoryDrawPhase<Drawing,Reference,Mode,Signature>::Install(Address<Reference>()); }
 
+// World sprites: CSprite::CalcScreenCoors gives a width for the original 480x272 display.
+SafetyMipsInline screenCoorsHook;
+SafetyMipsMid rotateSpriteHook;
+float SpriteRatio() { return (480.0f / 272.0f) / Drawing::settings.aspect; }
+int NativeScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
+{
+    return screenCoorsHook.call<int>(position, screen, width, height, farClip);
+}
+int ScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
+{
+    const int visible = NativeScreenCoors(position, screen, width, height, farClip);
+    if (visible)
+    {
+        *width *= SpriteRatio();
+    }
+    return visible;
+}
+// Clouds and rotating particles are turned in screen pixels, after their width was
+// corrected. Turn them as if pixels were square, so that their shape stays the same at
+// every angle. Trails get their angle from the screen and keep it.
+void RotateSprite(SafetyMipsContext& regs)
+{
+    if (regs.ra != Address<0x888D8A8>() + 8 && regs.ra != Address<0x8902DF0>() + 8)
+    {
+        return;
+    }
+    regs.f0 *= SpriteRatio();
+    regs.f15 /= SpriteRatio();
+}
 }
 void InstallDrawing() {
     Drawing::Install({Address<0x8AF47C0>(),Address<0x8AF4B70>(),Address<0x8AF4EE4>(),Address<0x8AF49B4>(),Address<0x8AF4D64>(),Address<0x8AF4E54>(),
@@ -22,6 +51,10 @@ void InstallDrawing() {
     Drawing::anchor=Anchor::None;
     imageHook=safetymips::create_inline(Address<0x8904384>(),DrawImage);
     focusedImageHook=safetymips::create_inline(Address<0x890441C>(),DrawFocusedImage);
+    screenCoorsHook=safetymips::create_inline(Address<0x8AA82D4>(),ScreenCoors);
+    rotateSpriteHook=safetymips::create_mid<&RotateSprite>(Address<0x8AAA530>());
+    // The lock-on marker is corrected where it is drawn.
+    injector::MakeCALL(Address<0x8A185C8>(),NativeScreenCoors);
     Phase<0x893570C,Anchor::Center,void(const char*,const char*,const char*,bool)>();
     Phase<0x8935AA4,Anchor::Center,void()>();
     Phase<0x89372C0,Anchor::Center,void()>();

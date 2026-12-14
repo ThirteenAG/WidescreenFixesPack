@@ -84,6 +84,35 @@ uint64_t TranslucentSprite(uint8_t red, uint8_t green, uint8_t blue, int16_t int
     }
     return spriteHook.call<uint64_t>(red, green, blue, intensity, alpha, x, y, z, halfWidth, halfHeight, recipZ);
 }
+// World sprites: CSprite::CalcScreenCoors gives a width for the original 480x272 display.
+SafetyMipsInline screenCoorsHook;
+SafetyMipsMid rotateSpriteHook;
+float SpriteRatio() { return (480.0f / 272.0f) / Drawing::settings.aspect; }
+int NativeScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
+{
+    return screenCoorsHook.call<int>(position, screen, width, height, farClip);
+}
+int ScreenCoors(const float* position, float* screen, float* width, float* height, uint8_t farClip)
+{
+    const int visible = NativeScreenCoors(position, screen, width, height, farClip);
+    if (visible)
+    {
+        *width *= SpriteRatio();
+    }
+    return visible;
+}
+// Clouds and rotating particles are turned in screen pixels, after their width was
+// corrected. Turn them as if pixels were square, so that their shape stays the same at
+// every angle. Trails get their angle from the screen and keep it.
+void RotateSprite(SafetyMipsContext& regs)
+{
+    if (regs.ra != Address<0x8837180>() + 8 && regs.ra != Address<0x899C1B0>() + 8)
+    {
+        return;
+    }
+    regs.f0 *= SpriteRatio();
+    regs.f15 /= SpriteRatio();
+}
 }
 void InstallDrawing() {
     menu_font::Initialize();
@@ -101,6 +130,11 @@ void InstallDrawing() {
     Phase<0x89c2b60,Anchor::Center,void()>();
     hudHook=safetymips::create_inline(Address<0x8988940>(),Hud);
     spriteHook=safetymips::create_inline(Address<0x8A26024>(),TranslucentSprite);
+    screenCoorsHook=safetymips::create_inline(Address<0x8A25970>(),ScreenCoors);
+    rotateSpriteHook=safetymips::create_mid<&RotateSprite>(Address<0x8A27A60>());
+    // The lock-on marker and the text of the pickup labels are corrected where they are drawn.
+    injector::MakeCALL(Address<0x8869754>(),NativeScreenCoors);
+    injector::MakeCALL(Address<0x8A85BD0>(),NativeScreenCoors);
     Phase<0x898e624,Anchor::Center,void()>();
     Phase<0x89870bc,Anchor::TopRight,int(int16_t)>();
     Phase<0x8987568,Anchor::TopRight,int(int16_t)>();

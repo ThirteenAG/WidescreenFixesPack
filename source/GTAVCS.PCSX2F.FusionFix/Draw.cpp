@@ -27,13 +27,23 @@ safetymips::GameInline<void(const Rect*, const Color*, bool)> drawSolid;
 safetymips::GameInline<void(const uint16_t*, int, int, const Color*, const Rect*, int)> printText;
 safetymips::GameInline<uint64_t(uint8_t, uint8_t, uint8_t, int16_t, uint8_t,
                                float, float, float, float, float)> translucentSprite;
-SafetyMipsMid manualCrosshair;
+SafetyMipsMid manualCrosshair, rotateSprite;
 
 void ManualCrosshair(SafetyMipsContext& regs) {
     // CWeaponEffects draws the manual-aim reticle outside CHud, directly into
     // the 640x448 framebuffer. Account for its displayed pixel aspect without
     // moving the aim point or applying the HUD layout transform a second time.
     regs.f15 = regs.f16 * (640.0f / 448.0f) / settings.aspect;
+}
+
+// Clouds and rotating particles are turned in framebuffer pixels, after their width was
+// divided by the display aspect. Turn them as at 4:3, so that their shape stays the same
+// at every angle. Trails get their angle from the screen and keep it.
+void RotateSprite(SafetyMipsContext& regs) {
+    if (regs.ra != 0x18D72C + 8 && regs.ra != 0x1EB734 + 8) return;
+    const float ratio = (4.0f / 3.0f) / settings.aspect;
+    regs.f16 *= ratio;
+    regs.f0 /= ratio;
 }
 
 bool FullWidth(const Rect& rect, bool physical) {
@@ -234,5 +244,6 @@ void InstallDrawing() {
     printText = safetymips::create_inline_game(0x3F3D88, PrintText);
     translucentSprite = safetymips::create_inline_game(0x3A03A8, RenderTranslucentSprite);
     manualCrosshair = safetymips::create_mid<&ManualCrosshair>(0x319408);
+    rotateSprite = safetymips::create_mid<&RotateSprite>(0x3A19A4);
 }
 }

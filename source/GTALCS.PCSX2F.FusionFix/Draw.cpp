@@ -24,7 +24,7 @@ safetymips::GameInline<uint64_t(const Rect*, const Color*, bool)> drawSolid;
 safetymips::GameInline<uint64_t()> doFade;
 safetymips::GameInline<uint64_t(uint8_t, uint8_t, uint8_t, int16_t, uint8_t,
                                float, float, float, float, float, float)> translucentSprite;
-SafetyMipsMid manualCrosshair;
+SafetyMipsMid manualCrosshair, rotatingParticleHook, rotateSprite;
 bool artworkBackdrop = true;
 
 void ManualCrosshair(SafetyMipsContext& regs) {
@@ -33,6 +33,21 @@ void ManualCrosshair(SafetyMipsContext& regs) {
     // (widescreen preference), height f16 is 14. Derive the width from the real
     // display aspect so the reticle stays round, as VCS does at 0x319408.
     regs.f15 = regs.f16 * (640.0f / 448.0f) / settings.aspect;
+}
+
+// Clouds and rotating particles are turned in framebuffer pixels, after their width was
+// divided by the display aspect. Turn them as at 4:3, so that their shape stays the same
+// at every angle. Trails get their angle from the screen and keep it; they share a call
+// with the rotating particles.
+bool rotatingParticle = false;
+void RotatingParticle(SafetyMipsContext&) { rotatingParticle = true; }
+void RotateSprite(SafetyMipsContext& regs) {
+    const bool turned = rotatingParticle || regs.ra == 0x16B97C + 8;
+    rotatingParticle = false;
+    if (!turned) return;
+    const float ratio = (4.0f / 3.0f) / settings.aspect;
+    regs.f16 *= ratio;
+    regs.f0 /= ratio;
 }
 
 bool FullWidth(const Rect& rect, bool physical) {
@@ -204,5 +219,7 @@ void InstallDrawing() {
     doFade = safetymips::create_inline_game(0x1F4280, DoFade);
     translucentSprite = safetymips::create_inline_game(0x2E0498, RenderTranslucentSprite);
     manualCrosshair = safetymips::create_mid<&ManualCrosshair>(0x2B660C);
+    rotatingParticleHook = safetymips::create_mid<&RotatingParticle>(0x1CFA3C);
+    rotateSprite = safetymips::create_mid<&RotateSprite>(0x2E1404);
 }
 }
