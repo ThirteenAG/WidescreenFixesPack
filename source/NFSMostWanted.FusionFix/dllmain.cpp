@@ -51,7 +51,7 @@ void __cdecl MiniMainLoop()
 void Init()
 {
     NFSCursor::Initialize();
-    NFSDeviceLoss::Install(false);
+    NFSDeviceLoss::Install(true);
     {
         auto count = *hook::pattern("8B 35 ? ? ? ? 81 FE 00 10 00 00").get_first<uint32_t*>(2);
         auto models = *hook::pattern("6B F6 44 81 C6 ? ? ? ? 8B 46 10").get_first<uint8_t*>(5);
