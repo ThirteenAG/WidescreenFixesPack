@@ -11,6 +11,7 @@ import Graphics;
 import AimWalk;
 import Controls;
 import MenuKeys;
+import Preparation;
 import KnifeParry;
 import Menu;
 import SplitScreen;
@@ -40,6 +41,7 @@ void Init()
     AimWalk::Init();
     Controls::Init();
     MenuKeys::Init();
+    Preparation::Init();
     KnifeParry::Init();
     Menu::Init();
     SplitScreen::Init();

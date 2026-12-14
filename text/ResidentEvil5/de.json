@@ -34,6 +34,8 @@
   "ModernControls.description": "Steuerung wie in Resident Evil 6: freie Schulterkamera, Bewegung relativ zur Kamera, Gehen beim Zielen, mit dem Messer, beim Nachladen und Waffenwechsel, Nachladen mit einer Taste, schnelle Wende und Ausweichen. Gamepad und Tastatur/Maus.",
   "KnifeParry": "Messer-Parade",
   "KnifeParry.description": "Schwinge oder ziehe das Messer kurz bevor ein Nahkampfangriff oder Griff trifft, um ihn abzuwehren: Der Gegner taumelt und kann mit einem Nahkampfangriff getroffen werden. Ein Griff, der dich schon hält, lässt sich nicht parieren.",
+  "StartOnReady": "Mit „Fertig“ beginnen",
+  "StartOnReady.description": "Die Gegenstandsverwaltung vor dem Spielstart öffnet sich mit dem Cursor auf „Fertig“ statt auf „Verwalten“, sodass mehrfaches Bestätigen das Spiel startet. Im Hauptmenü beginnt sie weiterhin auf „Verwalten“.",
   "ForceLaserSight": "Laservisier mit Tastatur/Maus",
   "ForceLaserSight.description": "Zielt auch mit Tastatur/Maus mit dem Laservisier der Waffe: Statt des Fadenkreuzes wird der Laser gezeigt, sein Punkt zeigt, wo die Schüsse treffen, auf Gegnern ebenso wie auf Wänden und Objekten.",
   "WFP_PLUGINS": "Plugins",

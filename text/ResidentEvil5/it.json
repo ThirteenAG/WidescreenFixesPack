@@ -34,6 +34,8 @@
   "ModernControls.description": "Comandi come in Resident Evil 6: telecamera libera sopra la spalla, movimento relativo alla telecamera, camminata mirando, con il coltello, ricaricando e cambiando arma, ricarica con un tasto, inversione rapida e schivate. Gamepad e tastiera/mouse.",
   "KnifeParry": "Parata col coltello",
   "KnifeParry.description": "Colpisci o estrai il coltello appena prima che un attacco corpo a corpo o una presa vada a segno per bloccarlo: il nemico barcolla e può essere colpito con un attacco corpo a corpo. Una presa già in atto non si può parare.",
+  "StartOnReady": "Inizia da Pronto",
+  "StartOnReady.description": "La schermata di gestione degli oggetti prima della partita si apre con il cursore su Pronto invece che su Organizza, così confermando più volte si avvia la partita. Nel menu principale parte ancora da Organizza.",
   "ForceLaserSight": "Mirino laser con tastiera/mouse",
   "ForceLaserSight.description": "Mira anche con tastiera/mouse con il mirino laser dell'arma: il laser sostituisce il reticolo e il suo punto mostra dove arrivano i colpi, sui nemici come su muri e oggetti.",
   "WFP_PLUGINS": "Plugin",

@@ -34,6 +34,8 @@
   "ModernControls.description": "Controls like Resident Evil 6: a free over-the-shoulder camera, movement relative to the camera, walking while aiming, using the knife, reloading and switching weapons, one-button reload, quick turn and dodges. Pad and keyboard/mouse.",
   "KnifeParry": "Knife Parry",
   "KnifeParry.description": "Swing or raise the knife just before an enemy's melee attack or grab lands to block it: the enemy staggers and can be hit with a melee attack. A grab that already holds you can't be parried.",
+  "StartOnReady": "Start on Ready",
+  "StartOnReady.description": "The item management screen shown before play opens with the cursor on Ready instead of Organize, so confirming repeatedly starts the game. Item Management in the main menu still starts on Organize.",
   "ForceLaserSight": "Laser Sight with Keyboard/Mouse",
   "ForceLaserSight.description": "Aim with the weapon's laser sight on keyboard/mouse too: the laser shows instead of the crosshair, its dot marks where the shots land, on enemies and on walls and objects alike.",
   "WFP_PLUGINS": "Plugins",

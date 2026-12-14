@@ -147,9 +147,10 @@ export namespace SplitScreen
         return std::min(1280.0f, ViewWidth.load() / scale);
     }
 
-    // How far the HUD elements at the sides of a player's HUD box move outwards (layout units) so that they sit at the
-    // edges of the box of the given aspect in the player's view (0 = the whole view)
-    float HudShift(float aspect)
+    // How far the HUD element at x moves to the right (layout units). Those in the outer thirds of a player's HUD box
+    // spread to the edges of the box of the given aspect in the player's view (0 = the whole view). The game places some
+    // others outside of the HUD box, by their distance to the edges of a view 1280 units wide; they keep that distance.
+    float HudShift(float x, float aspect)
     {
         const float scale = BoxScale.load();
         if (!IsActive() || !(scale > 0.0f))
@@ -157,7 +158,14 @@ export namespace SplitScreen
         float target = ViewWidth.load();
         if (aspect > 0.0f)
             target = std::min(target, ViewHeight.load() * aspect);
-        return (target - BoxPixels.load()) / (2.0f * scale);
+        const float boxX = Field<float>(Cameras, 0x307C);
+        const float boxW = BoxPixels.load() / scale;
+        const float edge = x < 640.0f ? -0.5f : 0.5f;
+        if (x < boxX || x > boxX + boxW)
+            return (target / scale - 1280.0f) * edge;
+        if (x < boxX + boxW / 3.0f || x > boxX + boxW * 2.0f / 3.0f)
+            return (target / scale - boxW) * edge;
+        return 0.0f;
     }
 
     // How far the HUD groups at the top or bottom of a player's HUD box move outwards (layout units) so that they sit

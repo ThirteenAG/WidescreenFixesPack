@@ -107,6 +107,54 @@ namespace
         const bool off = FixSettings().Int("GRAPHICS.DepthOfField") == 0;
         (void)(off ? DofDrawHook.enable() : DofDrawHook.disable());
     }
+
+    // The softness of some levels' water: after the mirrored scene or the view below the surface is drawn, its texture is
+    // blurred with 9 samples per direction. The distance between the samples belongs to the level and is a part of the
+    // texture's width. Where it is about one pixel at the level's own texture size it is many at larger ones, and the
+    // samples show as separate copies, a grid of lines over everything with contrast. Blurs with closer samples, each
+    // with a ninth of the distance of the next one, fill the gaps first, so that the level's blur keeps its strength at
+    // any size. Levels whose samples are far apart at their own size too mean faint copies, not a blur, and stay so.
+    constexpr int WaterBlurSamples = 9;
+    constexpr float WaterBlurGap = 3.0f; // pixels between two samples that don't show yet
+
+    struct WaterBlur
+    {
+        uint8_t pad00[0x18];
+        bool enabled;
+        uint8_t pad19[0x20 - 0x19];
+        float sampleDistance;
+        uint8_t pad24[0x110 - 0x24];
+        float weights[WaterBlurSamples][4];
+        uint8_t pad1A0[0x2C8 - 0x1A0];
+        int32_t levelSize; // the level's texture size
+    };
+
+    SafetyHookInline WaterBlurHook;
+    void __fastcall BlurWater(WaterBlur* water, void*, void* context, uintptr_t texture)
+    {
+        const float distance = water->sampleDistance;
+        if (water->enabled && texture && distance * water->levelSize <= WaterBlurGap)
+        {
+            const float size = *reinterpret_cast<uint16_t*>(texture + 0x1C);
+            float closer = distance;
+            while (closer * size > WaterBlurGap)
+                closer /= WaterBlurSamples;
+            if (closer < distance)
+            {
+                float weights[WaterBlurSamples][4];
+                std::memcpy(weights, water->weights, sizeof(weights));
+                std::fill_n(&water->weights[0][0], WaterBlurSamples * 4, 1.0f / WaterBlurSamples);
+                for (; closer < distance * 0.5f; closer *= WaterBlurSamples)
+                {
+                    water->sampleDistance = closer;
+                    WaterBlurHook.thiscall<void>(water, context, texture);
+                }
+                std::memcpy(water->weights, weights, sizeof(weights));
+                water->sampleDistance = distance;
+            }
+        }
+        WaterBlurHook.thiscall<void>(water, context, texture);
+    }
 }
 
 export namespace Graphics
@@ -159,8 +207,8 @@ export namespace Graphics
 
         // GRAPHICS.WaterResolution: the water draws the mirrored scene and the view below the surface into square textures.
         // Their size comes from the level or cutscene (mostly 128, at most 512). Only the created textures are larger: the
-        // water keeps the level's value, which it compares to decide whether to create them again. The passes and the blur
-        // read their size from the texture.
+        // water keeps the level's value, which it compares to decide whether to create them again. The passes read their
+        // size from the texture.
         static const uintptr_t waterSize = FixSettings().Int("GRAPHICS.WaterResolution");
         if (waterSize)
         {
@@ -169,10 +217,12 @@ export namespace Graphics
             static auto WaterReflectionHook = safetyhook::create_mid(pattern.get(0).get<void>(6), RaiseSize);
             static auto WaterRefractionHook = safetyhook::create_mid(pattern.get(1).get<void>(6), RaiseSize);
             pattern = hook::pattern("8B 86 C8 02 00 00 6A 00 6A 00 6A 71 6A 01 50 50");
-            static auto WaterBlurHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
+            static auto WaterBlurTargetHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
             {
                 regs.eax = std::max(regs.eax, waterSize);
             });
+            pattern = hook::pattern("55 8B EC 83 E4 F8 83 EC 6C 80 79 18 00 53 56 57 89 4C 24 10 0F 84");
+            WaterBlurHook = safetyhook::create_inline(pattern.get_first(), BlurWater);
         }
     }
 }

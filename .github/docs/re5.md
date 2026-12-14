@@ -14,7 +14,7 @@
 
 - **Uroboros Mkono** — In Chapter 5-2, the weak spots open after the same flamethrower time at higher frame rates as at 30 FPS.
 - **Co-op camera** — Correct near clipping that lets the camera see through walls.
-- **Widescreen HUD** — On screens wider than 16:9 the game keeps its whole HUD in a centred 16:9 box. The fix moves the life gauges, ammo, partner status, action buttons, prompts (boxes and their text together) and the saving notice to the screen's edges, keeping their size. The inventory, map and menus stay centred as the game draws them; markers placed over characters and items stay on them.
+- **Widescreen HUD** — On screens wider than 16:9 the game keeps its whole HUD in a centred 16:9 box. The fix moves the life gauges, ammo, partner status, action buttons, prompts (boxes and their text together), the chapter title and the saving notice to the screen's edges, keeping their size. The inventory, map and menus stay centred as the game draws them; markers placed over characters and items stay on them.
 - **Menu side panels** — The black panels beside the 16:9 menus covered only part of the sides at most resolutions; they now cover them fully.
 - **Resolution limit** — The game's window could not be larger than 4096x4096, so wider or taller resolutions (5120x1440, 7680x2160, supersampled modes) were cut down to 4096. Larger sizes now work.
 - **Cutscene edge line** — With cutscene borders off a thin black line crossed the lower part of cutscenes and the opening movie. It is gone.
@@ -36,6 +36,7 @@
 - **Check for updates** — Off by default; when on, a newer version is announced in the Plugins list and FusionFixHub opens after the game exits.
 - **Skip intro** — Skip the logos and the logo movie at start-up and confirm the start-up notices that only have an OK button ("Load successful", the auto-save notice); story movies stay.
 - **Skip title prompt** — Go past the PRESS ANY KEY screen at start-up.
+- **Start on Ready** — The item management screen (Organize, Buy, Ready) shown before a chapter and after a continue opens with the cursor on Ready instead of Organize, so confirming repeatedly starts the game. In split screen it does so for both players. Item Management in the main menu still starts on Organize.
 - **Window mode** — Windowed or borderless when the game's full screen option is off.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Shadow resolution** — Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024. Needs a restart.
@@ -72,8 +73,8 @@ The game's Options menu (at the title screen and in the pause menu) has the fix'
 Field of view, Aiming field of view, Modern controls, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
 to default resets them too), and the added **PLUGINS** row lists the fix and every other loaded plugin with settings.
 Each plugin's page has its preset, its settings or a row per category that opens them, and Restore defaults for that page. The lists scroll, also with the mouse wheel, and Back returns to the row you came from. FusionFixHub and fusionfix.io change
-the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field. Modern controls, turn with the keyboard, laser sight, turn speed while moving and knife parry remain player choices. The field of view, aiming field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
-controls, turn with the keyboard, laser sight, turn speed while moving, knife parry and update check apply at once. Reopen the Plugins page after changing its language;
+the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field. Modern controls, turn with the keyboard, laser sight, turn speed while moving and knife parry remain player choices. The field of view, aiming field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
+controls, turn with the keyboard, laser sight, turn speed while moving, knife parry, start on Ready and update check apply at once. Reopen the Plugins page after changing its language;
 window mode, intro skipping and RGB lighting apply after a restart. The window mode and update check are the player's choice.
 
 ## Known limits
@@ -81,7 +82,7 @@ window mode, intro skipping and RGB lighting apply after a restart. The window m
 - The game is already Hor+ at any aspect.
 - Movies keep their proportions as the game fits them (the 16:9 logo movies with black bars at the sides on wider
   screens; the 2.35:1 opening movie with its baked bars zoomed past), so there is no movie setting.
-- The chapter title cards and the PAUSED label stay where the game places them in the 16:9 area.
+- The PAUSED label stays where the game places it in the 16:9 area.
 - The fix doesn't force a window mode: **Window mode** applies when the game's own full screen option is off.
 - The controls are the game's own (tutorial texts still describe the original controls), and the controller diagrams in the options keep their Xbox labels.
 - Modern controls: the camera and the legs are local. In online co-op the partner's game sees the character's actions,

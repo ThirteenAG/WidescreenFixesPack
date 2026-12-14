@@ -34,6 +34,8 @@
   "ModernControls.description": "Controles como en Resident Evil 6: cámara libre sobre el hombro, movimiento relativo a la cámara, caminar apuntando, con el cuchillo, recargando y cambiando de arma, recarga con un botón, giro rápido y esquivas. Mando y teclado/ratón.",
   "KnifeParry": "Parada con cuchillo",
   "KnifeParry.description": "Ataca o saca el cuchillo justo antes de que un ataque cuerpo a cuerpo o un agarre impacte para bloquearlo: el enemigo se tambalea y puede recibir un ataque cuerpo a cuerpo. Un agarre que ya te sujeta no se puede parar.",
+  "StartOnReady": "Empezar en «A punto»",
+  "StartOnReady.description": "La pantalla de gestión de objetos previa a la partida se abre con el cursor en «A punto» en lugar de «Organizar», así que confirmar varias veces inicia la partida. En el menú principal sigue empezando en «Organizar».",
   "ForceLaserSight": "Mira láser con teclado/ratón",
   "ForceLaserSight.description": "Apunta también con teclado/ratón con la mira láser del arma: el láser sustituye a la cruz y su punto muestra dónde impactan los disparos, tanto en enemigos como en paredes y objetos.",
   "WFP_PLUGINS": "Plugins",

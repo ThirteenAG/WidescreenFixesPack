@@ -461,6 +461,21 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.StartOnReady",
+      "type": "bool",
+      "default": 1,
+      "label": "@StartOnReady",
+      "description": "@StartOnReady.description",
+      "page": "gameplay",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.ConfineCursor",
       "type": "bool",
       "default": true,
