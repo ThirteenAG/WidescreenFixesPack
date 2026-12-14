@@ -287,23 +287,35 @@ export void InitFrontend()
     injector::WriteMemory<uint8_t>(weaponSecond + 1, 1, true);
 
     pattern = hook::pattern("75 ? E8 ? ? ? ? 8B 4C 24 28 89 01 8B CB E8 ? ? ? ? 89 45 00"); //0x5266C4
-    struct WeaponsOverlayHook2
+    // The places of the guns in the weapon cabinet, the portraits and the clippings, on the menus' canvas
+    struct MenuCoordinateHook
     {
         void operator()(injector::reg_pack& regs)
         {
-            **(int32_t**)(regs.esp + 0x28) = static_cast<int32_t>(static_cast<float>(**(int32_t**)(regs.esp + 0x28)) * (Screen.fWidth / (480.0f * Screen.fAspectRatio)));
-            **(int32_t**)(regs.esp + 0x2C) = static_cast<int32_t>(static_cast<float>(**(int32_t**)(regs.esp + 0x2C)) * Screen.fHeight / 448.0f);
-
-            **(int32_t**)(regs.esp + 0x28) = **(int32_t**)(regs.esp + 0x28) + static_cast<int32_t>(Screen.fHudOffsetReal);
+            auto& x = **reinterpret_cast<int32_t**>(regs.esp + 0x28);
+            auto& y = **reinterpret_cast<int32_t**>(regs.esp + 0x2C);
+            x = x * PunMenuLayout::CanvasWidth / 640;
+            y = y * PunMenuLayout::CanvasHeight / 448;
         }
     };
-    injector::MakeNOP(pattern.get_first(0), 2, true); //weapons overlay preset
-    injector::MakeInline<WeaponsOverlayHook2>(pattern.get_first(23), pattern.get_first(23 + 14)); //0x5266DB, 0x5266E9
+    injector::MakeNOP(pattern.get_first(0), 2, true); // the 640x448 coordinates are read at every resolution
+    injector::MakeInline<MenuCoordinateHook>(pattern.get_first(23), pattern.get_first(23 + 14)); //0x5266DB, 0x5266E9
 
-    pattern = hook::pattern("D8 0D ? ? ? ? D9 5C 24 18 E8 ? ? ? ? 89"); //0x47D10E
-    injector::WriteMemory<float*>(pattern.get_first<float*>(2), &Screen.fHUDScaleX, true); //weapons overlay scale
-    //pattern = hook::pattern("D8 0D ? ? ? ? E8 ? ? ? ? 8B 15 ? ? ? ? 50 6A"); //0x557FC8
-    //ProtectedGameRef<float*>{pattern.get_first<float*>(2)} = &Screen.fHUDScaleX; //videos scale
+    // The cabinet's mouse test and the icons of the equipped weapons are worked out between the drawing of the menus
+    auto weaponHitTest = hook::pattern("2B F8 2B EA 89 7C 24 28 89 6C 24 2C E8 ? ? ? ? 89 44 24 18").get_first<uint8_t>(); //0x47CEB7
+    injector::MakeCALL(weaponHitTest + 0x0C, PunMenuLayout::GetCanvasWidth, true);
+    injector::MakeCALL(weaponHitTest + 0x23, PunMenuLayout::GetCanvasHeight, true);
+    auto equippedIcons = hook::pattern("83 EC 08 53 56 57 E8 ? ? ? ? 2D 80 02 00 00 99"); //0x47C910
+    injector::MakeCALL(equippedIcons.get_first(6), PunMenuLayout::GetCanvasWidth, true);
+
+    // The loading screens' hints are placed on their picture, not on the sides beside it
+    static injector::hook_back<int(__cdecl*)(int, int, const char*, int, int, int)> DrawHint;
+    auto drawHint = [](int x, int y, const char* text, int font, int blend, int flags)
+    {
+        return DrawHint.fun(PunMenuLayout::Left + x, PunMenuLayout::Top + y, text, font, blend, flags);
+    };
+    pattern = hook::pattern("57 6A 4B E8 ? ? ? ? 8B 4C 24 44"); //0x48492D
+    DrawHint.fun = injector::MakeCALL(pattern.get_first(3), static_cast<int(__cdecl*)(int, int, const char*, int, int, int)>(drawHint), true).get();
 
     pattern = hook::pattern("8B 8F 8C 00 00 00 50 53 53 51"); //0x48ADB2
     struct BackgroundHook

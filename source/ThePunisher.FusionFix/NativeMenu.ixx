@@ -127,6 +127,8 @@ export namespace PunMenu
                 enabled.push_back(available ? 1 : 0);
             }
             for (size_t i = 0; i < text.size(); ++i) Write<uint8_t>(provider, 4 + i, enabled[i] ? 0 : 1);
+            // A short list keeps its height, so the pointer also reaches the empty rows below it
+            for (size_t i = text.size(); i < disabled.size(); ++i) Write<uint8_t>(provider, 4 + i, 1);
             Write<int>(provider, 360, static_cast<int>(text.size()));
             Write<const char***>(provider, 376, slots.data());
             Write<uint8_t*>(provider, 388, enabled.data());
@@ -358,7 +360,8 @@ export namespace PunMenu
             state.labels.Publish(std::move(labels), std::move(enabled));
             state.values.Publish(std::move(values), std::move(valued));
             // Room for the longer values of the plugins between the arrows, further right of the labels
-            Write<int>(GameValues, 52, state.values.rectangle[2] + ValueRoom);
+            constexpr int margin = 20;
+            Write<int>(GameValues, 52, std::min(state.values.rectangle[2] + ValueRoom, PunMenuLayout::CanvasWidth - state.values.rectangle[0] - margin));
         }
         else
         {
@@ -402,7 +405,9 @@ export namespace PunMenu
     {
         int back = -1, row = -1, direction = -1;
         auto* hit = reinterpret_cast<void*(__thiscall*)(void*, int*, int*, int*, int)>(Native().hit)(reinterpret_cast<void*>(root), &back, &row, &direction, 0);
-        if (reinterpret_cast<uintptr_t>(hit) == list && row >= 0) Select(list, row);
+        // A click on a value or its arrows belongs to the setting on the same row
+        const auto clicked = reinterpret_cast<uintptr_t>(hit);
+        if (row >= 0 && (clicked == list || (list == GameLabels && clicked == GameValues))) Select(list, row);
         return { Press(input, 1) || back == 0, Press(input, 28) || back == 1 || row >= 0,
                  Repeat(input, 203) || direction == 0, Repeat(input, 205) || direction == 1 };
     }
@@ -655,7 +660,6 @@ export namespace PunMenu
         const auto address = reinterpret_cast<uintptr_t>(root);
         lastScreenDraw = GetTickCount64();
         UpdateDraw(address);
-        PunMenuLayout::Scope layout(address);
         auto& state = Get();
         const bool options = address == Options && !state.open && state.options.bound;
         const bool settings = address == GameSettings && state.labels.bound && state.values.bound;

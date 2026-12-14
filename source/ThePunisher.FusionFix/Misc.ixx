@@ -111,7 +111,6 @@ void InitPatches()
     Screen.Width43 = static_cast<int32_t>(Screen.fHeight * (4.0f / 3.0f));
     Screen.fAspectRatio = (Screen.fWidth / Screen.fHeight);
     Screen.fAspectRatioDiff = 1.0f / (Screen.fAspectRatio / (4.0f / 3.0f));
-    Screen.fHUDScaleX = 1.0f / Screen.fWidth * (Screen.fHeight / 480.0f);
     Screen.fHudOffset = ((480.0f * Screen.fAspectRatio) - 640.0f) / 2.0f;
     Screen.fHudOffsetReal = (Screen.fWidth - Screen.fHeight * (4.0f / 3.0f)) / 2.0f;
 
@@ -143,9 +142,6 @@ void InitPatches()
         Screen.PresetHeight = 960;
         break;
     }
-
-    Screen.PresetFactorX = Screen.fWidth / static_cast<float>(Screen.PresetWidth);
-    Screen.PresetFactorY = Screen.fHeight / static_cast<float>(Screen.PresetHeight);
 
     InitHud();
 

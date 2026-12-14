@@ -437,6 +437,8 @@ namespace HudCanvas
         return visible;
     }
 
+    bool DialogActive = false;
+
     int __cdecl MousePosition(int* x, int* y, int* wheel)
     {
         const int result = MouseHook.ccall<int>(x, y, wheel);
@@ -444,6 +446,12 @@ namespace HudCanvas
         {
             *x = static_cast<int>(*x / Current.scaleX);
             *y = static_cast<int>(*y / Current.scaleY);
+        }
+        else if (!DialogActive)
+        {
+            // Apart from the question window, only the menus read the pointer, and they place their parts on their own canvas
+            *x -= PunMenuLayout::Left;
+            *y -= PunMenuLayout::Top;
         }
         return result;
     }
@@ -453,8 +461,8 @@ namespace HudCanvas
         // The loading screens' progress bar belongs to the layout of the menus
         SelectLayoutHook.ccall<int>(Screen.PresetWidth);
         Point progress = (*GameTable)[LOADING_PROGRESS_BAR_NOTE_NOT_A_HUD_ITEM];
-        progress.x = static_cast<int32_t>(progress.x * Screen.PresetFactorX);
-        progress.y = static_cast<int32_t>(progress.y * Screen.PresetFactorY);
+        progress.x = PunMenuLayout::Left + progress.x * PunMenuLayout::CanvasWidth / Screen.PresetWidth;
+        progress.y = PunMenuLayout::Top + progress.y * PunMenuLayout::CanvasHeight / Screen.PresetHeight;
         const int result = SelectLayoutHook.ccall<int>(LayoutWidth);
         Layout = *GameTable;
         Layout[LOADING_PROGRESS_BAR_NOTE_NOT_A_HUD_ITEM] = progress;
@@ -545,20 +553,31 @@ namespace HudCanvas
         return DialogType == tutorial;
     }
 
+    int RunDialog(int(__cdecl* function)())
+    {
+        DialogActive = true;
+        int result{};
+        if (TutorialShown())
+        {
+            Scope scope(Hud);
+            result = function();
+        }
+        else
+        {
+            result = function();
+        }
+        DialogActive = false;
+        return result;
+    }
+
     int __cdecl UpdateDialog()
     {
-        if (!TutorialShown())
-            return DialogInput.fun();
-        Scope scope(Hud);
-        return DialogInput.fun();
+        return RunDialog(DialogInput.fun);
     }
 
     int __cdecl DrawDialog()
     {
-        if (!TutorialShown())
-            return DialogDraw.fun();
-        Scope scope(Hud);
-        return DialogDraw.fun();
+        return RunDialog(DialogDraw.fun);
     }
 
     void Init()

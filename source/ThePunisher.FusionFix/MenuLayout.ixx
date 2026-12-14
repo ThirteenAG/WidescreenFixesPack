@@ -8,7 +8,7 @@ export module MenuLayout;
 
 export namespace PunMenuLayout
 {
-    inline SafetyHookInline WidthHook, HeightHook, MainDrawHook;
+    inline SafetyHookInline WidthHook, HeightHook, WidgetDrawHook;
     inline thread_local bool Drawing = false;
     inline int Width{}, Height{}, CanvasWidth{}, CanvasHeight{}, Left{}, Top{};
     inline void(__cdecl* Viewport)(int, int, int, int){};
@@ -26,17 +26,31 @@ export namespace PunMenuLayout
         return Drawing ? CanvasHeight : HeightHook.ccall<int>();
     }
 
+    inline int __cdecl GetCanvasWidth()
+    {
+        return CanvasWidth;
+    }
+
+    inline int __cdecl GetCanvasHeight()
+    {
+        return CanvasHeight;
+    }
+
     struct Scope
     {
         int x{}, y{}, width{}, height{};
+        int* widget{};
+        int widgetX{}, widgetY{};
         bool active{}, clipped{};
         explicit Scope(uintptr_t root)
         {
             if (Drawing) return;
             Drawing = active = true;
             if (CanvasWidth == Width && CanvasHeight == Height) return;
-            // Keep artwork, native clipping and mouse hit tests on the same canvas.
-            auto* widget = reinterpret_cast<int*>(root);
+            // The parts of the menu are clipped relative to its root. The mouse tests between the drawing expect the root at 0, 0.
+            widget = reinterpret_cast<int*>(root);
+            widgetX = widget[11];
+            widgetY = widget[12];
             widget[11] = Left;
             widget[12] = Top;
             widget[13] = CanvasWidth;
@@ -62,19 +76,33 @@ export namespace PunMenuLayout
             if (clipped)
             {
                 Viewport(x, y, width, height);
+                widget[11] = widgetX;
+                widget[12] = widgetY;
             }
         }
     };
 
-    inline uintptr_t __fastcall DrawMain(void* root, void*)
+    // Every menu screen is the root of its widgets. Some screens draw more after their common parts: the enlarged
+    // photos and clippings, the equipped weapons, the version number. All of it belongs on the canvas.
+    inline uintptr_t ScreenFrame{};
+    inline bool IsScreen(void* widget)
     {
-        Scope layout(reinterpret_cast<uintptr_t>(root));
-        return MainDrawHook.fastcall<uintptr_t>(root, nullptr);
+        constexpr int parent = 10, frame = 11;
+        return static_cast<uintptr_t*>(widget)[parent] == 0 && (*static_cast<uintptr_t**>(widget))[frame] == ScreenFrame;
+    }
+
+    inline uintptr_t __fastcall DrawWidget(void* widget, void*)
+    {
+        if (Drawing || !IsScreen(widget))
+            return WidgetDrawHook.fastcall<uintptr_t>(widget, nullptr);
+        Scope layout(reinterpret_cast<uintptr_t>(widget));
+        return WidgetDrawHook.fastcall<uintptr_t>(widget, nullptr);
     }
 
     inline void Init(int width, int height)
     {
-        auto main = hook::pattern("83 EC 0C E8 ? ? ? ? B8 ? ? ? ? 8D 48 01 8A 10 40 84 D2 75 F9 53 56 57");
+        auto widgetDraw = hook::pattern("83 EC 34 53 56 57 8D 44 24 10 50 8B F1 8D 4C 24 18 51");
+        ScreenFrame = reinterpret_cast<uintptr_t>(hook::pattern("A0 ? ? ? ? 84 C0 56 8B F1 74 16 68 F9 00 00 00").get_first());
         auto screen = hook::pattern("A1 ? ? ? ? C3 CC CC CC CC CC CC CC CC CC CC A1 ? ? ? ? C3 CC CC CC CC CC CC CC CC CC CC 83 EC 44 A1 ? ? ? ? 89 44 24 40");
         auto viewport = hook::pattern("8B 4C 24 0C 8B 54 24 04 8B 44 24 10 83 EC 18 53 8B 5C 24 24 55 56");
         auto getViewport = hook::pattern("8B 0D ? ? ? ? 8B 44 24 04 8B 54 24 08 89 08 A1 ? ? ? ? 8B 4C 24 0C 89 02");
@@ -92,6 +120,6 @@ export namespace PunMenuLayout
         Fill = reinterpret_cast<decltype(Fill)>(fill.get_first());
         WidthHook = safetyhook::create_inline(screen.get_first(), GetWidth);
         HeightHook = safetyhook::create_inline(screen.get_first(16), GetHeight);
-        MainDrawHook = safetyhook::create_inline(main.get_first(), DrawMain);
+        WidgetDrawHook = safetyhook::create_inline(widgetDraw.get_first(), DrawWidget);
     }
 }

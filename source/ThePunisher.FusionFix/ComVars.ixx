@@ -26,13 +26,10 @@ export struct Screen
     float fAspectRatio;
     float fAspectRatioDiff;
     float fDynamicScreenFieldOfViewScale;
-    float fHUDScaleX;
     float fHudOffset;
     float fHudOffsetReal;
     float fMenuOffsetRealX;
     float fMenuOffsetRealY;
     int32_t PresetWidth;
     int32_t PresetHeight;
-    float PresetFactorX;
-    float PresetFactorY;
 } Screen;
