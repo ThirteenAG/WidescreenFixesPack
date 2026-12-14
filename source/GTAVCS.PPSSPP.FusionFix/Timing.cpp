@@ -6,11 +6,43 @@ uintptr_t limiter;
 uint32_t originalLimiter;
 bool limited = true, desiredLimited = true;
 bool concert = false, concertWasRunning = false, concertPhase = false;
+bool landingStart = false;
 unsigned rateRetry;
 // CTimer::ms_fTimeStep: 1.0 = 1/50 s, so a 30 FPS frame is 5/3.
 float FrameShare()
 {
     return *reinterpret_cast<const float*>(Address<0x8BB3B5C>()) * (30.0f / 50.0f);
+}
+// Passengers who lean out of a vehicle (gang members, enemies, and the player
+// while aiming freely) fire a shot every frame for as long as they shoot; their
+// weapon has no interval of its own there. At 60 FPS a shot is let through once
+// per 30 FPS frame of game time.
+injector::hook_back<int(uintptr_t, uintptr_t, const void*)> fireWeapon;
+uint32_t shotFrame, shotFrameBefore;
+int VehicleFire(uintptr_t weapon, uintptr_t owner, const void* source)
+{
+    const auto time = *reinterpret_cast<const uint32_t*>(Address<0x8BB3B4C>());
+    if (time != shotFrame)
+    {
+        shotFrameBefore = shotFrame;
+        shotFrame = time;
+    }
+    if (!limited && shotFrame * 3 / 100 == shotFrameBefore * 3 / 100)
+        return 0;
+    return fireWeapon.fun(weapon, owner, source);
+}
+// CAutomobile::ProcessControl stops a vehicle that is slower than 0.005 and has
+// its pedals up, so that parked vehicles don't drift. Planes (the hovercraft is
+// one) keep their engine in the throttle and leave the gas pedal at zero. One
+// frame of thrust can stay below that speed, always at 60 FPS, and is then
+// taken away again each frame. The throttle of a plane that was left keeps its
+// last value.
+float GasPedalAtRest(uintptr_t vehicle)
+{
+    constexpr uint32_t planeType = 5, abandoned = 4;
+    const bool plane = *reinterpret_cast<const uint32_t*>(vehicle + 0x354) == planeType;
+    const auto status = (*reinterpret_cast<const uint32_t*>(vehicle + 0x48) >> 4) & 0x1F;
+    return *reinterpret_cast<const float*>(vehicle + (plane && status != abandoned ? 0x78C : 0x25C));
 }
 // CPlayerPed::PlayerControlFreeAim moves the aim target by the stick once per
 // frame: it turns by x * 0.0003 rad and rises by y / 3000 of its distance. At
@@ -66,6 +98,7 @@ void RecordMissionPatches(uintptr_t mission, unsigned size)
     if (std::memcmp(header, "\x38\x02\x0A", 3)) return;
     const char* name = header + 3;
     concert = !std::memcmp(name, "RENC7", sizeof("RENC7"));
+    landingStart = !std::memcmp(name, "LAN_C1", sizeof("LAN_C1"));
     for (const auto& fix : missionFixes)
     {
         if (std::memcmp(name, fix.mission, std::strlen(fix.mission) + 1)) continue;
@@ -176,7 +209,7 @@ int BeginMission(void* script)
     const auto space = *reinterpret_cast<const uintptr_t*>(Address<0x8BAAB84>());
     const auto mainSize = *reinterpret_cast<const uint32_t*>(Address<0x8BB3CA4>());
     const auto capacity = *reinterpret_cast<const uint32_t*>(Address<0x8BB3CB0>());
-    concert = concertWasRunning = concertPhase = false;
+    concert = concertWasRunning = concertPhase = landingStart = false;
     missionPatchCount = 0;
     if (space >= 0x08000000 && mainSize < 0x200000 && loadedBytes <= capacity &&
         capacity < 0x200000 && space + mainSize + capacity < 0x0DD00000 &&
@@ -186,7 +219,15 @@ int BeginMission(void* script)
     loadedBytes = 0;
     ApplyFrameRate();
     ApplyMissionPatches(!limited);
-    return processMission.fun(script);
+    const int result = processMission.fun(script);
+    // The mission marker drops the player from one metre while the screen is
+    // black. "Brawn of the Dead" waits a single frame before its scene poses the
+    // player, which at 60 FPS ends in mid-fall: the player then lands in the
+    // scene and slides out of the picture. The wait is long enough to land.
+    if (landingStart && !limited)
+        *reinterpret_cast<uint32_t*>(uintptr_t(script) + 0x200) =
+            *reinterpret_cast<const uint32_t*>(Address<0x8BB3B4C>()) + 200;
+    return result;
 }
 }
 
@@ -205,6 +246,14 @@ void InstallTiming()
         *reinterpret_cast<float*>(uint32_t(regs.sp) + 0x314) *= share;
         regs.f28 = float(regs.f28) * share;
     });
+    fireWeapon.fun = injector::MakeCALL(Address<0x88E5EB4>(), VehicleFire).get(); // CPed::Attack, player as passenger
+    injector::MakeCALL(Address<0x89126D4>(), VehicleFire); // CPed::DoFancyDriveByShootings
+    injector::MakeCALL(Address<0x89127FC>(), VehicleFire); // CPed::DoHeliFlyByShootings
+    injector::MakeCALL(Address<0x883C674>(), GasPedalAtRest);
+    // CPed::AnswerMobile only hands over the phone while it is being raised. A
+    // ped that is falling or landing at that moment skips it and talks into an
+    // empty hand, so a ped that is already talking gets the phone as well.
+    injector::WriteMemory<uint32_t>(Address<0x890BCFC>(), 0x1220FFE9); // beqz $s1, 0x890BCA4
     readMission.fun = injector::MakeCALL(Address<0x8ABC128>(), ReadMission).get();
     processMission.fun = injector::MakeCALL(Address<0x8ABC174>(), BeginMission).get();
 }

@@ -96,18 +96,40 @@ struct SettingsRefresh
 };
 SettingsRefresh stateLoads;
 
+// The black screen of a transition. The game keeps its black screen time running
+// for the first frames of the fade in, when the world is already shown.
+bool BlackScreen()
+{
+    if (settings.unthrottle != 2 || *reinterpret_cast<const float*>(0x486E24) == 0.0f)
+    {
+        return false;
+    }
+
+    const bool fading = *reinterpret_cast<const uint8_t*>(address::camera + 0xAF0) != 0;
+    const bool fadingIn = *reinterpret_cast<const int16_t*>(address::camera + 0xBC8) == 1;
+    if (fading && fadingIn)
+    {
+        return false;
+    }
+
+    const auto menu = reinterpret_cast<void* (*)()>(0x471400)();
+    return reinterpret_cast<int (*)(void*)>(0x3B5130)(menu) == 0;
+}
+
 uint64_t GameTick() {
     stateLoads.Poll();
     UpdateViewport();
     TickTiming();
     // Ends what a loading screen (Hud.cpp) started.
-    FrameLimitUnthrottle = false;
-    if (settings.unthrottle == 2) {
-        auto menu = reinterpret_cast<void* (*)()>(0x471400)();
-        bool menuActive = reinterpret_cast<int (*)(void*)>(0x3B5130)(menu) != 0;
-        FrameLimitUnthrottle = *reinterpret_cast<const float*>(0x486E24) != 0.0f && !menuActive;
+    const bool blackScreen = BlackScreen();
+    FrameLimitUnthrottle = blackScreen;
+    const auto result = gameTick.call();
+    // The tick that starts fading in hands the game back to the player.
+    if (blackScreen && !BlackScreen())
+    {
+        FrameLimitUnthrottle = false;
     }
-    return gameTick.call();
+    return result;
 }
 // Loading screens only: startup loads on both sides of the logo and intro movies, which play at normal speed.
 uint64_t PlayIntroMovies()

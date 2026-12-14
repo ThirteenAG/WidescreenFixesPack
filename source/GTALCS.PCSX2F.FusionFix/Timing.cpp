@@ -253,5 +253,10 @@ void InstallTiming()
     processScript.bind(0x10A678);
     beginMission.bind(BeginMission);
     injector::MakeCALL(0x268198, beginMission.address());
+    // CPed::AnswerMobile only hands over the phone while it is being raised. A
+    // ped that is falling or landing at that moment skips it and talks into an
+    // empty hand, so a ped that is already talking gets the phone as well.
+    injector::WriteMemory<uint32_t>(0x1E9E58, 0x5220FFF7); // beqzl $s1, 0x1E9E38
+    injector::WriteMemory<uint32_t>(0x1E9E5C, 0);
 }
 }

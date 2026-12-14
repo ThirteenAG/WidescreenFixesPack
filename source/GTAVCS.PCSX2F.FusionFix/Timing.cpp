@@ -24,12 +24,33 @@ namespace {
 constexpr uintptr_t sixtyFPSSite = 0x370314;
 constexpr uintptr_t scriptSpace = 0x48741C, mainScriptSize = 0x4CD3D8, largestMission = 0x4CD3E8;
 constexpr uintptr_t onAMissionFlag = 0x4CD3D4, theText = 0x48A2A0;
+constexpr uintptr_t timeInMilliseconds = 0x4CD104;
 pcsx2::Patch sixtyFPSPatch;
 pcsx2::GameCallback<uint64_t(uintptr_t)> beginMission;
 pcsx2::GameFunction<uint64_t(uintptr_t)> processScript;
 pcsx2::GameFunction<int(uintptr_t, const char*)> textExists;
 bool concert = false, concertPhaseRequested = false;
 unsigned concertRetryDelay = 0;
+
+// Passengers who lean out of a vehicle (gang members, enemies, and the player
+// while aiming freely) fire a shot every frame for as long as they shoot; their
+// weapon has no interval of its own there. At 60 FPS a shot is let through once
+// per 30 FPS frame of game time.
+pcsx2::GameCallback<uint64_t(uintptr_t, uintptr_t, const void*)> vehicleFire;
+pcsx2::GameFunction<uint64_t(uintptr_t, uintptr_t, const void*)> fireWeapon;
+uint32_t shotFrame = 0, shotFrameBefore = 0;
+uint64_t VehicleFire(uintptr_t weapon, uintptr_t owner, const void* source)
+{
+    const auto time = *reinterpret_cast<const uint32_t*>(timeInMilliseconds);
+    if (time != shotFrame)
+    {
+        shotFrameBefore = shotFrame;
+        shotFrame = time;
+    }
+    if (sixtyFPSPatch.enabled() && shotFrame * 3 / 100 == shotFrameBefore * 3 / 100)
+        return 0;
+    return fireWeapon(weapon, owner, source);
+}
 
 struct MissionPatch { uintptr_t at; uint8_t size, original[4], patched[4]; };
 MissionPatch missionPatches[12];
@@ -195,6 +216,16 @@ void InstallTiming() {
     textExists.bind(0x3FB218);    // CText::Exists
     beginMission.bind(BeginMission);
     injector::MakeCALL(0x3B232C, beginMission.address());
+    fireWeapon.bind(0x2C0F98);    // CWeapon::Fire
+    vehicleFire.bind(VehicleFire);
+    injector::MakeCALL(0x1D2CC0, vehicleFire.address()); // CPed::Attack, player as passenger
+    injector::MakeCALL(0x2168AC, vehicleFire.address()); // CPed::DoFancyDriveByShootings
+    injector::MakeCALL(0x2169CC, vehicleFire.address()); // CPed::DoHeliFlyByShootings
+    // CPed::AnswerMobile only hands over the phone while it is being raised. A
+    // ped that is falling or landing at that moment skips it and talks into an
+    // empty hand, so a ped that is already talking gets the phone as well.
+    injector::WriteMemory<uint32_t>(0x20B360, 0x5220FFF7); // beqzl $s1, 0x20B340
+    injector::WriteMemory<uint32_t>(0x20B364, 0);
     ApplyFrameRate();
 }
 }

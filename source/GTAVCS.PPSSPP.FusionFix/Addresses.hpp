@@ -382,18 +382,33 @@ inline constexpr uint32_t freeAimWords[]={0x4482E000u,0x4485F000u,0x34140000u,0x
 inline constexpr uint8_t freeAimMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
 inline constexpr uint32_t timeStepWords[]={0xC6F00128u,0x461A8403u,0x3C043D23u,0x3484D70Au,0x44848800u,0x460E7B82u,0x460D6342u,0xC78F0000u,0x46118442u,0x46117682u,0x460FD682u,0x46006C85u};
 inline constexpr uint8_t timeStepMasks[]={0,0,0,0,0,0,0,1,0,0,0,0};
-inline constexpr std::array<console::AddressRule,186> rules={{
+inline constexpr uint32_t attackFireWords[]={0x00A42023u,0x02442021u,0x24840574u,0x02402825u,0x0C000000u,0x03A03025u,0x02402025u,0x0C000000u,0x34050032u,0x100005F2u,0x00000000u,0x128004E9u};
+inline constexpr uint8_t attackFireMasks[]={0,0,0,0,2,0,0,2,0,0,0,0};
+inline constexpr uint32_t driveByFireWords[]={0x03A03025u,0x00042940u,0x00042080u,0x00A42023u,0x02042021u,0x24840574u,0x0C000000u,0x02002825u,0x8E04005Cu,0x00002825u,0x248400F0u,0x84860000u};
+inline constexpr uint8_t driveByFireMasks[]={0,0,0,0,0,0,2,0,0,0,0,0};
+inline constexpr uint32_t flyByFireWords[]={0x03A03025u,0x00042940u,0x00042080u,0x00A42023u,0x02242021u,0x24840574u,0x0C000000u,0x02202825u,0x8E24005Cu,0x00002825u,0x248400F0u,0x84860000u};
+inline constexpr uint8_t flyByFireMasks[]={0,0,0,0,0,0,2,0,0,0,0,0};
+inline constexpr uint32_t phoneModelWords[]={0x12200024u,0x00000000u,0xC62D0028u,0x3C043F00u,0x44846000u,0x460C683Cu,0x00000000u,0x4501001Du,0x00000000u,0xC62E000Cu,0x460E6B41u,0x460C683Cu};
+inline constexpr uint8_t phoneModelMasks[]={0,0,0,0,0,0,0,0,0,0,0,0};
+inline constexpr uint32_t restPedalWords[]={0x93A40714u,0x1480004Fu,0x00000000u,0x0C000000u,0x03C02025u,0x46140032u,0x00000000u,0x45000005u,0x00000000u,0x4614F032u,0x00000000u,0x45010006u};
+inline constexpr uint8_t restPedalMasks[]={0,0,0,2,0,0,0,0,0,0,0,0};
+inline constexpr std::array<console::AddressRule,191> rules={{
     {0x08810484u,0x08810474u,words0,masks0,12,36,16,0,0,console::AddressKind::Code},
     {0x0882DC20u,0x0882DC10u,menuCloseWords,menuCloseMasks,12,30,16,0,0,console::AddressKind::Code},
     {0x0882E470u,0x0882E460u,words1,masks1,12,44,16,0,0,console::AddressKind::Code},
     {0x0882E518u,0x0882E508u,words2,masks2,12,16,16,0,0,console::AddressKind::Code},
+    {0x0883C674u,0x0883C668u,restPedalWords,restPedalMasks,12,37,12,0,0,console::AddressKind::Code},
     {0x08861824u,0x08861824u,windowWords,windowMasks,12,0,0,0,0,console::AddressKind::Code},
     {0x08862E58u,0x08862E48u,words3,masks3,12,24,16,0,0,console::AddressKind::Code},
+    {0x088E5EB4u,0x088E5EA4u,attackFireWords,attackFireMasks,12,36,16,0,0,console::AddressKind::Code},
     {0x088F6E68u,0x088F6E58u,words4,masks4,12,2,16,0,0,console::AddressKind::Code},
     {0x08904384u,0x08904374u,imageDrawWords,imageDrawMasks,12,40,16,0,0,console::AddressKind::Code},
     {0x0890441Cu,0x0890440Cu,imageFocusedWords,imageFocusedMasks,12,40,16,0,0,console::AddressKind::Code},
     {0x08905378u,0x08905378u,cutsceneTimerWords,cutsceneTimerMasks,12,0,0,0,0,console::AddressKind::Code},
+    {0x0890BCFCu,0x0890BCFCu,phoneModelWords,phoneModelMasks,12,8,0,0,0,console::AddressKind::Code},
     {0x08910B38u,0x08910B28u,inVehicleWords,inVehicleMasks,12,28,16,0,0,console::AddressKind::Code},
+    {0x089126D4u,0x089126BCu,driveByFireWords,driveByFireMasks,12,32,24,0,0,console::AddressKind::Code},
+    {0x089127FCu,0x089127E4u,flyByFireWords,flyByFireMasks,12,32,24,0,0,console::AddressKind::Code},
     {0x08934C58u,0x08934C48u,words5,masks5,12,4,16,0,0,console::AddressKind::Code},
     {0x0893570Cu,0x0893570Cu,loadingWords,loadingMasks,12,0,0,0,0,console::AddressKind::Code},
     {0x08935AA4u,0x08935AA4u,levelLoadingWords,levelLoadingMasks,12,0,0,0,0,console::AddressKind::Code},

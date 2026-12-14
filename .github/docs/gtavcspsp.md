@@ -21,6 +21,8 @@
 
 - **Little Willie camera** - Corrects the camera distance for the Little Willie helicopter.
 - **Garages** - Prevents saved cars from disappearing from garages.
+- **Hovercraft and planes** - Drive off from a standstill at any frame rate, also in White Lies.
+- **60 FPS gameplay** - weapons fired by vehicle passengers keep their original rate of fire, and the phone shows in the opening scene of Brawn of the Dead.
 
 ## Options
 

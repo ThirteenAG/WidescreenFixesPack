@@ -298,5 +298,9 @@ void InstallTiming() {
     // COMMAND_LOAD_AND_LAUNCH_MISSION_INTERNAL runs the new mission's first
     // instructions right after reading it.
     processMission.fun = injector::MakeCALL(Address<0x88E5008>(), BeginMission).get();
+    // CPed::AnswerMobile only hands over the phone while it is being raised. A
+    // ped that is falling or landing at that moment skips it and talks into an
+    // empty hand, so a ped that is already talking gets the phone as well.
+    injector::WriteMemory<uint32_t>(Address<0x89A23BC>(), 0x1220FFE8); // beqz $s1, 0x89A2360
 }
 }

@@ -79,6 +79,7 @@ constexpr uintptr_t vertices = 0x72A510;
 constexpr uintptr_t sizeFracX = 0x48A0D8, sizeFracY = 0x48A0DC;
 constexpr uintptr_t wideScreenPreference = 0x2AF658;
 constexpr uintptr_t camera = 0x6F44D0;
+constexpr uintptr_t player = 0x4E4910;
 }
 
 void InstallCamera();

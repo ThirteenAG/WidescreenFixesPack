@@ -20,6 +20,8 @@
 - **Light glows and reticle** - stay round at any aspect ratio.
 - **Little Willie camera** - corrected camera distance for the Little Willie helicopter.
 - **60 FPS missions** - at 60 FPS, the missions that count frames (Boomshine Blowout, Hose the Hoes, The Exchange, Balls, Farewell to Arms, a truck timer and a Lance mission) keep their original timing, and the rhythm part of In the Air Tonight runs at 30 FPS.
+- **60 FPS shooting** - weapons fired by vehicle passengers keep their original rate of fire.
+- **Recruiting** - gang members can be recruited while you aim freely, with a pad or with keyboard and mouse.
 - **Vehicle lights** - lit headlights, tail, brake and reverse lights on car and bike bodies. Vehicle Lights is on by default and switches at once; the Vanilla preset turns it off.
 - **Keep radio station** (off in every preset) - every vehicle with a radio plays the station you listened to last (or keeps the radio off), instead of a station of its own; police and taxi radios, vehicles with a fixed station, vehicles without a radio and stations set by a mission stay as they are
 - **PC controls** - [keyboard and mouse controls](https://youtu.be/EhDviiFHYkE) with mouse camera, rebindable actions, key pictures in prompts and keyboard cheats. A pad keeps working next to them: the device used last drives the game and its prompts.
