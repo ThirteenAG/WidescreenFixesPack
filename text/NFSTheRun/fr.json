@@ -61,6 +61,8 @@
   "GRAPHICS.AntiAliasing.description": "Le FXAA est celui du jeu. Le SMAA le remplace et garde les détails fins plus nets. « Non » laisse les contours tels quels.",
   "GRAPHICS.DepthOfField": "Profondeur de champ",
   "GRAPHICS.DepthOfField.description": "Le flou de l'arrière-plan et du premier plan dans les cinématiques. Désactivé, toute l'image reste nette.",
+  "GRAPHICS.MotionBlur": "Flou de mouvement",
+  "GRAPHICS.MotionBlur.description": "Le flou du décor à grande vitesse. Désactivé, l'image reste nette pendant la conduite.",
   "GRAPHICS.AnisotropicFiltering": "Filtrage anisotrope",
   "GRAPHICS.AnisotropicFiltering.description": "Filtrage anisotrope minimal. Zéro garde le réglage du jeu.",
   "GRAPHICS.ShadowResolution": "Résolution des ombres",

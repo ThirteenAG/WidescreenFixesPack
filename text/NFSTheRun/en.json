@@ -61,6 +61,8 @@
   "GRAPHICS.AntiAliasing.description": "FXAA is the game's own. SMAA replaces it and keeps fine detail sharper. Off leaves the edges as they are.",
   "GRAPHICS.DepthOfField": "Depth of field",
   "GRAPHICS.DepthOfField.description": "The blur of the background and foreground in cutscenes. Off keeps the whole picture sharp.",
+  "GRAPHICS.MotionBlur": "Motion blur",
+  "GRAPHICS.MotionBlur.description": "The blur of the surroundings at speed. Off keeps the picture sharp while driving.",
   "GRAPHICS.AnisotropicFiltering": "Anisotropic filtering",
   "GRAPHICS.AnisotropicFiltering.description": "Minimum anisotropic filtering. Zero keeps the game setting.",
   "GRAPHICS.ShadowResolution": "Shadow resolution",

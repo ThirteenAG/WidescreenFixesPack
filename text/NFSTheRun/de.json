@@ -61,6 +61,8 @@
   "GRAPHICS.AntiAliasing.description": "FXAA ist die Kantenglättung des Spiels. SMAA ersetzt sie und erhält feine Details schärfer. Aus lässt die Kanten, wie sie sind.",
   "GRAPHICS.DepthOfField": "Tiefenschärfe",
   "GRAPHICS.DepthOfField.description": "Die Unschärfe von Hinter- und Vordergrund in Zwischensequenzen. Aus lässt das ganze Bild scharf.",
+  "GRAPHICS.MotionBlur": "Bewegungsunschärfe",
+  "GRAPHICS.MotionBlur.description": "Die Unschärfe der Umgebung bei hohem Tempo. Aus lässt das Bild beim Fahren scharf.",
   "GRAPHICS.AnisotropicFiltering": "Anisotrope Filterung",
   "GRAPHICS.AnisotropicFiltering.description": "Minimale anisotrope Filterung. Null behält die Einstellung des Spiels.",
   "GRAPHICS.ShadowResolution": "Schattenauflösung",

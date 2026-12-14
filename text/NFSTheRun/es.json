@@ -61,6 +61,8 @@
   "GRAPHICS.AntiAliasing.description": "FXAA es el del juego. SMAA lo sustituye y conserva mejor los detalles finos. Con «No», los bordes quedan como están.",
   "GRAPHICS.DepthOfField": "Profundidad de campo",
   "GRAPHICS.DepthOfField.description": "El desenfoque del fondo y del primer plano en las cinemáticas. Desactivada, toda la imagen queda nítida.",
+  "GRAPHICS.MotionBlur": "Desenfoque de movimiento",
+  "GRAPHICS.MotionBlur.description": "El desenfoque del entorno a gran velocidad. Desactivado, la imagen queda nítida al conducir.",
   "GRAPHICS.AnisotropicFiltering": "Filtrado anisotrópico",
   "GRAPHICS.AnisotropicFiltering.description": "Filtrado anisotrópico mínimo. Cero mantiene el ajuste del juego.",
   "GRAPHICS.ShadowResolution": "Resolución de sombras",

@@ -512,6 +512,20 @@
       }
     },
     {
+      "id": "GRAPHICS.MotionBlur",
+      "type": "bool",
+      "default": 1,
+      "label": "@GRAPHICS.MotionBlur",
+      "description": "@GRAPHICS.MotionBlur.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 1,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.AmbientOcclusion",
       "type": "bool",
       "default": 1,

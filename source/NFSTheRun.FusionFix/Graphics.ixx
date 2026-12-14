@@ -123,6 +123,29 @@ namespace
         (void)(FixSettings().Bool("GRAPHICS.DepthOfField") ? DepthOfFieldHook.disable() : DepthOfFieldHook.enable());
     }
 
+    // GRAPHICS.MotionBlur: without depth of field, the picture at half the resolution is blurred with the camera's movement
+    // in two passes, and the last pass mixes it in. It mixes nothing in when the blur's strength is zero, but the game draws
+    // the two passes even then, since the bloom is made from their picture. The shader that makes the half resolution for
+    // them (10) weighs the pixels, and the second pass takes the weights out again. With the setting off the passes are left
+    // out, and the shader without weights (9) makes the picture for the bloom, which stays the same that way.
+    // stack +0x6C: the blur's strength
+    SafetyHookMid MotionBlurHook;
+    uintptr_t pWithoutMotionBlur = 0;
+    uint8_t* pHalfResolutionShader = nullptr;
+    void SkipMotionBlur(SafetyHookContext& regs)
+    {
+        *reinterpret_cast<float*>(regs.esp + 0x6C) = 0.0f;
+        regs.eip = pWithoutMotionBlur;
+    }
+
+    // The hook is only in place while the setting is off
+    void ApplyMotionBlur()
+    {
+        const bool on = FixSettings().Bool("GRAPHICS.MotionBlur");
+        injector::WriteMemory<uint8_t>(pHalfResolutionShader, on ? 10 : 9, true);
+        (void)(on ? MotionBlurHook.disable() : MotionBlurHook.enable());
+    }
+
     // GRAPHICS.AmbientOcclusion: the levels are set up for the engine's horizon-based ambient occlusion, but the game
     // never switches it on. It is drawn before the fog, the transparent surfaces and the HUD.
     // Only the game's thread changes the engine's settings, and an effect that stays off is never looked up.
@@ -188,6 +211,15 @@ public:
             DepthOfFieldHook = safetyhook::create_mid(pattern.get_first(), SkipDepthOfField, SafetyHookMid::StartDisabled);
             ApplyDepthOfField();
             FixSettings().OnChange("GRAPHICS.DepthOfField", []() { ApplyDepthOfField(); });
+
+            pattern = hook::pattern("83 EC 30 56 8B F1 8B 8E 90 04 00 00 8B 01 8B 50 04 6A 0A FF D2");
+            pHalfResolutionShader = pattern.get_first<uint8_t>(18);
+            // The end of the depth of field, which takes the picture at half the resolution for the bloom, and the blur after it
+            pattern = hook::pattern("8B 4E 20 8B 11 8B 42 08 89 44 24 58 E9 ? ? ? ? F3 0F 10 05 ? ? ? ? 8B 4F 48 8B 96 70 02 00 00");
+            pWithoutMotionBlur = reinterpret_cast<uintptr_t>(pattern.get_first());
+            MotionBlurHook = safetyhook::create_mid(pattern.get_first(17), SkipMotionBlur, SafetyHookMid::StartDisabled);
+            ApplyMotionBlur();
+            FixSettings().OnChange("GRAPHICS.MotionBlur", []() { ApplyMotionBlur(); });
 
             // The occlusion is multiplied onto the picture, and replaces the picture's alpha with its own. The alpha is how
             // sharp each pixel stays when the race's speed blur is mixed in afterwards, so nothing is blurred any more. The
