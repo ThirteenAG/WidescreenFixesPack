@@ -233,11 +233,11 @@
       "visibility": "menu",
       "apply": "live",
       "min": 0,
-      "max": 2,
+      "max": 3,
       "presets": {
         "vanilla": 0,
         "recommended": 1,
-        "enhanced": 1
+        "enhanced": 3
       }
     },
     {

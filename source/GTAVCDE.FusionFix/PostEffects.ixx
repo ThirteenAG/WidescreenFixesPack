@@ -2,14 +2,15 @@ module;
 
 #include "stdafx.h"
 #include "Shared/RWGTA/DefinitiveColours.hpp"
+#include "Shared/RWGTA/DefinitiveFilter.hpp"
 #include "Shared/RWGTA/DefinitiveFog.hpp"
 #include "Shared/RWGTA/DefinitiveWater.hpp"
 
 export module PostEffects;
 
-// Colour-only adaptation of the original filters to UE colour grading. The
-// native tonemapper and HDR remain active: this is not a pixel-identical port
-// of RenderWare's post-tonemap framebuffer blending/clipping or PS2 blur.
+// The colours of the original filters, without their blur and trails. They are
+// adapted to the UE colour grading, where the native tonemapper and HDR remain
+// active, or multiply the finished picture as the PS2 does.
 
 import Settings;
 import Weather;
@@ -73,6 +74,31 @@ namespace
         return gain;
     }
 
+    // The PS2 filter multiplies the finished picture. The engine can't do that for an HDR display, where the filter
+    // changes the light of the scene instead, as it does in the other styles.
+    bool FiltersPicture()
+    {
+        return Settings.visualStyle == VisualStyle::PS2Filter && !RWGTA::DefinitiveFilter::hdr;
+    }
+
+    // The gain of the scene's light
+    std::array<float, 3> LightGain(const WeatherColours& weather)
+    {
+        const auto filter = ColourFilter(weather);
+        return FiltersPicture() ? RWGTA::DefinitiveFilter::SceneGain(filter) : SceneGain(filter);
+    }
+
+    // What the filter multiplies the finished picture by
+    RWGTA::DefinitiveFilter::Filter PictureFilter()
+    {
+        if (!FiltersPicture())
+            return {};
+        const auto weather = GetWeatherColours();
+        if (!weather.valid || weather.specialEffect)
+            return {};
+        return ColourFilter(weather);
+    }
+
     // At sunrise and sunset the timecycle paints the horizon orange while its
     // sun colour can stay white. The sun glow and haze take their colour from
     // the sun and sky lights, so a warm horizon tints both; with a cool or
@@ -110,7 +136,7 @@ namespace
         const auto weather = GetWeatherColours();
         if (!weather.valid || weather.specialEffect)
             return result;
-        const auto gain = SceneGain(ColourFilter(weather));
+        const auto gain = LightGain(weather);
         auto* colourGain = reinterpret_cast<float*>(volume + 608 + 96);
         for (size_t channel = 0; channel < 3; ++channel)
             colourGain[channel] *= gain[channel];
@@ -140,9 +166,10 @@ namespace
                 // interior blending and uploads the colours to UE components.
                 const auto tint = HorizonTint(weather);
                 SetWeatherHue(actor, 696, Warmed(weather.ambient, tint));
-                const auto filter = ColourFilter(weather);
+                // Without the filter that comes over the finished picture
+                const auto filter = FiltersPicture() ? std::array{ 1.0f, 1.0f, 1.0f } : ColourFilter(weather);
                 const float brightness = *reinterpret_cast<float*>(actor + 760);
-                auto gain = SceneGain(filter);
+                auto gain = LightGain(weather);
                 for (auto& value : gain)
                     value = std::max(value * *reinterpret_cast<float*>(actor + 1076), 0.001f);
                 std::ranges::copy(SceneColour(weather.skyBottom, filter, gain, toneMiddle, brightness), reinterpret_cast<float*>(actor + 712));
@@ -220,6 +247,7 @@ public:
             const auto colourOptions = hook::pattern("48 8B C4 55 41 56 48 8D 68 A1 48 81 EC E8 00 00 00 48 83 3D ? ? ? ?").get_first();
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
+            RWGTA::DefinitiveFilter::Install(PictureFilter);
             RWGTA::DefinitiveFog::Install(Settings.restoreFog);
             RWGTA::DefinitiveWater::Install();
         };

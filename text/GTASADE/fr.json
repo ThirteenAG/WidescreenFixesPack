@@ -24,7 +24,7 @@
   "RawMouseInput": "Entrée souris brute",
   "RawMouseInput.description": "Lit la souris directement pour la caméra, avec la sensibilité et l'inversion de la souris des réglages du jeu.",
   "VisualStyle": "Style visuel",
-  "VisualStyle.description": "0 : Definitive Edition ; 1 : adaptation des couleurs PS2 ; 2 : adaptation des couleurs PC. Le tonemapping et le HDR du jeu restent actifs.",
+  "VisualStyle.description": "0 : Definitive Edition ; 1 : adaptation des couleurs PS2 ; 2 : adaptation des couleurs PC ; 3 : filtre de couleur PS2 appliqué à l'image finale, comme sur la PS2 (identique à 1 sur un écran HDR). Le tonemapping et le HDR du jeu restent actifs.",
   "RestoreWeatherColours": "Rétablir les couleurs de la météo",
   "RestoreWeatherColours.description": "Rétablit les couleurs météo d'origine avec l'adaptation des couleurs classique choisie.",
   "RestoreFog": "Rétablir le brouillard",

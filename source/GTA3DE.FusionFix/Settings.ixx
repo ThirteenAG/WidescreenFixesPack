@@ -9,7 +9,7 @@ export module Settings;
 import RawMouse;
 
 
-export enum class VisualStyle { DE, PS2, PC };
+export enum class VisualStyle { DE, PS2, PC, PS2Filter };
 
 export struct FusionSettings
 {
@@ -58,7 +58,7 @@ namespace
         const auto delay = EffectiveValue<float>("MAIN.CenteringDelay");
         Settings.centeringDelay = std::isfinite(delay) && delay >= 0.0f ? delay : 5.0f;
         const auto style = EffectiveValue<int>("GRAPHICS.VisualStyle");
-        Settings.visualStyle = style >= 0 && style <= 2 ? static_cast<VisualStyle>(style) : VisualStyle::PS2;
+        Settings.visualStyle = style >= 0 && style <= 3 ? static_cast<VisualStyle>(style) : VisualStyle::PS2;
         Settings.restoreWeatherColours = EffectiveValue<int>("GRAPHICS.RestoreWeatherColours") != 0;
         Settings.restoreFog = EffectiveValue<int>("GRAPHICS.RestoreFog") != 0;
         const auto strength = EffectiveValue<float>("GRAPHICS.ColourFilterStrength");

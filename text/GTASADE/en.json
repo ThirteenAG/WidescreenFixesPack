@@ -24,7 +24,7 @@
   "RawMouseInput": "Raw mouse input",
   "RawMouseInput.description": "Reads the mouse directly for the camera, with the mouse sensitivity and inversion of the game's settings.",
   "VisualStyle": "Visual style",
-  "VisualStyle.description": "0: Definitive Edition; 1: PS2 colour adaptation; 2: PC colour adaptation. Native tonemapping and HDR remain active.",
+  "VisualStyle.description": "0: Definitive Edition; 1: PS2 colour adaptation; 2: PC colour adaptation; 3: PS2 colour filter over the finished picture, as on the PS2 (on an HDR display the same as 1). Native tonemapping and HDR remain active.",
   "RestoreWeatherColours": "Restore weather colours",
   "RestoreWeatherColours.description": "Restore original weather colours with the selected classic colour adaptation.",
   "RestoreFog": "Restore fog",
