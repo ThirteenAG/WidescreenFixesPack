@@ -45,22 +45,22 @@ namespace RWGTA::DefinitiveColours
         };
     }
 
-    // The weather curve's master gain lights the night with the Definitive Edition's own idea of its brightness: it
-    // raises the gain from dusk on to between 2.2 and 3.5 times the daytime one. Against the original games that is too
-    // bright in San Andreas and Vice City and far too dark in III. From 20:00 to 23:00 the gain moves to the one that
-    // gives the original night's brightness, and from 4:00 to 6:00 it goes back.
-    inline float NightMasterGain(float gain, float clock, float nightGain)
+    // A value for each hour of the game clock, blended to the next hour's one
+    inline float HourlyValue(const std::array<float, 24>& values, float clock)
     {
-        float night = 0.0f;
-        if (clock >= 20.0f)
-            night = (clock - 20.0f) / 3.0f;
-        else if (clock < 4.0f)
-            night = 1.0f;
-        else if (clock < 6.0f)
-            night = (6.0f - clock) / 2.0f;
-        night = std::clamp(night, 0.0f, 1.0f);
-        night = night * night * (3.0f - 2.0f * night);
-        return std::lerp(gain, nightGain, night);
+        const int hour = static_cast<int>(clock) % 24;
+        return std::lerp(values[hour], values[(hour + 1) % 24], clock - std::floor(clock));
+    }
+
+    // The original ambient light stays almost the same through the whole day and changes little with the weather, while
+    // the Definitive Edition's sky light swings from dark nights to bright noons, with dips in the afternoon, the evening
+    // and bad weather that the weather curve's master gain doesn't follow. This master gain makes up for the sky light
+    // instead. The sky light is only a part of the scene's light, so a change of its own is made up for in part, and the
+    // exposure for each hour gives the original's brightness.
+    inline float SkyLightMasterGain(const float* skyLight, float clock, const std::array<float, 24>& exposure)
+    {
+        const float skyLuminance = (skyLight[0] * 0.2126f + skyLight[1] * 0.7152f + skyLight[2] * 0.0722f) * skyLight[3];
+        return HourlyValue(exposure, clock) / std::pow(std::max(skyLuminance, 0.01f), 0.7f);
     }
 
     // The original filters multiply the finished picture, while ColorGain multiplies the light before the tone mapping

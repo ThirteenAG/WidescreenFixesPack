@@ -165,16 +165,7 @@ namespace
         if (active)
         {
             auto& masterGain = *reinterpret_cast<float*>(actor + 1076);
-            // The original ambient light stays almost the same through the whole day and changes little with the
-            // weather, while the Definitive Edition turns its sky light from 0.1 at night up to 2.3 at a sunny noon, with
-            // dips in the afternoon and evening and in bad weather that the weather curve's master gain doesn't follow.
-            // The gain makes up for the sky light instead. The sky light is only a part of the scene's light, so a
-            // change of its own is made up for in part.
-            const int hour = static_cast<int>(weather.clock) % 24;
-            const float exposure = std::lerp(skyLightExposure[hour], skyLightExposure[(hour + 1) % 24], weather.clock - std::floor(weather.clock));
-            const auto* skyLight = reinterpret_cast<const float*>(actor + 696);
-            const float skyLuminance = (skyLight[0] * 0.2126f + skyLight[1] * 0.7152f + skyLight[2] * 0.0722f) * skyLight[3];
-            masterGain = exposure / std::pow(std::max(skyLuminance, 0.01f), 0.7f);
+            masterGain = SkyLightMasterGain(reinterpret_cast<const float*>(actor + 696), weather.clock, skyLightExposure);
             if (Settings.restoreWeatherColours)
             {
                 // FSkyInterpolationResult starts at 696 on all three latest

@@ -23,8 +23,12 @@ namespace
 {
     SafetyHookInline applyValuesHook, colourOptionsHook;
 
-    // The master gain that gives the original night's brightness
-    constexpr float nightMasterGain = 2.7f;
+    // The weather curve's master gain doesn't follow the original's brightness through the day: dawn, the afternoon and
+    // the evening come out too dark, and some night hours too bright. For each hour, the master gain that gives the
+    // original's brightness. Here the sky light's changes, also those with the weather, don't follow the picture's
+    // brightness, so the gain doesn't make up for them.
+    constexpr std::array<float, 24> hourlyMasterGain{ 2.06f, 2.72f, 2.95f, 3.25f, 3.41f, 3.2f, 3.58f, 2.15f, 2.97f, 2.17f, 1.66f,
+        2.01f, 1.91f, 2.02f, 2.08f, 2.56f, 3.16f, 3.24f, 4.0f, 4.32f, 4.73f, 2.16f, 2.36f, 3.08f };
 
     // Centre of the game's tone mapping curve, per ACEScg channel
     constexpr std::array<float, 3> toneMiddle{ 0.37f, 0.39f, 0.48f };
@@ -171,7 +175,7 @@ namespace
         if (active)
         {
             auto& masterGain = *reinterpret_cast<float*>(actor + 1076);
-            masterGain = NightMasterGain(masterGain, weather.clock, nightMasterGain);
+            masterGain = HourlyValue(hourlyMasterGain, weather.clock);
             if (Settings.restoreWeatherColours)
             {
                 // FSkyInterpolationResult starts at 696 on all three latest
