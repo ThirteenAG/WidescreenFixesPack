@@ -22,8 +22,9 @@ namespace
 {
     SafetyHookInline applyValuesHook, colourOptionsHook;
 
-    // The master gain that gives the original night's brightness
-    constexpr float nightMasterGain = 20.0f;
+    // For each hour, the master gain that gives the original's brightness, before it makes up for the sky light
+    constexpr std::array<float, 24> skyLightExposure{ 6.0f, 4.5f, 4.6f, 4.6f, 4.8f, 5.2f, 9.3f, 8.0f, 3.8f, 3.3f, 3.1f, 2.9f,
+        2.8f, 2.9f, 2.8f, 3.6f, 4.0f, 3.6f, 4.2f, 4.9f, 5.3f, 6.6f, 6.3f, 5.7f };
 
     // Centre of the game's tone mapping curve, per ACEScg channel
     constexpr std::array<float, 3> toneMiddle{ 0.41f, 0.39f, 0.36f };
@@ -164,7 +165,16 @@ namespace
         if (active)
         {
             auto& masterGain = *reinterpret_cast<float*>(actor + 1076);
-            masterGain = NightMasterGain(masterGain, weather.clock, nightMasterGain);
+            // The original ambient light stays almost the same through the whole day and changes little with the
+            // weather, while the Definitive Edition turns its sky light from 0.1 at night up to 2.3 at a sunny noon, with
+            // dips in the afternoon and evening and in bad weather that the weather curve's master gain doesn't follow.
+            // The gain makes up for the sky light instead. The sky light is only a part of the scene's light, so a
+            // change of its own is made up for in part.
+            const int hour = static_cast<int>(weather.clock) % 24;
+            const float exposure = std::lerp(skyLightExposure[hour], skyLightExposure[(hour + 1) % 24], weather.clock - std::floor(weather.clock));
+            const auto* skyLight = reinterpret_cast<const float*>(actor + 696);
+            const float skyLuminance = (skyLight[0] * 0.2126f + skyLight[1] * 0.7152f + skyLight[2] * 0.0722f) * skyLight[3];
+            masterGain = exposure / std::pow(std::max(skyLuminance, 0.01f), 0.7f);
             if (Settings.restoreWeatherColours)
             {
                 // FSkyInterpolationResult starts at 696 on all three latest
