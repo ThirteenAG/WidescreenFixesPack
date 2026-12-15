@@ -21,6 +21,9 @@ namespace
 {
     SafetyHookInline applyValuesHook, colourOptionsHook;
 
+    // The master gain that gives the original night's brightness
+    constexpr float nightMasterGain = 3.5f;
+
     // Centre of the game's tone mapping curve, per ACEScg channel
     constexpr std::array<float, 3> toneMiddle{ 0.38f, 0.40f, 0.44f };
 
@@ -159,6 +162,8 @@ namespace
             RWGTA::DefinitiveWater::ResetColour();
         if (active)
         {
+            auto& masterGain = *reinterpret_cast<float*>(actor + 1076);
+            masterGain = NightMasterGain(masterGain, weather.clock, nightMasterGain);
             if (Settings.restoreWeatherColours)
             {
                 // FSkyInterpolationResult starts at 696 on all three latest

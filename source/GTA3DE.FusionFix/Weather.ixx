@@ -12,6 +12,7 @@ export struct WeatherColours
 {
     std::array<float, 3> ambient{}, skyTop{}, skyBottom{}, clouds{}, lowClouds{}, topClouds{}, directional{};
     std::array<float, 4> filter1{}, filter2{};
+    float clock = 0.0f; // Hours of the game clock
     bool valid = false;
     bool specialEffect = false;
 };
@@ -88,6 +89,7 @@ export WeatherColours GetWeatherColours()
         return std::lerp(oldColour, newColour, weather);
     };
     result.filter1 = {blend(blurR), blend(blurG), blend(blurB), blend(blurA)};
+    result.clock = hour + time;
     result.valid = true;
     for (const auto* values : {&result.ambient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional})
         for (const auto value : *values)

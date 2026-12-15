@@ -23,6 +23,9 @@ namespace
 {
     SafetyHookInline applyValuesHook, colourOptionsHook;
 
+    // The master gain that gives the original night's brightness
+    constexpr float nightMasterGain = 2.7f;
+
     // Centre of the game's tone mapping curve, per ACEScg channel
     constexpr std::array<float, 3> toneMiddle{ 0.37f, 0.39f, 0.48f };
 
@@ -167,6 +170,8 @@ namespace
         }
         if (active)
         {
+            auto& masterGain = *reinterpret_cast<float*>(actor + 1076);
+            masterGain = NightMasterGain(masterGain, weather.clock, nightMasterGain);
             if (Settings.restoreWeatherColours)
             {
                 // FSkyInterpolationResult starts at 696 on all three latest

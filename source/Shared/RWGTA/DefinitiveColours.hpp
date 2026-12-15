@@ -45,6 +45,24 @@ namespace RWGTA::DefinitiveColours
         };
     }
 
+    // The weather curve's master gain lights the night with the Definitive Edition's own idea of its brightness: it
+    // raises the gain from dusk on to between 2.2 and 3.5 times the daytime one. Against the original games that is too
+    // bright in San Andreas and Vice City and far too dark in III. From 20:00 to 23:00 the gain moves to the one that
+    // gives the original night's brightness, and from 4:00 to 6:00 it goes back.
+    inline float NightMasterGain(float gain, float clock, float nightGain)
+    {
+        float night = 0.0f;
+        if (clock >= 20.0f)
+            night = (clock - 20.0f) / 3.0f;
+        else if (clock < 4.0f)
+            night = 1.0f;
+        else if (clock < 6.0f)
+            night = (6.0f - clock) / 2.0f;
+        night = std::clamp(night, 0.0f, 1.0f);
+        night = night * night * (3.0f - 2.0f * night);
+        return std::lerp(gain, nightGain, night);
+    }
+
     // The original filters multiply the finished picture, while ColorGain multiplies the light before the tone mapping
     // and the display gamma: this is the gain that gives a grey surface the filter's colour. The brightness change stays
     // that of the filter.

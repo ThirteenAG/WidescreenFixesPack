@@ -13,6 +13,7 @@ export struct WeatherColours
     std::array<float, 3> ambient{}, skyTop{}, skyBottom{}, clouds{}, lowClouds{}, topClouds{}, directional{}, water{};
     std::array<float, 3> trailsAmbient{}; // The ambient light the original game uses with its Trails, as the PS2 always does
     std::array<float, 4> filter1{}, filter2{};
+    float clock = 0.0f; // Hours of the game clock
     bool valid = false;
     bool specialEffect = false;
 };
@@ -33,6 +34,8 @@ namespace
     float* trailsAmbientR = nullptr;
     float* trailsAmbientG = nullptr;
     float* trailsAmbientB = nullptr;
+    uint8_t* clockHours = nullptr;
+    uint8_t* clockMinutes = nullptr;
     int32_t* cloudR = nullptr;
     int32_t* cloudG = nullptr;
     int32_t* cloudB = nullptr;
@@ -75,6 +78,7 @@ export WeatherColours GetWeatherColours()
     result.directional = {static_cast<float>(*directionalR), static_cast<float>(*directionalG), static_cast<float>(*directionalB)};
     result.water = {*waterR / 255.0f, *waterG / 255.0f, *waterB / 255.0f};
     result.filter1 = {*blurR, *blurG, *blurB, 5.0f};
+    result.clock = *clockHours % 24 + std::clamp(*clockMinutes / 60.0f, 0.0f, 1.0f);
     result.valid = true;
     for (const auto* values : {&result.ambient, &result.trailsAmbient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional, &result.water})
         for (const auto value : *values)
@@ -101,6 +105,7 @@ public:
             auto ambientRAddress = hook::pattern("F3 0F 10 05 ? ? ? ? F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ? F3 0F 11 0D ? ? ? ?").get_first<uint8_t>(4);
             auto ambientGAddress = hook::pattern("F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ? F3 0F 11 0D ? ? ? ? F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ?").get_first<uint8_t>(4);
             auto ambientBAddress = hook::pattern("F3 0F 10 05 ? ? ? ? F3 0F 11 0D ? ? ? ? F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ?").get_first<uint8_t>(4);
+            auto clockAddress = hook::pattern("44 0F B6 05 ? ? ? ? 44 8B D1 0F B6 0D ? ? ? ? 45 03 C2 41 83 F8 3C").get_first<uint8_t>();
             auto trailsAmbientAddress = hook::pattern("F3 44 0F 11 2D ? ? ? ? F3 44 0F 11 35 ? ? ? ? F3 44 0F 11 3D ? ? ? ? F3 0F 11 25 ? ? ? ? F3 0F 11 2D").get_first<uint8_t>();
             auto cloudRAddress = hook::pattern("89 05 ? ? ? ? 0F B6 04 0F 0F 57 C0 0F 57 C9 0F 57 D2 F3 0F 2A D0 0F").get_first<uint8_t>(2);
             auto cloudGAddress = hook::pattern("89 05 ? ? ? ? 0F B6 04 0F F3 0F 2A D0 0F B6 04 17 F3 0F 2A C0 41 0F B6 04 0A 49 8D 89 90 24").get_first<uint8_t>(2);
@@ -133,6 +138,8 @@ public:
             trailsAmbientR = reinterpret_cast<float*>(injector::ReadRelativeOffset(trailsAmbientAddress + 5).as_int());
             trailsAmbientG = reinterpret_cast<float*>(injector::ReadRelativeOffset(trailsAmbientAddress + 14).as_int());
             trailsAmbientB = reinterpret_cast<float*>(injector::ReadRelativeOffset(trailsAmbientAddress + 23).as_int());
+            clockMinutes = reinterpret_cast<uint8_t*>(injector::ReadRelativeOffset(clockAddress + 4).as_int());
+            clockHours = reinterpret_cast<uint8_t*>(injector::ReadRelativeOffset(clockAddress + 14).as_int());
             cloudR = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(cloudRAddress).as_int());
             cloudG = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(cloudGAddress).as_int());
             cloudB = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(cloudBAddress).as_int());
