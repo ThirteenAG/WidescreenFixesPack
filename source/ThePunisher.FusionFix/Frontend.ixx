@@ -283,14 +283,14 @@ export void InitFrontend()
     auto equippedIcons = hook::pattern("83 EC 08 53 56 57 E8 ? ? ? ? 2D 80 02 00 00 99"); //0x47C910
     injector::MakeCALL(equippedIcons.get_first(6), PunMenuLayout::GetCanvasWidth, true);
 
-    // The loading screens' hints are placed on their picture, not on the sides beside it
-    static injector::hook_back<int(__cdecl*)(int, int, const char*, int, int, int)> DrawHint;
-    auto drawHint = [](int x, int y, const char* text, int font, int blend, int flags)
+    // The loading screens are laid out for 640x480 like the menus: picture, hint, progress bar and its label. They are
+    // drawn from the timer thread, so the game thread's drawing waits until the frame is done.
+    static SafetyHookInline LoadingFrame = safetyhook::create_inline(hook::pattern("81 EC E4 00 00 00 E8 ? ? ? ? 8B 15 ? ? ? ? 8D 44 24 08 50 8D 4C").get_first(), +[]()
     {
-        return DrawHint.fun(PunMenuLayout::Left + x, PunMenuLayout::Top + y, text, font, blend, flags);
-    };
-    pattern = hook::pattern("57 6A 4B E8 ? ? ? ? 8B 4C 24 44"); //0x48492D
-    DrawHint.fun = injector::MakeCALL(pattern.get_first(3), static_cast<int(__cdecl*)(int, int, const char*, int, int, int)>(drawHint), true).get();
+        const std::lock_guard lock(DrawSerialization::mutex);
+        PunMenuLayout::Scope scope(0, true);
+        return LoadingFrame.ccall<int>();
+    });
 
     pattern = hook::pattern("8B 8F 8C 00 00 00 50 53 53 51"); //0x48ADB2
     struct BackgroundHook

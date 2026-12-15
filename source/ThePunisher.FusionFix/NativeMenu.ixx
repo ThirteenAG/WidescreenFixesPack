@@ -19,7 +19,7 @@ export namespace PunMenu
     inline uintptr_t Options{}, OptionsList{}, OptionsBackground{};
     inline uintptr_t GameSettings{}, GameBackground{}, GameLabels{}, GameValues{};
 
-    inline const std::set<std::string> joined{ "MAIN.HudAspectRatioConstraint", "MAIN.HudScale", "MAIN.SubtitleScale", "MAIN.FOVFactor" };
+    inline const std::set<std::string> joined{ "MAIN.HudAspectRatioConstraint", "MAIN.HudScale", "MAIN.SubtitleScale", "MAIN.CrosshairScale", "MAIN.FOVFactor" };
     // The lists hold up to 20 rows; every page of the menu is shown whole (rows, then help lines when they fit)
     constexpr size_t Capacity{ 18 };
     constexpr size_t Rows{ Capacity };

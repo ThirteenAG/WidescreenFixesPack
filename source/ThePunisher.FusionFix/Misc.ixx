@@ -97,6 +97,10 @@ void InitPatches()
         RequestedSubtitleScale.store(std::clamp(PunisherNumericSetting("MAIN.SubtitleScale", 1.0f), 0.5f, 1.5f), std::memory_order_release);
         HudLayoutPending.store(true, std::memory_order_release);
     });
+    ObservePunisherSetting("MAIN.CrosshairScale", []()
+    {
+        RequestedCrosshairScale.store(std::clamp(PunisherNumericSetting("MAIN.CrosshairScale", 1.0f), 0.5f, 1.25f), std::memory_order_release);
+    });
 
     if (PunisherNumericSetting("MAIN.WindowMode", 0) == 2 || Screen.Width <= 0 || Screen.Height <= 0)
         std::tie(Screen.Width, Screen.Height) = GetDesktopRes();

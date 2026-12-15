@@ -81,8 +81,8 @@ export namespace PunMenuLayout
         int widgetX{}, widgetY{};
         Transform transform{};
         bool active{};
-        // A menu screen, or the question windows over it without a root
-        explicit Scope(uintptr_t root = 0)
+        // A menu screen, or the question windows over it without a root. The loading screens fill the sides themselves.
+        explicit Scope(uintptr_t root = 0, bool sides = false)
         {
             if (Drawing) return;
             Drawing = active = true;
@@ -99,7 +99,7 @@ export namespace PunMenuLayout
                 widget[14] = CanvasHeight;
             }
             // Outside a level nothing else is drawn beside the frame. In a level the paused game shows there.
-            if (widget && !InLevel() && (Left > 0 || Top > 0))
+            if ((sides || (widget && !InLevel())) && (Left > 0 || Top > 0))
             {
                 Viewport(0, 0, Width, Height);
                 Colour(0, 0, 0, 255);

@@ -25,6 +25,8 @@
   "HudScale.description": "Tamaño del HUD. Con 1.00 ocupa la misma parte de la pantalla que a 640x480, en cualquier resolución. Los paneles permanecen en sus bordes. Se aplica inmediatamente.",
   "SubtitleScale": "Tamaño de los subtítulos",
   "SubtitleScale.description": "Tamaño de los subtítulos durante el juego y en las escenas, independiente del HUD. Con 1.00 son tan grandes como a 640x480. Se aplica inmediatamente.",
+  "CrosshairScale": "Tamaño de la mira",
+  "CrosshairScale.description": "Tamaño de la mira y del puntero de los menús, independiente del HUD. Con 1.00 ocupan la misma parte de la pantalla que a 640x480, la resolución predeterminada del juego. Se aplica inmediatamente.",
   "auto": "Auto",
   "menu.title": "Plugins",
   "menu.on": "Sí",

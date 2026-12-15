@@ -235,6 +235,25 @@
       }
     },
     {
+      "id": "MAIN.CrosshairScale",
+      "type": "float",
+      "default": 1.0,
+      "label": "@CrosshairScale",
+      "description": "@CrosshairScale.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "min": 0.5,
+      "max": 1.25,
+      "step": 0.05,
+      "decimals": 2,
+      "presets": {
+        "vanilla": 1.0,
+        "recommended": 1.0,
+        "enhanced": 1.0
+      }
+    },
+    {
       "id": "MAIN.FOVFactor",
       "type": "float",
       "default": 1.0,

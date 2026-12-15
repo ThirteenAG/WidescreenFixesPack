@@ -25,6 +25,8 @@
   "HudScale.description": "Größe des HUD. Bei 1.00 nimmt es in jeder Auflösung denselben Anteil des Bildes ein wie bei 640x480. Die Anzeigen bleiben an ihren Rändern. Wird sofort übernommen.",
   "SubtitleScale": "Untertitelgröße",
   "SubtitleScale.description": "Größe der Untertitel im Spiel und in Zwischensequenzen, unabhängig vom HUD. Bei 1.00 sind sie so groß wie bei 640x480. Wird sofort übernommen.",
+  "CrosshairScale": "Fadenkreuzgröße",
+  "CrosshairScale.description": "Größe des Fadenkreuzes und des Menüzeigers, unabhängig vom HUD. Bei 1.00 nehmen sie denselben Anteil des Bildes ein wie bei 640x480, der Standardauflösung des Spiels. Wird sofort übernommen.",
   "auto": "Auto",
   "menu.title": "Plugins",
   "menu.on": "An",

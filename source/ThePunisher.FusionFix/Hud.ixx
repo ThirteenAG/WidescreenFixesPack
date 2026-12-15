@@ -67,6 +67,7 @@ enum HudCoords
 std::atomic<float> RequestedHudAspect{ 0.0f };
 std::atomic<float> RequestedHudScale{ 1.0f };
 std::atomic<float> RequestedSubtitleScale{ 1.0f };
+std::atomic<float> RequestedCrosshairScale{ 1.0f };
 std::atomic_bool HudLayoutPending{ false };
 }
 
@@ -479,16 +480,11 @@ namespace HudCanvas
         return result;
     }
 
+    // The loading screens' progress bar stays where the layout puts it, on the 640x480 canvas of the loading screens
     int __cdecl SelectLayout(int width)
     {
-        // The loading screens' progress bar belongs to the layout of the menus
-        SelectLayoutHook.ccall<int>(Screen.PresetWidth);
-        Point progress = (*GameTable)[LOADING_PROGRESS_BAR_NOTE_NOT_A_HUD_ITEM];
-        progress.x = PunMenuLayout::Left + progress.x * PunMenuLayout::FrameWidth / Screen.PresetWidth;
-        progress.y = PunMenuLayout::Top + progress.y * PunMenuLayout::FrameHeight / Screen.PresetHeight;
         const int result = SelectLayoutHook.ccall<int>(LayoutWidth);
         Layout = *GameTable;
-        Layout[LOADING_PROGRESS_BAR_NOTE_NOT_A_HUD_ITEM] = progress;
         Rebuild();
         return result;
     }
@@ -552,29 +548,40 @@ namespace HudCanvas
         return ScopeHook.fastcall<int>(weapon, nullptr);
     }
 
+    // The reticle and the menus' pointer grow around their point of the screen. At 1.00 they have their share of a
+    // 640x480 screen, independent of the HUD.
+    Transform Crosshair(float scale)
+    {
+        scale *= RequestedCrosshairScale.load(std::memory_order_relaxed);
+        Transform transform{ std::abs(scale - 1.0f) >= 0.001f, scale, scale };
+        transform.anchored = true;
+        return transform;
+    }
+
+    float ScreenScale()
+    {
+        return std::min(Screen.fWidth / LayoutWidth, Screen.fHeight / LayoutHeight);
+    }
+
     // The player keeps the position of the lock-on markers in pixels of the screen, so only the size of the reticle changes
     int __cdecl DrawReticle(int player)
     {
         Scope scope;
-        Current = { Hud.scaled, Hud.scaleX, Hud.scaleY };
-        Current.anchored = true;
+        Current = Crosshair(ScreenScale());
         return ReticleHook.ccall<int>(player);
     }
 
     int __cdecl DrawMountedReticle(int texture, int x, int y, int mode, int state)
     {
         Scope scope;
-        Current = { Hud.scaled, Hud.scaleX, Hud.scaleY };
-        Current.anchored = true;
+        Current = Crosshair(ScreenScale());
         return DrawNativeSize(texture, x, y, mode, state);
     }
 
-    // The menus' pointer grows around the point of the mouse
     int __cdecl DrawPointer(int texture)
     {
         Scope scope;
-        Current = { true, PunMenuLayout::Scale, PunMenuLayout::Scale };
-        Current.anchored = true;
+        Current = Crosshair(PunMenuLayout::Scale);
         return PointerHook.ccall<int>(texture);
     }
 

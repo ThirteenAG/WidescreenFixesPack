@@ -25,6 +25,8 @@
   "HudScale.description": "Size of the HUD. At 1.00 it takes up the same share of the screen as at 640x480, at any resolution. Panels stay at their edges. Applies immediately.",
   "SubtitleScale": "Subtitle scale",
   "SubtitleScale.description": "Size of the subtitles during play and in cutscenes, independent of the HUD. At 1.00 they are as large as at 640x480. Applies immediately.",
+  "CrosshairScale": "Crosshair scale",
+  "CrosshairScale.description": "Size of the aiming reticle and of the menu pointer, independent of the HUD. At 1.00 they take up the same share of the screen as at 640x480, the game's default resolution. Applies immediately.",
   "auto": "Auto",
   "menu.title": "Plugins",
   "menu.on": "On",
