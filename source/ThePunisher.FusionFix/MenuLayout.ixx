@@ -5,16 +5,39 @@ module;
 
 export module MenuLayout;
 
+import ComVars;
 
 export namespace PunMenuLayout
 {
+    // How the game's 2D functions place what they draw: canvas units to pixels of the screen
+    struct Transform
+    {
+        bool active{};
+        float scaleX{ 1.0f }, scaleY{ 1.0f };
+        float offsetX{}, offsetY{};
+        // The reticle grows around a point of the screen instead
+        bool anchored{}, anchorKnown{};
+        float anchorX{}, anchorY{};
+        // Fills across the whole menu canvas continue to the edges of the screen
+        bool menu{};
+    };
+    inline thread_local Transform Current;
+
+    // All four layouts of gui.tbl use the same artwork and fonts at the same pixel size, so only the 640x480 one shows the
+    // menus at their intended share of the screen. The menus are laid out for 640x480 and enlarged to the largest 4:3
+    // frame in the middle of the screen.
+    constexpr int CanvasWidth{ 640 };
+    constexpr int CanvasHeight{ 480 };
+
     inline SafetyHookInline WidthHook, HeightHook, WidgetDrawHook;
     inline thread_local bool Drawing = false;
-    inline int Width{}, Height{}, CanvasWidth{}, CanvasHeight{}, Left{}, Top{};
+    inline int Width{}, Height{}, FrameWidth{}, FrameHeight{}, Left{}, Top{};
+    inline float Scale{ 1.0f };
     inline void(__cdecl* Viewport)(int, int, int, int){};
     inline void(__cdecl* GetViewport)(int*, int*, int*, int*){};
     inline void(__cdecl* Colour)(int, int, int, int){};
     inline int(__cdecl* Fill)(int, int, int, int, int, int){};
+    inline bool(__cdecl* InLevel)(){};
 
     inline int __cdecl GetWidth()
     {
@@ -36,46 +59,79 @@ export namespace PunMenuLayout
         return CanvasHeight;
     }
 
+    inline Transform MenuTransform()
+    {
+        Transform transform{ true, Scale, Scale, static_cast<float>(Left), static_cast<float>(Top) };
+        transform.menu = true;
+        return transform;
+    }
+
+    // A point of the screen on the menus' canvas
+    inline void ToCanvas(int* x, int* y)
+    {
+        *x = static_cast<int>(std::floor((*x - Left) / Scale));
+        *y = static_cast<int>(std::floor((*y - Top) / Scale));
+    }
+
     struct Scope
     {
         int x{}, y{}, width{}, height{};
+        int screenWidth{}, screenHeight{};
         int* widget{};
         int widgetX{}, widgetY{};
-        bool active{}, clipped{};
-        explicit Scope(uintptr_t root)
+        Transform transform{};
+        bool active{};
+        // A menu screen, or the question windows over it without a root
+        explicit Scope(uintptr_t root = 0)
         {
             if (Drawing) return;
             Drawing = active = true;
-            if (CanvasWidth == Width && CanvasHeight == Height) return;
-            // The parts of the menu are clipped relative to its root. The mouse tests between the drawing expect the root at 0, 0.
-            widget = reinterpret_cast<int*>(root);
-            widgetX = widget[11];
-            widgetY = widget[12];
-            widget[11] = Left;
-            widget[12] = Top;
-            widget[13] = CanvasWidth;
-            widget[14] = CanvasHeight;
             GetViewport(&x, &y, &width, &height);
-            Viewport(0, 0, Width, Height);
-            Colour(0, 0, 0, 255);
-            if (Left > 0)
-                Fill(0, 0, Left, Height, 96, 0);
-            if (Left + CanvasWidth < Width)
-                Fill(Left + CanvasWidth, 0, Width - Left - CanvasWidth, Height, 96, 0);
-            if (Top > 0)
-                Fill(0, 0, Width, Top, 96, 0);
-            if (Top + CanvasHeight < Height)
-                Fill(0, Top + CanvasHeight, Width, Height - Top - CanvasHeight, 96, 0);
-            Viewport(Left, Top, CanvasWidth, CanvasHeight);
-            clipped = true;
+            widget = reinterpret_cast<int*>(root);
+            if (widget)
+            {
+                // The parts of the menu are clipped relative to its root. The mouse tests between the drawing expect the root at 0, 0.
+                widgetX = widget[11];
+                widgetY = widget[12];
+                widget[11] = 0;
+                widget[12] = 0;
+                widget[13] = CanvasWidth;
+                widget[14] = CanvasHeight;
+            }
+            // Outside a level nothing else is drawn beside the frame. In a level the paused game shows there.
+            if (widget && !InLevel() && (Left > 0 || Top > 0))
+            {
+                Viewport(0, 0, Width, Height);
+                Colour(0, 0, 0, 255);
+                if (Left > 0)
+                {
+                    Fill(0, 0, Left, Height, 96, 0);
+                    Fill(Left + FrameWidth, 0, Width - Left - FrameWidth, Height, 96, 0);
+                }
+                if (Top > 0)
+                {
+                    Fill(0, 0, Width, Top, 96, 0);
+                    Fill(0, Top + FrameHeight, Width, Height - Top - FrameHeight, 96, 0);
+                }
+            }
+            transform = Current;
+            Current = MenuTransform();
+            screenWidth = dword_913250;
+            screenHeight = dword_913254;
+            dword_913250 = CanvasWidth;
+            dword_913254 = CanvasHeight;
+            Viewport(0, 0, CanvasWidth, CanvasHeight);
         }
         ~Scope()
         {
             if (!active) return;
             Drawing = false;
-            if (clipped)
+            Current = transform;
+            dword_913250 = screenWidth;
+            dword_913254 = screenHeight;
+            Viewport(x, y, width, height);
+            if (widget)
             {
-                Viewport(x, y, width, height);
                 widget[11] = widgetX;
                 widget[12] = widgetY;
             }
@@ -108,16 +164,20 @@ export namespace PunMenuLayout
         auto getViewport = hook::pattern("8B 0D ? ? ? ? 8B 44 24 04 8B 54 24 08 89 08 A1 ? ? ? ? 8B 4C 24 0C 89 02");
         auto colour = hook::pattern("8A 44 24 04 8A 4C 24 08 8A 54 24 0C A2 ? ? ? ? 8A 44 24");
         auto fill = hook::pattern("8B 4C 24 0C 8B 44 24 04 8B 54 24 08 81 EC 84 00 00 00 85 C9 53 55 56 57");
+        // The menu screens ask this too, to put fills in place of the pictures of their top and bottom
+        auto inLevel = hook::pattern("A0 ? ? ? ? 24 01 C3 CC");
         Width = width;
         Height = height;
-        CanvasWidth = std::min(width, static_cast<int>(std::lround(height * (4.0 / 3.0))));
-        CanvasHeight = std::min(height, static_cast<int>(std::lround(width * (3.0 / 4.0))));
-        Left = (width - CanvasWidth) / 2;
-        Top = (height - CanvasHeight) / 2;
+        FrameHeight = std::min(height, static_cast<int>(std::lround(width * (3.0 / 4.0))));
+        Scale = static_cast<float>(FrameHeight) / CanvasHeight;
+        FrameWidth = std::min(width, static_cast<int>(std::lround(CanvasWidth * Scale)));
+        Left = (width - FrameWidth) / 2;
+        Top = (height - FrameHeight) / 2;
         Viewport = reinterpret_cast<decltype(Viewport)>(viewport.get_first());
         GetViewport = reinterpret_cast<decltype(GetViewport)>(getViewport.get_first());
         Colour = reinterpret_cast<decltype(Colour)>(colour.get_first());
         Fill = reinterpret_cast<decltype(Fill)>(fill.get_first());
+        InLevel = reinterpret_cast<decltype(InLevel)>(inLevel.get_first());
         WidthHook = safetyhook::create_inline(screen.get_first(), GetWidth);
         HeightHook = safetyhook::create_inline(screen.get_first(16), GetHeight);
         WidgetDrawHook = safetyhook::create_inline(widgetDraw.get_first(), DrawWidget);

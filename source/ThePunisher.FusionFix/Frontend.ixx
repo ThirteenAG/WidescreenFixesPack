@@ -128,33 +128,6 @@ export void InitFrontend()
 
     static injector::hook_back<void(__cdecl*)(int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int32_t, int8_t, int8_t, int32_t, int8_t, int8_t)> hb_519CA0;
     hook::pattern pattern;
-    //Menu
-    pattern = hook::pattern("89 0D ? ? ? ? 68 ? ? ? ? 8D"); //0x477E26
-    dword_73DF80.SetAddress(*pattern.get_first<uint32_t*>(2));
-    static auto dword_73DFA4 = *hook::get_pattern<uint32_t>("89 81 ? ? ? ? 8D 0C 24 E8 ? ? ? ? 8B 15", 2);
-    static auto dword_73DFA8 = *hook::get_pattern<uint32_t>("89 82 ? ? ? ? E8 ? ? ? ? 8B 0D ? ? ? ? 6B C9 2C", 2);
-    static auto dword_73DFAC = *hook::get_pattern<uint32_t>("89 81 ? ? ? ? 8D 0C 24 E8 ? ? ? ? 8B 0D", 2);
-    static auto dword_73DFB0 = *hook::get_pattern<uint32_t>("8D 4C 24 04 89 82 ? ? ? ? E8 ? ? ? ? 84 C0", 6);
-    struct MenuHook
-    {
-        void operator()(injector::reg_pack& regs)
-        {
-            auto i = dword_73DF80.get() * 44;
-            auto x = *(int32_t*)(dword_73DFA4 + i);
-            auto y = *(int32_t*)(dword_73DFA8 + i);
-            auto w = *(int32_t*)(dword_73DFAC + i);
-            auto h = *(int32_t*)&regs.eax;
-            if (x == 0 && w == Screen.PresetWidth && h == (Screen.PresetHeight - y))
-            {
-                //*(int32_t*)(dword_73DFA4 + i) = x;
-                //*(int32_t*)(dword_73DFA8 + i) = y;
-                *reinterpret_cast<int32_t*>(dword_73DFAC + i) = Screen.Width; //makes weapons overlay not being cut off by preset
-                *(int32_t*)&regs.eax = Screen.Height;
-            }
-            dword_73DF80 = regs.ecx;
-        }
-    }; injector::MakeInline<MenuHook>(pattern.get_first(0), pattern.get_first(6));
-
     pattern = hook::pattern("A2 ? ? ? ? 8A 44 24 10 88 0D"); //0x510B6C
     gTexColor.SetAddress(*pattern.get_first<uint32_t*>(1));
     static auto GetTexColor = []() -> uint32_t
@@ -218,6 +191,7 @@ export void InitFrontend()
     auto movieDraw = hook::pattern("8B 15 ? ? ? ? 50 6A 00 6A 00 52 E8 ? ? ? ? 6A 00 E8 ? ? ? ? 83 C4 3C");
     auto moviePlayer = hook::pattern("A1 ? ? ? ? 83 EC 08 85 C0 0F 84 ? ? ? ? 8D 44 24 0C 50 E8");
     MovieDecoder.SetAddress(*moviePlayer.get_first<uint32_t**>(1));
+    static int(__cdecl* DrawRegion)(int, int, int, int, int, int, int, int, int, int, int, int, int){};
     auto drawMovie = [](int texture, int x, int y, int width, int height,
         int sourceX, int sourceY, int sourceWidth, int sourceHeight,
         char flipX, char flipY, int stage, int flags)
@@ -225,10 +199,11 @@ export void InitFrontend()
         using Draw = int(__cdecl*)(int, int, int, int, int, int, int,
             int, int, char, char, int, int, char);
         const auto draw = reinterpret_cast<Draw>(hb_519CA0.fun);
+        // The menus' background videos are pictures of their canvas
         if (PunMenuLayout::Drawing)
         {
-            return draw(texture, x, y, width, height, sourceX, sourceY,
-                sourceWidth, sourceHeight, flipX, flipY, stage, flags, 0);
+            return DrawRegion(texture, x, y, width, height, sourceX, sourceY,
+                sourceWidth, sourceHeight, flipX, flipY, stage, flags);
         }
         const auto video = MovieDecoder.get();
         if (!video || !video[0] || !video[1] || Screen.Width <= 0 || Screen.Height <= 0)
@@ -270,7 +245,7 @@ export void InitFrontend()
         return draw(texture, x, y, width, height, sourceX, sourceY,
             sourceWidth, sourceHeight, flipX, flipY, stage, flags, 0);
     };
-    injector::MakeCALL(movieDraw.get_first(12), +drawMovie, true);
+    DrawRegion = injector::MakeCALL(movieDraw.get_first(12), +drawMovie, true).get();
 
     //struct WeaponsOverlayHook
     //{

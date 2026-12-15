@@ -94,15 +94,8 @@ namespace HudCanvas
         Table table{};
     };
 
-    struct Transform
-    {
-        bool active{};
-        float scaleX{ 1.0f }, scaleY{ 1.0f };
-        float offsetX{}, offsetY{};
-        // The reticle grows around a point of the screen instead
-        bool anchored{}, anchorKnown{};
-        float anchorX{}, anchorY{};
-    };
+    using PunMenuLayout::Transform;
+    using PunMenuLayout::Current;
 
     Canvas Hud, Subtitles;
     Table Layout;
@@ -110,7 +103,6 @@ namespace HudCanvas
     const Table* ShownTable{};
     float* MessageSlides[3]{};
     float LockOnSpeed = 600.0f;
-    thread_local Transform Current;
 
     struct Vertex
     {
@@ -128,7 +120,7 @@ namespace HudCanvas
     GameRef<int> SightTop, SightBottom, SlaughterBackground;
 
     SafetyHookInline SelectLayoutHook, MessageSlidesHook, RegionHook, BitmapHook, QuadHook, LineHook, FillHook, ProjectHook, MouseHook;
-    SafetyHookInline HudHook, MessagesHook, MessageHook, HealthBarHook, ReticleHook, ScopeHook;
+    SafetyHookInline HudHook, MessagesHook, MessageHook, HealthBarHook, ReticleHook, ScopeHook, PointerHook;
     injector::hook_back<int(__cdecl*)()> DialogInput, DialogDraw;
     injector::hook_back<int(__cdecl*)(int, int, int, int, int)> MountedReticle;
 
@@ -396,6 +388,25 @@ namespace HudCanvas
         return DrawVertices(-1, 4, vertices.data(), mode, state, 0);
     }
 
+    // Pixels of the screen outside the menus' canvas, which clips everything drawn on it
+    int FillScreen(int left, int top, int right, int bottom, int mode, int state)
+    {
+        const auto transform = Current;
+        const int width = dword_913250, height = dword_913254;
+        int viewport[4]{};
+        PunMenuLayout::GetViewport(&viewport[0], &viewport[1], &viewport[2], &viewport[3]);
+        Current = {};
+        dword_913250 = Screen.Width;
+        dword_913254 = Screen.Height;
+        PunMenuLayout::Viewport(0, 0, Screen.Width, Screen.Height);
+        const int result = FillHook.ccall<int>(left, top, right - left, bottom - top, mode, state);
+        dword_913250 = width;
+        dword_913254 = height;
+        Current = transform;
+        PunMenuLayout::Viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        return result;
+    }
+
     int __cdecl DrawFill(int x, int y, int width, int height, int mode, int state)
     {
         if (!Current.active)
@@ -403,6 +414,19 @@ namespace HudCanvas
         // A negative size extends to the left or to the top and includes the first pixel
         const auto [left, right] = std::minmax({ x, width > 0 ? x + width - 1 : x + width + 1 });
         const auto [top, bottom] = std::minmax({ y, height > 0 ? y + height - 1 : y + height + 1 });
+        // The shading and the bars of the paused game's menus cover the screen, not only the menus' canvas
+        if (Current.menu)
+        {
+            int originX{}, originY{}, viewportWidth{}, viewportHeight{};
+            PunMenuLayout::GetViewport(&originX, &originY, &viewportWidth, &viewportHeight);
+            const bool wide = originX + left <= 0 && originX + right + 1 >= PunMenuLayout::CanvasWidth;
+            const bool tall = originY + top <= 0 && originY + bottom + 1 >= PunMenuLayout::CanvasHeight;
+            const auto screenX = [](int x) { return static_cast<int>(std::lround(x * Current.scaleX + Current.offsetX)); };
+            const auto screenY = [](int y) { return static_cast<int>(std::lround(y * Current.scaleY + Current.offsetY)); };
+            if (wide || tall)
+                return FillScreen(wide ? 0 : screenX(originX + left), tall ? 0 : screenY(originY + top),
+                    wide ? Screen.Width : screenX(originX + right + 1), tall ? Screen.Height : screenY(originY + bottom + 1), mode, state);
+        }
         const float x0 = static_cast<float>(left), x1 = right + 1.0f;
         const float y0 = static_cast<float>(top), y1 = bottom + 1.0f;
         return DrawPolygon({ { { x0, y0 }, { x1, y0 }, { x1, y1 }, { x0, y1 } } }, mode, state);
@@ -444,14 +468,13 @@ namespace HudCanvas
         const int result = MouseHook.ccall<int>(x, y, wheel);
         if (Current.active)
         {
-            *x = static_cast<int>(*x / Current.scaleX);
-            *y = static_cast<int>(*y / Current.scaleY);
+            *x = static_cast<int>(std::floor((*x - Current.offsetX) / Current.scaleX));
+            *y = static_cast<int>(std::floor((*y - Current.offsetY) / Current.scaleY));
         }
         else if (!DialogActive)
         {
             // Apart from the question window, only the menus read the pointer, and they place their parts on their own canvas
-            *x -= PunMenuLayout::Left;
-            *y -= PunMenuLayout::Top;
+            PunMenuLayout::ToCanvas(x, y);
         }
         return result;
     }
@@ -461,8 +484,8 @@ namespace HudCanvas
         // The loading screens' progress bar belongs to the layout of the menus
         SelectLayoutHook.ccall<int>(Screen.PresetWidth);
         Point progress = (*GameTable)[LOADING_PROGRESS_BAR_NOTE_NOT_A_HUD_ITEM];
-        progress.x = PunMenuLayout::Left + progress.x * PunMenuLayout::CanvasWidth / Screen.PresetWidth;
-        progress.y = PunMenuLayout::Top + progress.y * PunMenuLayout::CanvasHeight / Screen.PresetHeight;
+        progress.x = PunMenuLayout::Left + progress.x * PunMenuLayout::FrameWidth / Screen.PresetWidth;
+        progress.y = PunMenuLayout::Top + progress.y * PunMenuLayout::FrameHeight / Screen.PresetHeight;
         const int result = SelectLayoutHook.ccall<int>(LayoutWidth);
         Layout = *GameTable;
         Layout[LOADING_PROGRESS_BAR_NOTE_NOT_A_HUD_ITEM] = progress;
@@ -546,6 +569,15 @@ namespace HudCanvas
         return DrawNativeSize(texture, x, y, mode, state);
     }
 
+    // The menus' pointer grows around the point of the mouse
+    int __cdecl DrawPointer(int texture)
+    {
+        Scope scope;
+        Current = { true, PunMenuLayout::Scale, PunMenuLayout::Scale };
+        Current.anchored = true;
+        return PointerHook.ccall<int>(texture);
+    }
+
     // The same window shows the menus' questions and the tutorial messages of the game
     bool TutorialShown()
     {
@@ -564,6 +596,8 @@ namespace HudCanvas
         }
         else
         {
+            // The questions of the menus belong on their canvas
+            PunMenuLayout::Scope scope;
             result = function();
         }
         DialogActive = false;
@@ -614,7 +648,8 @@ namespace HudCanvas
                 return;
             auto* rectangle = reinterpret_cast<int*>(regs.esp);
             int right = Screen.Width, bottom = Screen.Height;
-            if (rectangle[0] != 0 || rectangle[1] != 0 || rectangle[2] != dword_913250 || rectangle[3] != dword_913254)
+            const bool whole = rectangle[0] == 0 && rectangle[1] == 0 && rectangle[2] == dword_913250 && rectangle[3] == dword_913254;
+            if (!whole || Current.offsetX != 0.0f || Current.offsetY != 0.0f)
             {
                 right = std::min(right, static_cast<int>(std::lround((rectangle[0] + rectangle[2]) * Current.scaleX + Current.offsetX)));
                 bottom = std::min(bottom, static_cast<int>(std::lround((rectangle[1] + rectangle[3]) * Current.scaleY + Current.offsetY)));
@@ -682,6 +717,8 @@ namespace HudCanvas
         for (const char* growth : { "83 F8 05 8D B7 64 05 00 00", "83 F8 05 8D 9F 54 05 00 00" })
             injector::WriteMemory<uint8_t>(hook::pattern(growth).get_first(2), static_cast<uint8_t>(std::clamp(std::lround(5 * lines), 1L, 127L)), true);
 
+        PointerHook = safetyhook::create_inline(hook::pattern("A0 ? ? ? ? 83 EC 08 84 C0 53 56 57 75 06 33 FF 33 F6 EB 0C").get_first(), DrawPointer);
+
         // Tutorial messages
         DialogType.SetAddress(*hook::pattern("83 3D ? ? ? ? 0B 75").get_first<int*>(2));
         auto dialog = hook::pattern("A0 ? ? ? ? 84 C0 74 05 E8 ? ? ? ? E8 ? ? ? ? A1 ? ? ? ? 83 F8 FF 74 07 50 E8");
@@ -732,13 +769,13 @@ void InitHud()
     injector::MakeNOP(pattern.get_first(-2), 2, true);
     injector::WriteMemory<int32_t>(pattern.get_first<int32_t>(4), Screen.Height, true);
 
-    // Keep HUD layouts and the native menu preset at their original dimensions.
+    // The HUD keeps the layout of its preset; the menus use the 640x480 layout of gui.tbl on their canvas.
     auto hudPreset = hook::pattern("E8 ? ? ? ? A3 ? ? ? ? E8 ? ? ? ? A3 ? ? ? ? A1 ? ? ? ? 50 E8 ? ? ? ? 6A 01");
     auto menuPreset = hook::pattern("E8 ? ? ? ? 50 E8 ? ? ? ? 50 8D 44 24 38 68 ? ? ? ? 50");
     injector::MakeCALL(hudPreset.get_first(), retX, true);
     injector::MakeCALL(hudPreset.get_first(10), retY, true);
-    injector::MakeCALL(menuPreset.get_first(), retY, true);
-    injector::MakeCALL(menuPreset.get_first(6), retX, true);
+    injector::MakeCALL(menuPreset.get_first(), PunMenuLayout::GetCanvasHeight, true);
+    injector::MakeCALL(menuPreset.get_first(6), PunMenuLayout::GetCanvasWidth, true);
 }
 
 // Other parts of the fix find their functions by the bytes this replaces, so it comes after them

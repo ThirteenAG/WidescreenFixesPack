@@ -5,7 +5,7 @@ module;
 export module ComVars;
 
 export GameRef<int32_t> dword_913250, dword_913254;
-export GameRef<uint32_t> dword_73DF80, gTexColor;
+export GameRef<uint32_t> gTexColor;
 export GameRef<uint32_t*> MovieDecoder;
 export GameRef<int> MenuFont;
 export GameRef<uint8_t> byte_9132CC;
