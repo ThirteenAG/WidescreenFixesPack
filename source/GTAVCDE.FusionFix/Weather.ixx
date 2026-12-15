@@ -11,6 +11,7 @@ import Settings;
 export struct WeatherColours
 {
     std::array<float, 3> ambient{}, skyTop{}, skyBottom{}, clouds{}, lowClouds{}, topClouds{}, directional{}, water{};
+    std::array<float, 3> trailsAmbient{}; // The ambient light the original game uses with its Trails, as the PS2 always does
     std::array<float, 4> filter1{}, filter2{};
     bool valid = false;
     bool specialEffect = false;
@@ -29,6 +30,9 @@ namespace
     float* ambientR = nullptr;
     float* ambientG = nullptr;
     float* ambientB = nullptr;
+    float* trailsAmbientR = nullptr;
+    float* trailsAmbientG = nullptr;
+    float* trailsAmbientB = nullptr;
     int32_t* cloudR = nullptr;
     int32_t* cloudG = nullptr;
     int32_t* cloudB = nullptr;
@@ -62,6 +66,7 @@ export WeatherColours GetWeatherColours()
     if (!weatherReady)
         return result;
     result.ambient = {static_cast<float>(*ambientR), static_cast<float>(*ambientG), static_cast<float>(*ambientB)};
+    result.trailsAmbient = {*trailsAmbientR, *trailsAmbientG, *trailsAmbientB};
     result.skyTop = {static_cast<float>(*skyTopR) / 255.0f, static_cast<float>(*skyTopG) / 255.0f, static_cast<float>(*skyTopB) / 255.0f};
     result.skyBottom = {static_cast<float>(*skyBottomR) / 255.0f, static_cast<float>(*skyBottomG) / 255.0f, static_cast<float>(*skyBottomB) / 255.0f};
     result.clouds = {static_cast<float>(*cloudR) / 255.0f, static_cast<float>(*cloudG) / 255.0f, static_cast<float>(*cloudB) / 255.0f};
@@ -71,7 +76,7 @@ export WeatherColours GetWeatherColours()
     result.water = {*waterR / 255.0f, *waterG / 255.0f, *waterB / 255.0f};
     result.filter1 = {*blurR, *blurG, *blurB, 5.0f};
     result.valid = true;
-    for (const auto* values : {&result.ambient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional, &result.water})
+    for (const auto* values : {&result.ambient, &result.trailsAmbient, &result.skyTop, &result.skyBottom, &result.clouds, &result.lowClouds, &result.topClouds, &result.directional, &result.water})
         for (const auto value : *values)
             result.valid &= std::isfinite(value) && value >= 0.0f;
     for (const auto* values : {&result.filter1, &result.filter2})
@@ -96,6 +101,7 @@ public:
             auto ambientRAddress = hook::pattern("F3 0F 10 05 ? ? ? ? F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ? F3 0F 11 0D ? ? ? ?").get_first<uint8_t>(4);
             auto ambientGAddress = hook::pattern("F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ? F3 0F 11 0D ? ? ? ? F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ?").get_first<uint8_t>(4);
             auto ambientBAddress = hook::pattern("F3 0F 10 05 ? ? ? ? F3 0F 11 0D ? ? ? ? F3 0F 10 0D ? ? ? ? F3 0F 11 05 ? ? ? ? F3 0F 10 05 ? ? ? ?").get_first<uint8_t>(4);
+            auto trailsAmbientAddress = hook::pattern("F3 44 0F 11 2D ? ? ? ? F3 44 0F 11 35 ? ? ? ? F3 44 0F 11 3D ? ? ? ? F3 0F 11 25 ? ? ? ? F3 0F 11 2D").get_first<uint8_t>();
             auto cloudRAddress = hook::pattern("89 05 ? ? ? ? 0F B6 04 0F 0F 57 C0 0F 57 C9 0F 57 D2 F3 0F 2A D0 0F").get_first<uint8_t>(2);
             auto cloudGAddress = hook::pattern("89 05 ? ? ? ? 0F B6 04 0F F3 0F 2A D0 0F B6 04 17 F3 0F 2A C0 41 0F B6 04 0A 49 8D 89 90 24").get_first<uint8_t>(2);
             auto cloudBAddress = hook::pattern("89 05 ? ? ? ? 0F B6 04 0F F3 0F 2A C8 0F B6 04 17 F3 0F 2A C0 41 0F").get_first<uint8_t>(2);
@@ -124,6 +130,9 @@ public:
             ambientR = reinterpret_cast<float*>(injector::ReadRelativeOffset(ambientRAddress).as_int());
             ambientG = reinterpret_cast<float*>(injector::ReadRelativeOffset(ambientGAddress).as_int());
             ambientB = reinterpret_cast<float*>(injector::ReadRelativeOffset(ambientBAddress).as_int());
+            trailsAmbientR = reinterpret_cast<float*>(injector::ReadRelativeOffset(trailsAmbientAddress + 5).as_int());
+            trailsAmbientG = reinterpret_cast<float*>(injector::ReadRelativeOffset(trailsAmbientAddress + 14).as_int());
+            trailsAmbientB = reinterpret_cast<float*>(injector::ReadRelativeOffset(trailsAmbientAddress + 23).as_int());
             cloudR = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(cloudRAddress).as_int());
             cloudG = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(cloudGAddress).as_int());
             cloudB = reinterpret_cast<int32_t*>(injector::ReadRelativeOffset(cloudBAddress).as_int());

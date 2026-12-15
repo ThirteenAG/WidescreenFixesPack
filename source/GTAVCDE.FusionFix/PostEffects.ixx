@@ -165,7 +165,18 @@ namespace
                 // PC builds. Update before ApplyValues performs sky occlusion,
                 // interior blending and uploads the colours to UE components.
                 const auto tint = HorizonTint(weather);
-                SetWeatherHue(actor, 696, Warmed(weather.ambient, tint));
+                if (Settings.visualStyle == VisualStyle::PS2Filter)
+                {
+                    // The PS2 always draws the Trails, and with them the timecycle's darker ambient colours that the PC
+                    // game only uses with its Trails on.
+                    SetWeatherHue(actor, 696, Warmed(weather.trailsAmbient, tint));
+                    auto* light = reinterpret_cast<float*>(actor + 696);
+                    const float share = Luminance(weather.trailsAmbient) / std::max(Luminance(weather.ambient), 0.001f);
+                    for (size_t channel = 0; channel < 3; ++channel)
+                        light[channel] *= std::min(share, 1.0f);
+                }
+                else
+                    SetWeatherHue(actor, 696, Warmed(weather.ambient, tint));
                 // Without the filter that comes over the finished picture
                 const auto filter = FiltersPicture() ? std::array{ 1.0f, 1.0f, 1.0f } : ColourFilter(weather);
                 const float brightness = *reinterpret_cast<float*>(actor + 760);
