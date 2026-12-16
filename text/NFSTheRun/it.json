@@ -112,6 +112,8 @@
   "MAIN.HideTakedownHud.description": "Nasconde l'HUD mentre l'inquadratura mostra un'auto della polizia distrutta.",
   "MAIN.HideAutolog": "Nascondi tempi Autolog",
   "MAIN.HideAutolog.description": "Nasconde il confronto con il leader della tappa o l'amico più vicino. Tempo e posizione restano visibili.",
+  "MAIN.AutoQuickTimeEvents": "Quick time event automatici",
+  "MAIN.AutoQuickTimeEvents.description": "I QTE si giocano da soli: niente indicazioni, obiettivo o rallentatore. Solo dal menu principale.",
   "MAIN.HudAspectRatioConstraint": "Proporzioni HUD",
   "HUD.Auto": "Auto (bordi dello schermo)",
   "MAIN.HudAspectRatioConstraint.description": "Auto posiziona gli elementi laterali dell'HUD ai bordi dello schermo. Un rapporto li mantiene in un riquadro centrato. Si applica subito."

@@ -444,6 +444,17 @@ namespace
         return item;
     }
 
+    // Settings that change how a stage plays: in the pause menu their rows offer only the value they have
+    constexpr std::string_view MainMenuOnly[] = { "MAIN.AutoQuickTimeEvents" };
+
+    // The menus being built are the pause menu's
+    bool BuildingPauseMenu = false;
+
+    bool Locked(const asi_settings::Setting& setting)
+    {
+        return BuildingPauseMenu && std::ranges::find(MainMenuOnly, setting.id) != std::end(MainMenuOnly);
+    }
+
     uintptr_t MakeRow(Pages& pages, const asi_settings::LoadedPlugin& plugin, const WFPPlugins::Row& source)
     {
         auto id = plugin.file.id + "|" + (source.setting ? source.setting->id : std::string("@preset"));
@@ -467,7 +478,8 @@ namespace
         {
             label = WFPPlugins::Label(source);
             help = WFPPlugins::Help(source);
-            for (auto& value : ValuesOf(plugin, *source.setting))
+            auto values = Locked(*source.setting) ? std::vector<std::string>{ OtherPlugins::Get(plugin, *source.setting) } : ValuesOf(plugin, *source.setting);
+            for (auto& value : values)
                 choices.push_back({ OtherPlugins::ValueText(plugin, *source.setting, value, WFPText::Get("WFP_ON"), WFPText::Get("WFP_OFF")), value });
         }
         for (auto& choice : choices)
@@ -637,11 +649,19 @@ namespace
     SafetyHookInline shSerializeMenu = {};
     int __cdecl SerializeMenu(uintptr_t menu, void* out)
     {
-        if (menu && IsPauseMenu(menu))
+        // The pause menu has the Settings menu as one of its submenus, sent along with it
+        const bool pause = menu && IsPauseMenu(menu);
+        const bool outer = BuildingPauseMenu;
+        if (pause)
+        {
             fb::PauseMenu::OpenedAt = GetTickCount64();
+            BuildingPauseMenu = true;
+        }
         if (menu && IsSettingsMenu(menu))
             AddPluginsRow(menu);
-        return shSerializeMenu.ccall<int>(menu, out);
+        auto result = shSerializeMenu.ccall<int>(menu, out);
+        BuildingPauseMenu = outer;
+        return result;
     }
 
     SafetyHookInline shSerializeBinding = {};

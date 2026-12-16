@@ -112,6 +112,8 @@
   "MAIN.HideTakedownHud.description": "Blendet das HUD aus, während die Kamera ein zerstörtes Polizeiauto zeigt.",
   "MAIN.HideAutolog": "Autolog-Zeiten ausblenden",
   "MAIN.HideAutolog.description": "Blendet den Vergleich mit dem Etappenführer oder dem nächsten Freund im Renn-HUD aus. Rennzeit und Position bleiben.",
+  "MAIN.AutoQuickTimeEvents": "Automatische Quick-Time-Events",
+  "MAIN.AutoQuickTimeEvents.description": "Quick-Time-Events laufen von selbst: ohne Hinweise, Zieltext und Zeitlupe. Nur im Hauptmenü.",
   "MAIN.HudAspectRatioConstraint": "HUD-Seitenverhältnis",
   "HUD.Auto": "Auto (Bildschirmränder)",
   "MAIN.HudAspectRatioConstraint.description": "Auto platziert seitlich verankerte HUD-Elemente an den Bildschirmrändern. Ein Seitenverhältnis begrenzt sie auf einen mittigen Bereich."

@@ -84,6 +84,20 @@
       }
     },
     {
+      "id": "MAIN.AutoQuickTimeEvents",
+      "type": "bool",
+      "default": 0,
+      "label": "@MAIN.AutoQuickTimeEvents",
+      "description": "@MAIN.AutoQuickTimeEvents.description",
+      "page": "game",
+      "apply": "nextLevel",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "MAIN.HudAspectRatioConstraint",
       "type": "string",
       "default": "Auto",
