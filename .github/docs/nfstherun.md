@@ -52,7 +52,7 @@
 - **Takedown cutscenes** - wrecking a police car shows the wreck in slow motion with black bars. Off keeps the race camera, the HUD and the controls, so you drive on without a break; the XP, the messages and the chase stay the same. On by default and in every preset
 - **Hide HUD in takedowns** - hides the race HUD while the camera shows a wrecked police car; messages and XP stay. Off by default, on in the Enhanced preset
 - **Hide Autolog times** - hides the comparison with the stage leader or the closest friend under the race time; the race time, your position and everything else stay. Off by default and in every preset
-- **Automatic quick time events** - quick time events play out by themselves like cutscenes: no button prompts, no objective text and no slow motion during them; other slow motion stays. Can only be changed in the main menu. Off by default and in every preset
+- **Automatic quick time events** - quick time events play out by themselves like cutscenes: no button prompts and no objective or goal text during them; their slow motion stays. Can only be changed in the main menu. Off by default and in every preset
 - **Anisotropic Filtering** - minimum anisotropic filtering level (16 by default), from the next level loaded
 - **Shadow Resolution** - higher shadow map resolution than the game offers. Restart after changing it. Shadow draw distance follows the level’s native settings.
 <br clear="both">

@@ -8,10 +8,11 @@ export module QuickTimeEvents;
 import ComVars;
 import Options;
 
-// Automatic quick time events: the scenes play out by themselves like cutscenes. While a prompt is on screen,
-// its button is added to the buttons the scene's animation reads from the player, the way the prompt asks for it: held
-// down, or pressed and let go again and again, so presses and mashing count at any frame rate and with any device. The
-// prompts, the objective text and the slow motion of these scenes are left out; slow motion elsewhere stays.
+// Automatic quick time events: the scenes out of the car play out by themselves like cutscenes. While a prompt is on
+// screen, its button is added to the buttons the scene's animation reads from the player, the way the prompt asks for
+// it: held down, or pressed and let go again and again, so presses and mashing count at any frame rate and with any
+// device. Prompts with the stick get a direction too. The prompts and the objective and goal texts of these scenes are
+// left out; their slow motion stays, as in cutscenes.
 // The setting is taken over while a level loads, so it never changes in the middle of a scene.
 namespace
 {
@@ -22,12 +23,15 @@ namespace
     enum PromptButton { ButtonA = 1, ButtonB = 2, ButtonLT = 16, ButtonRT = 17, ButtonX = 26, ButtonY = 27, ButtonLTRT = 28, ButtonStickA = 29, ButtonStickX = 30 };
     enum PromptAction { Mash = 0, Press = 1, Hold = 2 };
 
-    // Events of the HUD's prompt entities
-    constexpr int32_t ShowAnalogStick = 313186378;
-    constexpr int32_t HideAnalogStick = 935359593;
-
     // Directions of the scene's animation, as the stick sets them
     enum Direction : uint32_t { None = 0, Up = 1, Right = 8 };
+
+    // The challenge (a part of a stage's event) being played, and its kind
+    constexpr int StoryGame = 2;
+    constexpr int OutOfCar = 3;
+    uintptr_t* pGameFlow = nullptr;     // + 4: the kind of game
+    uintptr_t* pStoryMode = nullptr;    // + 0x10: the challenge
+    constexpr size_t ChallengeKind = 0x28;
 
     bool bWanted = false;       // the setting
     bool bActive = false;       // in effect since the last level was loaded
@@ -35,22 +39,29 @@ namespace
     std::atomic<int> nButton{ 0 };
     std::atomic<int> nAction{ 0 };
     std::atomic<uint32_t> nDirection{ None };
-    std::atomic<bool> bAfterStickChoice{ false };
+    std::atomic<int> nStickPrompts{ 0 };
 
     SafetyHookMid ShowPromptHook;
-    SafetyHookMid PromptEventHook;
+    SafetyHookMid ObjectiveHook;
     SafetyHookMid ObjectiveTextHook;
+    SafetyHookInline XpMessageHook;
     SafetyHookMid PlayerInputHook;
-    SafetyHookMid TimeScaleHook;
-    SafetyHookMid SlowMotionHook;
     uintptr_t ObjectiveTextSkip = 0;
 
-    // Quick time event scenes: the player's character reads the player's buttons, and the player doesn't drive
-    std::atomic<ULONGLONG> CharacterInputAt{ 0 };
+    uintptr_t Challenge()
+    {
+        const auto flow = *pGameFlow;
+        const auto story = *pStoryMode;
+        if (!flow || !story || *(int*)(flow + 4) != StoryGame)
+            return 0;
+        return *(uintptr_t*)(story + 0x10);
+    }
 
+    // Quick time event scenes: the challenges out of the car
     bool InScene()
     {
-        return !fb::Vehicle::bHasControl && GetTickCount64() - CharacterInputAt < 500;
+        const auto challenge = Challenge();
+        return challenge && *(int*)(challenge + ChallengeKind) == OutOfCar;
     }
 
     // The buttons of the scene's animation
@@ -58,10 +69,10 @@ namespace
     {
         switch (button)
         {
-            case ButtonA: case ButtonStickA: return 0x10;
+            case ButtonA: case ButtonStickA: return 0x20;
             case ButtonB: return 0x80;
             case ButtonX: case ButtonStickX: return 0x40;
-            case ButtonY: return 0x20;
+            case ButtonY: return 0x10;
             case ButtonLT: return 0x4000;
             case ButtonRT: return 0x8000;
             case ButtonLTRT: return 0x4000 | 0x8000;
@@ -85,37 +96,19 @@ namespace
         nButton = button;
         nAction = *(int*)(regs.esp + 12);
 
-        // The seatbelt is undone with the stick up, and the press after it smashes the window with the stick right
-        if (bAfterStickChoice && button == ButtonX && nAction == Press)
-        {
-            nDirection = Right;
-            bAfterStickChoice = false;
-        }
-        else if (nDirection == Right)
+        // The stick prompts of a challenge: the first one up (the seatbelt), the next ones right (the window)
+        if (button == ButtonStickA || button == ButtonStickX)
+            nDirection = nStickPrompts++ == 0 ? Up : Right;
+        else
             nDirection = None;
     }
 
-    // HUD prompt entity events (esp + 4: the event, + 4 its id)
-    void PromptEvent(SafetyHookContext& regs)
+    // A challenge starts with its objective (esi = the challenge)
+    void Objective(SafetyHookContext& regs)
     {
-        if (fb::Vehicle::bHasControl)
-        {
-            bAfterStickChoice = false;
-            nDirection = None;
-            return;
-        }
-
-        const int32_t event = *(int32_t*)(*(uintptr_t*)(regs.esp + 4) + 4);
-        if (event == ShowAnalogStick)
-        {
-            nDirection = Up;
-            bAfterStickChoice = false;
-        }
-        else if (event == HideAnalogStick && nDirection == Up)
-        {
-            nDirection = None;
-            bAfterStickChoice = true;
-        }
+        nStickPrompts = 0;
+        if (regs.esi && *(int*)(regs.esi + ChallengeKind) == OutOfCar)
+            regs.esi = 0;
     }
 
     // HUD prompt entity shown with a text: the objective of the scene
@@ -125,23 +118,28 @@ namespace
             regs.eip = ObjectiveTextSkip;
     }
 
+    // The XP of a goal with its name ("Escaped") as a message; the XP is given anyway
+    int __stdcall XpMessage(void* name, int xp)
+    {
+        if (InScene())
+            return 0;
+        return XpMessageHook.stdcall<int>(name, xp);
+    }
+
     // The player's buttons and stick for the scene's animation: esp + 0x18 the buttons and directions,
     // + 0x20 the stick across, + 0x24 the stick up
     void PlayerInput(SafetyHookContext& regs)
     {
-        CharacterInputAt = GetTickCount64();
-
         std::string shown;
         if (!GameUI::GetString(PromptIconKey, shown) || shown.empty())
             return;
 
+        // Only the prompt's own input, so buttons the player holds don't count as wrong ones
         auto& mask = *(uint32_t*)(regs.esp + 0x18);
         const uint32_t direction = nDirection;
-        mask |= direction;
-        if (direction == Up)
-            *(float*)(regs.esp + 0x24) = 1.0f;
-        else if (direction == Right)
-            *(float*)(regs.esp + 0x20) = 1.0f;
+        mask = direction;
+        *(float*)(regs.esp + 0x20) = direction == Right ? 1.0f : 0.0f;
+        *(float*)(regs.esp + 0x24) = direction == Up ? 1.0f : 0.0f;
 
         // Held for a hold; otherwise down and up again every 50 ms, longer than an update at 30 frames per second, so
         // every update in between sees the change
@@ -152,20 +150,13 @@ namespace
             mask |= AnimationButtons(nButton);
     }
 
-    // Slow motion: a time scale between 0 and 1 (0 stops the game for a video or a message and stays)
-    void FullSpeed(float& scale)
-    {
-        if (scale > 0.0f && scale < 1.0f && InScene())
-            scale = 1.0f;
-    }
-
     void Apply()
     {
         bActive = bWanted;
         nDirection = None;
-        bAfterStickChoice = false;
-        for (auto hook : { &ShowPromptHook, &PromptEventHook, &ObjectiveTextHook, &PlayerInputHook, &TimeScaleHook, &SlowMotionHook })
+        for (auto hook : { &ShowPromptHook, &ObjectiveHook, &ObjectiveTextHook, &PlayerInputHook })
             (void)(bActive ? hook->enable() : hook->disable());
+        (void)(bActive ? XpMessageHook.enable() : XpMessageHook.disable());
     }
 }
 
@@ -179,8 +170,12 @@ public:
             auto pattern = hook::pattern("55 8B EC 83 E4 F0 51 8B 45 18 53 56 57 8B F9 8B 4D 08 50 51 8B CF E8");
             ShowPromptHook = safetyhook::create_mid(pattern.get_first(), ShowPrompt, SafetyHookMid::StartDisabled);
 
-            pattern = hook::pattern("83 EC 48 55 56 8B 74 24 54 56 8B E9 E8 ? ? ? ? 8B 45 08 C1 E8 0F A8 01 0F 84");
-            PromptEventHook = safetyhook::create_mid(pattern.get_first(), PromptEvent, SafetyHookMid::StartDisabled);
+            // The objective of the challenge that starts
+            pattern = hook::pattern("A1 ? ? ? ? 8B 40 04 8B 0D ? ? ? ? 81 EC 44 01 00 00 53 8B 1D ? ? ? ? 56 83 F8 02");
+            pGameFlow = *pattern.get_first<uintptr_t*>(1);
+            pStoryMode = *pattern.get_first<uintptr_t*>(23);
+            pattern = hook::pattern("85 F6 0F 84 ? ? ? ? 8B 56 2C 8B C2 57 8D 78 01");
+            ObjectiveHook = safetyhook::create_mid(pattern.get_first(), Objective, SafetyHookMid::StartDisabled);
 
             // Reached when the prompt entity has a text; the jump before it skips the text
             pattern = hook::pattern("0F 84 ? ? ? ? 57 8D 4C 24 14 E8 ? ? ? ? 8B 86 A0 00 00 00");
@@ -188,22 +183,11 @@ public:
             ObjectiveTextSkip = skip + 6 + *(int32_t*)(skip + 2);
             ObjectiveTextHook = safetyhook::create_mid(pattern.get_first(6), ObjectiveText, SafetyHookMid::StartDisabled);
 
+            pattern = hook::pattern("81 EC 44 01 00 00 56 57 8D 4C 24 0C E8 ? ? ? ? 8B B4 24 50 01 00 00 8B 06 8B 4E 04 2B C8");
+            XpMessageHook = safetyhook::create_inline(pattern.get_first(), XpMessage, SafetyHookInline::StartDisabled);
+
             pattern = hook::pattern("8B 44 24 24 8B 4C 24 20 50 51 8B 8E 50 01 00 00 E8");
             PlayerInputHook = safetyhook::create_mid(pattern.get_first(), PlayerInput, SafetyHookMid::StartDisabled);
-
-            // The time scale of time dilation entities and scripts (esp + 4)
-            pattern = hook::pattern("8B 15 ? ? ? ? 56 8B F1 85 D2 75 18 8B 0D ? ? ? ? 68 ? ? ? ? E8 ? ? ? ? 8B D0 89 15 ? ? ? ? F3 0F 10 42 38");
-            TimeScaleHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-            {
-                FullSpeed(*(float*)(regs.esp + 4));
-            }, SafetyHookMid::StartDisabled);
-
-            // The time scale of slow motion entities, just stored (eax = the game's time settings)
-            pattern = hook::pattern("D9 46 14 D9 58 38 8B 4E 1C 85 C9");
-            SlowMotionHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
-            {
-                FullSpeed(*(float*)(regs.eax + 0x38));
-            }, SafetyHookMid::StartDisabled);
 
             bWanted = FixSettings().Bool("MAIN.AutoQuickTimeEvents");
             Apply();
