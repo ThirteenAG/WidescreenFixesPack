@@ -305,6 +305,34 @@ public:
                 if (!regs.edi)
                     regs.eip = headingCheckEnd;
             });
+
+            // A stage played from Stage Select ends after its last timed part and gives the parts after it the same time,
+            // by copying that part's record to theirs. The copy takes along the id at the start of the record, so the
+            // stage's final record carries another part's id; the profile is loaded by the ids in the records, and after
+            // a restart the stage has no final time and shows as locked. The copied record gets the id it's stored under.
+            // record - 0x10: the id it's stored under in the map
+            pattern = hook::pattern("B9 06 02 00 00 8B F3 F3 A5");
+            static auto copyEnd = reinterpret_cast<uintptr_t>(pattern.get_first(9));
+            static auto CopyRecordHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                constexpr size_t RecordSize = 0x206 * 4;
+                constexpr size_t IdSize = 16;
+                auto record = reinterpret_cast<uint8_t*>(regs.edi);
+                std::memcpy(record, reinterpret_cast<const uint8_t*>(regs.ebx), RecordSize);
+                std::memcpy(record, record - IdSize, IdSize);
+                regs.eip = copyEnd;
+            });
+
+            // The audio resampler turns a voice's pitch into a 16.16 step and limits it to 4. A pitch far out of range
+            // overflows the conversion into a negative step, which passes the signed limit check; the voice then
+            // gives no samples, the mixer waits for them forever and the game freezes. A negative step is limited
+            // like any other step over 4.
+            pattern = hook::pattern("8B 44 24 08 3D 00 00 04 00 7E 14 F3 0F 10 0D");
+            static auto ResampleStepHook = safetyhook::create_mid(pattern.get_first(4), [](SafetyHookContext& regs)
+            {
+                if (static_cast<int32_t>(regs.eax) < 0)
+                    regs.eax = 0x7FFFFFFF;
+            });
         };
     }
 } Fixes;
