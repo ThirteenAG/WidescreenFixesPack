@@ -51,6 +51,8 @@
   "GRAPHICS.HeadlightShadows.description": "Les phares de votre voiture et de la plus proche projettent des ombres. Ils partagent les rares cartes d'ombres du jeu avec les lampadaires.",
   "GRAPHICS.RoadShadows": "Ombres de la route",
   "GRAPHICS.RoadShadows.description": "Ponts, murs et barrières font de l'ombre. Sans soleil, certains tunnels et passages souterrains sont plus sombres.",
+  "GRAPHICS.FarShadows": "Ombres lointaines",
+  "GRAPHICS.FarShadows.description": "Arbres, collines et bâtiments jusqu'à 650 mètres projettent l'ombre du soleil. Les ombres près de la voiture restent aussi nettes.",
   "GRAPHICS.FullReflections": "Reflets complets",
   "GRAPHICS.FullReflections.description": "Les ponts, passerelles et autres objets que le jeu omet dans les reflets de la voiture s'y reflètent aussi.",
   "GRAPHICS.HideBarrierReflections": "Masquer reflets des barrières",

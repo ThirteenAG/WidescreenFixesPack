@@ -51,6 +51,8 @@
   "GRAPHICS.HeadlightShadows.description": "I fari della tua auto e dell'altra auto più vicina proiettano ombre. Condividono con i lampioni le poche mappe delle ombre del gioco.",
   "GRAPHICS.RoadShadows": "Ombre della strada",
   "GRAPHICS.RoadShadows.description": "Ponti, muri e barriere proiettano ombre. Alcune gallerie e sottopassi diventano più bui, senza il sole che filtra.",
+  "GRAPHICS.FarShadows": "Ombre lontane",
+  "GRAPHICS.FarShadows.description": "Alberi, colline ed edifici fino a 650 metri di distanza proiettano ombre del sole. Le ombre vicino all'auto restano nitide.",
   "GRAPHICS.FullReflections": "Riflessi completi",
   "GRAPHICS.FullReflections.description": "Ponti, cavalcavia e altri oggetti che il gioco esclude dai riflessi dell'auto vi compaiono anch'essi.",
   "GRAPHICS.HideBarrierReflections": "Nascondi riflessi barriere",
