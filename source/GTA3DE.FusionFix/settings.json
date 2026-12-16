@@ -146,7 +146,7 @@
     {
       "id": "MAIN.RadarScale",
       "type": "float",
-      "default": 0.75,
+      "default": 0.8,
       "label": "@RadarScale",
       "description": "@RadarScale.description",
       "page": "display",
@@ -158,8 +158,8 @@
       "decimals": 2,
       "presets": {
         "vanilla": 1,
-        "recommended": 0.75,
-        "enhanced": 0.75
+        "recommended": 0.8,
+        "enhanced": 0.8
       }
     },
     {

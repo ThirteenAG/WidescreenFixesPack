@@ -23,7 +23,7 @@ export struct FusionSettings
     int saveSlot = 4;
     float fovFactor = 1.0f;
     float hudScale = 0.8f;
-    float radarScale = 0.75f;
+    float radarScale = 0.8f;
     bool disableFirstPersonAimForRifles = true;
     std::atomic_bool rawMouseInput = true;
     bool restoreOriginalCamera = true;

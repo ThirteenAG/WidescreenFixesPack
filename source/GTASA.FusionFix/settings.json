@@ -129,7 +129,7 @@
     {
       "id": "MAIN.RadarWidth",
       "type": "float",
-      "default": 85.5,
+      "default": 89.0,
       "min": 60,
       "max": 140,
       "step": 0.5,
@@ -143,14 +143,14 @@
       ],
       "presets": {
         "vanilla": 94.0,
-        "recommended": 85.5,
-        "enhanced": 85.5
+        "recommended": 89.0,
+        "enhanced": 89.0
       }
     },
     {
       "id": "MAIN.RadarHeight",
       "type": "float",
-      "default": 78.0,
+      "default": 80.5,
       "min": 60,
       "max": 140,
       "step": 0.5,
@@ -164,8 +164,8 @@
       ],
       "presets": {
         "vanilla": 76.0,
-        "recommended": 78.0,
-        "enhanced": 78.0
+        "recommended": 80.5,
+        "enhanced": 80.5
       }
     },
     {
