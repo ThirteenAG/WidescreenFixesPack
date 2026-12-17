@@ -90,5 +90,11 @@
   "skippressstart": "Salta il primo invito di avvio",
   "skippressstart.description": "Supera il primo invito di avvio appena è pronto. Non conferma messaggi di salvataggio, caricamento, errore o checkpoint.",
   "MAIN.GamepadIcons.description": "Scegli le icone Xbox, PlayStation o Nintendo per i pulsanti frontali, dorsali, grilletti e Indietro. Auto usa Xbox. I nomi di tastiera e mouse restano invariati.",
-  "MAIN.GamepadIcons": "Icone controller"
+  "MAIN.GamepadIcons": "Icone controller",
+  "page.graphics": "Grafica",
+  "ShadowResolution": "Risoluzione ombre",
+  "ShadowResolution.description": "Dimensione delle mappe d’ombra con la qualità ombre Alta del gioco. Gioco mantiene 1024; valori più alti danno ombre più nitide, anche quelle delle lampade. Serve un riavvio.",
+  "ShadowResolution.game": "Gioco",
+  "ResponsiveMenus": "Menu reattivi",
+  "ResponsiveMenus.description": "Le pagine dei menu e le transizioni si aprono quasi all'istante."
 }

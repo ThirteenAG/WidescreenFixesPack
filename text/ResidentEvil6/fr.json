@@ -90,5 +90,11 @@
   "skippressstart": "Passer la première invite de démarrage",
   "skippressstart.description": "Passe la première invite de démarrage dès qu’elle est prête. Ne confirme aucun message de sauvegarde, de chargement, d’erreur ou de point de contrôle.",
   "MAIN.GamepadIcons.description": "Choisit les icônes Xbox, PlayStation ou Nintendo pour les boutons de façade, les gâchettes et Retour. Auto utilise Xbox. Les noms des touches du clavier et de la souris sont conservés.",
-  "MAIN.GamepadIcons": "Icônes de manette"
+  "MAIN.GamepadIcons": "Icônes de manette",
+  "page.graphics": "Graphismes",
+  "ShadowResolution": "Résolution des ombres",
+  "ShadowResolution.description": "Taille des textures d’ombre avec la qualité d’ombres Élevée du jeu. Jeu garde 1024 ; des valeurs plus hautes donnent des ombres plus nettes, celles des lampes comprises. Redémarrage nécessaire.",
+  "ShadowResolution.game": "Jeu",
+  "ResponsiveMenus": "Menus réactifs",
+  "ResponsiveMenus.description": "Les pages des menus et les transitions s’ouvrent presque instantanément."
 }

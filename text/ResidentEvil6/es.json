@@ -90,5 +90,11 @@
   "skippressstart": "Omitir la primera indicación de inicio",
   "skippressstart.description": "Continúa tras la primera indicación de inicio cuando esté lista. No confirma mensajes de guardado, carga, error ni puntos de control.",
   "MAIN.GamepadIcons.description": "Elige iconos de Xbox, PlayStation o Nintendo para los botones frontales, superiores, gatillos y Atrás. Auto usa Xbox. Los nombres de teclado y ratón no cambian.",
-  "MAIN.GamepadIcons": "Iconos del mando"
+  "MAIN.GamepadIcons": "Iconos del mando",
+  "page.graphics": "Gráficos",
+  "ShadowResolution": "Resolución de sombras",
+  "ShadowResolution.description": "Tamaño de los mapas de sombras con la calidad de sombras Alta del juego. Juego mantiene 1024; valores mayores dan sombras más nítidas, también las de las lámparas. Requiere reiniciar.",
+  "ShadowResolution.game": "Juego",
+  "ResponsiveMenus": "Menús ágiles",
+  "ResponsiveMenus.description": "Las páginas de los menús y las transiciones se abren casi al instante."
 }

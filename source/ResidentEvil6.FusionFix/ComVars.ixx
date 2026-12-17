@@ -13,6 +13,9 @@ export GameRef<uintptr_t> pGameMode;        // game mode manager; mode 1 = local
 export GameRef<uintptr_t> pRender;          // renderer: device +0x100, resolution +0x120, relative resolution +0x128
 export GameRef<uintptr_t> pViewports;       // viewport manager: 400 bytes per player from +0x48, game mode +0xCE0
 
+// The shadow map size of the game's shadow quality: 256 (Low), 512 (Medium) or 1024 (High)
+export GameRef<int32_t> nShadowMapSize;
+
 // The menu manager and the text manager, found by the native menu
 export GameRef<void*> pMenuManager;
 export GameRef<void*> pTextManager;

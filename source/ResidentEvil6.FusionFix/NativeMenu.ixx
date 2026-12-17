@@ -504,7 +504,14 @@ export namespace RE6Menu
         if (Read<uint8_t>(object, 56) != 2)
         {
             const bool reset = Read<uint8_t>(object, 56) == 11 && Read<int>(object, 388) == 0;
+            // Leaving the screen with the Plugins row selected: the game still reads the selected row's ID while the
+            // screen closes, so the borrowed slot keeps ID 9 for these frames too
+            const bool plugins = Read<int>(object, 72) == host.count;
+            const size_t offset = 352 + host.count * sizeof(int);
+            const auto saved = Read<int>(object, offset);
+            if (plugins) Write(object, offset, 9);
             const auto result = executeHook.unsafe_thiscall<int>(object);
+            if (plugins) Write(object, offset, saved);
             if (reset && Read<uint8_t>(object, 56) == 2)
                 for (const auto& row : host.model.JoinedRows())
                     if (row.plugin && row.setting && row.setting->HasValue())

@@ -20,6 +20,11 @@
       "section": "display"
     },
     {
+      "id": "graphics",
+      "title": "@page.graphics",
+      "section": "graphics"
+    },
+    {
       "id": "game",
       "title": "@page.game",
       "section": "gameplay"
@@ -310,6 +315,38 @@
       }
     },
     {
+      "id": "GRAPHICS.ShadowResolution",
+      "type": "choice",
+      "default": 0,
+      "choices": [
+        {
+          "value": 0,
+          "label": "@ShadowResolution.game"
+        },
+        {
+          "value": 2048,
+          "label": "2048"
+        },
+        {
+          "value": 4096,
+          "label": "4096"
+        }
+      ],
+      "label": "@ShadowResolution",
+      "description": "@ShadowResolution.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "restart",
+      "control": [
+        "cycler"
+      ],
+      "presets": {
+        "vanilla": 0,
+        "recommended": 2048,
+        "enhanced": 4096
+      }
+    },
+    {
       "id": "MAIN.TextLanguage",
       "type": "choice",
       "default": "auto",
@@ -378,6 +415,21 @@
         "vanilla": false,
         "recommended": true,
         "enhanced": true
+      }
+    },
+    {
+      "id": "MAIN.ResponsiveMenus",
+      "type": "bool",
+      "default": 0,
+      "label": "@ResponsiveMenus",
+      "description": "@ResponsiveMenus.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
       }
     },
     {

@@ -90,5 +90,11 @@
   "skippressstart": "Erste Startaufforderung überspringen",
   "skippressstart.description": "Überspringt die erste Startaufforderung, sobald sie bereit ist. Bestätigt keine Speicher-, Lade-, Fehler- oder Kontrollpunktmeldungen.",
   "MAIN.GamepadIcons.description": "Wähle Xbox-, PlayStation- oder Nintendo-Symbole für Aktionstasten, Schultertasten, Trigger und die Zurück-Taste. Auto verwendet Xbox. Tastatur- und Mausbezeichnungen bleiben unverändert.",
-  "MAIN.GamepadIcons": "Controller-Symbole"
+  "MAIN.GamepadIcons": "Controller-Symbole",
+  "page.graphics": "Grafik",
+  "ShadowResolution": "Schattenauflösung",
+  "ShadowResolution.description": "Größe der Schattentexturen bei der Schattenqualität Hoch des Spiels. Spiel behält 1024; höhere Werte ergeben schärfere Schatten, auch die von Lampen. Neustart nötig.",
+  "ShadowResolution.game": "Spiel",
+  "ResponsiveMenus": "Reaktionsschnelle Menüs",
+  "ResponsiveMenus.description": "Menüseiten und Übergänge öffnen sich fast sofort."
 }

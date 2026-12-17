@@ -38,7 +38,9 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 - **Confine cursor** — Keeps the mouse cursor inside the game window while the game is active.
 - **Skip intro** — Skips the Capcom and engine logos and the startup notices that only need OK ("Load successful." and the auto-save notice); the game starts at the main menu. Needs a restart.
 - **Skip title prompt** — Continues past the first Press Start prompt.
+- **Responsive menus** — Menu pages and transitions open almost instantly: the fades between pages and the blink of a chosen row take a few frames, and menu sounds and music play as before.
 - **Controller icons** — Xbox (Auto), PlayStation or Nintendo button icons.
+- **Shadow resolution** — Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024, and the lamps' shadows grow with them. Needs a restart.
 - **Split screen layout** — Top and bottom (default) or side by side, which on a 32:9 screen gives each player a 16:9 view; the two views can be swapped.
 - **Low health / dying effects, objective marker** — Can be hidden.
 - **RGB lighting** — Support for [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
@@ -48,7 +50,7 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 
 ## Settings and hub
 
-The fix creates `scripts/ResidentEvil6.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla keeps the original cutscene bars, the intro and the videos in the game's 16:9 frame; Recommended and Enhanced skip the intro, fit the story videos to the screen and use both cutscene borders. Window and input settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
+The fix creates `scripts/ResidentEvil6.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla keeps the original cutscene bars, the intro, the videos in the game's 16:9 frame and the game's shadow size; Recommended and Enhanced skip the intro, fit the story videos to the screen, use both cutscene borders and sharper shadows (2048 and 4096); Enhanced also makes the menus responsive. Window and input settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
 
 ## Known limits
 
