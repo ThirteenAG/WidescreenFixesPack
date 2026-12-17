@@ -19,6 +19,8 @@
   "SkipIntro.description": "Überspringt die Logos und das Logovideo beim Start, bestätigt die Startmeldungen, die nur eine OK-Taste haben („Laden erfolgreich“, der Hinweis zum automatischen Speichern). Story-Videos bleiben.",
   "SkipPressStart": "Startaufforderung überspringen",
   "SkipPressStart.description": "Geht beim Start am Bildschirm PRESS ANY KEY vorbei.",
+  "ResponsiveMenus": "Reaktionsschnelle Menüs",
+  "ResponsiveMenus.description": "Menüseiten und Übergänge öffnen sich fast sofort.",
   "WindowMode": "Fenstermodus",
   "WindowMode.description": "Das Fenster, wenn die Vollbild-Option des Spiels aus ist: mit Rahmen oder randlos. Ein bildschirmgroßes Fenster hat seinen Rahmen außerhalb des Bildschirms.",
   "WindowMode.windowed": "Fenster",

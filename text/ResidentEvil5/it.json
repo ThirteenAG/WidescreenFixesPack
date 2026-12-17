@@ -19,6 +19,8 @@
   "SkipIntro.description": "Salta i loghi e il filmato dei loghi all'avvio, conferma gli avvisi di avvio che hanno solo il pulsante OK (\"Caricamento riuscito\", l'avviso del salvataggio automatico). I filmati della storia restano.",
   "SkipPressStart": "Salta l'invito di avvio",
   "SkipPressStart.description": "Supera la schermata PRESS ANY KEY all'avvio.",
+  "ResponsiveMenus": "Menu reattivi",
+  "ResponsiveMenus.description": "Le pagine dei menu e le transizioni si aprono quasi all'istante.",
   "WindowMode": "Modalità finestra",
   "WindowMode.description": "La finestra quando l'opzione schermo intero del gioco è disattivata: con cornice o senza bordi. Una finestra grande quanto lo schermo ha la cornice fuori dallo schermo.",
   "WindowMode.windowed": "Finestra",

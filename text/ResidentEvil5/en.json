@@ -19,6 +19,8 @@
   "SkipIntro.description": "Skip the logos and the logo movie at start-up, confirm the start-up notices that only have an OK button (\"Load successful\", the auto-save notice). Story movies stay.",
   "SkipPressStart": "Skip Title Prompt",
   "SkipPressStart.description": "Go past the PRESS ANY KEY screen at start-up.",
+  "ResponsiveMenus": "Responsive Menus",
+  "ResponsiveMenus.description": "Menu pages and transitions open almost instantly.",
   "WindowMode": "Window Mode",
   "WindowMode.description": "The window when the game's own fullscreen option is off: with a frame, or borderless. A window as big as the screen has its frame outside the screen.",
   "WindowMode.windowed": "Windowed",

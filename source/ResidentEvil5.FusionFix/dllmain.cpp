@@ -14,6 +14,7 @@ import MenuKeys;
 import Preparation;
 import KnifeParry;
 import Menu;
+import ResponsiveMenus;
 import SplitScreen;
 import Hud;
 import Cutscenes;
@@ -44,6 +45,7 @@ void Init()
     Preparation::Init();
     KnifeParry::Init();
     Menu::Init();
+    ResponsiveMenus::Init();
     SplitScreen::Init();
     Hud::Init();
     Cutscenes::Init();

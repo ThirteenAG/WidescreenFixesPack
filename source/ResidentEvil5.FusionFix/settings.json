@@ -201,6 +201,21 @@
       }
     },
     {
+      "id": "MAIN.ResponsiveMenus",
+      "type": "bool",
+      "default": 0,
+      "label": "@ResponsiveMenus",
+      "description": "@ResponsiveMenus.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.FPSLimit",
       "type": "int",
       "default": 60,

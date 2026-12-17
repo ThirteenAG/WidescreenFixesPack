@@ -36,6 +36,7 @@
 - **Check for updates** — Off by default; when on, a newer version is announced in the Plugins list and FusionFixHub opens after the game exits.
 - **Skip intro** — Skip the logos and the logo movie at start-up and confirm the start-up notices that only have an OK button ("Load successful", the auto-save notice); story movies stay.
 - **Skip title prompt** — Go past the PRESS ANY KEY screen at start-up.
+- **Responsive menus** — Menu pages and transitions open almost instantly: the fades between pages and the blink of a chosen row take a few frames, and menu sounds and music play as before. In split screen the Organize and Buy screens keep their usual pace.
 - **Start on Ready** — The item management screen (Organize, Buy, Ready) shown before a chapter and after a continue opens with the cursor on Ready instead of Organize, so confirming repeatedly starts the game. In split screen it does so for both players. Item Management in the main menu still starts on Organize.
 - **Window mode** — Windowed or borderless when the game's full screen option is off.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
@@ -73,8 +74,8 @@ The game's Options menu (at the title screen and in the pause menu) has the fix'
 Field of view, Aiming field of view, Modern controls, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
 to default resets them too), and the added **PLUGINS** row lists the fix and every other loaded plugin with settings.
 Each plugin's page has its preset, its settings or a row per category that opens them, and Restore defaults for that page. The lists scroll, also with the mouse wheel, and Back returns to the row you came from. FusionFixHub and fusionfix.io change
-the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field. Modern controls, turn with the keyboard, laser sight, turn speed while moving and knife parry remain player choices. The field of view, aiming field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
-controls, turn with the keyboard, laser sight, turn speed while moving, knife parry, start on Ready and update check apply at once. Reopen the Plugins page after changing its language;
+the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field and makes the menus respond almost instantly. Modern controls, turn with the keyboard, laser sight, turn speed while moving and knife parry remain player choices. The field of view, aiming field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
+controls, turn with the keyboard, laser sight, turn speed while moving, knife parry, start on Ready, responsive menus and update check apply at once. Reopen the Plugins page after changing its language;
 window mode, intro skipping and RGB lighting apply after a restart. The window mode and update check are the player's choice.
 
 ## Known limits

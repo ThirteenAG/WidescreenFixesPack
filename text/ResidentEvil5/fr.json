@@ -19,6 +19,8 @@
   "SkipIntro.description": "Passe les logos et la vidéo des logos au démarrage, valide les messages de démarrage qui n’ont qu’un bouton OK (« Chargement réussi », l’avis de sauvegarde automatique). Les vidéos de l’histoire restent.",
   "SkipPressStart": "Passer l'invite de démarrage",
   "SkipPressStart.description": "Passe l’écran PRESS ANY KEY au démarrage.",
+  "ResponsiveMenus": "Menus réactifs",
+  "ResponsiveMenus.description": "Les pages des menus et les transitions s’ouvrent presque instantanément.",
   "WindowMode": "Mode fenêtre",
   "WindowMode.description": "La fenêtre quand l'option plein écran du jeu est désactivée : avec cadre ou sans bordure. Une fenêtre de la taille de l'écran a son cadre hors de l'écran.",
   "WindowMode.windowed": "Fenêtré",
