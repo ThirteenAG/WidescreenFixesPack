@@ -155,9 +155,12 @@ public:
             auto soundMode = hook::pattern("A1 ? ? ? ? 56 8B 74 24 08 3B C6 74 21 56 E8");
             injector::MakeNOP(soundMode.get_first(12), 2, true);
 
-            // Cutscenes at 30 FPS instead of 15
-            auto cutsceneRate = hook::pattern("0F 94 C0 A3 ? ? ? ? EB ? C3");
-            injector::WriteMemory<uint8_t>(cutsceneRate.get_first(1), 0x95, true);
+            // Cutscenes at 30 FPS instead of 15 (the GOG version plays them at 30 already)
+            if (!bGOG)
+            {
+                auto cutsceneRate = hook::pattern("0F 94 C0 A3 ? ? ? ? EB ? C3");
+                injector::WriteMemory<uint8_t>(cutsceneRate.get_first(1), 0x95, true);
+            }
 
             // Start at the title menu: the boot scene skips the logos and the opening
             auto boot = hook::pattern("A1 ? ? ? ? 85 C0 75 15 6A 01 E8 ? ? ? ?");

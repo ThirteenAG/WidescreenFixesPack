@@ -12,6 +12,8 @@
 
 Extract the release archive beside `Silent Hill 4.exe`, preserving its folders. Launch the game to create `scripts/SilentHill4.FusionFix.cfg`. Settings are also available in FusionFixHub and on fusionfix.io. Restart when an option requires it.
 
+The original PC release and the GOG release are both supported. On the GOG release the archive's `dinput8.dll` replaces GOG's input wrapper, so Xidi handles controllers; keep GOG's `d3d8.dll`. The fix's display mode and resolution take precedence over the display setting in GOG's DirectX settings (`dxcfg.exe`); its other settings still apply.
+
 ## Settings
 
 The fourth Options page, **Plugins**, lists installed plugins with settings. Open **Fusion Fix** to change its options. Each list scrolls a row at a time with Up and Down or the mouse wheel, Home and End go to its ends, and categories open their own list; Back returns to the list you came from. The shoulder buttons or the page arrows switch to the other Options pages. **Preset** selects Vanilla, Recommended or Enhanced; **Restore Defaults** resets that plugin's settings. F1 or the map button opens the selected option's complete description. A separate notice identifies changes that need a restart. The Vanilla preset selects the classic camera; Recommended and Enhanced select the modern one.

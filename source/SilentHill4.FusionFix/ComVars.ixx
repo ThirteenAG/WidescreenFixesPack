@@ -22,6 +22,9 @@ export struct FlushBatchCount
     uint32_t unknown4[2];
 };
 
+// The GOG version: the 2015 build with GOG's own patches (16:9 resolutions, a fixed 16:9 zoom, 30 FPS cutscenes)
+export bool bGOG = false;
+
 // Display
 export ProtectedGameRef<int32_t> bFullscreen;
 export GameRef<int32_t> nDisplayWidth;

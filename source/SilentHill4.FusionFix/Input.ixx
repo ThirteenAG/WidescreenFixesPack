@@ -18,8 +18,9 @@ import ButtonIcons;
 //
 // The PC port turns every stick into on/off key presses, so Henry either stands or runs and the camera jerks; the
 // game's movement and camera code would take proportional values, and gets them here. Its retail pad bindings were
-// made for a PS2 pad on a USB adapter and put the camera on the wrong right stick axes with Xidi; when the bindings
-// are still the retail ones they become a modern layout:
+// made for a PS2 pad on a USB adapter and put the camera on the wrong right stick axes with Xidi (GOG's, made for its
+// own controller layer, swap the camera's axes); when the bindings are still the stock ones they become a modern
+// layout:
 //
 //   A        Action, Enter              B        Cancel, Run             X       Items
 //   Y        Evade                      LB/RB    Step left/right         LT      Camera behind Henry
@@ -43,6 +44,13 @@ namespace
     {
         0x0401, 0x0403, 0x3680, 0x3780, 0x0001, 0x0003, 0x2001, 0x2003, 0x2004, 0x2002, 0x3280, 0x3280, 0x3180, 0x3880,
         0x3880, 0x3580, 0x3A80, 0x3480, 0x3180, 0x3B80, 0x3080, 0x3380, 0x3980, 0x1401, 0x1403, 0x0801, 0x0803,
+    };
+    // The GOG version's input.ini, made for its own controller layer (right stick on RotZ and Z): with Xidi its camera
+    // turned with the stick's vertical axis
+    constexpr uint32_t GOGFileOrder[27] =
+    {
+        0x0401, 0x0403, 0x3480, 0x3580, 0x0001, 0x0003, 0x2001, 0x2003, 0x2004, 0x2002, 0x3080, 0x3080, 0x3180, 0x3980,
+        0x3980, 0x3780, 0x3A80, 0x3680, 0x3180, 0x3380, 0x3B80, 0x3280, 0x3880, 0x1401, 0x1403, 0x0801, 0x0803,
     };
     constexpr uint32_t ModernFileOrder[27] =
     {
@@ -221,7 +229,8 @@ namespace
     {
         const auto x = hook::pattern(pattern_str(0xA1, to_bytes(nMouseX.get_ptr())) + "C3").get_first();
         const auto y = hook::pattern(pattern_str(0xA1, to_bytes(nMouseY.get_ptr())) + "C3").get_first();
-        auto calls = hook::pattern("E8 ? ? ? ? 89 44 24 ? DB 44 24 ? D8 0D ? ? ? ?");
+        // The GOG version jumps from one of the multiplies to its own code (vertical look follows the invert option)
+        auto calls = hook::pattern("E8 ? ? ? ? 89 44 24 ? DB 44 24 ?");
         size_t patched = 0;
         for (size_t i = 0; i < calls.size(); ++i)
         {
@@ -272,19 +281,25 @@ namespace
         return button < 16 ? 12 + button : 13 + button;
     }
 
-    // The game reading input.ini (at startup and for the configuration screen): retail pad bindings come back as the
-    // modern ones, in memory only; keyboard and customised pad bindings stay. The file changes only when the player
-    // saves in the configuration screen.
+    // The game reading input.ini (at startup and for the configuration screen): retail (or GOG) pad bindings come back
+    // as the modern ones, in memory only; keyboard and customised pad bindings stay. The file changes only when the
+    // player saves in the configuration screen.
     int __cdecl ReadBindings(int* keyboard, int keyboardCount, int* pad, int padCount)
     {
         int result = ReadBindingsHook.ccall<int>(keyboard, keyboardCount, pad, padCount);
         if (!result || !pad || padCount != 27)
             return result;
-        for (int i = 0; i < 27; ++i)
+        const auto stock = [pad](const uint32_t (&order)[27])
         {
-            if (pad[i] != UiIndex(RetailFileOrder[i]))
-                return result;
-        }
+            for (int i = 0; i < 27; ++i)
+            {
+                if (pad[i] != UiIndex(order[i]))
+                    return false;
+            }
+            return true;
+        };
+        if (!stock(RetailFileOrder) && !stock(GOGFileOrder))
+            return result;
         for (int i = 0; i < 27; ++i)
             pad[i] = UiIndex(ModernFileOrder[i]);
         return result;

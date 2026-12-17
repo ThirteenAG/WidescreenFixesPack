@@ -553,7 +553,8 @@ namespace
 
         auto lookup = hook::pattern("56 8B 74 24 08 85 F6 7D 06 8B 44 24 0C");
         auto resolutionRow = hook::pattern("89 BF A8 00 00 00 C7 87 AC 00 00 00 ? ? ? ? 89 9F F8 00 00 00");
-        auto count = hook::pattern("A1 ? ? ? ? 33 C9 3D 00 04 00 00 77 2B 74 20 3D 80 02 00 00");
+        // The count's start differs in the GOG version (a fixed six)
+        auto count = hook::pattern("3D 00 04 00 00 77 2B 74 20 3D 80 02 00 00");
         auto choice = hook::pattern("A1 ? ? ? ? 85 C0 75 09 A1 ? ? ? ? 85 C0 74 51 8B 44 24 04 83 F8 05 77 48 FF 24 85");
         auto apply = hook::pattern("56 57 E8 ? ? ? ? 8B 0D ? ? ? ? 8B 15 ? ? ? ? 8B 35 ? ? ? ? 8B 3D ? ? ? ? 48 3B CA 0F 84");
         auto config = hook::pattern("B8 ? ? ? ? C3 90 90 90 90 90 90 90 90 90 90 A1 ? ? ? ? C3 90 90 90 90 90 90 90 90 90 90 8B 54 24 04");
@@ -563,7 +564,14 @@ namespace
         injector::WriteMemory(&row[3], uint32_t(reinterpret_cast<uintptr_t>(ModeMessages.data())), true);
         NativeRow = reinterpret_cast<decltype(NativeRow)>(row[0]);
         injector::WriteMemory(&row[0], uint32_t(reinterpret_cast<uintptr_t>(&ResolutionRow)), true);
-        injector::MakeJMP(count.get_first(), &ModeCount, true);
+        injector::MakeJMP(count.get_first(-7), &ModeCount, true);
+        // The GOG version moves the options' arrows aside for its 16:9 sizes (a choice above 2); the arrows stay where
+        // the other versions keep them (the sixth choice only), the labels are tightened to fit instead
+        if (bGOG)
+        {
+            for (auto signature : { "80 3D ? ? ? ? 02 7E 18 A1", "80 3D ? ? ? ? 02 7E 14 85 F6" })
+                injector::WriteMemory<uint16_t>(hook::pattern(signature).get_first(6), 0x7505, true);       // == 5, jne
+        }
         // Its help text getter picks one message per native resolution (all the same): the first for every choice
         auto help = reinterpret_cast<uint8_t*>(row[6]);
         const auto helpMessage = **reinterpret_cast<int32_t**>(help + 10);
@@ -737,10 +745,12 @@ public:
             }
 
             // Hor+: the vertical field of view stays, the horizontal one widens
-            auto fov = hook::pattern("83 C4 14 68 ? ? ? ? E8 ? ? ? ? 68");
+            // The GOG version jumps to its own fixed 16:9 zoom in place of the zoom's push; the push is put back
+            auto fov = hook::pattern("83 C4 14 68 ? ? ? ? E8 ? ? ? ? ? ? ? ? ? 68 ? ? ? ? E8 ? ? ? ? 68 00 00 48 42");
             auto aspect = hook::pattern("C7 46 48 ? ? ? ? C7 46 44");
             RenderCamera.SetAddress(*fov.get_first<RenderCameraData*>(4));
             injector::MakeNOP(fov.get_first(8), 5, true);
+            injector::WriteMemory<uint8_t>(fov.get_first(13), 0x68, true);
             NativeZoom = fov.get_first<float>(14);
             NativeAspect = aspect.get_first<float>(3);
             injector::WriteMemory<float>(NativeZoom, 1.0f / Screen.Scale, true);

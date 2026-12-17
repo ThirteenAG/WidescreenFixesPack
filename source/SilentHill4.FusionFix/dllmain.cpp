@@ -52,6 +52,22 @@ namespace
         PostQuitMessage(std::exchange(MovieQuitCode, 0));
     }
 
+    // GOG's DirectX 8 wrapper (its d3d8.dll) reads its settings when the game creates the device. Its default "Desktop"
+    // display mode stretched every window to the desktop's size, which overrode the fix's window and resolution and put
+    // the menus' mouse cursor off; the display mode follows the game, the wrapper's other settings stay the player's.
+    decltype(&GetPrivateProfileStringW) NativeReadWrapperSetting = nullptr;
+
+    DWORD WINAPI ReadWrapperSetting(LPCWSTR section, LPCWSTR key, LPCWSTR fallback, LPWSTR value, DWORD size,
+        LPCWSTR file)
+    {
+        if (section && key && value && size > 11 && !lstrcmpiW(section, L"general") && !lstrcmpiW(key, L"display"))
+        {
+            lstrcpyW(value, L"application");
+            return 11;
+        }
+        return NativeReadWrapperSetting(section, key, fallback, value, size, file);
+    }
+
     void InstallGameMessagePumps()
     {
         MessagePumpGuard::Install(GetModuleHandleW(nullptr));
@@ -85,6 +101,16 @@ void Init()
     FixSettings().OnChange("MAIN.ConfineCursor", confineCursor);
 
     const auto windowMode = FixSettingNumber("MAIN.WindowMode", 0);
+    // GOG's resolution count is a fixed six (its list of 4:3 and 16:9 sizes)
+    bGOG = !hook::pattern("B8 06 00 00 00 C3 90 3D 00 04 00 00 77 2B").empty();
+    if (bGOG)
+    {
+        auto wrapper = IATHook::Replace(GetModuleHandleW(L"d3d8.dll"), "kernel32.dll",
+            std::forward_as_tuple("GetPrivateProfileStringW", &ReadWrapperSetting));
+        if (auto it = wrapper.find("GetPrivateProfileStringW"); it != wrapper.end())
+            NativeReadWrapperSetting = reinterpret_cast<decltype(NativeReadWrapperSetting)>(it->second.get());
+    }
+
     SHDisplay::Install(windowMode == 0 ? SHDisplay::Mode::Fullscreen :
         (windowMode == 1 ? SHDisplay::Mode::Windowed : SHDisplay::Mode::Borderless));
     InstallGameMessagePumps();
