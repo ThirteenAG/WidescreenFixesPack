@@ -89,5 +89,14 @@
   "GamepadIcons": "Controller buttons",
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Prompts show the controller's buttons once it is used, the keys after keyboard or mouse input. Auto: Xbox.",
-  "pad.interrogation": "Move the right stick"
+  "pad.interrogation": "Move the right stick",
+  "page.graphics": "Graphics",
+  "GRAPHICS.AnisotropicFiltering": "Anisotropic filtering",
+  "GRAPHICS.AnisotropicFiltering.description": "Keeps textures sharp at steep viewing angles. Off keeps the game's own filtering. Applies immediately.",
+  "GRAPHICS.AnisotropicFiltering.0": "Off",
+  "GRAPHICS.MSAA": "Multisampling",
+  "GRAPHICS.MSAA.description": "Smooths the jagged edges of the 3D scene (MSAA). Limited to what the graphics card supports. Off keeps the original edges. Applies immediately.",
+  "GRAPHICS.PS2Levels": "PS2 colour levels",
+  "GRAPHICS.PS2Levels.description": "Black and white levels as on PS2: the brightness setting lifts dark areas less, so blacks stay deep. Applies immediately.",
+  "GRAPHICS.MSAA.0": "Off"
 }

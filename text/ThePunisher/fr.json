@@ -89,5 +89,14 @@
   "GamepadIcons": "Boutons de manette",
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Les indications montrent les boutons de la manette dès qu'elle sert, les touches après le clavier ou la souris. Auto : Xbox.",
-  "pad.interrogation": "Bougez le stick droit"
+  "pad.interrogation": "Bougez le stick droit",
+  "page.graphics": "Graphismes",
+  "GRAPHICS.AnisotropicFiltering": "Filtrage anisotrope",
+  "GRAPHICS.AnisotropicFiltering.description": "Garde les textures nettes sous des angles rasants. Désactivé conserve le filtrage du jeu. S'applique immédiatement.",
+  "GRAPHICS.AnisotropicFiltering.0": "Désactivé",
+  "GRAPHICS.MSAA": "Multiéchantillonnage",
+  "GRAPHICS.MSAA.description": "Lisse les bords crénelés de la scène 3D (MSAA). Limité à ce que la carte graphique permet. Désactivé conserve les bords d'origine. S'applique immédiatement.",
+  "GRAPHICS.PS2Levels": "Niveaux de couleur PS2",
+  "GRAPHICS.PS2Levels.description": "Niveaux de noir et de blanc comme sur PS2 : le réglage de luminosité éclaircit moins les zones sombres, les noirs restent profonds. S'applique immédiatement.",
+  "GRAPHICS.MSAA.0": "Désactivé"
 }

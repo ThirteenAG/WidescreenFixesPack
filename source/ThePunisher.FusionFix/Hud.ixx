@@ -118,6 +118,8 @@ namespace HudCanvas
     bool(__cdecl* InCutscene)(){};
     GameRef<float> TextureScaleU, TextureScaleV;
     GameRef<int> DialogType;
+    // The smallest x and y the game's fill may start at
+    GameRef<int> FillClipLeft, FillClipTop;
     GameRef<int> SightTop, SightBottom, SlaughterBackground;
 
     SafetyHookInline SelectLayoutHook, MessageSlidesHook, RegionHook, BitmapHook, QuadHook, LineHook, FillHook, ProjectHook, MouseHook;
@@ -389,6 +391,35 @@ namespace HudCanvas
         return DrawVertices(-1, 4, vertices.data(), mode, state, 0);
     }
 
+    // A fill starts on the edge of its first pixel, where Direct3D 9 puts the pixel's centre: with multisampling the
+    // samples of that pixel before the centre stay uncovered, and the first row and column come out darker under the
+    // game's grey over the picture and its fades. Fills from the edge of the screen start a pixel further out.
+    int GameFill(int x, int y, int width, int height, int mode, int state)
+    {
+        const int left = FillClipLeft;
+        const int top = FillClipTop;
+        const bool fromLeft = x == 0 && left == 0 && width > 0;
+        const bool fromTop = y == 0 && top == 0 && height > 0;
+        if (!fromLeft && !fromTop)
+            return FillHook.ccall<int>(x, y, width, height, mode, state);
+        if (fromLeft)
+        {
+            FillClipLeft = -1;
+            x = -1;
+            ++width;
+        }
+        if (fromTop)
+        {
+            FillClipTop = -1;
+            y = -1;
+            ++height;
+        }
+        const int result = FillHook.ccall<int>(x, y, width, height, mode, state);
+        FillClipLeft = left;
+        FillClipTop = top;
+        return result;
+    }
+
     // Pixels of the screen outside the menus' canvas, which clips everything drawn on it
     int FillScreen(int left, int top, int right, int bottom, int mode, int state)
     {
@@ -400,7 +431,7 @@ namespace HudCanvas
         dword_913250 = Screen.Width;
         dword_913254 = Screen.Height;
         PunMenuLayout::Viewport(0, 0, Screen.Width, Screen.Height);
-        const int result = FillHook.ccall<int>(left, top, right - left, bottom - top, mode, state);
+        const int result = GameFill(left, top, right - left, bottom - top, mode, state);
         dword_913250 = width;
         dword_913254 = height;
         Current = transform;
@@ -411,7 +442,7 @@ namespace HudCanvas
     int __cdecl DrawFill(int x, int y, int width, int height, int mode, int state)
     {
         if (!Current.active)
-            return FillHook.ccall<int>(x, y, width, height, mode, state);
+            return GameFill(x, y, width, height, mode, state);
         // A negative size extends to the left or to the top and includes the first pixel
         const auto [left, right] = std::minmax({ x, width > 0 ? x + width - 1 : x + width + 1 });
         const auto [top, bottom] = std::minmax({ y, height > 0 ? y + height - 1 : y + height + 1 });
@@ -644,6 +675,9 @@ namespace HudCanvas
         BitmapHook = safetyhook::create_inline(hook::pattern("83 EC 08 56 8B 74 24 10 8D 44 24 08 50 8D 4C 24 08 51 56 E8 ? ? ? ? 8B 44 24 10 83 C4 0C 85 C0 74 34").get_first(), DrawNativeSize);
         QuadHook = safetyhook::create_inline(hook::pattern("8B 44 24 04 83 F8 FF 74 29 8B 4C 24 1C 8B 54 24 18 6A 00").get_first(), DrawQuad);
         LineHook = safetyhook::create_inline(hook::pattern("83 EC 40 DB 05 ? ? ? ? 8B 44 24 58 D9 44 24 44").get_first(), DrawLine);
+        auto fillClip = hook::pattern("3B 2D ? ? ? ? 0F 8F ? ? ? ? 8B 0D ? ? ? ? 3B F9 0F 8C ? ? ? ? 8B 15 ? ? ? ? 3B DA 0F 8F ? ? ? ? A1");
+        FillClipLeft.SetAddress(*fillClip.get_first<int*>(14));
+        FillClipTop.SetAddress(*fillClip.get_first<int*>(41));
         FillHook = safetyhook::create_inline(hook::pattern("8B 4C 24 0C 8B 44 24 04 8B 54 24 08 81 EC 84 00 00 00 85 C9 53 55 56 57").get_first(), DrawFill);
         ProjectHook = safetyhook::create_inline(hook::pattern("81 EC 6C 01 00 00 A1 ? ? ? ? 8B 08 56 57 8D 54 24 74 52 6A 02").get_first(), Project);
         MouseHook = safetyhook::create_inline(hook::pattern("A0 ? ? ? ? 84 C0 75 26 8B 44 24 08 8B 4C 24 04 C7 00 00 00 00 00").get_first(), MousePosition);

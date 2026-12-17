@@ -89,5 +89,14 @@
   "GamepadIcons": "Botones del mando",
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Los avisos muestran los botones del mando al usarlo y las teclas tras usar teclado o ratón. Auto: Xbox.",
-  "pad.interrogation": "Mueve el stick derecho"
+  "pad.interrogation": "Mueve el stick derecho",
+  "page.graphics": "Gráficos",
+  "GRAPHICS.AnisotropicFiltering": "Filtrado anisotrópico",
+  "GRAPHICS.AnisotropicFiltering.description": "Mantiene nítidas las texturas en ángulos inclinados. Desactivado conserva el filtrado del juego. Se aplica al instante.",
+  "GRAPHICS.AnisotropicFiltering.0": "Desactivado",
+  "GRAPHICS.MSAA": "Multimuestreo",
+  "GRAPHICS.MSAA.description": "Suaviza los bordes dentados de la escena 3D (MSAA). Limitado a lo que admite la tarjeta gráfica. Desactivado conserva los bordes originales. Se aplica al instante.",
+  "GRAPHICS.PS2Levels": "Niveles de color de PS2",
+  "GRAPHICS.PS2Levels.description": "Niveles de negro y blanco como en PS2: el ajuste de brillo aclara menos las zonas oscuras y los negros se mantienen profundos. Se aplica al instante.",
+  "GRAPHICS.MSAA.0": "Desactivado"
 }

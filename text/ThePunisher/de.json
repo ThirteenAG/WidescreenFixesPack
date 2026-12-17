@@ -89,5 +89,14 @@
   "GamepadIcons": "Controller-Tasten",
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Hinweise zeigen die Controllertasten, sobald er benutzt wird, nach Tastatur- oder Mauseingaben die Tasten. Auto: Xbox.",
-  "pad.interrogation": "Den rechten Stick bewegen"
+  "pad.interrogation": "Den rechten Stick bewegen",
+  "page.graphics": "Grafik",
+  "GRAPHICS.AnisotropicFiltering": "Anisotrope Filterung",
+  "GRAPHICS.AnisotropicFiltering.description": "Hält Texturen auch bei flachen Blickwinkeln scharf. Aus behält die Filterung des Spiels. Wird sofort übernommen.",
+  "GRAPHICS.AnisotropicFiltering.0": "Aus",
+  "GRAPHICS.MSAA": "Multisampling",
+  "GRAPHICS.MSAA.description": "Glättet die gezackten Kanten der 3D-Szene (MSAA). Begrenzt auf das, was die Grafikkarte unterstützt. Aus behält die ursprünglichen Kanten. Wird sofort übernommen.",
+  "GRAPHICS.PS2Levels": "PS2-Farbpegel",
+  "GRAPHICS.PS2Levels.description": "Schwarz- und Weißwerte wie auf der PS2: Die Helligkeitseinstellung hellt dunkle Bereiche weniger auf, Schwarz bleibt satt. Wird sofort übernommen.",
+  "GRAPHICS.MSAA.0": "Aus"
 }

@@ -21,6 +21,11 @@
       "section": "display"
     },
     {
+      "id": "graphics",
+      "title": "@page.graphics",
+      "section": "graphics"
+    },
+    {
       "id": "advanced",
       "title": "@page.advanced",
       "section": "advanced"
@@ -251,6 +256,72 @@
         "vanilla": 1.0,
         "recommended": 1.0,
         "enhanced": 1.0
+      }
+    },
+    {
+      "id": "GRAPHICS.AnisotropicFiltering",
+      "type": "choice",
+      "default": 16,
+      "choices": [
+        { "value": 0, "label": "@GRAPHICS.AnisotropicFiltering.0" },
+        { "value": 2, "label": "2x" },
+        { "value": 4, "label": "4x" },
+        { "value": 8, "label": "8x" },
+        { "value": 16, "label": "16x" }
+      ],
+      "label": "@GRAPHICS.AnisotropicFiltering",
+      "description": "@GRAPHICS.AnisotropicFiltering.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "control": [
+        "cycler",
+        "dropdown"
+      ],
+      "presets": {
+        "vanilla": 0,
+        "recommended": 16,
+        "enhanced": 16
+      }
+    },
+    {
+      "id": "GRAPHICS.MSAA",
+      "type": "choice",
+      "default": 4,
+      "choices": [
+        { "value": 0, "label": "@GRAPHICS.MSAA.0" },
+        { "value": 2, "label": "2x" },
+        { "value": 4, "label": "4x" },
+        { "value": 8, "label": "8x" }
+      ],
+      "label": "@GRAPHICS.MSAA",
+      "description": "@GRAPHICS.MSAA.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "control": [
+        "cycler",
+        "dropdown"
+      ],
+      "presets": {
+        "vanilla": 0,
+        "recommended": 4,
+        "enhanced": 8
+      }
+    },
+    {
+      "id": "GRAPHICS.PS2Levels",
+      "type": "bool",
+      "default": true,
+      "label": "@GRAPHICS.PS2Levels",
+      "description": "@GRAPHICS.PS2Levels.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": false,
+        "recommended": true,
+        "enhanced": true
       }
     },
     {

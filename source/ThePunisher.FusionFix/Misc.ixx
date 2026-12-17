@@ -2,6 +2,7 @@ module;
 
 #include "stdafx.h"
 #include "FixSettings.hpp"
+#include "Shared/D3D8Compatibility.hpp"
 #include <atomic>
 
 
@@ -18,6 +19,7 @@ import Frontend;
 import Cutscene;
 import Camera;
 import Pad;
+import Graphics;
 
 
 
@@ -167,6 +169,20 @@ void InitPatches()
     PunisherUpdates::Init();
     PunisherPad::Init();
     InitHudScale();
+
+    // The per-frame work runs in the Direct3D 9 Present when the loader converts Direct3D 8, else in the game's own
+    static void (*nextFrame)(IDirect3DDevice9*) = nullptr;
+    nextFrame = std::exchange(D3D8Compatibility::Frame, [](IDirect3DDevice9* device)
+    {
+        PunisherGraphics::RuntimeFrame.store(true, std::memory_order_relaxed);
+        if (nextFrame)
+            nextFrame(device);
+    });
+    PunisherGraphics::Init([]()
+    {
+        if (nextFrame)
+            nextFrame(nullptr);
+    }, GetPunisherFrameLimit);
 }
 
 

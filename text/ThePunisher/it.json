@@ -89,5 +89,14 @@
   "GamepadIcons": "Tasti del controller",
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "I suggerimenti mostrano i pulsanti del controller quando lo usi e i tasti dopo l'uso di tastiera o mouse. Auto: Xbox.",
-  "pad.interrogation": "Muovi la levetta destra"
+  "pad.interrogation": "Muovi la levetta destra",
+  "page.graphics": "Grafica",
+  "GRAPHICS.AnisotropicFiltering": "Filtro anisotropico",
+  "GRAPHICS.AnisotropicFiltering.description": "Mantiene nitide le texture viste ad angoli inclinati. Disattivato mantiene il filtro del gioco. Si applica subito.",
+  "GRAPHICS.AnisotropicFiltering.0": "Disattivato",
+  "GRAPHICS.MSAA": "Multisampling",
+  "GRAPHICS.MSAA.description": "Smussa i bordi seghettati della scena 3D (MSAA). Limitato a ciò che la scheda video supporta. Disattivato mantiene i bordi originali. Si applica subito.",
+  "GRAPHICS.PS2Levels": "Livelli colore PS2",
+  "GRAPHICS.PS2Levels.description": "Livelli del nero e del bianco come su PS2: l'impostazione della luminosità schiarisce meno le zone scure, i neri restano profondi. Si applica subito.",
+  "GRAPHICS.MSAA.0": "Disattivato"
 }

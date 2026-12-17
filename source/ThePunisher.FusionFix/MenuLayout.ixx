@@ -38,6 +38,8 @@ export namespace PunMenuLayout
     inline void(__cdecl* Colour)(int, int, int, int){};
     inline int(__cdecl* Fill)(int, int, int, int, int, int){};
     inline bool(__cdecl* InLevel)(){};
+    // Set when a frame got black sides beside the canvas; the end of the frame takes it
+    inline std::atomic_bool SidesFilled{};
 
     inline int __cdecl GetWidth()
     {
@@ -101,6 +103,7 @@ export namespace PunMenuLayout
             // Outside a level nothing else is drawn beside the frame. In a level the paused game shows there.
             if ((sides || (widget && !InLevel())) && (Left > 0 || Top > 0))
             {
+                SidesFilled.store(true, std::memory_order_relaxed);
                 Viewport(0, 0, Width, Height);
                 Colour(0, 0, 0, 255);
                 if (Left > 0)
