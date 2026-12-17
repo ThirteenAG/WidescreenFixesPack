@@ -96,6 +96,10 @@ namespace
         const float boxH = 360.0f;
         if (viewW <= 0 || viewH <= 0 || boxW <= 0.0f)
             return;
+        // In split screen the game also draws 2D over the whole screen: that is no player's view, and taking its size
+        // would move the HUD placed next as if a player's view were the whole screen, out of the player's view
+        if (viewW >= Field<int32_t>(Screen, 0x50) && viewH >= Field<int32_t>(Screen, 0x54))
+            return;
 
         float scale = regs.xmm3.f32[0];
         if (SideBySideSetting() && viewW < Field<int32_t>(Screen, 0x50))

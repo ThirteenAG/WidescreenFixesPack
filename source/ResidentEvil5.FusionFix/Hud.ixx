@@ -262,7 +262,10 @@ namespace
 
     void InitTexts()
     {
+        // The bar is the element this call places, none when it is missing or hidden: one from an earlier call may
+        // belong to a layout freed since
         auto notice = hook::pattern("8B 41 18 83 F8 5C 56 0F 83 87 00 00 00 50 8B 44 24 0C 51 8B CC 50 E8");
+        static SafetyHookMid NoticeStartHook = safetyhook::create_mid(notice.get_first(), [](SafetyHookContext&) { NoticeBox = 0; });
         static SafetyHookMid NoticeHook = safetyhook::create_mid(notice.get_first(0x8F), [](SafetyHookContext& regs) { NoticeBox = regs.esi; });
 
         // Both lines of the chapter title, the saving notice at the right and at the left: size, x, y, ...
