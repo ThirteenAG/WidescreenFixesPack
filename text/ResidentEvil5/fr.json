@@ -73,6 +73,8 @@
   "KeyboardTurning.description": "Clavier et souris avec les commandes de type A du jeu : les touches gauche et droite font tourner le personnage comme dans le type B au lieu de le déplacer de côté, et la souris continue de tourner. Sans effet sur les manettes et le type B ; les commandes modernes le remplacent.",
   "MovingTurnSpeed": "Vitesse de rotation en mouvement",
   "MovingTurnSpeed.description": "Vitesse à laquelle le personnage tourne en marchant et en courant, à la souris ou au stick. Le jeu tourne plus lentement en mouvement qu'à l'arrêt ; 1.0x garde la vitesse du jeu. Avec les commandes modernes, la caméra tourne librement et ce réglage ne s'applique pas.",
+  "AimMouseSensitivity": "Sensibilité de la souris en visée",
+  "AimMouseSensitivity.description": "Multiplie la vitesse de la souris quand une arme ou le couteau est levé, lunettes comprises, en plus de la vitesse de la souris du jeu. 1.0x garde la vitesse du jeu.",
   "ShadowResolution": "Résolution des ombres",
   "ShadowResolution.description": "Taille des textures d’ombre avec la qualité d’ombres Élevée du jeu. Jeu garde 1024 ; des valeurs plus hautes donnent des ombres plus nettes. Redémarrage nécessaire.",
   "ShadowResolution.game": "Jeu",

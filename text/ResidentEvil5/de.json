@@ -73,6 +73,8 @@
   "KeyboardTurning.description": "Tastatur und Maus mit Steuerungstyp A des Spiels: Die Tasten für links und rechts drehen die Figur wie in Typ B, statt seitwärts zu gehen, und die Maus dreht weiterhin. Gamepads und Typ B sind nicht betroffen; die moderne Steuerung ersetzt dies.",
   "MovingTurnSpeed": "Drehgeschwindigkeit in Bewegung",
   "MovingTurnSpeed.description": "Wie schnell sich die Figur beim Gehen und Laufen dreht, mit Maus oder Stick. Das Spiel dreht in Bewegung langsamer als im Stand; 1.0x behält die Geschwindigkeit des Spiels. Mit moderner Steuerung dreht sich die Kamera frei, dann gilt dies nicht.",
+  "AimMouseSensitivity": "Maus-Empfindlichkeit beim Zielen",
+  "AimMouseSensitivity.description": "Multipliziert die Mausgeschwindigkeit, solange eine Waffe oder das Messer erhoben ist, Zielfernrohre eingeschlossen, zusätzlich zur Mausgeschwindigkeit des Spiels. 1.0x behält die Geschwindigkeit des Spiels.",
   "ShadowResolution": "Schattenauflösung",
   "ShadowResolution.description": "Größe der Schattentexturen bei der Schattenqualität Hoch des Spiels. Spiel behält 1024; höhere Werte ergeben schärfere Schatten. Neustart nötig.",
   "ShadowResolution.game": "Spiel",

@@ -440,6 +440,29 @@
       ]
     },
     {
+      "id": "MAIN.AimMouseSensitivity",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.2,
+      "max": 3.0,
+      "step": 0.05,
+      "decimals": 2,
+      "unit": "x",
+      "label": "@AimMouseSensitivity",
+      "description": "@AimMouseSensitivity.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "control": [
+        "slider"
+      ],
+      "presets": {
+        "vanilla": 1.0,
+        "recommended": 1.0,
+        "enhanced": 1.0
+      }
+    },
+    {
       "id": "MAIN.GamepadIcons",
       "type": "choice",
       "default": 0,

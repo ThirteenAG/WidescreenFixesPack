@@ -25,6 +25,9 @@ import AimWalk;
 // In online co-op the game sends action changes and the position/facing heartbeats by itself, so the partner sees the
 // result; the camera is local.
 //
+// MAIN.AimMouseSensitivity (live): the mouse speed of the aim (guns, knife and scopes) for keyboard/mouse players,
+// with or without the modern controls.
+//
 // MAIN.KeyboardTurning (live): the game's mouse control Type A without sidesteps. Type A turns the character with the
 // mouse and sidesteps with the left/right keys, Type B turns with those keys and leaves the mouse out. With the setting
 // the keys of Type A turn at Type B's speeds and the mouse keeps turning.
@@ -80,13 +83,17 @@ namespace
 
     constexpr float CameraYawSpeed = 3.0f;   // radians per second at full stick
     constexpr float CameraPitchSpeed = 1.6f; // pose blend per second (+1 looks up)
-    constexpr float MouseYawScale = 0.001f; // radians per unit of the game's scaled mouse motion
-    constexpr float MousePitchScale = 0.0016f;
+    // The mouse turns the free camera at the game's aiming speed (0.12 degrees across and 0.16 up and down per unit of
+    // mouse motion on a screen 1280 wide): radians of yaw and vertical pose blend (28 degrees per unit at the middle)
+    // per unit. The aim turns faster on wider screens, by the screen width / 1280, and the camera with it
+    constexpr float MouseYawScale = 0.0021f;
+    constexpr float MousePitchScale = 0.0057f;
 
     // Actions
     constexpr uint32_t ActTurn180 = 0x09;
 
     GameRef<uintptr_t> SPad;
+    GameRef<uintptr_t> Screen;        // +0x50 width
     GameRef<uintptr_t> Session;
     GameRef<uintptr_t> PlayerManager; // player manager: the four player characters at +0x24
     GameRef<uintptr_t> ActionButtons; // context prompts: a manager per player at +0x40 (0x2D0 each)
@@ -245,10 +252,19 @@ namespace
             SetYaw(p.character, p.cameraYaw);
     }
 
-    // After the pad update: camera input, aim start, quick turn and reload buttons
+    // The aim's mouse speed grows with the screen width: the width / 1280
+    float ScreenScale()
+    {
+        uintptr_t screen = Screen;
+        const auto width = screen ? Field<int32_t>(screen, 0x50) : 0;
+        return width > 0 ? float(width) / 1280.0f : 1.0f;
+    }
+
+    // After the pad update: aim mouse speed, camera input, aim start, quick turn and reload buttons
     void OnPadUpdated(uintptr_t padEx, uintptr_t ch)
     {
-        if (!Enabled())
+        static auto& aimSensitivity = FixSettings().Float("MAIN.AimMouseSensitivity");
+        if (!Enabled() && aimSensitivity == 1.0f)
             return;
         auto p = PlayerFor(ch);
         if (!p)
@@ -258,6 +274,17 @@ namespace
         bool keyboard = KeyboardPlayer(ch);
         bool aimHeld = (Field<uint32_t>(pad, PadOn) & (BtnReady | BtnKnife)) != 0 || (keyboard && KeyHeld(12, Field<uint8_t>(ch, ChSlot)));
         bool aiming = aimHeld || (InAim(action) && !MoveAction(action));
+
+        // MAIN.AimMouseSensitivity (live): the mouse motion the aim reads this frame
+        if (keyboard && aiming && aimSensitivity != 1.0f)
+        {
+            const float scale = std::clamp(aimSensitivity, 0.2f, 3.0f);
+            Field<float>(pad, PadMouseX) *= scale;
+            Field<float>(pad, PadMouseY) *= scale;
+        }
+
+        if (!Enabled())
+            return;
         double now = Now();
         float dt = p->lastPad > 0.0 ? float(std::min(now - p->lastPad, 0.1)) : 0.0f;
         p->lastPad = now;
@@ -270,8 +297,9 @@ namespace
             float signY = (invert & 1) ? -1.0f : 1.0f;
             if (keyboard)
             {
-                p->inputYaw -= Field<float>(pad, PadMouseX) * MouseYawScale * signX;
-                p->inputPitch -= Field<float>(pad, PadMouseY) * MousePitchScale * signY;
+                const float screen = ScreenScale();
+                p->inputYaw -= Field<float>(pad, PadMouseX) * MouseYawScale * screen * signX;
+                p->inputPitch -= Field<float>(pad, PadMouseY) * MousePitchScale * screen * signY;
             }
             else
             {
@@ -588,6 +616,7 @@ export namespace Controls
         auto keyHeld = hook::pattern("6A 00 F3 0F 11 44 24 60 E8 ? ? ? ?");
         auto keyPressed = hook::pattern("8B 0D ? ? ? ? 50 6A 06 E8 ? ? ? ?");
         SPad.SetAddress(*spad.get_first<uintptr_t*>(2));
+        Screen.SetAddress(*hook::get_pattern<uintptr_t*>("A1 ? ? ? ? 8B 70 50 8B 78 54 A1 ? ? ? ? 8B 88 2C 04 01 00 E8", 1));
         Session.SetAddress(*session.get_first<uintptr_t*>(11));
         PlayerManager.SetAddress(*players.get_first<uintptr_t*>(6));
         ActionButtons.SetAddress(*actionButtons.get_first<uintptr_t*>(2));

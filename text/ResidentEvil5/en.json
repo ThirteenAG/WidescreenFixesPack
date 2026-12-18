@@ -73,6 +73,8 @@
   "KeyboardTurning.description": "Keyboard and mouse with the game's control Type A: the left and right keys turn the character as in Type B instead of sidestepping, and the mouse keeps turning too. Gamepads and Type B are not affected; Modern controls replace this.",
   "MovingTurnSpeed": "Turn Speed While Moving",
   "MovingTurnSpeed.description": "How fast the character turns while walking and running, with the mouse or a stick. The game turns slower while moving than standing; 1.0x keeps the game's speed. With Modern controls the camera turns freely and this doesn't apply.",
+  "AimMouseSensitivity": "Aiming Mouse Sensitivity",
+  "AimMouseSensitivity.description": "Multiplies the mouse speed while a gun or the knife is raised, scopes included, on top of the game's mouse speed. 1.0x keeps the game's speed.",
   "ShadowResolution": "Shadow Resolution",
   "ShadowResolution.description": "Size of the shadow maps with the game's High shadow quality. Game keeps 1024; higher values give sharper shadows. Needs a restart.",
   "ShadowResolution.game": "Game",

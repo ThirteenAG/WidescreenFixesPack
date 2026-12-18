@@ -8,7 +8,7 @@ export module System;
 
 import Overlay;
 
-// Start-up and window: no logos or OK-only notices (MAIN.SkipIntro) and no PRESS ANY KEY (MAIN.SkipPressStart) at start and the window of the game's windowed mode (MAIN.WindowMode).
+// Start-up and window: no logos or OK-only notices (MAIN.SkipIntro) and no PRESS ANY KEY (MAIN.SkipPressStart) at start, the resolution list and the window of the game's windowed mode (MAIN.WindowMode).
 
 namespace
 {
@@ -173,6 +173,18 @@ export namespace System
             if (width > 0.0f && regs.xmm0.f32[0] * width > regs.xmm1.f32[0])
                 regs.xmm0.f32[0] = regs.xmm1.f32[0] / width;
         });
+
+        // The resolution list takes every display mode of the adapter. The game skipped modes whose width is not a
+        // multiple of eight (1366x768 and the like); they work like any other mode.
+        auto modeWidth = hook::pattern("A8 07 0F 85 ? ? ? ? 8B 8E ? ? ? ? 0F AF 8E");
+        injector::MakeNOP(modeWidth.get_first(2), 6, true);
+
+        // The list is built in four passes over the modes: each mode's width at 16:9, 16:10 and 4:3 heights, then at its
+        // own height. It holds 128 entries, so with many modes the last pass, the real modes, ran out of room first.
+        // The passes run in reverse (k ^ 3): the real modes come first and only the cropped sizes can be left out.
+        auto modePass = hook::pattern("83 E9 00 89 44 24 ? 74 ? 83 E9 01 74");
+        injector::WriteMemory<uint8_t>(modePass.get_first(1), 0xF1, true); // sub ecx, 0 -> xor ecx, 3
+        injector::WriteMemory<uint8_t>(modePass.get_first(2), 0x03, true);
 
         // MAIN.WindowMode: the window when the game's own fullscreen option is off; 1 = with a frame, 2 = borderless.
         // A framed window as big as the screen is placed with its frame outside the screen; no rounded corners.

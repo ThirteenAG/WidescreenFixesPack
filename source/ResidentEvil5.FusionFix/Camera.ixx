@@ -19,6 +19,9 @@ import Cutscenes;
 //   knife ready) uses the aiming factor, the scope keeps its zoom, everything else uses the gameplay factor. Cutscenes
 //   keep their framing: most have their own camera (uMotionCamera), the others take the controller's view while the
 //   game shows its cinema layout. Melee, grab and finisher cameras stay in the gameplay layout.
+// - The dying screen (uEfCamDying) is an effect around the camera, sized for the game's own view: the game doubles its
+//   scale for the split screen's wider views. With a changed field of view its scale follows the same tangent ratio,
+//   so it keeps its look and covers the screen.
 
 namespace
 {
@@ -53,6 +56,11 @@ namespace
     constexpr uint32_t CallbackList = 0x250;
     constexpr uint32_t CallbackOwner = 0x08;
     constexpr uint32_t CallbackNext = 0x10;
+
+    // uEfCam: the flag that picks the first view's camera instead of the second
+    constexpr uint32_t EffectFlags = 0x07;
+
+    GameRef<uintptr_t> BioCamera;
 
     std::atomic<bool> Changed{ false };
 
@@ -104,6 +112,27 @@ namespace
             return fov;
         return ScaleFOV(fov, Field<float>(controller, CamAspect), IsAiming(controller) ? fAimFOVFactor : fFOVFactor);
     }
+
+    // The tangent ratio between the field of view the effect's camera shows and the game's own
+    float EffectRatio(uintptr_t effect)
+    {
+        static auto& fFOVFactor = FixSettings().Float("MAIN.FOVFactor");
+        static auto& fAimFOVFactor = FixSettings().Float("MAIN.AimFOVFactor");
+        if (fFOVFactor == 1.0f && fAimFOVFactor == 1.0f)
+            return 1.0f;
+
+        const auto index = (Field<uint8_t>(effect, EffectFlags) & 1) ? 0 : 1;
+        const auto camera = Field<uintptr_t>(BioCamera, ViewportCamera + index * ViewportSize);
+        if (!camera || !IsController(camera))
+            return 1.0f;
+
+        constexpr float degrees = 3.14159265358979323846f / 180.0f;
+        const auto fov = Field<float>(Field<uintptr_t>(camera, CtrlSource), CamTargetFOV);
+        const auto scaled = TargetFOV(camera);
+        if (scaled == fov || fov <= 0.0f || fov >= 180.0f)
+            return 1.0f;
+        return std::tan(scaled * 0.5f * degrees) / std::tan(fov * 0.5f * degrees);
+    }
 }
 
 export namespace Camera
@@ -150,5 +179,13 @@ export namespace Camera
         });
         FixSettings().OnChange("MAIN.FOVFactor", [] { Changed = true; });
         FixSettings().OnChange("MAIN.AimFOVFactor", [] { Changed = true; });
+
+        // The dying screen's scale, every frame, after the game's split screen doubling (esi = effect, xmm0 = scale)
+        BioCamera.SetAddress(*hook::get_pattern<uintptr_t*>("8B 0D ? ? ? ? F3 0F 59 F1 F3 0F 11 7C 24", 2));
+        pattern = hook::pattern("F3 0F 59 05 ? ? ? ? 8B AE 10 02 00 00 F3 0F 11 86 08 01 00 00");
+        static auto DyingScaleHook = safetyhook::create_mid(pattern.get_first(8), [](SafetyHookContext& regs)
+        {
+            regs.xmm0.f32[0] *= EffectRatio(regs.esi);
+        });
     }
 }
