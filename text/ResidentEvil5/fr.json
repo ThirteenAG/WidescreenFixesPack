@@ -40,6 +40,8 @@
   "StartOnReady.description": "L’écran de gestion des objets affiché avant la partie s’ouvre avec le curseur sur Prêt au lieu d’Organiser : valider plusieurs fois lance la partie. Dans le menu principal, il commence toujours sur Organiser.",
   "ForceLaserSight": "Visée laser au clavier/souris",
   "ForceLaserSight.description": "Vise aussi au clavier/souris avec le viseur laser de l'arme : le laser remplace le réticule et son point montre où les tirs touchent, sur les ennemis comme sur les murs et les objets.",
+  "InputChangeMessage": "Message de changement de périphérique",
+  "InputChangeMessage.description": "Affiche le message du jeu lors du passage entre manette et clavier/souris. Désactivé, il est masqué ; les indications de touches suivent toujours le périphérique utilisé.",
   "WFP_PLUGINS": "Plugins",
   "WFP_PLUGINS_HELP": "Réglages du Fusion Fix et des autres plugins.",
   "WFP_ON": "Oui",

@@ -47,6 +47,21 @@ export namespace RE6Menu
     inline bool (__stdcall* back)(int) = nullptr;
     inline bool (__stdcall* help)(int) = nullptr;
     inline unsigned (__stdcall* navigate)(unsigned, int, int, int, int, char) = nullptr;
+    inline void (__thiscall* playMenuSound)(void*, int, void*) = nullptr;
+
+    // The menu sounds of the game's own rows
+    enum Sound
+    {
+        SoundMove = 0,
+        SoundAccept = 1,
+        SoundBack = 2,
+        SoundValue = 50,
+    };
+
+    inline void Play(Sound sound, void* menu)
+    {
+        playMenuSound(pGame.get(), sound, menu);
+    }
 
     inline bool Bind()
     {
@@ -68,6 +83,7 @@ export namespace RE6Menu
         auto destroyPattern = hook::pattern("56 8B F1 8B 86 88 01 00 00 C7 06 ? ? ? ? 85 C0 74 ? 81 60 10 FF DF FF FF");
         auto managerRef = hook::pattern("8B 0D ? ? ? ? 6A 00 6A 0C E8 ? ? ? ? 8B 4E 4C 51");
         auto textRef = hook::pattern("8B 0D ? ? ? ? 52 50 56 57 53 E8 ? ? ? ? 8B 4D 00");
+        auto moveSoundPattern = hook::pattern("51 8B 0D ? ? ? ? 6A 00 E8 ? ? ? ? C3");
         destroy = destroyPattern.get_first<uint8_t>();
         change = reinterpret_cast<decltype(change)>(changePattern.get_first());
         initialize = optionInitPattern.get_first<uint8_t>();
@@ -86,6 +102,8 @@ export namespace RE6Menu
         back = reinterpret_cast<decltype(back)>(backPattern.get_first());
         help = reinterpret_cast<decltype(help)>(helpPattern.get_first());
         navigate = reinterpret_cast<decltype(navigate)>(navigatePattern.get_first());
+        pGame.SetAddress(*moveSoundPattern.get_first<void**>(3));
+        playMenuSound = reinterpret_cast<decltype(playMenuSound)>(injector::GetBranchDestination(moveSoundPattern.get_first(9)).as_int());
         return true;
     }
 }
@@ -404,16 +422,18 @@ export namespace RE6Menu
     }
 
     // Back: a page returns to the list it was opened from (that row selected), the plugins list closes the menu
-    inline void Back(Host& host)
+    inline void Back(Host& host, void* menu)
     {
+        Play(SoundBack, menu);
         if (host.details) host.details = false;
         else
         {
             const auto parent = host.model.Back(host.page);
             if (parent == SIZE_MAX)
             {
+                // The Options screen keeps the model open: its Plugins row still reads the texts and joined rows
                 host.open = false;
-                host.model.Close();
+                host.model.OpenMenu(module, Language(), Slots, joinedIds);
                 return;
             }
             host.page = parent;
@@ -429,27 +449,36 @@ export namespace RE6Menu
         host.helpTitle = title;
     }
 
-    // The selected line: left (-1), right (+1) or accept (0)
-    inline void Change(Host& host, int direction)
+    // The selected line: left (-1), right (+1) or accept (0), with the game's sounds of its rows
+    inline void Change(Host& host, int direction, void* menu)
     {
         const auto* item = Selected(host);
         if (!item) return;
         if (item->notice)
         {
-            if (!direction) ShowHelp(host, item->label, updateNotice);
+            if (!direction)
+            {
+                Play(SoundAccept, menu);
+                ShowHelp(host, item->label, updateNotice);
+            }
             return;
         }
         if (!item->row)
         {
-            if (!direction) Back(host);
+            if (!direction) Back(host, menu);
             return;
         }
         if (RWGTAMenu::Model::Opens(*item->row))
         {
             const auto page = direction ? SIZE_MAX : host.model.Enter(*item->row);
-            if (page != SIZE_MAX) host.page = page;
+            if (page != SIZE_MAX)
+            {
+                host.page = page;
+                Play(SoundAccept, menu);
+            }
         }
-        else host.model.Change(*item->row, direction, false);
+        else if (host.model.Change(*item->row, direction, false))
+            Play(direction ? SoundValue : SoundAccept, menu);
         Populate(host);
     }
 
@@ -525,6 +554,7 @@ export namespace RE6Menu
         }
         if (!host.open && Read<int>(object, 72) == host.count && accept(-1, 1))
         {
+            Play(SoundAccept, object);
             host.model.OpenMenu(module, Language(), Slots, joinedIds);
             RememberRestartValues(host.model);
             host.open = true;
@@ -545,6 +575,7 @@ export namespace RE6Menu
             {
                 if (back(-1) || accept(-1, 1) || detailsPressed)
                 {
+                    Play(SoundBack, object);
                     host.details = false;
                     Populate(host);
                     return 0;
@@ -564,12 +595,13 @@ export namespace RE6Menu
                 ShowHelp(host, selected->label, selected->notice ? updateNotice : host.model.Help(*selected->row));
                 if (host.details)
                 {
+                    Play(SoundAccept, object);
                     Count(0);
                     return 0;
                 }
             }
-            if (back(-1)) Back(host);
-            else if (accept(-1, 1)) Change(host, 0);
+            if (back(-1)) Back(host, object);
+            else if (accept(-1, 1)) Change(host, 0, object);
             else
             {
                 // The game's list navigation (keys, pad, mouse) moves its selection inside the shown lines: a step past
@@ -580,18 +612,20 @@ export namespace RE6Menu
                 const auto next = static_cast<size_t>(navigate(static_cast<unsigned>(slot), static_cast<int>(shown), -1, 0, 0, 0));
                 if (next != slot && next < shown)
                 {
+                    bool moved = false;
                     if (slot + 1 == shown && next == 0)
-                        window.Move(1);
+                        moved = window.Move(1);
                     else if (slot == 0 && next + 1 == shown)
-                        window.Move(-1);
+                        moved = window.Move(-1);
                     else if (next == slot + 1 || next + 1 == slot)
-                        window.Move(next > slot ? 1 : -1);
+                        moved = window.Move(next > slot ? 1 : -1);
                     else
-                        window.Point(next);
+                        moved = window.Point(next);
+                    if (moved) Play(SoundMove, object);
                 }
                 int value = 1;
                 change(&value, 3, -1, 0);
-                if (value != 1) Change(host, value > 1 ? 1 : -1);
+                if (value != 1) Change(host, value > 1 ? 1 : -1, object);
             }
             if (host.open)
             {
@@ -607,8 +641,10 @@ export namespace RE6Menu
                 if (RestartRequired(host.model)) Text(object, host.model.Text("menu.restartwarning"), 104, 650, 16);
                 return 0;
             }
+            // Back on the Plugins row: the game's cursor goes there too, so its next move starts from that row
             Write(object, 72, host.count);
             Labels(object, nullptr);
+            setSelection(pMenuManager.get(), host.count, 1);
             return 0;
         }
         // The last native ID slot shares storage with reset confirmation. Borrow it only during active navigation.
@@ -873,7 +909,11 @@ export namespace RE6CameraMenu
         host.helpKey = down;
         if (host.details)
         {
-            if (RE6Menu::back(-1) || RE6Menu::accept(-1, 0) || pressed) host.details = false;
+            if (RE6Menu::back(-1) || RE6Menu::accept(-1, 0) || pressed)
+            {
+                RE6Menu::Play(RE6Menu::SoundBack, object);
+                host.details = false;
+            }
             else
             {
                 const auto pages = static_cast<int>((host.help.size() + 8) / 9);
@@ -887,6 +927,7 @@ export namespace RE6CameraMenu
             if (pressed)
             {
                 host.help = RE6Menu::Wrap(host.model.Help(*row)); host.helpFirst = 0; host.details = !host.help.empty();
+                if (host.details) RE6Menu::Play(RE6Menu::SoundAccept, object);
             }
             else if (RE6Menu::back(-1))
             {
@@ -895,16 +936,25 @@ export namespace RE6CameraMenu
             }
             else
             {
-                if (RE6Menu::accept(-1, 1)) host.model.Change(*row, 0, false);
+                if (RE6Menu::accept(-1, 1))
+                {
+                    if (host.model.Change(*row, 0, false)) RE6Menu::Play(RE6Menu::SoundValue, object);
+                }
                 else
                 {
                     int direction = 1;
                     RE6Menu::change(&direction, 3, -1, 0);
-                    if (direction != 1) host.model.Change(*row, direction > 1 ? 1 : -1, false);
+                    if (direction != 1 && host.model.Change(*row, direction > 1 ? 1 : -1, false))
+                        RE6Menu::Play(RE6Menu::SoundValue, object);
                 }
+                // The game's move to another row, as on its own rows
                 const auto selected = RE6Menu::navigate(NativeRows, NativeRows + 1, -1, 0, 0, 0);
-                RE6Menu::Write(object, 72, static_cast<int>(selected));
-                RE6Menu::setSelection(pMenuManager.get(), static_cast<int>(selected), 0);
+                if (selected != NativeRows)
+                {
+                    RE6Menu::Write(object, 72, static_cast<int>(selected));
+                    RE6Menu::setSelection(pMenuManager.get(), static_cast<int>(selected), 1);
+                    RE6Menu::Play(RE6Menu::SoundMove, object);
+                }
             }
             Labels(object);
             if (!host.details) Footer(object, nullptr);

@@ -20,6 +20,9 @@ export GameRef<int32_t> nShadowMapSize;
 export GameRef<void*> pMenuManager;
 export GameRef<void*> pTextManager;
 
+// The game system that plays the menu sounds (sGame)
+export GameRef<void*> pGame;
+
 export bool IsSplitScreenActive()
 {
     auto ptr = pGameMode.get();

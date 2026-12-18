@@ -40,6 +40,8 @@
   "StartOnReady.description": "La pantalla de gestión de objetos previa a la partida se abre con el cursor en «A punto» en lugar de «Organizar», así que confirmar varias veces inicia la partida. En el menú principal sigue empezando en «Organizar».",
   "ForceLaserSight": "Mira láser con teclado/ratón",
   "ForceLaserSight.description": "Apunta también con teclado/ratón con la mira láser del arma: el láser sustituye a la cruz y su punto muestra dónde impactan los disparos, tanto en enemigos como en paredes y objetos.",
+  "InputChangeMessage": "Mensaje de cambio de dispositivo",
+  "InputChangeMessage.description": "Muestra el mensaje del juego al cambiar entre mando y teclado/ratón. Desactivado lo oculta; los indicadores de botones siguen cambiando al dispositivo en uso.",
   "WFP_PLUGINS": "Plugins",
   "WFP_PLUGINS_HELP": "Ajustes del Fusion Fix y de los demás plugins.",
   "WFP_ON": "Sí",

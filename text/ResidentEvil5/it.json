@@ -40,6 +40,8 @@
   "StartOnReady.description": "La schermata di gestione degli oggetti prima della partita si apre con il cursore su Pronto invece che su Organizza, così confermando più volte si avvia la partita. Nel menu principale parte ancora da Organizza.",
   "ForceLaserSight": "Mirino laser con tastiera/mouse",
   "ForceLaserSight.description": "Mira anche con tastiera/mouse con il mirino laser dell'arma: il laser sostituisce il reticolo e il suo punto mostra dove arrivano i colpi, sui nemici come su muri e oggetti.",
+  "InputChangeMessage": "Messaggio di cambio dispositivo",
+  "InputChangeMessage.description": "Mostra il messaggio del gioco quando si passa tra controller e tastiera/mouse. Disattivato lo nasconde; le indicazioni dei tasti seguono comunque il dispositivo in uso.",
   "WFP_PLUGINS": "Plugin",
   "WFP_PLUGINS_HELP": "Impostazioni del Fusion Fix e degli altri plugin.",
   "WFP_ON": "Sì",

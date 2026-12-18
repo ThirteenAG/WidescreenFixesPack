@@ -35,6 +35,8 @@
   "DisableDBNOEffects.description": "Hide the screen effects while the player is down.",
   "DisableObjectiveIndicator": "Hide Objective Marker",
   "DisableObjectiveIndicator.description": "Hide the 3D objective marker.",
+  "InputChangeMessage": "Input Change Message",
+  "InputChangeMessage.description": "Show the message in the middle of the screen when you switch between a controller and mouse and keyboard. Off hides it; the button prompts still change to the device in use.",
   "LightSyncRGB": "Logitech RGB Lighting",
   "LightSyncRGB.description": "Show both players' health on supported Logitech keyboards (Logitech G HUB).",
   "page.display": "Display",

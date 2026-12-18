@@ -35,6 +35,8 @@
   "DisableDBNOEffects.description": "Oculta los efectos de pantalla mientras el jugador está en el suelo.",
   "DisableObjectiveIndicator": "Ocultar el marcador de objetivo",
   "DisableObjectiveIndicator.description": "Oculta el marcador de objetivo en 3D.",
+  "InputChangeMessage": "Mensaje de cambio de dispositivo",
+  "InputChangeMessage.description": "Muestra el mensaje en el centro de la pantalla al cambiar entre mando y ratón y teclado. Desactivado lo oculta; los indicadores de botones siguen cambiando al dispositivo en uso.",
   "LightSyncRGB": "Iluminación RGB de Logitech",
   "LightSyncRGB.description": "Muestra la salud de ambos jugadores en los teclados Logitech compatibles (Logitech G HUB).",
   "page.display": "Pantalla",

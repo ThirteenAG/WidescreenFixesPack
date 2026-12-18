@@ -40,6 +40,8 @@
   "StartOnReady.description": "Die Gegenstandsverwaltung vor dem Spielstart öffnet sich mit dem Cursor auf „Fertig“ statt auf „Verwalten“, sodass mehrfaches Bestätigen das Spiel startet. Im Hauptmenü beginnt sie weiterhin auf „Verwalten“.",
   "ForceLaserSight": "Laservisier mit Tastatur/Maus",
   "ForceLaserSight.description": "Zielt auch mit Tastatur/Maus mit dem Laservisier der Waffe: Statt des Fadenkreuzes wird der Laser gezeigt, sein Punkt zeigt, wo die Schüsse treffen, auf Gegnern ebenso wie auf Wänden und Objekten.",
+  "InputChangeMessage": "Meldung bei Gerätewechsel",
+  "InputChangeMessage.description": "Zeigt die Meldung des Spiels, wenn zwischen Controller und Tastatur/Maus gewechselt wird. Aus blendet sie aus; die Tastenhinweise wechseln weiterhin zum verwendeten Gerät.",
   "WFP_PLUGINS": "Plugins",
   "WFP_PLUGINS_HELP": "Einstellungen des Fusion Fix und der anderen Plugins.",
   "WFP_ON": "An",

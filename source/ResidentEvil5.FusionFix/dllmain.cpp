@@ -20,6 +20,7 @@ import Hud;
 import Cutscenes;
 import Overlay;
 import ButtonIcons;
+import InputMessage;
 
 // The settings' runtime interface for menu hosts and editors (AsiSettings_GetApi)
 ASI_SETTINGS_EXPORT(FixSettings())
@@ -69,6 +70,7 @@ void Init()
     Hud::Init();
     Cutscenes::Init();
     ButtonIcons::Init();
+    InputMessage::Init();
     Overlay::Init();
 }
 

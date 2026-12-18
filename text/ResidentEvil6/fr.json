@@ -35,6 +35,8 @@
   "DisableDBNOEffects.description": "Masque les effets d'écran quand le joueur est à terre.",
   "DisableObjectiveIndicator": "Masquer le marqueur d'objectif",
   "DisableObjectiveIndicator.description": "Masque le marqueur d'objectif en 3D.",
+  "InputChangeMessage": "Message de changement de périphérique",
+  "InputChangeMessage.description": "Affiche le message au centre de l'écran lors du passage entre manette et clavier/souris. Désactivé, il est masqué ; les indications de touches suivent toujours le périphérique utilisé.",
   "LightSyncRGB": "Éclairage RVB Logitech",
   "LightSyncRGB.description": "Affiche la santé des deux joueurs sur les claviers Logitech compatibles (Logitech G HUB).",
   "page.display": "Affichage",

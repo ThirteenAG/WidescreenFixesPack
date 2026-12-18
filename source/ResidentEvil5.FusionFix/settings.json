@@ -489,6 +489,21 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.InputChangeMessage",
+      "type": "bool",
+      "default": 0,
+      "label": "@InputChangeMessage",
+      "description": "@InputChangeMessage.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 1,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "MAIN.KnifeParry",
       "type": "bool",
       "default": 0,

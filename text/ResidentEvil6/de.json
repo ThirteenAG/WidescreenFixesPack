@@ -35,6 +35,8 @@
   "DisableDBNOEffects.description": "Blendet die Bildschirmeffekte aus, während der Spieler am Boden liegt.",
   "DisableObjectiveIndicator": "Zielmarkierung ausblenden",
   "DisableObjectiveIndicator.description": "Blendet die 3D-Zielmarkierung aus.",
+  "InputChangeMessage": "Meldung bei Gerätewechsel",
+  "InputChangeMessage.description": "Zeigt die Meldung in der Bildschirmmitte, wenn zwischen Controller und Maus und Tastatur gewechselt wird. Aus blendet sie aus; die Tastenhinweise wechseln weiterhin zum verwendeten Gerät.",
   "LightSyncRGB": "Logitech-RGB-Beleuchtung",
   "LightSyncRGB.description": "Zeigt die Gesundheit beider Spieler auf unterstützten Logitech-Tastaturen (Logitech G HUB).",
   "page.display": "Anzeige",

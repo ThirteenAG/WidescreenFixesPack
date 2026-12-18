@@ -40,6 +40,7 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 - **Skip title prompt** — Continues past the first Press Start prompt.
 - **Responsive menus** — Menu pages and transitions open almost instantly: the fades between pages and the blink of a chosen row take a few frames, and menu sounds and music play as before.
 - **Controller icons** — Xbox (Auto), PlayStation or Nintendo button icons.
+- **Input change message** — Off (default) hides the message in the middle of the screen that the game shows when you switch between a controller and mouse and keyboard. The button prompts still change to the device you use.
 - **Shadow resolution** — Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024, and the lamps' shadows grow with them. Needs a restart.
 - **Split screen layout** — Top and bottom (default) or side by side, which on a 32:9 screen gives each player a 16:9 view; the two views can be swapped.
 - **Low health / dying effects, objective marker** — Can be hidden.
