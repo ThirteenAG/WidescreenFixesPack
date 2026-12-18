@@ -24,7 +24,7 @@
   "RawMouseInput": "Direkte Mauseingabe",
   "RawMouseInput.description": "Liest die Maus für die Kamera direkt aus, mit der Mausempfindlichkeit und Invertierung aus den Spieleinstellungen.",
   "VisualStyle": "Grafikstil",
-  "VisualStyle.description": "0: Definitive Edition; 1: Farbanpassung der PS2; 2: Farbanpassung des PCs; 3: PS2-Farbfilter über dem fertigen Bild, wie auf der PS2 (auf HDR-Bildschirmen wie 1). Tonemapping und HDR des Spiels bleiben aktiv.",
+  "VisualStyle.description": "0: Definitive Edition; 1: Farbanpassung der PS2; 2: Farbanpassung des PCs; 3: PS2-Farbfilter über dem fertigen Bild, wie auf der PS2 (auf HDR-Bildschirmen wie 1). Tonemapping und HDR des Spiels bleiben aktiv. 1-3 stellen auch die ursprünglichen Wolken wieder her: keine bei sehr sonnigem Wetter, weniger bei sonnigem.",
   "RestoreWeatherColours": "Wetterfarben wiederherstellen",
   "RestoreWeatherColours.description": "Stellt die originalen Wetterfarben mit der gewählten klassischen Farbanpassung wieder her.",
   "RestoreFog": "Nebel wiederherstellen",
