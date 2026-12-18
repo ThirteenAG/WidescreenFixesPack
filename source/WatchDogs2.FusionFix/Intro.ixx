@@ -20,7 +20,7 @@ class IntroInit
 public:
     IntroInit()
     {
-        WFP::onInitEvent() += []()
+        WFP::onInitEventAsync() += []()
         {
             if (!FixSettings().Bool("MAIN.SkipIntro"))
                 return;

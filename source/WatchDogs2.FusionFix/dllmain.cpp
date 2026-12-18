@@ -7,9 +7,11 @@ import Engine;
 import Intro;
 import Menu;
 
+// The searches and the patches are done on threads of their own: the start of the game checks the signatures of its
+// modules within a few seconds, and nothing of this is needed before the first logo
 void Init()
 {
-    WFP::onInitEvent().executeAll();
+    static auto futures = WFP::onInitEventAsync().executeAllAsync();
 }
 
 CEXP void InitializeASI()

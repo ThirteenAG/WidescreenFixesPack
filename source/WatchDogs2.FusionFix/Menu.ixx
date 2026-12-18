@@ -54,7 +54,7 @@ class Menu
 public:
     Menu()
     {
-        WFP::onInitEvent() += []()
+        WFP::onInitEventAsync() += []()
         {
             if (!FixSettings().Bool("MAIN.SkipMenu"))
                 return;
