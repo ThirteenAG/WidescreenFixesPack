@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs 2 Fusion Fix",
+  "page.game": "Jeu",
+  "SkipIntro": "Passer l'intro",
+  "SkipIntro.description": "Démarre sans les vidéos des logos Ubisoft et NVIDIA ni l'écran des mentions légales. Désactivé, ils s'affichent comme dans le jeu d'origine. Nécessite un redémarrage.",
+  "SkipMenu": "Passer le menu",
+  "SkipMenu.description": "Reprend directement la dernière sauvegarde au lieu de s'arrêter au menu principal ; sans sauvegarde, le menu principal s'affiche normalement. Désactivé, le menu principal s'affiche. Nécessite un redémarrage."
+}

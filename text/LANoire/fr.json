@@ -1,0 +1,8 @@
+{
+  "plugin.name": "L.A. Noire Fusion Fix",
+  "page.game": "Jeu",
+  "SkipIntro": "Passer l'intro",
+  "SkipIntro.description": "Démarre directement à l'écran de chargement, sans la vidéo des logos ni l'écran des mentions légales. Désactivé, ils s'affichent comme dans le jeu d'origine. Nécessite un redémarrage.",
+  "SkipMenu": "Passer le menu",
+  "SkipMenu.description": "Reprend directement votre dernière sauvegarde au lieu d'afficher le menu principal. Sans sauvegarde, le menu principal s'affiche pour lancer une nouvelle partie. Désactivé, le menu principal s'affiche. Nécessite un redémarrage."
+}

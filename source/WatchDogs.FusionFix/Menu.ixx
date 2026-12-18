@@ -1,0 +1,99 @@
+module;
+
+#include "stdafx.h"
+#include "FixSettings.hpp"
+
+export module Menu;
+
+import Engine;
+
+// Skip menu: the title screen goes on by itself, and the main menu continues the last save as its Continue button does.
+// Without a save the main menu stays.
+namespace StartMenuPage
+{
+    // CDriverStartMenuPage
+    constexpr ptrdiff_t bLoaded = 53;       // the page's menu movie is loaded
+    constexpr ptrdiff_t bReady = 208;       // the title and its "Press any key" are shown
+    constexpr ptrdiff_t bNextPage = 209;    // a key was pressed, the next page is on its way
+
+    // CDriverStartMenuPage::GotoNextPage: what a key press on the title screen does, with the input device of the player
+    void (*GotoNextPage)(void* page, int64_t device) = nullptr;
+
+    void (*Update)(uint8_t* page) = nullptr;
+    void OnUpdate(uint8_t* page)
+    {
+        Update(page);
+
+        // Only the title screen shown at start
+        static bool bDone = false;
+        if (!bDone && page[bLoaded] && page[bReady] && !page[bNextPage])
+        {
+            bDone = true;
+            page[bNextPage] = 1;
+            GotoNextPage(page, 0);
+        }
+    }
+}
+
+namespace MainMenuPage
+{
+    // CDriverMainMenuPage
+    constexpr ptrdiff_t pSaveInfo = 24;     // what the profile has
+    constexpr ptrdiff_t bHasSave = 248;     // ... a campaign save to continue
+    constexpr ptrdiff_t bListingSaves = 259;
+
+    // CDriverMainMenuPage::OnSelectButton, 0 = Continue
+    void (*OnSelectButton)(void* page, int32_t button) = nullptr;
+
+    void (*Update)(uint8_t* page) = nullptr;
+    void OnUpdate(uint8_t* page)
+    {
+        Update(page);
+
+        // Only the main menu shown at start: once the saves are listed, the last one is continued
+        static bool bDone = false;
+        static bool bListing = false;
+        if (bDone)
+            return;
+
+        if (page[bListingSaves])
+        {
+            bListing = true;
+            return;
+        }
+
+        if (bListing)
+        {
+            bDone = true;
+            if ((*reinterpret_cast<uint8_t**>(page + pSaveInfo))[bHasSave])
+                OnSelectButton(page, 0);
+        }
+    }
+}
+
+class Menu
+{
+public:
+    Menu()
+    {
+        WFP::onInitEvent() += []()
+        {
+            if (!FixSettings().Bool("MAIN.SkipMenu"))
+                return;
+
+            auto pattern = Engine::Pattern("48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 81 EC 90 00 00 00 48 8B 01 48 8B EA 48 8B F1 FF 50 50");
+            StartMenuPage::GotoNextPage = pattern.get_first<void(void*, int64_t)>();
+
+            pattern = Engine::Pattern("83 FA 07 0F 87 ? ? ? ? 48 8B C4 55 57 48 8D 68 D8 48 81 EC 18 01 00 00");
+            MainMenuPage::OnSelectButton = pattern.get_first<void(void*, int32_t)>();
+
+            // CDriverStartMenuPage::Update
+            pattern = Engine::Pattern("40 57 48 83 EC 60 48 8B F9 E8 ? ? ? ? 4C 8B 1D ? ? ? ? F2 41 0F 5A 43 28 F3 0F 5C 87");
+            StartMenuPage::Update = Engine::ReplaceVirtual(pattern.get_first(), StartMenuPage::OnUpdate);
+
+            // CDriverMainMenuPage::Update
+            pattern = Engine::Pattern("40 53 48 83 EC 30 48 8B D9 E8 ? ? ? ? 80 BB 00 01 00 00 00 75 ? 48 8B 8B D0 00 00 00");
+            MainMenuPage::Update = Engine::ReplaceVirtual(pattern.get_first(), MainMenuPage::OnUpdate);
+        };
+    }
+} Menu;

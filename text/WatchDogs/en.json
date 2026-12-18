@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs Fusion Fix",
+  "page.game": "Game",
+  "SkipIntro": "Skip intro",
+  "SkipIntro.description": "Goes from the loading screen straight to the title screen, past the Ubisoft logo movie; the legal screen only fades in and out. Off shows them as in the original game. Needs a restart.",
+  "SkipMenu": "Skip menu",
+  "SkipMenu.description": "Continues the last save right away, past the title screen and the main menu. Without a save the main menu is shown. Off shows the title screen and the main menu. Needs a restart."
+}

@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs Fusion Fix",
+  "page.game": "Juego",
+  "SkipIntro": "Saltar intro",
+  "SkipIntro.description": "Pasa de la pantalla de carga directamente a la pantalla de título, sin el vídeo del logotipo de Ubisoft; los avisos legales solo aparecen y desaparecen. Desactivado, se muestran como en el juego original. Requiere reiniciar.",
+  "SkipMenu": "Saltar menú",
+  "SkipMenu.description": "Continúa la última partida guardada al instante, sin la pantalla de título ni el menú principal. Sin partida guardada se muestra el menú principal. Desactivado, se muestran la pantalla de título y el menú principal. Requiere reiniciar."
+}

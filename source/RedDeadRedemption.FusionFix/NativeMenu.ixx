@@ -2,6 +2,7 @@ module;
 
 #include "stdafx.h"
 #include "FixSettings.hpp"
+#include <functional>
 #include <mutex>
 #include <string>
 #include <unordered_map>
@@ -406,11 +407,53 @@ namespace RdrMenu
         return true;
     }
 
+    // A layout file the game reads, changed before the menus are built from it: the file's name, a text only its
+    // layout has, and the change (empty when the layout isn't the one expected)
+    struct LayoutEdit
+    {
+        std::string file;
+        std::string marker;
+        std::function<std::string(std::string)> edit;
+        bool done = false;
+    };
+
+    std::vector<LayoutEdit> layoutEdits;
+
+    // SendEvent('FusionFix:<name>') of an edited layout: the game's event the fix sends instead (none when null)
+    std::unordered_map<std::string, std::function<const char*()>> layoutEvents;
+
+    // SendEvent('<name>') of the game's layouts: what the fix does as well
+    std::unordered_map<std::string, std::function<void()>> gameEvents;
+
     SafetyHookInline sendEventHook{};
     int64_t __fastcall SendEvent(uint8_t* call, void* a2, void* a3, void* a4)
     {
         auto args = *reinterpret_cast<uint8_t**>(call + 16);
-        if (Command(*reinterpret_cast<const char**>(args + 8), nullptr))
+        std::string_view name = *reinterpret_cast<const char**>(args + 8);
+        if (name.starts_with("FusionFix:"))
+        {
+            auto it = layoutEvents.find(std::string(name.substr(10)));
+            if (it != layoutEvents.end())
+            {
+                // The same call with the game's event in place of the fix's
+                if (auto event = it->second())
+                {
+                    uint8_t eventArgs[16]{};
+                    *reinterpret_cast<const char**>(eventArgs + 8) = event;
+                    uint8_t eventCall[32]{};
+                    *reinterpret_cast<uint8_t**>(eventCall + 16) = eventArgs;
+                    *reinterpret_cast<void**>(eventCall + 24) = *reinterpret_cast<void**>(call + 24);
+                    return sendEventHook.unsafe_fastcall<int64_t>(eventCall, a2, a3, a4);
+                }
+                return 0;
+            }
+        }
+        else if (!gameEvents.empty())
+        {
+            if (auto it = gameEvents.find(std::string(name)); it != gameEvents.end())
+                it->second();
+        }
+        if (Command(name, nullptr))
             return 0;
         return sendEventHook.unsafe_fastcall<int64_t>(call, a2, a3, a4);
     }
@@ -472,8 +515,8 @@ namespace RdrMenu
         return getStringHook.unsafe_fastcall<const char*>(table, hash);
     }
 
-    // The layout files are read once into a cache the menus are built from; the Options layout's entry gets the
-    // fix's layout, in memory of the game's allocator (the cache frees its entries when the menus are built)
+    // The layout files are read once into a cache the menus are built from; an edited layout's entry gets the changed
+    // text, in memory of the game's allocator (the cache frees its entries when the menus are built)
     struct CacheEntry
     {
         uint32_t hash;
@@ -497,39 +540,42 @@ namespace RdrMenu
     void* __fastcall CachedXml(const char* path, void* a2, void* a3, void* a4)
     {
         auto stream = cachedXmlHook.unsafe_fastcall<void*>(path, a2, a3, a4);
-        static bool done = false;
-        if (done || !stream || !path || !*cache)
+        if (!stream || !path || !*cache)
             return stream;
         std::string_view name(path);
         if (auto slash = name.find_last_of("/\\"); slash != std::string_view::npos)
             name.remove_prefix(slash + 1);
-        if (name.size() < 10 || _strnicmp(name.data(), "options.sc", 10) != 0)
-            return stream;
-        done = true;
 
-        constexpr std::string_view marker = "<rdrOptionsLayer id=\"OptionsLayer\"";
-        auto entries = (*cache)->entries;
-        for (uint16_t i = 0; i < (*cache)->count; ++i)
+        for (auto& layout : layoutEdits)
         {
-            auto& entry = entries[i];
-            if (!entry.data || std::string_view(entry.data, entry.size).find(marker) == std::string_view::npos)
+            if (layout.done || name.size() < layout.file.size() || _strnicmp(name.data(), layout.file.data(), layout.file.size()) != 0)
                 continue;
-            std::string text;
+            layout.done = true;
+
+            auto entries = (*cache)->entries;
+            for (uint16_t i = 0; i < (*cache)->count; ++i)
             {
-                std::lock_guard guard(lock);
-                text = Layout(std::string(entry.data, entry.size));
+                auto& entry = entries[i];
+                if (!entry.data || std::string_view(entry.data, entry.size).find(layout.marker) == std::string_view::npos)
+                    continue;
+                std::string text;
+                {
+                    std::lock_guard guard(lock);
+                    text = layout.edit(std::string(entry.data, entry.size));
+                }
+                if (text.empty())
+                    return stream;
+                closeStream(stream);
+                auto heap = allocator();
+                auto alloc = reinterpret_cast<char* (__fastcall*)(void*, size_t, size_t, int)>((*reinterpret_cast<void***>(heap))[2]);
+                auto copy = alloc(heap, text.size(), 16, 0);
+                std::memcpy(copy, text.data(), text.size());
+                // The game's data stays allocated: the cache frees the copy instead
+                entry.data = copy;
+                entry.size = int32_t(text.size());
+                return cachedXmlHook.unsafe_fastcall<void*>(path, a2, a3, a4);
             }
-            if (text.empty())
-                return stream;
-            closeStream(stream);
-            auto heap = allocator();
-            auto alloc = reinterpret_cast<char* (__fastcall*)(void*, size_t, size_t, int)>((*reinterpret_cast<void***>(heap))[2]);
-            auto copy = alloc(heap, text.size(), 16, 0);
-            std::memcpy(copy, text.data(), text.size());
-            // The game's data stays allocated: the cache frees the copy instead
-            entry.data = copy;
-            entry.size = int32_t(text.size());
-            return cachedXmlHook.unsafe_fastcall<void*>(path, a2, a3, a4);
+            return stream;
         }
         return stream;
     }
@@ -565,9 +611,29 @@ export namespace RdrMenu
         ProcessExit::Install([]() { RWGTA::UpdateCheck::OnExit(); });
     }
 
+    // A layout file the game reads gets a change before the menus are built from it: file is the start of the file's
+    // name, marker a text only that layout has; the change returns the new text, or nothing to keep the game's
+    void EditLayout(std::string file, std::string marker, std::function<std::string(std::string)> edit)
+    {
+        layoutEdits.push_back({ std::move(file), std::move(marker), std::move(edit) });
+    }
+
+    // SendEvent('FusionFix:<name>') in an edited layout: the game's event the fix sends instead, or none
+    void OnLayoutEvent(std::string name, std::function<const char*()> event)
+    {
+        layoutEvents.emplace(std::move(name), std::move(event));
+    }
+
+    // SendEvent('<name>') in the game's layouts: what the fix does as well
+    void OnGameEvent(std::string name, std::function<void()> action)
+    {
+        gameEvents.emplace(std::move(name), std::move(action));
+    }
+
     void Init()
     {
         InitUpdates();
+        EditLayout("options.sc", "<rdrOptionsLayer id=\"OptionsLayer\"", Layout);
         auto pattern = hook::pattern("41 55 41 57 48 81 EC 58 02 00 00 4C 8B 3D ? ? ? ? 4C 8B E9 4D 85 FF 75 20");
         auto cachedXml = pattern.get_first<uint8_t>();
         cache = reinterpret_cast<Cache**>(cachedXml + 18 + *reinterpret_cast<int32_t*>(cachedXml + 14));

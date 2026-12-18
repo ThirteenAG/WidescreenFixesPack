@@ -3,6 +3,8 @@
   "page.game": "Game",
   "SkipIntro": "Skip intro",
   "SkipIntro.description": "Starts at the title screen, past the Rockstar Games and Double Eleven logos. Off shows them as in the original game. Needs a restart.",
+  "SkipMenu": "Skip menu",
+  "SkipMenu.description": "Continues the latest story save right away, without the title screen and the list of game modes, as if Play and Normal were chosen. Without a save, the game asks what to do. Main Menu in the pause menu still shows them. Off shows both screens. Needs a restart.",
   "MAIN.CheckForUpdates": "Check for Updates",
   "MAIN.CheckForUpdates.description": "Once per start, asks fusionfix.io whether a newer version of the fix is out and shows it in the Plugins list; FusionFixHub then opens when you close the game. Off makes no network request.",
   "update.availablehub": "{name} {version} is available. FusionFixHub opens when you close the game.",

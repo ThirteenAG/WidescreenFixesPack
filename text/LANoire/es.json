@@ -1,0 +1,8 @@
+{
+  "plugin.name": "L.A. Noire Fusion Fix",
+  "page.game": "Juego",
+  "SkipIntro": "Saltar introducción",
+  "SkipIntro.description": "Empieza directamente en la pantalla de carga, sin el vídeo de los logotipos ni la pantalla de avisos legales. Desactivado, se muestran como en el juego original. Requiere reiniciar.",
+  "SkipMenu": "Saltar menú",
+  "SkipMenu.description": "Continúa desde tu última partida guardada al instante en lugar de mostrar el menú principal. Sin partidas guardadas, aparece el menú principal para empezar una nueva. Desactivado, se muestra el menú principal. Requiere reiniciar."
+}

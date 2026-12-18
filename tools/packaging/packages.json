@@ -1013,6 +1013,27 @@
       ]
     },
     {
+      "id": "LANoire.FusionFix",
+      "producers": [
+        {
+          "project": "LANoire.FusionFix",
+          "solution": "Win32",
+          "source": "data/LANoire.FusionFix/plugins/LANoire.FusionFix.asi",
+          "destination": "plugins/LANoire.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x86",
+          "member": "*.dll",
+          "destination": "dinput8.dll"
+        }
+      ]
+    },
+    {
       "id": "LARush.FusionFix",
       "producers": [
         {
@@ -3775,6 +3796,48 @@
           "id": "xidi",
           "member": "Xidi-*/Win32/Xidi.32.dll",
           "destination": "Xidi.32.dll"
+        }
+      ]
+    },
+    {
+      "id": "WatchDogs.FusionFix",
+      "producers": [
+        {
+          "project": "WatchDogs.FusionFix",
+          "solution": "Win64",
+          "source": "data/WatchDogs.FusionFix/bin/plugins/WatchDogs.FusionFix.asi",
+          "destination": "bin/plugins/WatchDogs.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "bin/dinput8.dll"
+        }
+      ]
+    },
+    {
+      "id": "WatchDogs2.FusionFix",
+      "producers": [
+        {
+          "project": "WatchDogs2.FusionFix",
+          "solution": "Win64",
+          "source": "data/WatchDogs2.FusionFix/bin/plugins/WatchDogs2.FusionFix.asi",
+          "destination": "bin/plugins/WatchDogs2.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "bin/dinput8.dll"
         }
       ]
     }

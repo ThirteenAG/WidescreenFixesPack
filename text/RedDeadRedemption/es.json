@@ -3,6 +3,8 @@
   "page.game": "Juego",
   "SkipIntro": "Saltar introducción",
   "SkipIntro.description": "Empieza directamente en la pantalla de título, sin los logotipos de Rockstar Games y Double Eleven. Desactivado, se muestran como en el juego original. Requiere reiniciar.",
+  "SkipMenu": "Saltar menú",
+  "SkipMenu.description": "Continúa de inmediato la partida guardada más reciente de la historia, sin la pantalla de título ni la lista de modos de juego, como si se eligieran Jugar y Normal. Sin partida guardada, el juego pregunta qué hacer. Menú principal en el menú de pausa sigue mostrándolas. Desactivado, se muestran ambas pantallas. Requiere reiniciar.",
   "MAIN.CheckForUpdates": "Buscar actualizaciones",
   "MAIN.CheckForUpdates.description": "Una vez por inicio pregunta a fusionfix.io si hay una versión más nueva del fix y lo muestra en la lista de plugins; FusionFixHub se abre entonces al cerrar el juego. Desactivado no hace ninguna petición de red.",
   "update.availablehub": "{name} {version} está disponible. FusionFixHub se abrirá al cerrar el juego.",

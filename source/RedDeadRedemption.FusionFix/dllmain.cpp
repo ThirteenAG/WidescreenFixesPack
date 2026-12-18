@@ -5,6 +5,7 @@
 #include "rawinput.hpp"
 
 import NativeMenu;
+import SkipMenu;
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
@@ -128,6 +129,7 @@ void Init()
     // and frames stalled for hundreds of milliseconds. The loop now ends after a mouse move (Windows merges the moves
     // in between), and the game reads the mouse itself, so no movement is lost.
     MessagePumpGuard::Install(GetModuleHandleW(nullptr));
+    WFP::onInitEvent().executeAll();
     RdrMenu::Init();
 
     bool bSkipIntro = FixSettings().Bool("MAIN.SkipIntro");

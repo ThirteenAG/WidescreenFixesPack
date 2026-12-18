@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs Fusion Fix",
+  "page.game": "Spiel",
+  "SkipIntro": "Intro überspringen",
+  "SkipIntro.description": "Geht vom Ladebildschirm direkt zum Titelbildschirm, ohne das Logo-Video von Ubisoft; die rechtlichen Hinweise werden nur kurz ein- und ausgeblendet. Aus zeigt sie wie im Originalspiel. Erfordert einen Neustart.",
+  "SkipMenu": "Menü überspringen",
+  "SkipMenu.description": "Setzt sofort den letzten Spielstand fort, ohne Titelbildschirm und Hauptmenü. Ohne Spielstand erscheint das Hauptmenü. Aus zeigt den Titelbildschirm und das Hauptmenü. Erfordert einen Neustart."
+}

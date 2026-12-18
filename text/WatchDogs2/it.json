@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs 2 Fusion Fix",
+  "page.game": "Gioco",
+  "SkipIntro": "Salta intro",
+  "SkipIntro.description": "Avvia il gioco senza i filmati dei loghi Ubisoft e NVIDIA e senza la schermata delle note legali. Disattivato, vengono mostrati come nel gioco originale. Richiede un riavvio.",
+  "SkipMenu": "Salta menu",
+  "SkipMenu.description": "Riprende subito l'ultimo salvataggio invece di fermarsi al menu principale; senza salvataggi il menu principale viene mostrato come di consueto. Disattivato, mostra il menu principale. Richiede un riavvio."
+}

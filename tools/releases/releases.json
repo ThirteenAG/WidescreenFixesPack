@@ -387,6 +387,18 @@
       "unmanagedAssets": []
     },
     {
+      "tag": "lanoire",
+      "name": "L.A. Noire Fusion Fix",
+      "packages": [
+        "LANoire.FusionFix"
+      ],
+      "platforms": [
+        "Win32"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
       "tag": "larush",
       "name": "L.A. Rush Fusion Fix",
       "packages": [
@@ -1130,6 +1142,30 @@
       ],
       "platforms": [
         "Win32"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "watchdogs",
+      "name": "Watch Dogs Fusion Fix",
+      "packages": [
+        "WatchDogs.FusionFix"
+      ],
+      "platforms": [
+        "Win64"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "watchdogs2",
+      "name": "Watch Dogs 2 Fusion Fix",
+      "packages": [
+        "WatchDogs2.FusionFix"
+      ],
+      "platforms": [
+        "Win64"
       ],
       "available": true,
       "unmanagedAssets": []

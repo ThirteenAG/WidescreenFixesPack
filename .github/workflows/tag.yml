@@ -42,6 +42,7 @@ on:
         - kingkong
         - kr
         - kr2
+        - lanoire
         - larush
         - mafia
         - mafiade
@@ -101,6 +102,8 @@ on:
         - truecrimenyc
         - truecrimesola
         - usm
+        - watchdogs
+        - watchdogs2
 
 env:
   bully: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:Bully_FusionFix /p:Configuration=Release
@@ -137,6 +140,7 @@ env:
   kingkong: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:KingKong_FusionFix /p:Configuration=Release
   kr: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:KnightRider_FusionFix /p:Configuration=Release && msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:KnightRider_PCSX2F_FusionFix /p:Configuration=Release
   kr2: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:KnightRider2_FusionFix /p:Configuration=Release
+  lanoire: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:LANoire_FusionFix /p:Configuration=Release
   larush: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:LARush_FusionFix /p:Configuration=Release
   mafia: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:Mafia_FusionFix /p:Configuration=Release
   mafiade: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:MafiaDefinitiveEdition_FusionFix /p:Configuration=Release
@@ -196,6 +200,8 @@ env:
   truecrimenyc: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_FusionFix /p:Configuration=Release && msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_PCSX2F_FusionFix /p:Configuration=Release
   truecrimesola: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TrueCrimeStreetsofLA_FusionFix /p:Configuration=Release
   usm: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:UltimateSpiderMan_FusionFix /p:Configuration=Release
+  watchdogs: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogs_FusionFix /p:Configuration=Release
+  watchdogs2: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogs2_FusionFix /p:Configuration=Release
 
 jobs:
   setup_project_name:

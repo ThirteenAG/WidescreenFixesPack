@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs Fusion Fix",
+  "page.game": "Jeu",
+  "SkipIntro": "Passer l'intro",
+  "SkipIntro.description": "Passe directement de l'écran de chargement à l'écran titre, sans la vidéo du logo Ubisoft ; l'écran des mentions légales ne fait qu'apparaître et disparaître. Désactivé, ils s'affichent comme dans le jeu d'origine. Nécessite un redémarrage.",
+  "SkipMenu": "Passer le menu",
+  "SkipMenu.description": "Reprend directement la dernière sauvegarde, sans l'écran titre ni le menu principal. Sans sauvegarde, le menu principal s'affiche. Désactivé, l'écran titre et le menu principal s'affichent. Nécessite un redémarrage."
+}

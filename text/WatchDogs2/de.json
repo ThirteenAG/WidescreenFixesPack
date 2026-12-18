@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs 2 Fusion Fix",
+  "page.game": "Spiel",
+  "SkipIntro": "Intro überspringen",
+  "SkipIntro.description": "Startet ohne die Logo-Videos von Ubisoft und NVIDIA und ohne die rechtlichen Hinweise. Aus zeigt sie wie im Originalspiel. Erfordert einen Neustart.",
+  "SkipMenu": "Menü überspringen",
+  "SkipMenu.description": "Setzt sofort den letzten Spielstand fort, statt im Hauptmenü zu halten; ohne Spielstand erscheint das Hauptmenü wie gewohnt. Aus zeigt das Hauptmenü. Erfordert einen Neustart."
+}

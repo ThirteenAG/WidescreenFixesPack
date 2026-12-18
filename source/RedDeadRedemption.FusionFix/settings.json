@@ -37,6 +37,21 @@
       }
     },
     {
+      "id": "MAIN.SkipMenu",
+      "type": "bool",
+      "default": false,
+      "label": "@SkipMenu",
+      "description": "@SkipMenu.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "restart",
+      "presets": {
+        "vanilla": false,
+        "recommended": false,
+        "enhanced": true
+      }
+    },
+    {
       "id": "MAIN.CheckForUpdates",
       "type": "bool",
       "default": false,

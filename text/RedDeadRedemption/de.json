@@ -3,6 +3,8 @@
   "page.game": "Spiel",
   "SkipIntro": "Intro überspringen",
   "SkipIntro.description": "Startet direkt im Titelbildschirm, ohne die Logos von Rockstar Games und Double Eleven. Aus zeigt sie wie im Originalspiel. Erfordert einen Neustart.",
+  "SkipMenu": "Menü überspringen",
+  "SkipMenu.description": "Setzt sofort den neuesten Spielstand der Story fort, ohne Titelbildschirm und Liste der Spielmodi, als wären Spielen und Normal gewählt. Ohne Spielstand fragt das Spiel, was geschehen soll. Hauptmenü im Pausenmenü zeigt sie weiterhin. Aus zeigt beide Bildschirme. Erfordert einen Neustart.",
   "MAIN.CheckForUpdates": "Nach Updates suchen",
   "MAIN.CheckForUpdates.description": "Fragt einmal pro Start bei fusionfix.io, ob eine neuere Version des Fixes erschienen ist, und zeigt es in der Plugin-Liste; FusionFixHub öffnet sich dann, wenn du das Spiel beendest. Aus stellt keine Netzwerkanfrage.",
   "update.availablehub": "{name} {version} ist verfügbar. FusionFixHub öffnet sich, wenn du das Spiel beendest.",

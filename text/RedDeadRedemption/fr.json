@@ -3,6 +3,8 @@
   "page.game": "Jeu",
   "SkipIntro": "Passer l'intro",
   "SkipIntro.description": "Démarre directement à l'écran titre, sans les logos Rockstar Games et Double Eleven. Désactivé, ils s'affichent comme dans le jeu d'origine. Nécessite un redémarrage.",
+  "SkipMenu": "Passer le menu",
+  "SkipMenu.description": "Reprend directement la sauvegarde la plus récente de l'histoire, sans l'écran titre ni la liste des modes de jeu, comme si Jouer puis Normal étaient choisis. Sans sauvegarde, le jeu demande quoi faire. Menu principal dans le menu pause les affiche toujours. Désactivé, les deux écrans s'affichent. Nécessite un redémarrage.",
   "MAIN.CheckForUpdates": "Rechercher les mises à jour",
   "MAIN.CheckForUpdates.description": "Une fois par lancement, demande à fusionfix.io si une version plus récente du fix est sortie et l'indique dans la liste des plugins ; FusionFixHub s'ouvre alors quand vous quittez le jeu. Désactivé n'envoie aucune requête réseau.",
   "update.availablehub": "{name} {version} est disponible. FusionFixHub s'ouvrira quand vous quitterez le jeu.",

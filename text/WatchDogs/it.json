@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs Fusion Fix",
+  "page.game": "Gioco",
+  "SkipIntro": "Salta intro",
+  "SkipIntro.description": "Passa dalla schermata di caricamento direttamente alla schermata del titolo, senza il video del logo Ubisoft; le note legali compaiono e scompaiono subito. Disattivato, vengono mostrati come nel gioco originale. Richiede il riavvio.",
+  "SkipMenu": "Salta menu",
+  "SkipMenu.description": "Riprende subito l'ultimo salvataggio, senza la schermata del titolo e il menu principale. Senza salvataggi viene mostrato il menu principale. Disattivato, vengono mostrati la schermata del titolo e il menu principale. Richiede il riavvio."
+}

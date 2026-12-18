@@ -238,6 +238,14 @@ jobs:
         tag: larush
         artifacts: data/Archives/LARush.FusionFix.zip
 
+    - name: L.A. Noire Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: lanoire
+        artifacts: data/Archives/LANoire.FusionFix.zip
+
     - name: The Godfather Fusion Fix
       uses: ./.github/workflows/release_tag
       with:
@@ -293,6 +301,22 @@ jobs:
         tag_list: ${{ steps.selection.outputs.tags }}
         tag: usm
         artifacts: data/Archives/UltimateSpiderMan.FusionFix.zip
+
+    - name: Watch Dogs Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: watchdogs
+        artifacts: data/Archives/WatchDogs.FusionFix.zip
+
+    - name: Watch Dogs 2 Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: watchdogs2
+        artifacts: data/Archives/WatchDogs2.FusionFix.zip
 
     - name: DRIV3R Fusion Fix
       uses: ./.github/workflows/release_tag
