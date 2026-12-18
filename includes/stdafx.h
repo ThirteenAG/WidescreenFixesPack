@@ -1354,7 +1354,9 @@ public:
 
         std::reference_wrapper<std::vector<std::future<void>>> executeAllAsync(Args... args) const
         {
-            static std::vector<std::future<void>> pendingFutures;
+            // Never destroyed: a game that exits before a task is done has its thread ended by ExitProcess, and the
+            // future's destructor would wait for it forever when the module unloads
+            static auto& pendingFutures = *new std::vector<std::future<void>>;
             if (!handlers.empty())
             {
                 for (auto& handler : handlers)
