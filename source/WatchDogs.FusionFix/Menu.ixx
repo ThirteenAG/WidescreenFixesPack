@@ -76,7 +76,7 @@ class Menu
 public:
     Menu()
     {
-        WFP::onInitEvent() += []()
+        WFP::onInitEventAsync() += []()
         {
             if (!FixSettings().Bool("MAIN.SkipMenu"))
                 return;
@@ -88,12 +88,18 @@ public:
             MainMenuPage::OnSelectButton = pattern.get_first<void(void*, int32_t)>();
 
             // CDriverStartMenuPage::Update
-            pattern = Engine::Pattern("40 57 48 83 EC 60 48 8B F9 E8 ? ? ? ? 4C 8B 1D ? ? ? ? F2 41 0F 5A 43 28 F3 0F 5C 87");
-            StartMenuPage::Update = Engine::ReplaceVirtual(pattern.get_first(), StartMenuPage::OnUpdate);
+            Engine::Virtual start[] =
+            {
+                { Engine::Pattern("40 57 48 83 EC 60 48 8B F9 E8 ? ? ? ? 4C 8B 1D ? ? ? ? F2 41 0F 5A 43 28 F3 0F 5C 87").get_first(), 2, reinterpret_cast<void*>(StartMenuPage::OnUpdate), reinterpret_cast<void**>(&StartMenuPage::Update) },
+            };
+            Engine::ReplaceVirtuals(start);
 
             // CDriverMainMenuPage::Update
-            pattern = Engine::Pattern("40 53 48 83 EC 30 48 8B D9 E8 ? ? ? ? 80 BB 00 01 00 00 00 75 ? 48 8B 8B D0 00 00 00");
-            MainMenuPage::Update = Engine::ReplaceVirtual(pattern.get_first(), MainMenuPage::OnUpdate);
+            Engine::Virtual main[] =
+            {
+                { Engine::Pattern("40 53 48 83 EC 30 48 8B D9 E8 ? ? ? ? 80 BB 00 01 00 00 00 75 ? 48 8B 8B D0 00 00 00").get_first(), 2, reinterpret_cast<void*>(MainMenuPage::OnUpdate), reinterpret_cast<void**>(&MainMenuPage::Update) },
+            };
+            Engine::ReplaceVirtuals(main);
         };
     }
 } Menu;

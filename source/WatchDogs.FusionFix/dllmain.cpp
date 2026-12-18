@@ -3,13 +3,16 @@
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
+import Audio;
 import Engine;
 import Intro;
 import Menu;
+import Mouse;
 
 void Init()
 {
     WFP::onInitEvent().executeAll();
+    static auto futures = WFP::onInitEventAsync().executeAllAsync();
 }
 
 CEXP void InitializeASI()

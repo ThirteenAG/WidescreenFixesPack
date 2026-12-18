@@ -39,16 +39,24 @@ class Intro
 public:
     Intro()
     {
-        WFP::onInitEvent() += []()
+        WFP::onInitEventAsync() += []()
         {
             if (!FixSettings().Bool("MAIN.SkipIntro"))
                 return;
 
-            auto pattern = Engine::Pattern("40 53 48 81 EC D0 00 00 00 48 8B D9 48 8B 0D ? ? ? ? E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 48 8B 0D ? ? ? ? 45 33 D2 4C 8D 05");
-            Engine::ReplaceVirtual(pattern.get_first(), LogoMovie::Start);
+            // CPlayVideoIntro::Start
+            Engine::Virtual logo[] =
+            {
+                { Engine::Pattern("40 53 48 81 EC D0 00 00 00 48 8B D9 48 8B 0D ? ? ? ? E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 48 8B 0D ? ? ? ? 45 33 D2 4C 8D 05").get_first(), 7, reinterpret_cast<void*>(LogoMovie::Start) },
+            };
+            Engine::ReplaceVirtuals(logo);
 
-            pattern = Engine::Pattern("40 53 48 83 EC 20 48 8B D9 E8 ? ? ? ? 48 8B 48 08 48 8B 01 FF 50 40 84 C0 0F 84 ? ? ? ? F3 0F 10 4B 68 0F 2F 0D");
-            LegalScreen::Update = Engine::ReplaceVirtual(pattern.get_first(), LegalScreen::OnUpdate);
+            // CDriverLegalPrepareLoadingScreenOperation::Update
+            Engine::Virtual legal[] =
+            {
+                { Engine::Pattern("40 53 48 83 EC 20 48 8B D9 E8 ? ? ? ? 48 8B 48 08 48 8B 01 FF 50 40 84 C0 0F 84 ? ? ? ? F3 0F 10 4B 68 0F 2F 0D").get_first(), 8, reinterpret_cast<void*>(LegalScreen::OnUpdate), reinterpret_cast<void**>(&LegalScreen::Update) },
+            };
+            Engine::ReplaceVirtuals(legal);
         };
     }
 } Intro;

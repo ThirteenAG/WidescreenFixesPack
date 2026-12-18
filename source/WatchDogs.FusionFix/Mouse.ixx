@@ -1,0 +1,285 @@
+module;
+
+#include "stdafx.h"
+#define DIRECTINPUT_VERSION 0x0800
+#include <dinput.h>
+
+#pragma comment(lib, "dxguid.lib")
+
+export module Mouse;
+
+import Engine;
+
+// The game turns the mouse into a stick: each frame the movement becomes a speed (counts per second), that speed is
+// squared and then drives the camera as a stick would, at the stick's turn speed. Fast moves turn much further than slow
+// ones over the same distance, a frame that takes longer than the last one turns further, and aim assistance pulls
+// and slows the camera. The camera turns by the mouse movement itself instead: every count read from the mouse adds the
+// same angle, in the game's own channel for rotation added to the camera, and the stick path gets no mouse input.
+
+namespace DirectInputMouse
+{
+    // Movement of the mouse read by the game since the camera last took it
+    std::atomic<int32_t> nCountsX = 0;
+    std::atomic<int32_t> nCountsY = 0;
+
+    // When the movement not taken yet was first read. Movement the camera doesn't take for a quarter of a second, read
+    // while the cameras stand still (menus, loading), is dropped, so it doesn't turn the camera once it runs again.
+    std::atomic<uint64_t> nFirstReadAt = 0;
+    constexpr uint64_t StaleAfter = 250;
+
+    using GetDeviceDataFn = HRESULT(__stdcall*)(void* device, DWORD objectDataSize, DIDEVICEOBJECTDATA* data, DWORD* inOut, DWORD flags);
+    using GetCapabilitiesFn = HRESULT(__stdcall*)(void* device, DIDEVCAPS* caps);
+
+    GetDeviceDataFn GetDeviceDataW = nullptr;
+    GetDeviceDataFn GetDeviceDataA = nullptr;
+
+    bool IsMouse(void* device)
+    {
+        DIDEVCAPS caps{ sizeof(DIDEVCAPS) };
+        auto GetCapabilities = reinterpret_cast<GetCapabilitiesFn>((*reinterpret_cast<void***>(device))[3]);
+        return SUCCEEDED(GetCapabilities(device, &caps)) && GET_DIDEVICE_TYPE(caps.dwDevType) == DI8DEVTYPE_MOUSE;
+    }
+
+    void Count(void* device, HRESULT result, DWORD objectDataSize, const DIDEVICEOBJECTDATA* data, const DWORD* inOut, DWORD flags)
+    {
+        if (FAILED(result) || !data || !inOut || (flags & DIGDD_PEEK) || objectDataSize != sizeof(DIDEVICEOBJECTDATA) || !IsMouse(device))
+            return;
+
+        int32_t x = 0;
+        int32_t y = 0;
+        for (DWORD i = 0; i < *inOut; i++)
+        {
+            if (data[i].dwOfs == DIMOFS_X)
+                x += int32_t(data[i].dwData);
+            else if (data[i].dwOfs == DIMOFS_Y)
+                y += int32_t(data[i].dwData);
+        }
+        if (x || y)
+        {
+            uint64_t none = 0;
+            nFirstReadAt.compare_exchange_strong(none, GetTickCount64());
+        }
+        nCountsX += x;
+        nCountsY += y;
+    }
+
+    HRESULT __stdcall OnGetDeviceDataW(void* device, DWORD objectDataSize, DIDEVICEOBJECTDATA* data, DWORD* inOut, DWORD flags)
+    {
+        auto result = GetDeviceDataW(device, objectDataSize, data, inOut, flags);
+        Count(device, result, objectDataSize, data, inOut, flags);
+        return result;
+    }
+
+    HRESULT __stdcall OnGetDeviceDataA(void* device, DWORD objectDataSize, DIDEVICEOBJECTDATA* data, DWORD* inOut, DWORD flags)
+    {
+        auto result = GetDeviceDataA(device, objectDataSize, data, inOut, flags);
+        Count(device, result, objectDataSize, data, inOut, flags);
+        return result;
+    }
+
+    // The game's devices are objects of the system's DirectInput: its table of functions for devices is shared by all of
+    // them, so a mouse made here leads to it
+    void Hook()
+    {
+        wchar_t path[MAX_PATH];
+        GetSystemDirectoryW(path, MAX_PATH);
+        wcscat_s(path, L"\\dinput8.dll");
+        auto Create = reinterpret_cast<decltype(&DirectInput8Create)>(GetProcAddress(LoadLibraryW(path), "DirectInput8Create"));
+
+        auto hook = [&](REFIID iid, GetDeviceDataFn replacement) -> GetDeviceDataFn
+        {
+            IDirectInput8W* input = nullptr;
+            Create(GetModuleHandleW(nullptr), DIRECTINPUT_VERSION, iid, reinterpret_cast<void**>(&input), nullptr);
+            IDirectInputDevice8W* device = nullptr;
+            input->CreateDevice(GUID_SysMouse, &device, nullptr);
+            auto entry = &(*reinterpret_cast<void***>(device))[10];
+            auto original = reinterpret_cast<GetDeviceDataFn>(*entry);
+            injector::WriteMemory(entry, reinterpret_cast<void*>(replacement), true);
+            device->Release();
+            input->Release();
+            return original;
+        };
+        GetDeviceDataW = hook(IID_IDirectInput8W, OnGetDeviceDataW);
+        GetDeviceDataA = hook(IID_IDirectInput8A, OnGetDeviceDataA);
+    }
+}
+
+// What the player's profile sets for the mouse
+namespace GameProfile
+{
+    constexpr ptrdiff_t fMouseLookSensitivityScaleMin = 0x118;
+    constexpr ptrdiff_t fMouseLookSensitivityScaleMax = 0x11C;
+    constexpr ptrdiff_t bMouseInvertX = 0x128;
+    constexpr ptrdiff_t bMouseInvertY = 0x12C;
+
+    // The profile of the player: the profile manager, its user, the profile
+    uint8_t*** pProfileManager = nullptr;
+
+    uint8_t* Get()
+    {
+        auto user = (*pProfileManager)[1];
+        return user ? *reinterpret_cast<uint8_t**>(user + 40) : nullptr;
+    }
+
+    // CGameProfile::GetMouseLookSensitivityX/Y: what the sensitivity setting makes of a mouse speed
+    float (*GetMouseLookSensitivityX)(uint8_t* profile, float value) = nullptr;
+    float (*GetMouseLookSensitivityY)(uint8_t* profile, float value) = nullptr;
+}
+
+// CCameraGameSensingComponent: the look input the camera takes, set by the input listener of the camera
+namespace CameraSensing
+{
+    constexpr ptrdiff_t fLookPitch = 144;
+    constexpr ptrdiff_t fLookYaw = 148;
+    constexpr ptrdiff_t bLookByMouse = 156;
+}
+
+// The input listener of the camera
+namespace CameraInputListener
+{
+    constexpr uint32_t MouseLook = 0x7936D51D;
+    constexpr ptrdiff_t pSensing = 8;
+    constexpr ptrdiff_t bFreeLook = 24;     // the mouse moves the view around a fixed direction instead of turning it
+
+    // The camera listens to the mouse
+    std::atomic<bool> bMouseLook = false;
+
+    void (*OnAction)(uint8_t* listener, uint8_t* action) = nullptr;
+    void OnOnAction(uint8_t* listener, uint8_t* action)
+    {
+        OnAction(listener, action);
+
+        if (*reinterpret_cast<uint32_t*>(action) != MouseLook || listener[bFreeLook])
+            return;
+
+        // The listener takes the mouse while it gets its movement, until it is switched off
+        bMouseLook = true;
+
+        auto sensing = *reinterpret_cast<uint8_t**>(listener + pSensing);
+        *reinterpret_cast<float*>(sensing + CameraSensing::fLookPitch) = 0.0f;
+        *reinterpret_cast<float*>(sensing + CameraSensing::fLookYaw) = 0.0f;
+    }
+
+    // When the camera's input is taken away
+    void (*OnDeactivate)(uint8_t* listener, void* map) = nullptr;
+    void OnOnDeactivate(uint8_t* listener, void* map)
+    {
+        bMouseLook = false;
+        OnDeactivate(listener, map);
+    }
+
+    void (*OnReset)(uint8_t* listener) = nullptr;
+    void OnOnReset(uint8_t* listener)
+    {
+        bMouseLook = false;
+        OnReset(listener);
+    }
+}
+
+// CCameraComponent
+namespace CameraComponent
+{
+    constexpr ptrdiff_t fAddedPitch = 260;  // degrees added to the rotation this frame, then cleared
+    constexpr ptrdiff_t fAddedYaw = 268;
+    constexpr ptrdiff_t pSensing = 80;
+    constexpr ptrdiff_t pController = 8920;
+
+    // The mouse's angle per count at the middle of the sensitivity setting, in degrees
+    constexpr float DegreesPerCount = 0.022f;
+
+    // CCameraComponentManager::Update: updates every camera
+    void (*UpdateAll)(uint8_t* manager, float timeStep) = nullptr;
+    void OnUpdateAll(uint8_t* manager, float timeStep)
+    {
+        // Made once the game runs: a DirectInput made at startup fails the game's check of its files
+        static std::once_flag hooked;
+        std::call_once(hooked, DirectInputMouse::Hook);
+
+        const auto readAt = DirectInputMouse::nFirstReadAt.exchange(0);
+        int32_t x = DirectInputMouse::nCountsX.exchange(0);
+        int32_t y = DirectInputMouse::nCountsY.exchange(0);
+        if (readAt && GetTickCount64() - readAt > DirectInputMouse::StaleAfter)
+        {
+            x = 0;
+            y = 0;
+        }
+
+        auto cameras = *reinterpret_cast<uint8_t***>(manager + 0x30);
+        const auto count = *reinterpret_cast<uint32_t*>(manager + 0x38);
+
+        if (CameraInputListener::bMouseLook && (x || y))
+        {
+            auto profile = GameProfile::Get();
+            if (profile)
+            {
+                // The sensitivity setting scales the angle as it scales the mouse speed, 1 in the middle of the setting
+                const float middle = (*reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMin) + *reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMax)) * 0.5f;
+                const float yaw = -float(x) * DegreesPerCount * GameProfile::GetMouseLookSensitivityX(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertX] ? -1.0f : 1.0f);
+                const float pitch = float(y) * DegreesPerCount * GameProfile::GetMouseLookSensitivityY(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertY] ? -1.0f : 1.0f);
+                for (uint32_t i = 0; i < count; i++)
+                {
+                    auto camera = cameras[i];
+                    auto sensing = *reinterpret_cast<uint8_t**>(camera + pSensing);
+                    if (!*reinterpret_cast<void**>(camera + pController) || !sensing || !sensing[CameraSensing::bLookByMouse])
+                        continue;
+                    *reinterpret_cast<float*>(camera + fAddedPitch) += pitch;
+                    *reinterpret_cast<float*>(camera + fAddedYaw) += yaw;
+                }
+            }
+        }
+
+        UpdateAll(manager, timeStep);
+    }
+}
+
+class Mouse
+{
+public:
+    Mouse()
+    {
+        WFP::onInitEventAsync() += []()
+        {
+            auto pattern = Engine::Pattern("48 8B 05 ? ? ? ? 48 8B 58 08 48 85 DB 74 ? 48 8B 5B 28 41 0F 28 C8");
+            GameProfile::pProfileManager = reinterpret_cast<uint8_t***>(pattern.get_first<uint8_t>(7) + *pattern.get_first<int32_t>(3));
+
+            pattern = Engine::Pattern("F3 0F 10 99 18 01 00 00 F3 0F 10 81 1C 01 00 00 F3 0F 5C C3 F3 0F 59 81 20 01 00 00");
+            GameProfile::GetMouseLookSensitivityX = pattern.get_first<float(uint8_t*, float)>();
+            pattern = Engine::Pattern("F3 0F 10 99 18 01 00 00 F3 0F 10 81 1C 01 00 00 F3 0F 5C C3 F3 0F 59 81 24 01 00 00");
+            GameProfile::GetMouseLookSensitivityY = pattern.get_first<float(uint8_t*, float)>();
+
+            // CCameraComponent::Update, called for each camera by the manager's update through a jump
+            auto update = Engine::Pattern("F3 0F 11 4C 24 10 57 48 83 EC 30 48 8B F9 48 8B 0D ? ? ? ? 0F 29 74 24 20 E8").get_first();
+            // CCameraComponentManager::Update: calls it for each camera through the jump
+            auto code = Engine::Section(".text");
+            auto target = [&](size_t i, size_t at) { return code.data() + i + at + 4 + *reinterpret_cast<int32_t*>(&code[i + at]); };
+            uint8_t* jump = nullptr;
+            for (size_t i = 0; i + 5 <= code.size() && !jump; i++)
+            {
+                if (code[i] == 0xE9 && target(i, 1) == update)
+                    jump = &code[i];
+            }
+            uint8_t* updateAll = nullptr;
+            constexpr uint8_t loop[] = { 0x48, 0x8B, 0x0B, 0x0F, 0x28, 0xCE };
+            for (size_t i = std::size(loop); i + 5 <= code.size() && !updateAll; i++)
+            {
+                if (code[i] == 0xE8 && target(i, 1) == jump && std::equal(std::begin(loop), std::end(loop), &code[i - std::size(loop)]))
+                    updateAll = &code[i - 54];
+            }
+            if (!updateAll)
+                throw std::runtime_error("CCameraComponentManager::Update not found");
+
+            // CCameraInputListener::OnAction, ::OnDeactivate, ::Reset
+            Engine::Virtual virtuals[] =
+            {
+                { Engine::Pattern("40 56 57 48 81 EC 98 00 00 00 8B 02 0F 29 74 24 70 0F 57 F6").get_first(), 1, reinterpret_cast<void*>(CameraInputListener::OnOnAction), reinterpret_cast<void**>(&CameraInputListener::OnAction) },
+                { Engine::Pattern("48 89 5C 24 10 57 48 83 EC 20 48 8B D9 48 8B 0A E8 ? ? ? ? 48 8B 78 20 48 85 FF 75 09 48 8B 78 58").get_first(), 2, reinterpret_cast<void*>(CameraInputListener::OnOnDeactivate), reinterpret_cast<void**>(&CameraInputListener::OnDeactivate) },
+                { Engine::Pattern("48 8B 41 08 33 C9 48 89 88 90 00 00 00 C3").get_first(), 4, reinterpret_cast<void*>(CameraInputListener::OnOnReset), reinterpret_cast<void**>(&CameraInputListener::OnReset) },
+            };
+            Engine::ReplaceVirtuals(virtuals);
+
+            // CCameraComponentManager::Update
+            Engine::Virtual manager[] = { { updateAll, 1, reinterpret_cast<void*>(CameraComponent::OnUpdateAll), reinterpret_cast<void**>(&CameraComponent::UpdateAll) } };
+            Engine::ReplaceVirtuals(manager);
+        };
+    }
+} Mouse;
