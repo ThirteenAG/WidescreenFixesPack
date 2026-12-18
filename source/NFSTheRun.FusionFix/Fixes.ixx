@@ -229,6 +229,51 @@ namespace
     }
 }
 
+// Setting a member of a menu script object first finds the member's slot, then runs the object's watch handlers for it,
+// then writes the value to the slot. A handler that adds members can make the member table grow: the table is moved,
+// and the value goes to the old one, which is free by then and soon used by something else (post-race menus). The slot
+// is found again after the handlers; a member they removed is added anew.
+namespace
+{
+    struct MemberSlot
+    {
+        uintptr_t* members;
+        int32_t index;
+    };
+
+    struct MemberTable
+    {
+        int32_t count;
+        int32_t sizeMask;
+    };
+
+    constexpr size_t MemberSize = 24;
+    constexpr size_t MemberValue = 16;
+
+    void(__fastcall* FindMember)(uintptr_t* members, void* edx, MemberSlot* slot, void* name, int caseSensitive) = nullptr;
+
+    void FindMemberAgain(SafetyHookContext& regs)
+    {
+        const auto object = regs.ebp;
+        auto& value = *reinterpret_cast<uintptr_t*>(regs.esp + 0x60);
+        auto& slot = *reinterpret_cast<MemberSlot*>(regs.esp + 0x14);
+        // +0x1C: the object's watch handlers
+        if (!value || !*reinterpret_cast<uintptr_t*>(object + 0x1C))
+            return;
+
+        // +0x7C of the environment: the movie's script version, names are case-sensitive from 7 on
+        MemberSlot found = {};
+        FindMember(reinterpret_cast<uintptr_t*>(object + 0x0C), nullptr, &found, reinterpret_cast<void*>(regs.ebx), *reinterpret_cast<uint8_t*>(regs.esi + 0x7C) > 6);
+        if (found.members && *found.members && found.index <= reinterpret_cast<MemberTable*>(*found.members)->sizeMask)
+        {
+            slot = found;
+            value = *found.members + MemberSize * found.index + MemberValue;
+        }
+        else
+            value = 0;
+    }
+}
+
 class Fixes
 {
 public:
@@ -283,9 +328,16 @@ public:
             // to an already released menu object can overwrite it; the block is then handed out without being
             // marked as used, and the next resize of it takes the text in it for free-list links (post-race
             // reward screens). The segment is taken from the page instead, as the allocator does for the
-            // smallest blocks.
+            // smallest blocks. Aligned allocations read it from the block the same way.
             pattern = hook::pattern("83 F8 01 76 0B 8B 77 08 89 74 24 10 85 F6 75 12");
             injector::WriteMemory<uint8_t>(pattern.get_first(3), 0xEB, true);
+            pattern = hook::pattern("83 F8 01 76 0B 8B 5E 08 89 5C 24 24 85 DB 75 12");
+            injector::WriteMemory<uint8_t>(pattern.get_first(3), 0xEB, true);
+
+            pattern = hook::pattern("51 53 8D 54 24 ? 52 8D 4D 0C C6 44 24 ? 00 E8");
+            FindMember = (decltype(FindMember))injector::GetBranchDestination(pattern.get_first(15)).as_int();
+            pattern = hook::pattern("51 57 53 56 8D 4D F0 E8 ? ? ? ? 84 C0 74 08 8D 54 24 3C 89 54 24 68 83 7C 24 60 00");
+            static auto SetMemberHook = safetyhook::create_mid(pattern.get_first(24), FindMemberAgain);
 
             // All sounds that play from the disk are read one after another, each read waiting for its data. Music is
             // read with low priority, after all textures and models that wait to be loaded, which holds up the reads of
