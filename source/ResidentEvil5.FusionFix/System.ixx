@@ -209,5 +209,45 @@ export namespace System
 
         // A fast mouse (8 kHz) fills the window's queue with moves: the game's message loop takes one per pass
         MessagePumpGuard::Install(GetModuleHandleW(nullptr));
+
+        // The device reset after a lost device (another program taking the screen, a display mode change) asks the
+        // device whether it can be reset, then resets it and quits with an error when that fails. When the device is
+        // lost again between the two, the reset reports D3DERR_DEVICELOST and the game quit. Here the reset waits
+        // until the device can be reset again and retries. eax = the result, esi = the render device (+0x34 the
+        // IDirect3DDevice9), esp + 0x20 = the present parameters.
+        {
+            auto reset = hook::pattern("74 31 89 5C 24 58 8B 08 8B 41 40 FF D0 B9 ? ? ? ? E8");
+            static auto RetryReset = [](SafetyHookContext& regs)
+            {
+                constexpr uint32_t DeviceLost = 0x88760868;
+                constexpr uint32_t DeviceNotReset = 0x88760869;
+                if (regs.eax != DeviceLost)
+                    return;
+                auto device = *reinterpret_cast<uintptr_t*>(regs.esi + 0x34);
+                auto vtable = *reinterpret_cast<uintptr_t**>(device);
+                auto TestCooperativeLevel = reinterpret_cast<uint32_t(__stdcall*)(uintptr_t)>(vtable[3]);
+                auto Reset = reinterpret_cast<uint32_t(__stdcall*)(uintptr_t, void*)>(vtable[16]);
+                auto parameters = reinterpret_cast<void*>(regs.esp + 0x20);
+                auto result = regs.eax;
+                while (result == DeviceLost)
+                {
+                    MSG msg;
+                    while (PeekMessageA(&msg, nullptr, 0, 0, PM_REMOVE))
+                    {
+                        TranslateMessage(&msg);
+                        DispatchMessageA(&msg);
+                    }
+                    Sleep(50);
+                    const auto state = TestCooperativeLevel(device);
+                    if (state == DeviceNotReset || state == 0)
+                        result = Reset(device, parameters);
+                    else if (state != DeviceLost)
+                        result = state;
+                }
+                regs.eax = result;
+            };
+            static SafetyHookMid ResetHook = safetyhook::create_mid(reset.get_first(13), RetryReset);
+            static SafetyHookMid ResetHook2 = safetyhook::create_mid(reset.get_first(58), RetryReset);
+        }
     }
 }

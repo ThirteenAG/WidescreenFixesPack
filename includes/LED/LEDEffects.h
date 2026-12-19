@@ -18,7 +18,9 @@ public:
 private:
     static inline SafetyHookInline ExitHook;
     static inline std::vector<std::function<void()>> Callbacks;
-    static inline std::future<void> Future;
+    // Never destroyed: a process that ends without ExitProcess (FatalAppExit, a crash handler) skips Shutdown, its
+    // worker thread is already gone at DLL detach and the future's destructor would wait for it forever
+    static inline std::future<void>& Future = *new std::future<void>;
     static inline std::mutex ShutdownMutex;
 
     static void Init()

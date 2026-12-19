@@ -76,7 +76,7 @@
   "MovingTurnSpeed": "Velocidad de giro en movimiento",
   "MovingTurnSpeed.description": "Lo rápido que gira el personaje al caminar y correr, con el ratón o un stick. El juego gira más despacio en movimiento que parado; 1.0x mantiene la velocidad del juego. Con los controles modernos la cámara gira libremente y esto no se aplica.",
   "AimMouseSensitivity": "Sensibilidad del ratón al apuntar",
-  "AimMouseSensitivity.description": "Multiplica la velocidad del ratón mientras se levanta un arma o el cuchillo, miras incluidas, además de la velocidad del ratón del juego. 1.0x mantiene la velocidad del juego.",
+  "AimMouseSensitivity.description": "Multiplica la velocidad del ratón mientras se levanta un arma o el cuchillo, miras incluidas, además de la velocidad del ratón del juego. Se aplica con los controles clásicos y con los controles modernos; la velocidad de la cámara sin apuntar sigue siendo la del juego. 1.0x mantiene la velocidad del juego.",
   "ShadowResolution": "Resolución de sombras",
   "ShadowResolution.description": "Tamaño de los mapas de sombras con la calidad de sombras Alta del juego. Juego mantiene 1024; valores mayores dan sombras más nítidas. Requiere reiniciar.",
   "ShadowResolution.game": "Juego",

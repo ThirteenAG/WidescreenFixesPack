@@ -23,12 +23,13 @@
 - **Opening movie** — On screens between 16:9 and 2.35:1 (e.g. 21:9) the game enlarged the 2.35:1 opening movie past the screen's sides; it now shows the whole picture.
 - **Dying screen** — With a changed field of view the dying screen effect keeps its look and covers the whole screen.
 - **Movies above 30 fps** — Replaced movies with 60 fps could keep cutting to black, and the opening's subtitles and credits ran at double speed over them. The picture no longer cuts to black, and the text comes at the right time.
+- **Display lost error** — When another program took over the screen or the display mode changed while the game was restoring its picture (after alt-tab, for example), the game could quit with a "D3DERR_DEVICELOST : getDevice()->Reset" error. It now waits until the picture can be restored and carries on.
 
 ## Options
 
 - **Field of view** — Adjusts the gameplay view. Aiming has its own setting; scopes and cutscenes keep their original framing.
 - **Aiming field of view** — Adjusts the view while a gun or the knife is raised; 1.0x keeps the game's own aiming view. The view changes between the two with the game's own aiming movement.
-- **Aiming mouse sensitivity** — Multiplies the mouse speed while a gun or the knife is raised, scopes included, on top of the game's mouse speed; 1.0x keeps the game's speed.
+- **Aiming mouse sensitivity** — Multiplies the mouse speed while a gun or the knife is raised, scopes included, on top of the game's mouse speed, with the classic and the modern controls alike; the camera's speed outside the aim stays the game's. 1.0x keeps the game's speed.
 - **HUD aspect ratio** — Auto spreads the HUD across the whole screen; 4:3, 16:9, 21:9 or 32:9 keep it in a centred box of that shape.
 - **Cutscene borders** — Letterbox keeps the game's bars above and below, Pillarbox keeps cutscenes inside the 16:9 area with bars at the sides on wider screens, Both (default) does both, as the game looks on a 16:9 screen, and Off fills the screen. Without the bars the picture fills the height and keeps its framing; wider views show more at the sides.
 - **Split screen layout** — Game keeps the game's own split screen (one player above the other, its split mode option chooses the size). Side by side gives each player the left or right half; on a 32:9 screen that is a 16:9 view per player. Each player's HUD sits at the edges of their half (inside the HUD aspect ratio box of that half), at the size it has in single player where the half is wide enough; prompts, subtitles and the pause menu stay centred in the half.
