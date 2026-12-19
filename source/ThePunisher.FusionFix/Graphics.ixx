@@ -239,6 +239,64 @@ export namespace PunisherGraphics
         }
     }
 
+    // Lighting of characters and other lit objects
+    namespace CharacterLighting
+    {
+        inline GameRef<IDirect3DDevice8*> Device;
+        inline GameRef<int> DetailLevel;
+        inline SafetyHookInline MaterialHook;
+
+        // One light of an object: its index in the level's light table, how strongly it reaches the object, its share
+        // as ambient and as directional light, and whether it's the brightest one, which makes the highlights
+        struct LightEntry
+        {
+            int Index;
+            float Reach;
+            float Ambient;
+            float Diffuse;
+            uint8_t Brightest;
+            uint8_t Pad[3];
+            float Direction[4];
+        };
+        static_assert(sizeof(LightEntry) == 36);
+
+        // The highlight: the console game adds white reach / 2 * strength * (R.V)^sharpness after texturing, from the
+        // brightest light only. The port prepared it for its high detail levels, but then switched specular lighting
+        // off at exactly those levels, so it never showed; the other lights kept a highlight colour from earlier draws.
+        inline void SetLight(SafetyHookContext& ctx)
+        {
+            const auto entry = reinterpret_cast<const LightEntry*>(ctx.esi);
+            auto& light = *reinterpret_cast<D3DLIGHT8*>(ctx.esp + 0x10);
+            const float highlight = entry->Brightest && entry->Diffuse != 0.0f && DetailLevel > 2 ? std::clamp(entry->Reach * 0.5f, 0.0f, 1.0f) : 0.0f;
+            light.Specular = { highlight, highlight, highlight, 1.0f };
+        }
+
+        // Direct3D measures the highlight with the half vector instead of the reflection, which needs about four times
+        // the exponent for a highlight of the same size
+        inline void __cdecl SetMaterial(uint8_t strength, uint8_t sharpness)
+        {
+            D3DMATERIAL8 material{};
+            Device->GetMaterial(&material);
+            const float value = strength * 0.01f;
+            material.Specular = { value, value, value, 1.0f };
+            material.Power = (2.0f + sharpness * 0.28f) * 4.0f;
+            Device->SetMaterial(&material);
+        }
+
+        inline void Init()
+        {
+            auto specular = hook::pattern("83 3D ? ? ? ? 03 A1 ? ? ? ? 7D 12 8B 08 6A 01 6A 1D").get_first<uint8_t>();
+            DetailLevel.SetAddress(*reinterpret_cast<int**>(specular + 2));
+            Device.SetAddress(*reinterpret_cast<IDirect3DDevice8***>(specular + 8));
+            // Specular lighting on from the detail level where the game prepares the highlight
+            injector::WriteMemory<uint8_t>(specular + 12, 0x7C, true);
+
+            auto light = hook::pattern("A1 ? ? ? ? 8B 10 8D 7C 24 10 57 51 50 FF 92 B0 00 00 00").get_first();
+            static auto lightHook = safetyhook::create_mid(light, SetLight);
+            MaterialHook = safetyhook::create_inline(hook::pattern("83 EC 44 0F B6 44 24 48 0F B6 4C 24 4C 89 44 24 48 A1").get_first(), SetMaterial);
+        }
+    }
+
     inline HRESULT STDMETHODCALLTYPE Present(IDirect3DDevice8* device, const RECT* source, const RECT* destination, HWND window, const RGNDATA* dirty)
     {
         Filtering::Update(device);
@@ -282,6 +340,7 @@ export namespace PunisherGraphics
     {
         Frame = frame;
         FrameLimit = frameLimit;
+        CharacterLighting::Init();
         // The game's render-target texture, its surface and the depth buffer it draws the scene with
         auto targets = hook::pattern("68 ? ? ? ? 53 52 6A 01 6A 01 8B F8 A1 ? ? ? ? 8B 08 57 56 50 FF 51 50 A1 ? ? ? ? 8B 08 68 ? ? ? ? 53 50 FF 51 3C 8B 0D ? ? ? ? A1");
         SceneTexture.SetAddress(*targets.get_first<IDirect3DTexture8**>(1));

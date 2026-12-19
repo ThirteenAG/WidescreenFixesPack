@@ -12,7 +12,7 @@
 
 The included ASI loader provides Direct3D 8 to 9 conversion. Keep `d3d8.dll` and `d3d8.ini` together beside `pun.exe`. The `punisher.exe` setup launcher starts `pun.exe` to play the game.
 
-Adds custom resolution, widescreen camera correction, a HUD and subtitles that keep their size at every resolution, a round sniper scope on every screen shape, and menu/video framing fixes. The menus and loading screens retain their original proportions in a centered 4:3 area. On wider screens the main menus have black side borders; in the pause menu the paused game stays visible at the sides.
+Adds custom resolution, widescreen camera correction, a HUD and subtitles that keep their size at every resolution, a round sniper scope on every screen shape, and menu/video framing fixes. Leather, hair and metal show glossy highlights from the brightest nearby light, as on the PS2; the PC version never drew them. The menus and loading screens retain their original proportions in a centered 4:3 area. On wider screens the main menus have black side borders; in the pause menu the paused game stays visible at the sides.
 
 Install the release in the game directory. Configure it in the game's menus, on fusionfix.io or in FusionFixHub.
 
