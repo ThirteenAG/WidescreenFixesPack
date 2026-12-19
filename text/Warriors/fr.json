@@ -17,6 +17,6 @@
   "DualAnalogPatch": "Commandes à deux sticks",
   "DualAnalogPatch.description": "Utilise le stick droit pour la caméra et garde le stick gauche pour les déplacements. Redémarrez le jeu émulé après avoir modifié ce réglage.",
   "language": "Langue du texte",
-  "language.description": "Choisissez la langue des messages du correctif. Auto utilise l’anglais.",
+  "language.description": "Choisissez la langue des messages du correctif. Auto suit la langue système de la PSP, sinon l’anglais.",
   "page.compatibility": "Compatibilité"
 }

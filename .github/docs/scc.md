@@ -51,7 +51,7 @@
 
 - **Loose files** — Load unpacked files from disk.
 - **DLC** — Restores DLC content made unavailable by the server shutdown.
-- **Limited ammo** — Weapons with unlimited ammo in the original game use magazines and ammo like the others. On by default. A `src/system/update/weapontuning.ini` left over from an older version keeps ammo limited even with this option off; that file can be deleted.
+- **Limited ammo** — Weapons with unlimited ammo in the original game use magazines and ammo like the others. Off by default. A `src/system/update/weapontuning.ini` left over from an older version keeps ammo limited even with this option off; that file can be deleted.
 - **Last known position** — Optionally hide the silhouette that marks where enemies last saw you.
 - **Controls** — Enable the Blacklist control scheme on keyboard and gamepad: cover is toggled with a press and released by any action that leaves it, drops from ledges are on the cover button, as in Blacklist, and Death from Above is on E / X. The default keyboard keys put crouch on Ctrl, reload on R and the gadget on the middle mouse button; an existing profile keeps its own keys, change them in the controls menu.
 

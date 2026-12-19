@@ -206,7 +206,7 @@
     {
       "id": "GAMEPLAY.LimitedAmmo",
       "type": "bool",
-      "default": true,
+      "default": false,
       "label": "@GAMEPLAY.LimitedAmmo",
       "description": "@GAMEPLAY.LimitedAmmo.description",
       "page": "gameplay",

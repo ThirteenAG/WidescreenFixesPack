@@ -17,6 +17,6 @@
   "DualAnalogPatch": "Steuerung mit zwei Sticks",
   "DualAnalogPatch.description": "Rechten Stick für die Kamera verwenden und den linken Stick für die Bewegung behalten. Nach einer Änderung das emulierte Spiel neu starten.",
   "language": "Textsprache",
-  "language.description": "Sprache der Patch-Hinweise. Auto verwendet Englisch.",
+  "language.description": "Sprache der Patch-Hinweise. Auto folgt der Systemsprache der PSP, sonst Englisch.",
   "page.compatibility": "Kompatibilität"
 }

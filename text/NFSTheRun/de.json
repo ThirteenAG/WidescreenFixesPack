@@ -38,7 +38,7 @@
   "MAIN.FPSLimit": "Bildratenbegrenzung",
   "MAIN.FPSLimit.description": "Bildratenbegrenzung. Spielgrenze behält die des Spiels, Bildwiederholrate die des Bildschirms. Für mehr die VSync des Spiels ausschalten.",
   "FRAMERATE.UnlockFrameRate": "Bildrate freischalten",
-  "FRAMERATE.UnlockFrameRate.description": "Nutzt außerhalb von Ladebildschirmen die VSync-Einstellung des Spiels, statt 30 FPS zu erzwingen. Benötigt Spielversion 1.1.",
+  "FRAMERATE.UnlockFrameRate.description": "Nutzt außerhalb von Ladebildschirmen die VSync-Einstellung des Spiels, statt 30 FPS zu erzwingen. Funktioniert mit den Spielversionen 1.0 und 1.1.",
   "FRAMERATE.UnlockCutscenes": "Zwischensequenzen freischalten",
   "FRAMERATE.UnlockCutscenes.description": "Schaltet Zwischensequenzen und Quick-Time-Events mit flüssigen Figuren frei. Benötigt \"Bildrate freischalten\".",
   "GRAPHICS.ConsoleGamma": "Konsolen-Gamma",

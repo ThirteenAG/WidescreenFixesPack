@@ -38,7 +38,7 @@
   "MAIN.FPSLimit": "Limite d'images par seconde",
   "MAIN.FPSLimit.description": "Limite d'images. Limite du jeu : celle du jeu ; Fréquence de l'écran : celle de l'écran. Sans VSync du jeu pour aller au-delà.",
   "FRAMERATE.UnlockFrameRate": "Débloquer les images par seconde",
-  "FRAMERATE.UnlockFrameRate.description": "Utilise la synchro verticale du jeu hors écrans de chargement au lieu de forcer 30 i/s. Nécessite la version 1.1 du jeu.",
+  "FRAMERATE.UnlockFrameRate.description": "Utilise la synchro verticale du jeu hors écrans de chargement au lieu de forcer 30 i/s. Fonctionne avec les versions 1.0 et 1.1 du jeu.",
   "FRAMERATE.UnlockCutscenes": "Débloquer les cinématiques",
   "FRAMERATE.UnlockCutscenes.description": "Débloque les cinématiques et les séquences d'action avec des personnages fluides. Nécessite Débloquer les images par seconde.",
   "GRAPHICS.ConsoleGamma": "Gamma console",

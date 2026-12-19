@@ -38,7 +38,7 @@
   "MAIN.FPSLimit": "Limite fotogrammi",
   "MAIN.FPSLimit.description": "Limite dei fotogrammi: quello del gioco o la frequenza dello schermo. Disattiva il VSync del gioco per superarla.",
   "FRAMERATE.UnlockFrameRate": "Sblocca fotogrammi",
-  "FRAMERATE.UnlockFrameRate.description": "Usa il VSync del gioco fuori dalle schermate di caricamento invece di forzare 30 FPS. Richiede la versione 1.1 del gioco.",
+  "FRAMERATE.UnlockFrameRate.description": "Usa il VSync del gioco fuori dalle schermate di caricamento invece di forzare 30 FPS. Funziona con le versioni 1.0 e 1.1 del gioco.",
   "FRAMERATE.UnlockCutscenes": "Sblocca filmati",
   "FRAMERATE.UnlockCutscenes.description": "Sblocca filmati e quick time event con personaggi fluidi. Richiede Sblocca fotogrammi.",
   "GRAPHICS.ConsoleGamma": "Gamma console",

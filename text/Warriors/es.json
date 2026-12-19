@@ -17,6 +17,6 @@
   "DualAnalogPatch": "Controles de doble stick",
   "DualAnalogPatch.description": "Usa el stick derecho para la cámara y mantén el izquierdo para moverte. Reinicia el juego emulado tras cambiar este ajuste.",
   "language": "Idioma del texto",
-  "language.description": "Elige el idioma de los avisos de la corrección. Auto usa inglés.",
+  "language.description": "Elige el idioma de los avisos de la corrección. Auto sigue el idioma del sistema de la PSP; si no, inglés.",
   "page.compatibility": "Compatibilidad"
 }

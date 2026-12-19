@@ -17,6 +17,6 @@
   "DualAnalogPatch": "Dual analog controls",
   "DualAnalogPatch.description": "Use the right stick for the camera and keep the left stick for movement. Restart the emulated game after changing this setting.",
   "language": "Text language",
-  "language.description": "Choose the language used for plugin patch notices. Auto uses English.",
+  "language.description": "Choose the language used for plugin patch notices. Auto follows the PSP system language, otherwise English.",
   "page.compatibility": "Compatibility"
 }

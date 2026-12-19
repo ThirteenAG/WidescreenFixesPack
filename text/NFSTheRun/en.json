@@ -38,7 +38,7 @@
   "MAIN.FPSLimit": "Frame rate limit",
   "MAIN.FPSLimit.description": "Frame rate limit. Game limit keeps the game's own, Refresh rate uses the display's. Turn off the game's VSync to go above the refresh rate.",
   "FRAMERATE.UnlockFrameRate": "Unlock frame rate",
-  "FRAMERATE.UnlockFrameRate.description": "Use the game VSync setting outside load screens instead of forcing 30 FPS. Requires game version 1.1.",
+  "FRAMERATE.UnlockFrameRate.description": "Use the game VSync setting outside load screens instead of forcing 30 FPS. Works with game versions 1.0 and 1.1.",
   "FRAMERATE.UnlockCutscenes": "Unlock cutscenes",
   "FRAMERATE.UnlockCutscenes.description": "Unlock cutscenes and quick-time events with smooth character updates. Requires Unlock Frame Rate.",
   "GRAPHICS.ConsoleGamma": "Console gamma",
