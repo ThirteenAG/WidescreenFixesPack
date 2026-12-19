@@ -77,7 +77,7 @@
 
 <img src="https://thirteenag.github.io/screens/nfsuc/camera.gif" width="400" align="right" style="margin: 0 0 16px 24px;" alt="Mouse look in-game">
 
-- **Mouse/Stick Look** - free look for the chase cameras with the right stick or the mouse. Like the car camera of GTA San Andreas, the look direction stays fixed in the world while the car turns; after the return delay the camera eases back behind the car. Experience *Need for Speed: Undercover* like never before with new camera angles. Free look, stick and mouse sensitivity, raw mouse input, invert look, horizontal-only right stick, return delay, return speed and Field of View are under Options > Plugins > Fusion Fix > Camera.
+- **Mouse/Stick Look** - free look for the chase cameras with the right stick or the mouse. Like the car camera of GTA San Andreas, the look direction stays fixed in the world while the car turns; after the return delay the camera eases back behind the car. Experience *Need for Speed: Undercover* like never before with new camera angles. Free look, stick and mouse sensitivity, raw mouse input, invert look, horizontal-only right stick, return delay and Field of View are under Options > Plugins > Fusion Fix > Camera; return speed is on fusionfix.io and in FusionFixHub.
 - **Raw Mouse Input** - the free look reads the mouse directly (raw input): no Windows pointer acceleration and no lost movement with high polling rate mice. On by default, applies at once
 <br clear="both">
 

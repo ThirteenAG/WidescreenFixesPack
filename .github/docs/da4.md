@@ -39,7 +39,7 @@ The Field of View setting applies to the hunting levels only. Exhibition preview
 
 Settings open from the Plugins button in the launcher and from the Plugins entry below the in-game pause menu (press Down past Exit Game). Both read "Plugins" in every language. The added settings text is available in English, French, German, Italian and Spanish. The game is English only, so Automatic uses English; select Text Language in FusionFixHub to use another language.
 
-Recommended uses the default setup. Vanilla and Enhanced offer alternative presets. Settings marked for restart take effect on the next launch.
+Vanilla shows the startup logos and the intro movie; Recommended and Enhanced skip them. Settings marked for restart take effect on the next launch.
 
 ## Installation
 

@@ -19,7 +19,7 @@ Up and Down choose a row, Left and Right change a value, Enter steps it forward,
 | Setting | Values | Default |
 |---|---|---|
 | Resolution width and height | 0 = desktop resolution, or any size, including sizes the monitor doesn't list; Hub/settings file; restart | 0 |
-| Window mode | Fullscreen, Windowed or Borderless; live | Fullscreen |
+| Window mode | Fullscreen, Windowed or Borderless; Alt+Enter switches between fullscreen and the last window mode; live | Fullscreen |
 | Skip intro | Skip the Activision, Aspyr and Neversoft logos and the intro movie at startup; restart | On |
 | HUD aspect ratio | Auto for the whole screen width, or 4:3, 16:9, 21:9, 32:9 or a custom ratio; live | Auto |
 | Pause in background | On stops the game while another window is active, as the original does; Off keeps it running; live | On |
@@ -29,7 +29,7 @@ Up and Down choose a row, Left and Right change a value, Enter steps it forward,
 | Field of view | 0.5–2.0; larger values widen the skating camera; live | 1.0 |
 | Confine cursor | On keeps the cursor inside the active game window; Hub/settings file; live | On |
 
-Vanilla shows the logos and the intro movie; Recommended and Enhanced skip them. The logos and the intro can still be watched in **Options → Movies**. Texts are available in English, French, German, Italian and Spanish; Automatic uses English, and **Text Language** in FusionFixHub selects another one.
+Vanilla shows the logos and the intro movie; Recommended and Enhanced skip them. The logos and the intro can still be watched in **Options → Movies**. Texts are available in English, French, German, Italian and Spanish; Automatic follows the game's language and uses English when it has no translation, and **Text Language** in FusionFixHub selects another one.
 
 ## What the fix does
 

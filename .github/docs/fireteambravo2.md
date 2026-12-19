@@ -38,7 +38,7 @@ If the title data is not recognized, a notice appears and startup skipping is le
 
 If the pause-menu layout cannot hold the Plugins row, the original menu remains available. Unsupported button artwork keeps the game's original icon; a notice reports either problem.
 
-**Vanilla** keeps the original startup titles, controls and PSP artwork and uses 30 FPS. **Recommended** and **Enhanced** enable startup skipping, dual analog controls and faster loading, use Xbox artwork and select 60 FPS. Other settings retain your values.
+**Vanilla** keeps the original startup titles, controls and PSP artwork and uses 30 FPS and letterbox cutscene borders. **Recommended** and **Enhanced** enable startup skipping, dual analog controls and faster loading, use Xbox artwork and select 60 FPS and both cutscene borders. All presets use the Auto HUD box; other settings retain your values.
 
 ## Known limits
 

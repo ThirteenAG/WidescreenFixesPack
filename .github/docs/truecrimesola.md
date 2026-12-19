@@ -81,10 +81,6 @@ The PC version only reads keyboard and mouse during play. The fix adds any XInpu
 
 The fix creates `scripts/TrueCrimeStreetsofLA.FusionFix.cfg` on first start; the game's Options > Plugins, FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla shows the intro, keeps the game's own cutscene bars, plays the logo videos with black bars, leaves the frame rate unlimited and turns SMAA off; Recommended and Enhanced skip the intro, add side bars in cutscenes, fit the logo videos to the screen, limit the frame rate to 60 and use SMAA; Enhanced adds console gamma. FusionFixHub preserves your custom window, resolution and mouse settings when applying a preset. A preset export from fusionfix.io starts from the defaults for those settings. Texts are available in English, French, German, Italian and Spanish.
 
-## Known limits
-
-- The game's options list at most 16 resolutions.
-
 ## Installation
 
 1. Download the fix archive from this release.

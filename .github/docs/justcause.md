@@ -53,7 +53,7 @@ Presets: Vanilla keeps the original cinematic bars, shows the logo videos and le
 
 ## Installation
 
-The fix works with the Steam and GOG versions of the game.
+The fix works with the Steam and GOG versions of the game. Other releases, such as the Polish 1.0 boxed version, are a different build: the fix shows a message that the version is not supported and the game closes.
 
 1. Download the fix archive from this release.
 2. Extract the archive into the game folder, beside the game executable, preserving the folders in the archive.

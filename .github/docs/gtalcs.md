@@ -21,7 +21,8 @@
 - **Free-aim reticle and light glows** - stay round at any aspect ratio.
 - **Skip intro** - skips the logo movies and opening title sequence.
 - **Options** - frame rate (`MAIN.FPSLimit` in the cfg; 30 FPS by default), fast loading (unthrottled emulator while loading), blur on/off.
-- **60 FPS sound** - at 60 FPS, sound effects and streamed audio keep their original rate.
+- **60 FPS sound and aiming** - at 60 FPS, sound effects and streamed audio keep their original rate, and free aim with the pad moves at its original speed.
+- **Phone calls** - characters who answer the phone while falling or landing hold the phone instead of talking into an empty hand.
 - **Modern controls** - drive, aim and shoot with the triggers: R2 accelerates and fires, L2 brakes and targets, Cross is the handbrake, the d-pad switches weapons, targets and radio stations, the right stick aims, and L1/R1 look left and right (both or R3 look behind). Help texts name the new buttons. On by default; the Vanilla preset turns it off.
 - **Pad camera** - Pad Camera Speed and Invert Pad Y for the right stick camera.
 - **Hold vehicle camera** - when you turn the camera with the right stick in a vehicle, it stays there and swings back two seconds after you let go. Off by default; the Enhanced preset turns it on.

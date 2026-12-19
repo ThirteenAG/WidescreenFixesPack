@@ -32,7 +32,7 @@ Pause in Background and Confine Cursor apply live. Skip Intro Videos affects sta
 
 Controller icons offer Auto, Xbox, PlayStation and Nintendo artwork using the game's native XInput support and bindings. Auto uses Xbox icons. Icon changes require a restart because the game caches its movie textures.
 
-The existing SMAA, console gamma, map marker, high-resolution interface/font/cursor and shutdown audio fixes are retained. Recommended and Enhanced add SMAA, Enhanced also console gamma; every preset uses the game's own 60 FPS limit. Vanilla keeps the corrections active while retaining intros.
+Optional SMAA and Xbox 360 console gamma are available. Map markers, the interface, fonts and the cursor display correctly above 1080p, and audio no longer stutters when the game closes. Recommended and Enhanced add SMAA, Enhanced also console gamma; every preset uses a 60 FPS limit. Vanilla keeps the corrections active while retaining intros.
 
 Native option help, the full description on F1, per-plugin presets and restart notices are also available in the Plugins menu. Each list shows four rows at a time with the help under them and scrolls with Up and Down, Page Up/Page Down, Home/End or the mouse wheel; categories open their own list, and Back returns to the row you came from.
 

@@ -12,13 +12,13 @@
 
 The included ASI loader provides Direct3D 8 to 9 conversion. Keep `d3d8.dll` and `d3d8.ini` together beside `pun.exe`. The `punisher.exe` setup launcher starts `pun.exe` to play the game.
 
-Adds custom resolution, widescreen camera correction, a HUD and subtitles that keep their size at every resolution, a round sniper scope on every screen shape, and menu/video framing fixes. The menus retain their original proportions in a centered 4:3 area, with black side borders on wider screens.
+Adds custom resolution, widescreen camera correction, a HUD and subtitles that keep their size at every resolution, a round sniper scope on every screen shape, and menu/video framing fixes. The menus and loading screens retain their original proportions in a centered 4:3 area. On wider screens the main menus have black side borders; in the pause menu the paused game stays visible at the sides.
 
 Install the release in the game directory. Configure it in the game's menus, on fusionfix.io or in FusionFixHub.
 
 ## Settings
 
-Open **Options → Plugins → The Punisher Fusion Fix** for presets, window mode, cutscene borders, video framing, intro skipping and the update check. **Game Settings** also contains **HUD Aspect Ratio**, **HUD Scale**, **Subtitle Scale** and **FOV Multiplier** beside the game's options.
+Open **Options → Plugins → The Punisher Fusion Fix** for presets, window mode, cutscene borders, video framing, graphics options, intro skipping and the update check. **Game Settings** also contains **HUD Aspect Ratio**, **HUD Scale**, **Subtitle Scale**, **Crosshair Scale** and **FOV Multiplier** beside the game's options.
 
 A plugin's settings are one list, or a row per category that opens its own list. The selected option's description is shown under the rows, and **Back** returns to the row you came from. Each plugin has its own preset and Restore Defaults action; those actions leave the joined Game Settings values unchanged. The game's confirmed **Restore Default Settings** action also resets the added Game Settings values. A restart notice appears when an option needs the game to restart.
 
@@ -28,6 +28,7 @@ A plugin's settings are one list, or a row per category that opens its own list.
 | HUD aspect ratio | Auto for full HUD width, or 4:3, 16:9, 21:9/custom up to 32:9; live | Auto |
 | HUD scale | 0.50–1.25; 1.00 is the size at 640x480, at any resolution; live | 1.00 |
 | Subtitle scale | 0.50–1.50; subtitles in play and in cutscenes, separate from the HUD; live | 1.00 |
+| Crosshair scale | 0.50–1.25; the aiming reticle and the menu pointer, separate from the HUD; 1.00 is the size at 640x480; live | 1.00 |
 | FOV multiplier | 0.5–2.0; larger values widen the view up to 150° horizontally; live | 1.0 |
 | FPS limit | 30–1000, monitor refresh rate, or Unlimited; live | 60 |
 | Video framing | Original aspect or Fill; live | Fill |
@@ -44,7 +45,7 @@ A plugin's settings are one list, or a row per category that opens its own list.
 | Multisampling | Off, 2x, 4x or 8x, limited to what the graphics card supports; smooths the edges of the 3D scene; live | 4x |
 | PS2 colour levels | On uses the black and white levels of the PS2 version; Off keeps the lighter PC blacks; live | On |
 
-Vanilla shows the intro and uses the original letterbox and video framing. Vanilla turns anisotropic filtering, multisampling and PS2 colour levels off; Recommended uses 16x filtering and 4x multisampling, Enhanced 16x and 8x, both with PS2 colour levels. Recommended and Enhanced skip the intro and use Fill for videos. HUD and subtitle scale are 1.00 in all presets. The bundled videos are encoded at 4:3. Fill enlarges the theatrical clip using its verified black edges. It keeps the complete picture and titles visible. Hub texts are available in English, French, German, Italian and Spanish.
+Vanilla shows the intro and uses the original letterbox and video framing. Vanilla turns anisotropic filtering, multisampling and PS2 colour levels off; Recommended uses 16x filtering and 4x multisampling, Enhanced 16x and 8x, both with PS2 colour levels. Recommended and Enhanced skip the intro and use Fill for videos. HUD, subtitle and crosshair scale are 1.00 in all presets. The bundled videos are encoded at 4:3. Fill enlarges the theatrical clip using its verified black edges. It keeps the complete picture and titles visible. Hub texts are available in English, French, German, Italian and Spanish.
 
 In-engine cutscenes keep their original framing: the full width of the original picture in a 16:9 frame. Narrower screens show the original bars above and below, wider screens get bars at the sides. With the borders off, cutscenes fill the screen with the gameplay view. The FOV multiplier does not change cutscenes.
 

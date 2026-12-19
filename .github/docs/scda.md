@@ -32,7 +32,8 @@
 ## Options
 
 - **Shadows** — Increase shadow resolution, and keep dynamic shadows and lights visible four times farther away than the game's highest setting.
-- **Glow and bloom** — Increase the resolution of glow and bloom effects.
+- **Glow, bloom and reflections** — Increase the resolution of glow, bloom and reflection effects.
+- **Blur** — Turn the game's blur effect off, or change its strength.
 - **Console gamma** — Apply a gamma curve approximating the Xbox 360 version.
 - **Anisotropic filtering** — Keep textures sharp at steep viewing angles, up to 16x.
 
@@ -40,6 +41,7 @@
 
 - **Frame rate limit** — Limit FPS up to 60, the highest rate at which AI and physics work correctly; 60 FPS by default.
 - **Skip intro** — Skip startup intros.
+- **Forced walk** — Run during forced-walk sections.
 - **Save location** — Keep profiles and saves in Documents\My Games\Splinter Cell Double Agent or in the Save folder of the game instead of the hidden ProgramData folder. Saves already made are not moved; copy them from ProgramData\Ubisoft\SplinterCell4\Save\Offline to keep playing them.
 
 ### Lighting

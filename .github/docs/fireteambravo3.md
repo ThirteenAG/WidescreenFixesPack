@@ -47,7 +47,7 @@ Movies are shown whole at their own aspect ratio, including subtitles, with blac
 
 ## Presets and language
 
-Vanilla keeps the original intros, title screen, controls, PSP icons, 30 FPS and color grading. Recommended and Enhanced enable startup skipping, dual analog controls, reduced camera smoothing, faster loading, Xbox icons and 60 FPS, and turn color grading off. Settings shared by all presets, including your FOV, HUD, aspect and language choices, retain your values when switching presets.
+Vanilla keeps the original intros, title screen, controls, PSP icons, 30 FPS and color grading, with letterbox cutscene borders. Recommended and Enhanced enable startup skipping, dual analog controls, reduced camera smoothing, faster loading, Xbox icons and 60 FPS, use both cutscene borders and turn color grading off. Settings shared by all presets, including your FOV, HUD, aspect and language choices, retain your values when switching presets.
 
 Plugin text is available in English, French, German, Italian and Spanish. Auto follows the emulated PSP's language when supported, otherwise English. Text language, icon style, aspect, HUD, borders, FOV, frame rate and color grading changes made through Plugins apply without restarting. The menu shows a restart notice for changes to startup or control options.
 

@@ -15,7 +15,7 @@
 - **Resolution and aspect ratio** — Supports custom resolutions, including render targets wider than the original 2048-pixel limit. The 3D view widens at the sides while keeping its original height, and visibility follows the corrected camera.
 - **HUD** — Side elements follow the chosen HUD box while centered elements stay centered. The normal HUD and cockpit retain their proportions. The cockpit view widens at the sides like the other views: the roof lining and the doors continue past the original dashboard, with the side windows between them. The cockpit's own displays stay on its windscreen and dashboard.
 - **Frame rate** — Replaces both native frame caps with one adjustable limiter. Game time follows real time at higher frame rates.
-- **Window modes** — Fullscreen, framed windowed and borderless modes, with a DPI-aware client area. Resolution and mode changes require restarting: scene cameras retain the DirectDraw renderer, and its native reset rejects outstanding references. The game has no renderer reset for dragging the window edges.
+- **Window modes** — Fullscreen, framed windowed and borderless modes, with a DPI-aware client area. Resolution and mode changes require restarting, and the window can't be resized by dragging its edges.
 - **Intro skip** — Skips the startup logos and legal screen. Story scenes remain available.
 - **Start-up abort** — Fixes the start-up abort on systems where the game's mouse setup fails.
 
@@ -26,7 +26,7 @@
 - **Window mode** — Fullscreen, Windowed or Borderless; restart required. Borderless uses the desktop resolution.
 - **HUD aspect ratio constraint** — Auto uses the screen edges; 4:3, 16:9, 21:9 or 32:9 limits the HUD to a centered box. Applies live.
 - **Frame rate limit** — Choose Monitor, Unlimited or a cap from 30 to 1000 FPS. Default 60 FPS. Applies live.
-- **Cutscene borders** — Off or Both; applies live. Both keeps the original 4:3 story framing with black bars at the sides (above and below on screens narrower than 4:3).
+- **Cutscene borders** — Off, Letterbox, Pillarbox or Both; applies live. Letterbox keeps the original strips above and below, Pillarbox keeps the original 4:3 story framing with black bars at the sides, Both combines them, Off fills the screen.
 - **Pause when unfocused** — Pauses gameplay while another window is active; applies live.
 - **Confine cursor** — Keeps the cursor inside the focused game window; applies live.
 - **Skip intro** — Enabled by default; restart required.

@@ -20,7 +20,7 @@
 - **Field of View** - corrected for widescreen, matching the Xbox 360 version; **FOV Scale** also offers the original PC field of view or a mathematically correct hor+ one
 - **Movies** - shown at their correct aspect ratio (the 2:1 frames of the game's movies hold a 16:9 picture between black bars, which are left out); HD replacement movies are shown with square pixels; **Movie Display**: Original Aspect shows the whole picture inside the game's centred 4:3 frame, Fill Screen (default) fits it to the screen; fixes movies that started silent and froze
 - **Lighting** - Console Lighting uses the Xbox 360 lighting, including the rear-view mirror; off keeps the original PC lighting. Vanilla and Recommended keep it off; Enhanced turns it on. Changing it requires a restart
-- **Car Shadows** - opacity reduced to match the Xbox 360 version
+- **Car Shadows** - opacity reduced to match the Xbox 360 version; the shadows no longer partly disappear on curbs and sidewalks
 - **Xenon Effects** - fixed alpha blending state for sparks and contrails
 <br clear="both">
 

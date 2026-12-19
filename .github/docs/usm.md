@@ -62,6 +62,7 @@ Open **Options → Plugins → Ultimate Spider-Man Fusion Fix**, or use fusionfi
 - **Game Language** - Auto preserves the game’s selection. English, French, German, Spanish and Italian are available only when their language files are installed. Restart to apply; the registry is unchanged
 - **Window Mode** - Fullscreen, a framed window, or a borderless window covering its monitor. Changes apply while the game runs; Alt+Enter switches between fullscreen and the last window mode, restoring the framed position and size
 - **Keep Cursor in the Game** - Keeps the cursor inside the window while the game is active. Alt+Tab releases it; turning it off applies immediately
+- **Pause When Unfocused** - Pauses the game while another window is active. Turn it off to keep the game running in the background
 
 </td>
 <td width="42%" valign="middle" align="center">
@@ -134,7 +135,7 @@ SMAA, console gamma, cursor confinement, field of view, HUD aspect ratio and win
 - Comic cutscenes retain their authored panel layout and borders; there is no separate cutscene-border selector.
 - Vanilla turns SMAA off; Recommended and Enhanced turn it on.
 - The bundled Xidi layout uses the game’s native DirectInput controls: LT web attacks, RT swinging, right stick camera, Start pause and Back the native Back action. Existing saved custom bindings take priority. Right-stick speed is adjustable; the game’s native inversion and deadzones remain in effect. Native controller artwork is unchanged. The Advanced controls page names the controller's column after its sticks, triggers and buttons (L-UP, RT, A ...) instead of DirectInput objects; **Controller buttons** (Camera) picks Xbox, PlayStation or Nintendo names.
-- Above 60 FPS the game clock and Spider-Man's running and jumping keep their speed; a jump is up to about 5% higher than at 60 FPS, about as much as 60 FPS differs from the original 30. Web swinging, mission timers and cutscenes were not measured above 60 FPS, so 60 stays the default. Focus-pause and cursor behavior during resizing also need broader in-game checks.
+- Above 60 FPS the game clock and Spider-Man's running and jumping keep their speed; a jump is up to about 5% higher than at 60 FPS, about as much as 60 FPS differs from the original 30.
 
 ---
 

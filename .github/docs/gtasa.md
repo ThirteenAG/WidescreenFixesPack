@@ -46,6 +46,10 @@
 - **Skip Intro** - starts with the loading screen and the main menu, without the title screens and logo videos (on by default, after restart)
 - The intro videos keep their 4:3 shape, centred with black bars at the sides: never cut off or stretched
 - **Animated Cutscene Borders** - the borders slide in and out
+- **Menu Aspect Ratio** - the menus and their mouse input stay in a centered area of this aspect ratio (16:9 by default; Auto uses the whole screen)
+- **Fullscreen Map** - the pause menu's map fills the whole screen, whatever the menu aspect ratio (on by default)
+- **Menu Frame Rate Limit** - a separate frame rate limit for the menus (60 FPS by default)
+- **HQ Radar Disc** - draws the radar's ring at a higher resolution when the game's own texture is used
 - **In-Game Options** - a Cutscene Borders mode (off, letterbox, pillarbox, or both) and the Frame Limiter option turned into a full FPS selector (off, 30 up to 240 FPS), both available right in the Display menu and also in the settings file, FusionFixHub and the presets. Above 30 FPS, mission countdowns and other timers, HUD flashing, the burning of an upside-down car, lightning, the spinning-down of vehicles and objects, and script-moved gates and doors keep the game's original speed
 - **Subtitles** - large subtitle sizes stay on screen
 
@@ -84,8 +88,9 @@
 <td width="58%" valign="middle">
 
 - **Transparent Menu** - makes the menu background transparent with a blur
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
-- **AA Artifact Fix** - hides the 1px lines at the top and left of the screen caused by MSAA
+- **Disable Speed Blur** - turns off the motion blur overlay of fast vehicles; the other post-processing stays
+- **Console Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
+- **AA Artifact Fix** - hides the 1px lines MSAA leaves at the screen's edges: at all sides (default) or only at the top and left
 - **Anti-Aliasing** - Off or SMAA
 
 </td>
@@ -100,7 +105,7 @@
 
 - **Pause on Focus Loss** - on opens the pause menu when the game window loses the focus, also with III.VC.SA.WindowedMode's own pause off; off keeps the game running in the background
 - **Crosshair Fix** - disables the small white dot shown while aiming with some weapons
-- **Text Outline** - replaces text shadows with an outline
+- **Text Outline** - replaces text shadows with a thin or thick outline (thick by default)
 - **VCS Camera Shake** - enables GTA: Vice City Stories style camera shake in vehicles at high speed; **Shake Start Speed** and **Shake Intensity** set the speed it starts at and how strong it is
 
 </td>

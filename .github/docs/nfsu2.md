@@ -32,6 +32,7 @@
 - **Fix** for sticky steering, where the opposite direction was ignored until the wheels were centred
 - **Fix** for a crash when a movie object is drawn without a movie playing
 - **Stability** - fixes the random "0xAAAAAAAA" crash on multi-core CPUs at its cause (the game's memory allocator wasn't thread safe), so the game no longer needs to run on a single CPU core
+- **Loading screens** - no longer hang forever, also when another program (such as a virus scanner, the search indexer or a backup tool) has a game file open
 - **Display Loss** - the game no longer crashes when another program takes the screen in exclusive fullscreen or changes the display mode; it waits until the display is back
 - **No disc** - the game runs without a disc in the drive
 <br clear="both">
@@ -54,7 +55,7 @@ Menu Text Language is on fusionfix.io and in FusionFixHub, on the Compatibility 
 - **Language** - switch between the languages installed with the game (restart needed); languages whose files are missing are not offered
 - **Subtitles** - movie subtitles in every language; the PC release never showed them because of its US build region
 - **Display Mode** - borderless, bordered, resizable, or borderless fullscreen; in every mode the picture is neither cropped nor blurred on scaled desktops
-- **FPS Limit** - uncapped, fixed value, or synced to monitor refresh rate (including 2Ã—); applies at once
+- **FPS Limit** - uncapped, fixed value, or synced to monitor refresh rate (including 2×); applies at once
 - **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with analog triggers, controller button names in the controls menu, console-style button icons in front end prompts, and gamepad buttons for all front end actions (Xbox or PlayStation names, Xbox in Auto, PlayStation when chosen in the menu; Off keeps the original game's prompts and controls menu names); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out); in the joypad controls menu every action can also be bound to a stick pushed up or down or to a trigger, for example shifting with the right stick
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
 - **Field of View** - multiplies the driving camera field of view from 0.5 to 2.0 (default 1.0) and applies while the game runs; native angle limits still apply

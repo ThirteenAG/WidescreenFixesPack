@@ -17,7 +17,7 @@
 - **Faster door transitions** — while the next room loads, Dolphin runs at full speed, so room changes finish sooner. Gameplay itself runs at normal speed.
 - **Logitech RGB lighting** — [Logitech G LIGHTSYNC](https://www.logitechg.com/innovation/lightsync-rgb.html) keyboards show your condition: green for Fine, orange for Caution, red for Danger, purple when poisoned, with a heartbeat effect. Needs Logitech G HUB.
 
-The fix recognises the USA, European and Japanese discs of Resident Evil 2 and Resident Evil 3: Nemesis; it was tested with the USA discs. RGB lighting is not available in the Japanese Resident Evil 2.
+The fix recognises the USA, European and Japanese discs of Resident Evil 2 and Resident Evil 3: Nemesis. RGB lighting is not available in the Japanese Resident Evil 2.
 
 ## Installation
 

@@ -17,6 +17,7 @@
 - **HUD** - Adjust the HUD, radar and multiplayer radar sizes separately. HUD Aspect Ratio Constraint keeps the HUD inside a centered area, or uses the whole screen with Auto. Both radars keep their native anchor inside that area.
 - **Subtitles size** - Subtitles Size (0.5–2.0) changes the size of the subtitles. They stay centered and wrap to more lines when larger; 1.0 is the original size.
 - **Menu artwork** - Keeps its proportions with black bars at the sides when needed.
+- **Phone calls** - Characters who answer the phone while falling or landing hold the phone instead of talking into an empty hand.
 - **Cutscene borders** - Choose Off, Letterbox, Pillarbox or Both. Letterbox adds top and bottom bars on narrower screens; Pillarbox adds side bars on wider screens.
 - **Videos** - The logo and title videos keep their proportions, with black bars at the sides on wider screens and above and below on narrower ones. Loading acceleration stops while videos play.
 
@@ -25,7 +26,7 @@
 - **Dual analog controls** - right-stick camera and aim.
 - **Vehicle controls** - Modern Control Scheme (on by default) swaps L/Square and R/Cross in vehicles; swap buttons and triggers in PPSSPP for trigger-based driving.
 - **Hold vehicle camera** - when you turn the vehicle camera with the right stick, it stays there until the stick rests for two seconds, instead of swinging back behind the vehicle at once. Off by default; the Enhanced preset turns it on.
-- **Frame rate** - 30 or 60 FPS (`MAIN.FPSLimit` in the cfg); 30 FPS by default, 60 FPS in the Enhanced preset.
+- **Frame rate** - 30 or 60 FPS (`MAIN.FPSLimit` in the cfg); 30 FPS by default, 60 FPS in the Enhanced preset. At 60 FPS, free aim moves at its original speed.
 - **Loading** - temporarily unthrottles the emulator during loading screens.
 - **Skip intro** - skips the startup intros.
 - **PC cheats** - Optional keyboard cheat words during gameplay: THUGSTOOLS, PROFESSIONALTOOLS and NUTTERTOOLS (weapons), ALWAYSCARRYCASH (money), PRECIOUSPROTECTION (armour), ASPIRINE (health), YOUWONTTAKEMEALIVE (more wanted level), LEAVEMEALONE (no wanted level), SKINCANCERFORME (sunny), TOODAMNHOT (extra sunny), ILIKESCOTLAND (cloudy), ILOVESCOTLAND (rain), PEASOUP (fog), GIVEUSATANK (Rhino), RUBBISHCAR (Trashmaster), BANGBANGBANG (destroy all cars), ILIKEDRESSINGUP (change outfit), ONSPEED (faster gameplay), BOOOOORING (slower gameplay) and ICANTTAKEITANYMORE (suicide). Keep this off when you do not want typed words to activate cheats.

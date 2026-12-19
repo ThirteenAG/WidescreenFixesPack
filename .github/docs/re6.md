@@ -51,7 +51,7 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 
 ## Settings and hub
 
-The fix creates `scripts/ResidentEvil6.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla keeps the original cutscene bars, the intro, the videos in the game's 16:9 frame and the game's shadow size; Recommended and Enhanced skip the intro, fit the story videos to the screen, use both cutscene borders and sharper shadows (2048 and 4096); Enhanced also makes the menus responsive. Window and input settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
+The fix creates `scripts/ResidentEvil6.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla keeps the original cutscene bars, the intro, the videos in the game's 16:9 frame and the game's shadow size; Recommended and Enhanced skip the intro, fit the story videos to the screen, use both cutscene borders and sharper shadows (2048 and 4096); Enhanced also makes the menus responsive. Vanilla shows the input change message; Recommended and Enhanced hide it. Window and controller settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
 
 ## Known limits
 

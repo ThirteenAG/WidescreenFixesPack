@@ -55,7 +55,7 @@ The fix creates `scripts/Manhunt.FusionFix.cfg` on the first start; FusionFixHub
 
 Modern uses left stick movement, right stick look, RT attack, LT aim, A use, B sneak, X reload and Y inventory swap. Stick clicks run/look back, Back changes view, Start pauses, bumpers peek and D-pad Up/Down cycle inventory. Menus use the left stick or D-pad, A to confirm and B to go back. The native Controls page retains sensitivity and Invert Y. Controller artwork appears in its second binding column while the pad is in use; keyboard input restores the native key labels.
 
-Presets: Vanilla keeps the original border behavior, keeps the game's own frame cap and shows the intro; Recommended and Enhanced frame cutscenes with Both, cap at 60 FPS and skip the intro. Window mode and Confine cursor aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
+Presets: Vanilla keeps the original border behavior, keeps the game's own frame cap and shows the intro; Recommended and Enhanced frame cutscenes with Both, cap at 60 FPS and skip the intro. Raw mouse input is off in Vanilla and on in Recommended and Enhanced. Window mode and Confine cursor aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
 
 Use the Ultimate ASI Loader included with the fix as `dinput8.dll` so the fix loads before the game initializes.
 

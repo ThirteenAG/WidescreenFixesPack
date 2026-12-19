@@ -23,13 +23,14 @@
 ## Options
 
 - **In-game options** — The fourth Options page, **Plugins** (LB/RB, Page Up/Down or the title arrows), lists plugins with settings, with Fusion Fix first. Open a plugin to change its settings; longer lists scroll within the same plugin page. Its **Preset** row selects Vanilla, Recommended or Enhanced; accept twice to confirm. **Restore Defaults** resets that plugin's settings. F1 or the native Map button opens the selected option's complete help; Up/Down scroll long help and Escape goes back. Most changes apply at once; one footer notice marks changes that require a restart. Open this page from the title menu. Settings are saved in `scripts/SilentHill3.FusionFix.cfg` and can also be changed on fusionfix.io or in FusionFixHub. The Vanilla preset selects the classic camera; Recommended and Enhanced select the modern one.
-- **HUD constraint** — All three in-game presets preserve your current HUD constraint. Restore Defaults returns it to Auto.
+- **HUD constraint** — Auto keeps the low-health cross at the screen's corner; a ratio places it in the corner of a centred box of that shape. All three presets and Restore Defaults set it to Auto.
 - **Field of view** — The gameplay multiplier changes live, with 1.0 preserving the normal view and widening bounded to 150 degrees across. Scripted cameras and aiming keep their own framing.
 - **Camera** — Classic fixed angles or a modern free camera over the shoulder (right stick or mouse), with its speed, inversion, distance and field of view.
 - **Cutscene borders** — Letterbox keeps the game's bars above and below, Pillarbox keeps the original 4:3 picture with bars at the sides, Both keeps the original framing exactly, Off uses the full screen Hor+. Changes apply at once, also during a cutscene.
 - **Movies and pictures** — Movies are shown whole in both choices. Full-screen notes and pictures keep their original framing by default. Fill Screen crops them to fit the display.
 - **Effects** — Adjust the resolution of soft shadows, depth of field, blur and the Inventory scene preview. Finer fog and anisotropic filtering are also available.
 - **Intro** — Start at the title menu without the logos, the content warning and the opening movie (the opening movie still plays when the title menu is left idle).
+- **Silent Hill 2 references** — Keeps the Silent Hill 2 references of the PC release in new games, also without Silent Hill 2 installed. On in Recommended and Enhanced.
 
 ## Notes
 
@@ -45,7 +46,7 @@ Long labels may be shortened with an ellipsis to leave room for their values.
 
 - The game's only corner HUD element is the low-health cross; messages, menus and the inventory keep their centred 4:3 layout.
 - Set custom startup display and render sizes in the fix's CFG, FusionFixHub or fusionfix.io, then restart.
-- **Frame Rate** keeps the game's own 60 FPS by default and can lower it to 30 FPS. A higher limit, the monitor's refresh rate or Unlimited run gameplay above 60 FPS at the same game speed (Heather's walking speed and the game clock checked up to about 800 FPS; enemy attacks were not measured); in-engine cutscenes stay at 60 FPS. The modern camera batches raw mouse movement on a separate input thread.
+- **Frame Rate** keeps the game's own 60 FPS by default and can lower it to 30 FPS. A higher limit, the monitor's refresh rate or Unlimited run gameplay above 60 FPS at the same game speed; in-engine cutscenes stay at 60 FPS. The modern camera batches raw mouse movement on a separate input thread.
 - Artwork covers native controller-binding names. The hint that names L1 and R1 for Extra Options shows the shoulder buttons or Page Up and Page Down, whichever was used last; the game's other text names actions, not buttons.
 - The window size is set at startup; resizing the window by dragging isn't supported.
 

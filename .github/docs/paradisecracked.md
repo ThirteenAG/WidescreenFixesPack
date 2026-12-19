@@ -39,7 +39,7 @@ Vanilla shows the intro and the movies as the game does; Recommended and Enhance
 - **Loading screens** keep their 4:3 picture centered and fit it to the available width or height.
 - **Movies** are never cut off or stretched: Original shows them as the game does, inside its centred 4:3 picture; Fill shows the whole movie as large as the screen allows.
 - **Window modes** at any Windows display scaling, without rounded corners: Windowed opens a centred window with exactly the chosen picture size (a window as large as the monitor puts its frame outside the screen), Borderless covers the monitor. The window keeps its size when the game switches between menus, movies and missions, and isn't minimized when another window becomes active.
-- **Game speed:** the game's clock comes from the precise system timer. The original measured the processor's speed at startup and was often several percent off (8% slow on the test PC), so the whole game ran slow, and it lost more time the longer a session lasted. The frame rate no longer jumps between about 70 and 100; the limit holds it steady.
+- **Game speed:** the game's clock comes from the precise system timer. In the original the whole game often ran several percent slow, and it lost more time the longer a session lasted. The frame rate no longer jumps between about 70 and 100; the limit holds it steady.
 - **Update notice:** with **Check for updates** on, a new version is announced at the main menu; FusionFixHub opens after the game exits when it is installed.
 
 ## Not included

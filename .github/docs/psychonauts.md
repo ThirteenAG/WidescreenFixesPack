@@ -15,7 +15,7 @@
 - **HUD** — In play every HUD element sits at its edge of the screen (health and lives on the left; rank, figments, cards and powers on the right), or in a centred box of the ratio you choose. Goal messages stay centred; the journal menus and loading screens keep their 4:3 layout.
 - **Field of view** — The game keeps its vertical view at every aspect ratio; the field of view factor widens the normal gameplay camera, up to 150 degrees across.
 - **Videos** — The intro and story movies keep their aspect ratio and are always shown whole at 4:3 between black bars.
-- **Window modes** — Fullscreen, a window with exactly the chosen resolution, or borderless covering the monitor at its own resolution; switched while playing.
+- **Window modes** — Fullscreen, a window with exactly the chosen resolution, or borderless covering the monitor at its own resolution; switched while playing. Alt+Enter switches between fullscreen and the last window mode.
 - **Background** — The game can keep running while another window is active, and the cursor stays inside the window while the game is active.
 - **Mouse and controller** — High-polling-rate mouse reports are read off the game thread. XInput controllers can connect and reconnect while the game is running, with the game's mappings and vibration.
 - **Skip intro** — The Double Fine logo movie is skipped, and the title screen goes to the menu without "Press ... to begin".

@@ -53,7 +53,6 @@ Vanilla shows the logos and the intro movie, shows the movies in the game's 4:3 
 
 ## Known limits
 
-- Mouse-camera behavior, including physical mouse and controller switching, needs broader gameplay testing.
 - The window size is set at startup (resolution settings); resizing the window while playing isn't supported.
 - On very wide screens the level select's 3D backdrop ends at the left side, which stays black there.
 

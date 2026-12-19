@@ -48,6 +48,9 @@
 - **Skip Intro** - starts with the loading screen and the main menu, without the logo videos (on by default, after restart)
 - The intro videos keep their 4:3 shape, centred with black bars at the sides: never cut off or stretched
 - **Animated Cutscene Borders** - the borders slide in and out
+- **Menu Aspect Ratio** - the menus and their mouse input stay in a centered area of this aspect ratio (16:9 by default; Auto uses the whole screen)
+- **Menu Frame Rate Limit** - a separate frame rate limit for the menus (60 FPS by default)
+- **HQ Radar Disc** - draws the radar's ring at a higher resolution when the game's own texture is used
 - **Light Squares Up Close** - car headlights and taillights keep their square glow when the car is near the camera, as in the original game (Vanilla preset); off by default, which shows it only on cars further away
 - **Cutscene Borders and Frame Rate Limit** - the Display Setup rows Cutscene Borders (off, letterbox, pillarbox, or both; letterbox and pillarbox by default) and Frame Limiter (unlimited, the monitor's refresh rate, or 30 up to 240 FPS; any value up to 1000 in the settings file, on fusionfix.io and in FusionFixHub) are settings of the fix: presets, the website and FusionFixHub set them too. Above 30 FPS, timers, mission countdowns, HUD flashing, particles, smoke, the handbrake and the wheels' rolling resistance, fading sounds, clouds and script-moved gates and doors keep the game's original speed
 
@@ -61,7 +64,7 @@
 <tr>
 <td colspan="2" valign="middle">
 
-- **Controllers** - Xbox and other XInput controllers work without extra mods, in the menus too (Start opens and closes the pause menu, B goes back), with vibration (Vibration setting). While a controller is used, the controls screen shows its buttons. **Modern Controls** (Enhanced preset) use the Definitive Edition's default layout: hold LT to aim over the shoulder and walk or run while shooting (sniper rifles, the rocket launcher and the camera use their scope, the left stick zooms), RT fires, B attacks, A sprints, X jumps, Y enters, LB takes the next weapon, RB is the action button and answers the phone, L3 crouches, R3 looks behind; in vehicles and boats RT accelerates, LT brakes, A fires the vehicle's weapon, RB is the handbrake, X/B look left/right, L3 is the horn, d-pad up starts a side mission, d-pad right changes the radio station, d-pad left sets off a car bomb; in helicopters and planes LB/RB are the rudder and B fires the helicopter's gun. The PC game has no weapon or radio wheel, so those are single presses, and d-pad left on foot takes the previous weapon. Off keeps the original PS2 layout. With GInput installed, the fix leaves controllers to GInput
+- **Controllers** - Xbox and other XInput controllers work without extra mods, in the menus too (Start opens and closes the pause menu, B goes back), with vibration (Vibration setting). While a controller is used, the controls screen shows its buttons. **Modern Controls** use the Definitive Edition's default layout: hold LT to aim over the shoulder and walk or run while shooting (sniper rifles, the rocket launcher and the camera use their scope, the left stick zooms), RT fires, B attacks, A sprints, X jumps, Y enters, LB takes the next weapon, RB is the action button and answers the phone, L3 crouches, R3 looks behind; in vehicles and boats RT accelerates, LT brakes, A fires the vehicle's weapon, RB is the handbrake, X/B look left/right, L3 is the horn, d-pad up starts a side mission, d-pad right changes the radio station, d-pad left sets off a car bomb; in helicopters and planes LB/RB are the rudder and B fires the helicopter's gun. The PC game has no weapon or radio wheel, so those are single presses, and d-pad left on foot takes the previous weapon. Off keeps the original PS2 layout. With GInput installed, the fix leaves controllers to GInput
 - **Mouse** - raw relative movement, always on, keeps the game's sensitivity and inverted-axis settings. Buttons, wheel and menu cursor keep their native behavior; GInput handles its own input when installed. Window modes and playing on while the game is in the background come from the III.VC.SA.WindowedMode plugin.
 - **Button Icons** - prompts and help texts show the buttons of the device you used last: controller icons (Auto uses Xbox; PlayStation or Nintendo can be selected manually) and keyboard and mouse keys as icons; they switch as soon as you change device
 - **Free Camera** (on in the Enhanced preset) - the rotating cameras of the later games, for the right stick and the mouse alike. On foot the camera turns freely around the player, who walks and runs where you steer, under the camera; it goes behind the player on the camera-behind button and while shooting. Hold the aim button (the right mouse button, or LT with Modern Controls) or fire a gun to aim: the camera moves over the player's right shoulder, the player turns with it and the shots go where the crosshair points; the scope weapons keep their scope. In vehicles a chase camera swings behind the way you drive, with its own distance and height for each kind of vehicle (cars, bikes, helicopters, planes, boats, the remote control toys); the right stick, or the mouse when it doesn't steer, turns it, and the tank's turret and the fire truck's water cannon follow it. Camera speed and inverted look are adjustable
@@ -87,7 +90,7 @@
 <td width="58%" valign="middle">
 
 - **Forced MSAA** - enables multisampling at any supported level (in the settings file and FusionFixHub)
-- **AA Artifact Fix** - hides the 1px lines at the top and left of the screen caused by MSAA
+- **AA Artifact Fix** - hides the 1px lines MSAA leaves at the screen's edges: at all sides (default) or only at the top and left
 - **Anti-Aliasing** - Off or SMAA
 
 </td>
@@ -100,7 +103,7 @@
 <tr>
 <td width="58%" valign="middle">
 
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
+- **Console Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **Widescreen Menu Background** - fills the screen with the menu background; turn it off to show the whole background with black borders. Transparent Menu takes precedence
 - **Transparent Menu** - makes the menu background transparent with a blur
 
@@ -116,7 +119,7 @@
 
 - **Speed Sensitive FOV** - FOV increases with car speed
 - **VCS Camera Shake** - enables GTA: Vice City Stories style camera shake in vehicles at high speed; **Shake Start Speed** and **Shake Intensity** set the speed it starts at and how strong it is
-- **Text Outline** - replaces text shadows with an outline
+- **Text Outline** - replaces text shadows with a thin or thick outline (thick by default)
 
 </td>
 <td width="42%" valign="middle" align="center">
@@ -161,7 +164,7 @@
 ## Installation
 
 1. Download the `.zip` from this release.
-2. Extract the contents directly into the game folder - the same folder as `gta_vc.exe`.
+2. Extract the contents directly into the game folder - the same folder as `gta-vc.exe`.
 3. Launch the game. Change the settings in **Options > Plugins**, on fusionfix.io, or in FusionFixHub. The fix creates `scripts\GTAVC.FusionFix.cfg` on its first start.
 4. Anti-aliasing, console gamma and the transparent menu need d3d8to9, which the included Ultimate ASI Loader (`d3d8.dll`) provides with `UseD3D8to9=1` in `scripts\global.ini`.
 

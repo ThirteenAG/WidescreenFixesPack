@@ -42,6 +42,9 @@ Menus and dialogs remain in an undistorted, centered 16:9 area. The 3D view fill
 
 - **DLC** — Restores DLC content made unavailable by the server shutdown.
 - **Missions** — Separate options make campaign and 4th Echelon missions available from the start.
+- **SMI map** — Choose the mission filter selected when the SMI map opens, and optionally skip its startup animation.
+- **Night vision flash** — Removes the white flash when night vision is switched on (on by default).
+- **Dedicated server** — Optional: a dedicated server executable set in the settings starts with the game and closes when the game exits.
 - **Loose files** — Load unpacked files from the `update` folder. The **Dump packed files** option (in the settings file) unpacks all .umd archives into an `unpacked` folder next to the exe, its contents can be moved to `update` to run the game from loose files.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Forced walking** — Allow running during forced walking sections.
@@ -53,6 +56,8 @@ Menus and dialogs remain in an undistorted, centered 16:9 area. The 3D view fill
 Ultrawide correction, full CPU availability and the mouse speed-cap fix are always applied.
 
 - The grid transition no longer stays over the ending cutscene at high frame rates.
+- Guards no longer walk in place or show a double image above 100 FPS.
+- In co-op, the game no longer crashes when an enemy loses its target.
 - The game no longer crashes after about 30 minutes of play because of the shut down online servers (the failed logins used up its pool of network requests).
 
 **Difficulty Tweaks** (on by default): **Mark and Execute**, sonar, drop crates and weapon stashes enabled on **Perfectionist**, unlimited pistol ammo disabled on **Rookie**. Turn it off to play with the original difficulty rules.

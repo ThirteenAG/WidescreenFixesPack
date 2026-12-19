@@ -13,10 +13,18 @@
 ## Fixes
 
 - **Crash Fix** - fixes the random crashes during races, where the renderer met an object whose mesh streaming had already freed
+- **Effects crash** - fixes the crash when many effects play at once, as at the first explosion of Stage 8, Event 5
+- **Post-race crashes** - fixes crashes in the post-race and reward screens and when leaving a stage from the post-race screen
 - **Minimap Fix** - fixes parts of the road missing on the minimap
+- **Missing road** - the road no longer goes missing after a reset or on entering the next part of the route, with the car falling through it
+- **Car lighting** - tyre marks on the road no longer make parts of your car lit and motion blurred like the road
+- **Police lights** - the police car Jack takes in Chicago keeps its emergency lights on after the scene in which he drives off
+- **Scene sounds** - sounds of scenes no longer play twice above 30 FPS
+- **Stage Select** - a stage played from Stage Select keeps its final time after a restart instead of showing as locked
+- **Audio freeze** - fixes a freeze when a sound plays at an extreme pitch
 - **Challenge Series** - Escape gets back out of the Challenge Series list when playing offline, instead of starting to sign in
 - **Display scaling** - the game gets the full resolution on scaled desktops, and its window has square corners on Windows 11
-- **High frame rates** - snow spray, drift smoke and dirt dust no longer fill the screen above 30 FPS, the wheels turn on every frame, and the engine sound no longer gets stuck at one tone
+- **High frame rates** - snow spray, drift smoke and dirt dust no longer fill the screen above 30 FPS, the wheels turn on every frame, and the engine sound no longer gets stuck at one tone; trees knocked down by avalanches, the planes over Chicago and opening car doors move smoothly
 - **Cutscene effects** - the depth of field blur and the film grain of the security camera scenes look as strong at high resolutions as at 720p
 - **Cutscene crash** - fixes an occasional crash when a cutscene starts
 - **Dialogue** - speech no longer stops in the middle of a line while the game is loading in the background
@@ -35,7 +43,7 @@
 - **Window Mode** - the game's Windowed setting as the game's own window, a framed window that can be resized, or borderless (the default), sized to the selected resolution. Custom window sizes are kept when a level loads, with the game rendering at that size and a wider horizontal view on wider windows. The window is centered on its current monitor when the style is reapplied.
 - **Confine Cursor** (on fusionfix.io and in FusionFixHub, on by default) - keeps the pointer inside the game window while the game is active; switching to another window releases it
 - **Unlock Frame Rate** - the game uses the VSync setting from its options everywhere, so it isn't held at 30 FPS in races and load screens; in game version 1.0 the race camera moves on every frame as well
-- **Unlock Cutscenes** - cutscenes and quick-time events also run above 30 FPS, with the characters moved smoothly on every frame and clean camera cuts
+- **Unlock Cutscenes** - cutscenes and quick-time events also run above 30 FPS, with the characters and cars moved smoothly on every frame and clean camera cuts; the world around a scene no longer disappears when the scene starts
 - **Frame Rate Limit** - applies at once: Game limit keeps the game's own, Refresh rate uses the display's, or a number from 30 to 1000 (turn VSync off in the game's settings to go above the refresh rate)
 - **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors; off by default, on in the Enhanced preset
 - **Depth of Field** - off keeps the whole picture sharp in cutscenes; on by default, off in the Enhanced preset
@@ -101,7 +109,7 @@
 - **Cutscenes** - in-engine, framed for 16:9; the game draws no letterbox bars of its own. **Cutscene Borders** (Display page, applies at once): Pillarbox puts black bars at the sides on screens wider than 16:9, so a cutscene shows its original 16:9 framing; Letterbox widens the cutscene's view to the whole 16:9 frame on narrower screens and puts bars above and below; Both (the default) does each where it applies; Off shows the full picture across the screen, like the original. Subtitles and menus stay in their 16:9 box and are never covered.
 - **Videos** - VP6 movies are drawn into a 1280x720 texture that the Scaleform screens show, so they keep 16:9 like the menus; there is no separate full-screen movie path to change. Skip Intro skips the startup movies.
 - **Window modes** - fullscreen is the game's own Fullscreen option; Window Mode chooses how its windowed mode looks. Switching back to the game's own window takes effect on the next start. The game keeps running in the background when another window is active, like the original.
-- **Settings** - in the game (Settings > Plugins), on fusionfix.io or in FusionFixHub, in English, French, German, Italian and Spanish (by default the game's language picks the in-game text). The free-look camera and its tuning, Field of View, HUD Aspect Ratio Constraint, Takedown cutscenes, Hide HUD in takedowns, Hide Autolog times, Hide Barrier Reflections, Frame Rate Limit, Cutscene Borders, Console Gamma, Depth of Field, Motion Blur, Ambient Occlusion, Anti-Aliasing, Raw Mouse Input and the right-stick deadzone apply at once, Anisotropic Filtering from the next level, the rest after a restart. Presets don't change window mode, sensitivities, invert look, horizontal-only stick look or the deadzone.
+- **Settings** - in the game (Settings > Plugins), on fusionfix.io or in FusionFixHub, in English, French, German, Italian and Spanish (by default the game's language picks the in-game text). Skip Intro, Unlock Frame Rate, Unlock Cutscenes, Shadow Resolution and the unlocks apply after a restart, Anisotropic Filtering and Automatic quick time events from the next level, all other settings at once. Presets don't change window mode, sensitivities, invert look, horizontal-only stick look or the deadzone.
 - **Ambient occlusion** - the engine's own effect, with the Ambient Occlusion setting (Graphics page).
 - **Anti-aliasing** - SMAA, the game's own FXAA or none, with the Anti-Aliasing setting (Graphics page).
 

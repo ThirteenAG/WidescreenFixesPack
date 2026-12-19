@@ -47,6 +47,9 @@
 - **Skip Intro** - starts with the loading screen and the main menu, without the logo videos (on by default, after restart)
 - The intro videos keep their 4:3 shape, centred with black bars at the sides: never cut off or stretched
 - **Animated Cutscene Borders** - the borders slide in and out
+- **Menu Aspect Ratio** - the menus and their mouse input stay in a centered area of this aspect ratio (16:9 by default; Auto uses the whole screen)
+- **Menu Frame Rate Limit** - a separate frame rate limit for the menus (60 FPS by default)
+- **HQ Radar Disc** - draws the radar's ring at a higher resolution when the game's own texture is used
 - **Light Squares Up Close** - car headlights and taillights keep their square glow when the car is near the camera, as in the original game (Vanilla preset); off by default, which shows it only on cars further away
 
 </td>
@@ -59,7 +62,7 @@
 <tr>
 <td colspan="2" valign="middle">
 
-- **Controllers** - Xbox and other XInput controllers work without extra mods, in the menus too, with vibration (Vibration setting). While a controller is used, the controls screen shows its buttons. **Modern Controls** (Enhanced preset) use the Definitive Edition's default layout: hold LT to aim over the shoulder and walk or run while shooting (the sniper rifle and rocket launcher use their scope, the left stick zooms), RT fires, B attacks, A sprints, X jumps, Y enters, LB takes the next weapon, RB puts the camera behind you, R3 looks behind; in vehicles RT accelerates, LT brakes, A fires the vehicle's weapon, RB is the handbrake, X/B look left/right, L3 is the horn, d-pad up starts a side mission, d-pad right changes the radio station, d-pad left sets off a car bomb. The PC game has no weapon or radio wheel, so those are single presses, and d-pad left on foot takes the previous weapon. Off keeps the original PS2 layout. With GInput installed, the fix leaves controllers to GInput
+- **Controllers** - Xbox and other XInput controllers work without extra mods, in the menus too, with vibration (Vibration setting). While a controller is used, the controls screen shows its buttons. **Modern Controls** use the Definitive Edition's default layout: hold LT to aim over the shoulder and walk or run while shooting (the sniper rifle and rocket launcher use their scope, the left stick zooms), RT fires, B attacks, A sprints, X jumps, Y enters, LB takes the next weapon, RB puts the camera behind you, R3 looks behind; in vehicles RT accelerates, LT brakes, A fires the vehicle's weapon, RB is the handbrake, X/B look left/right, L3 is the horn, d-pad up starts a side mission, d-pad right changes the radio station, d-pad left sets off a car bomb. The PC game has no weapon or radio wheel, so those are single presses, and d-pad left on foot takes the previous weapon. Off keeps the original PS2 layout. With GInput installed, the fix leaves controllers to GInput
 - **Mouse** - raw relative movement, always on, keeps the game's sensitivity and inverted-axis settings. Buttons, wheel and menu cursor keep their native behavior; GInput handles its own input when installed. Window modes come from the III.VC.SA.WindowedMode plugin.
 - **Button Icons** - prompts and help texts show the buttons of the device you used last: controller icons (Auto uses Xbox; PlayStation or Nintendo can be selected manually) and keyboard and mouse keys as icons; they switch as soon as you change device
 - **Free Camera** (on in the Enhanced preset) - the rotating cameras of the later games, for the right stick and the mouse alike. On foot the camera turns freely around the player, who walks and runs where you steer, under the camera; it goes behind the player on the camera-behind button and while shooting. Hold the aim button (the right mouse button, or LT with Modern Controls) or fire a gun to aim: the camera moves over the player's right shoulder, the player turns with it and the shots go where the crosshair points; the scope weapons keep their scope. In vehicles a chase camera swings behind the way you drive, with its own distance and height for each kind of vehicle; the right stick, or the mouse when it doesn't steer, turns it, and the tank's turret and the fire truck's water cannon follow it. Camera speed and inverted look are adjustable
@@ -86,7 +89,7 @@
 
 - **Anti-Aliasing** - Off or SMAA
 - **Forced MSAA** - enables multisampling at any supported level (in the settings file and FusionFixHub)
-- **AA Artifact Fix** - hides the 1px lines at the top and left of the screen caused by MSAA
+- **AA Artifact Fix** - hides the 1px lines MSAA leaves at the screen's edges: at all sides (default) or only at the top and left
 
 </td>
 <td width="42%" valign="middle" align="center">
@@ -98,7 +101,7 @@
 <tr>
 <td width="58%" valign="middle">
 
-- **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
+- **Console Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **Widescreen Menu Background** - fills the screen with the menu background; turn it off to show the whole background with black borders. Transparent Menu takes precedence
 - **Transparent Menu** - makes the menu background transparent with a blur
 
@@ -114,7 +117,7 @@
 
 - **Speed Sensitive FOV** - FOV increases with car speed
 - **VCS Camera Shake** - enables GTA: Vice City Stories style camera shake in vehicles at high speed; **Shake Start Speed** and **Shake Intensity** set the speed it starts at and how strong it is
-- **Text Outline** - replaces text shadows with an outline
+- **Text Outline** - replaces text shadows with a thin or thick outline (thick by default)
 
 </td>
 <td width="42%" valign="middle" align="center">

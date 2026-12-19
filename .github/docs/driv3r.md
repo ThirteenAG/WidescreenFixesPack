@@ -17,7 +17,7 @@
 - **Resolution** - the resolution list always includes the highest resolutions at their highest refresh rate, and switching resolution no longer shows the game at the wrong size
 - **Aspect Ratio** - corrected for ultrawide
 - **Field of View** - corrected for widescreen using hor+ scaling
-- **HUD / 2D Elements** - all 2D quads scaled and repositioned to match the active aspect ratio
+- **HUD / 2D Elements** - all 2D quads scaled and repositioned to match the active aspect ratio; HUD Aspect Ratio Constraint keeps them inside a centered 4:3, 16:9, 21:9 or 32:9 area
 - **Radar** - position and scale corrected for any aspect ratio, including ultrawide
 - **Mouse** - read every frame, without the original delay and dropped movement, so the menu cursor and mouse look respond like raw input
 <br clear="both">
@@ -88,9 +88,9 @@ Window Mode offers Fullscreen, a resizable window that starts centered, and Bord
 
 The gameplay FOV multiplier can be changed while playing. A value of 1.0 keeps the corrected default view; the horizontal field of view is capped at 150 degrees. Confine Cursor keeps the pointer inside the active game window and releases it when the game loses focus. Modern Controls applies to new profiles and when resetting the game's controls.
 
-Pause When Unfocused stops the game while another window is active. Turning it off lets the game continue in the background.
+Pause on Focus Loss stops the game while another window is active. Turning it off lets the game continue in the background.
 
-Gamepad Icons offers Xbox, PlayStation and Nintendo artwork; Auto uses Xbox artwork. The bundled Xidi mapper connects XInput controllers to the game's native DirectInput controls. Modern Controls changes defaults for new profiles and Reset; it preserves existing saved bindings. A disconnected controller does not require changing the icon setting.
+Controller Icons offers Xbox, PlayStation and Nintendo artwork; Auto uses Xbox artwork. The bundled Xidi mapper connects XInput controllers to the game's native DirectInput controls. Modern Controls changes defaults for new profiles and Reset; it preserves existing saved bindings. A disconnected controller does not require changing the icon setting.
 
 Check for Updates is optional and disabled by default. When enabled, an available release is announced in the game's Plugins page.
 
@@ -105,7 +105,7 @@ Check for Updates is optional and disabled by default. When enabled, an availabl
 
 The added settings text is available in English, French, German, Italian and Spanish. Choose Text Language in FusionFixHub to override the automatic choice. If the game language cannot be identified, English is used.
 
-Recommended uses the default setup. Vanilla uses the game's original control defaults and disables the free camera, intro skipping, turn indicators, and additional graphics effects. Enhanced keeps the modern control defaults and increases draw distance. Presets keep your refresh-rate list setting. Settings marked for restart apply on the next launch. If Plugins is unavailable in your game version, use FusionFixHub or the generated `.cfg` file.
+Recommended uses the default setup. Vanilla uses the game's original control defaults and disables the free camera, intro skipping, turn indicators, raw mouse input, the frame rate limit and additional graphics effects. Enhanced keeps the modern control defaults, increases draw distance and adds Xbox 360 Gamma. Presets keep your refresh-rate list setting. Settings marked for restart apply on the next launch. If Plugins is unavailable in your game version, use FusionFixHub or the generated `.cfg` file.
 
 ## Installation
 

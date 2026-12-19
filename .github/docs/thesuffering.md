@@ -20,6 +20,7 @@
 - **Background** — The game can keep running while another window is active, and the cursor stays inside the window.
 - **Skip intro** — The Midway and Surreal logo movie is skipped at startup; the legal screen follows for about two seconds, then the menu.
 - **Level loading hang** — Loading a level could freeze on multi-core processors; fixed.
+- **Crashes** — No crash in windowed and borderless modes, and no crash in The Suffering when the game is minimised during the startup movies.
 - **Display scaling** — The game gets the full resolution on scaled desktops.
 - **Controller** — The PC version reads only the keyboard and mouse. The fix comes with Xidi, which turns an Xbox-compatible controller into the game's default keys and mouse: left stick move, right stick look, RT fire, LT throw, A jump, B use, X reload, Y insanity, LB/RB previous/next weapon, D-pad up flashlight, down health, left/right thrown weapons, stick clicks run/walk and first person, Back map, Start pause. In menus the D-pad or left stick picks and A confirms. The layout is in `Xidi.ini`; keep the game's default keyboard settings for it.
 

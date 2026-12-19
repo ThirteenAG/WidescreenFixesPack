@@ -7,22 +7,27 @@
 * **HUD** - repositioned and scaled to match the active aspect ratio; at the screen edges or in a centred box (4:3, 16:9, 21:9 or custom). The objective bar and quick inventory stay next to the weapon box
 * **Field of View** - corrected FOV to match the 4:3 values; cinematics keep their original framing at any aspect ratio
 * **FMVs** - Fill enlarges the movies past the black bars of the game's 4:3 movie area until the picture fits the screen, without cutting it; Original keeps the 4:3 display; 480p playback limit removed
-* **Framerate Issues** - animated textures, camera shake and cloth physics no longer have issues at higher framerates; night and thermal vision grain changes 30 times a second at any frame rate
+* **Framerate Issues** - animated textures, camera shake, ledge grabs and cloth physics no longer have issues at higher framerates; night and thermal vision grain changes 30 times a second at any frame rate
 * **Resolution Scale** - vision mode grain, thermal vision, rain particles now correctly scale at higher resolutions
 
 ## Visual Improvements
 
 * **Character LOD** - forces the highest character LOD models
 * **Shadow Resolution** - shadow resolution can now be increased past the default values
+* **Reflection and Bloom Resolution** - reflection, bloom and night/thermal vision resolution can be increased past the default values
 * **Buffered Shadows** - shadow buffers render correctly on current drivers without a D3D8 wrapper
 * **Light Draw Distance** - increased dynamic lighting draw distance
 * **Foliage Draw Distance** - increased foliage draw distance
+* **Widescreen Scope** - optional: the sniper scope frame sits at the screen edges instead of the 4:3 edges
+* **Goggles Light Color** - optional: recolors the lights of Sam's suit and goggles with the Ops Suit Light colors from Splinter Cell Blacklist
 
 ## Miscellaneous
 
 * **FPS Limit** - frame rate limit: 30–1000 FPS, Unlimited or Monitor (60 by default), changes apply while playing
 * **Skip Intro** - added an option to skip intro
 * **Skip Prompt** - added an option to skip "Press Fire to Continue" prompt
+* **Xbox Checkpoints** - restores the checkpoint saves from the Xbox release (on by default)
+* **Developer Console** - optional: restores the developer console, opened with the tilde key
 * **Cutscene Borders** - cinematics keep their 16:9 picture: Letterbox bars on screens narrower than 16:9, Pillarbox bars on wider ones, Both, or Off to fill the screen
 * **Mouse Acceleration** - disabled mouse acceleration
 * **Raw Mouse Input** - added raw input support for mouse

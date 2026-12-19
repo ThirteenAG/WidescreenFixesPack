@@ -13,6 +13,7 @@
 ## Options
 
 - **Field of view** — Adjust the gameplay camera's field of view.
+- **Force aspect ratio** — Auto follows PPSSPP's display shape; a ratio such as `21:9` overrides it.
 - **HUD box and scale** — Choose Auto or a fixed aspect ratio for the HUD area, and adjust its size.
 - **Cutscene borders** — Choose the sides on which scripted scenes may use borders.
 - **Frame rate** — Choose 30 or 60 FPS.

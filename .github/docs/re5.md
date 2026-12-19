@@ -21,12 +21,14 @@
 - **Cutscene edge line** — With cutscene borders off a thin black line crossed the lower part of cutscenes and the opening movie. It is gone.
 - **Keyboard menus** — The inventory, the pause menu and the shop and item management screens between chapters took only the arrow keys and Enter. The keys you bound to move forward, back, left and right now move the cursor there too, and your Contextual Action key selects and puts down an item you are moving, so your hand can stay on the movement keys. Arrows, Enter and Space still work (and put down a moved item too), and your own key bindings are followed.
 - **Opening movie** — On screens between 16:9 and 2.35:1 (e.g. 21:9) the game enlarged the 2.35:1 opening movie past the screen's sides; it now shows the whole picture.
+- **Dying screen** — With a changed field of view the dying screen effect keeps its look and covers the whole screen.
 - **Movies above 30 fps** — Replaced movies with 60 fps could keep cutting to black, and the opening's subtitles and credits ran at double speed over them. The picture no longer cuts to black, and the text comes at the right time.
 
 ## Options
 
 - **Field of view** — Adjusts the gameplay view. Aiming has its own setting; scopes and cutscenes keep their original framing.
 - **Aiming field of view** — Adjusts the view while a gun or the knife is raised; 1.0x keeps the game's own aiming view. The view changes between the two with the game's own aiming movement.
+- **Aiming mouse sensitivity** — Multiplies the mouse speed while a gun or the knife is raised, scopes included, on top of the game's mouse speed; 1.0x keeps the game's speed.
 - **HUD aspect ratio** — Auto spreads the HUD across the whole screen; 4:3, 16:9, 21:9 or 32:9 keep it in a centred box of that shape.
 - **Cutscene borders** — Letterbox keeps the game's bars above and below, Pillarbox keeps cutscenes inside the 16:9 area with bars at the sides on wider screens, Both (default) does both, as the game looks on a 16:9 screen, and Off fills the screen. Without the bars the picture fills the height and keeps its framing; wider views show more at the sides.
 - **Split screen layout** — Game keeps the game's own split screen (one player above the other, its split mode option chooses the size). Side by side gives each player the left or right half; on a 32:9 screen that is a 16:9 view per player. Each player's HUD sits at the edges of their half (inside the HUD aspect ratio box of that half), at the size it has in single player where the half is wide enough; prompts, subtitles and the pause menu stay centred in the half.
@@ -76,12 +78,13 @@ The game's Options menu (at the title screen and in the pause menu) has the fix'
 Field of view, Aiming field of view, Modern controls, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
 to default resets them too), and the added **PLUGINS** row lists the fix and every other loaded plugin with settings.
 Each plugin's page has its preset, its settings or a row per category that opens them, and Restore defaults for that page. The lists scroll, also with the mouse wheel, and Back returns to the row you came from. FusionFixHub and fusionfix.io change
-the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field and makes the menus respond almost instantly. Modern controls, turn with the keyboard, laser sight, turn speed while moving and knife parry remain player choices. The field of view, aiming field of view, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
+the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field and makes the menus respond almost instantly. Modern controls, turn with the keyboard, laser sight, turn speed while moving, aiming mouse sensitivity and knife parry remain player choices. The field of view, aiming field of view, aiming mouse sensitivity, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
 controls, turn with the keyboard, laser sight, turn speed while moving, knife parry, start on Ready, responsive menus and update check apply at once. Reopen the Plugins page after changing its language;
 window mode, intro skipping and RGB lighting apply after a restart. The window mode and update check are the player's choice.
 
 ## Known limits
 
+- The fix is made for the current Steam release of Resident Evil 5 Gold Edition (`re5dx9.exe`). The older Games for Windows Live release is not supported: the fix shows a message and the game closes.
 - The game is already Hor+ at any aspect.
 - Movies keep their proportions as the game fits them (the 16:9 logo movies with black bars at the sides on wider
   screens; the 2.35:1 opening movie with its baked bars zoomed past), so there is no movie setting.

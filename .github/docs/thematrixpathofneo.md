@@ -18,6 +18,7 @@
 - **Menus and 2D screens** — Menus, the copyright screen and the pause screen keep their 4:3 layout in the middle of the screen.
 - **Cutscenes** — Realtime cutscenes can keep their original framing, including the game's 16:9 and approximately 2.35:1 pictures.
 - **Movies** — The full-motion videos keep their proportions.
+- **Mirrors** — Mirrors keep their detail at high resolutions instead of showing large blocks.
 - **Stability** — A crash that could happen right at start-up (the loading screen thread starting too early) is avoided.
 - **Display scaling** — The game stays sharp on scaled (high-DPI) desktops.
 - **Controller** — The bundled Xidi presents an Xbox-compatible controller to the game's own DirectInput controller support. While the controller is in use, the menu legends, notices, tutorial lessons and the Controls page name its buttons and sticks; keyboard or mouse input brings the key names back. Use the D-pad to navigate, B to select and X to go back.

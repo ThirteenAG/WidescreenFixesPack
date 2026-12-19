@@ -37,7 +37,7 @@ SMAA requires the game's MSAA setting to be disabled.
 - **Videos** - Movies keep their intended proportions, including anamorphic videos. Original shows them as the game does, whole inside its centred 4:3 frame with black bars around them; Fill fits the whole movie to the screen. Nothing is cut off or stretched. Default/Recommended/Enhanced use Fill; Vanilla uses Original aspect.
 - **Cutscene Borders** - in-engine cutscenes are framed for 16:9. Letterbox keeps that picture between bars above and below on narrower screens such as 4:3; Pillarbox keeps it between side bars on wider screens; Both (default and every preset) does both and shows the original framing on any screen; Off fills the screen. Applies at once, also during a cutscene.
 - **HUD Aspect Ratio Constraint** - Auto uses the screen width. Choose an aspect ratio to keep side HUD elements inside a centered box.
-- **Pause When Unfocused** - choose whether play pauses while another window is active.
+- **Pause on Focus Loss** - choose whether play pauses while another window is active.
 - **Mouse Look Sensitivity** - multiply mouse camera movement while keeping the profile sensitivity as the base; applies live.
 - **Invert Mouse Y** - reverse vertical mouse look relative to the game profile; applies live.
 - **Raw Mouse Input** - apply native mouse counts directly for consistent camera movement.
@@ -68,7 +68,7 @@ SMAA requires the game's MSAA setting to be disabled.
 
 **Turn indicators** activate automatically when making a turn. Manual controls are available in Options → Plugins, on fusionfix.io or in FusionFixHub.
 
-With manual controls enabled, tap LB or RB to signal left or right. Tap both together for hazard lights. Repeat the tap to switch the signal off.
+With manual controls enabled, tap the left or right indicator key ([ and ] by default) or LB or RB to signal left or right. Tap both together for hazard lights. Repeat the tap to switch the signal off.
 
 </div>
 

@@ -8,6 +8,15 @@
 
 </div>
 
+## Fixes
+
+- **Widescreen** — The 3D view widens with the screen (Hor+). The interface, text, menus and pictures stay in a centred 4:3 area; blur, depth of field, glow, full-screen fades and effects placed in the 3D world cover the whole screen, and the peepholes and the door scope get black sides. Movies are fitted whole into the screen.
+- **Cutscenes** — Play at 30 FPS instead of 15 (the GOG release already does).
+- **Sound and shadows** — The game's hardware check no longer fails on current PCs, so sound effects and real-time shadows stay on and the resolution list isn't limited.
+- **Stereo** — The Stereo sound setting works; before, sounds played in mono.
+- **Languages** — The French, German, Italian and Spanish texts in the game can be chosen in the Options.
+- **Stability** — No registry needed, and no reset to 640x480 after a crash.
+
 ## Installation
 
 Extract the release archive beside `Silent Hill 4.exe`, preserving its folders. Launch the game to create `scripts/SilentHill4.FusionFix.cfg`. Settings are also available in FusionFixHub and on fusionfix.io. Restart when an option requires it.

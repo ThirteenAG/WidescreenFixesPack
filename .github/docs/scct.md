@@ -52,7 +52,7 @@ Open **Settings → Plugins** to configure this fix and other installed plugins.
 
 Choose the resolution, HUD aspect ratio and gameplay field of view in FusionFixHub or on fusionfix.io. The gameplay FOV multiplier changes the normal following camera; aiming, gadgets and cinematic views keep their own framing. Extra widening stops at 150 degrees across, while 1.0 preserves the intended framing.
 
-Video Widescreen Mode offers Original aspect (the game's centred 4:3 frame) and Fill (the default, the whole screen); both show the whole video. Story videos use the same setting. Video framing and gameplay FOV changes apply while playing.
+Video Framing offers Original aspect (the game's centred 4:3 frame) and Fill (the default, the whole screen); both show the whole video. Story videos use the same setting. Video framing and gameplay FOV changes apply while playing.
 
 Some videos contain black bars in the video itself; they stay visible.
 
@@ -60,7 +60,7 @@ Raw Mouse Input has a separate sensitivity multiplier. Raw Mouse Data bypasses W
 
 The frame rate limit applies immediately. In the CFG, use a number from 30 to 1000 for a fixed limit, 0 for Unlimited, or -1 to follow the refresh rate of the monitor displaying the game.
 
-Pause When Unfocused pauses through the game’s own pause and sound handling. Turn it off to keep a windowed game running in the background. Confine Cursor can be changed independently of raw input.
+Pause on Focus Loss pauses through the game’s own pause and sound handling. Turn it off to keep a windowed game running in the background. Confine Cursor can be changed independently of raw input.
 
 Check for Updates is off by default. When enabled, a newer release is announced in a native menu page; Back returns to the previous menu.
 

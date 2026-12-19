@@ -16,7 +16,7 @@ Configure on fusionfix.io or in FusionFixHub. The first start creates `Gameface/
 
 Presets:
 - **Vanilla:** the Definitive Edition as shipped, with widescreen HUD and mouse corrections: DE colours, HUD and radar at the game's size, intro and menu shown, the DE camera, the PC mouse camera fix and raw mouse input.
-- **Recommended** (the defaults): PS2 colour adaptation with restored weather colours, HUD 0.8, radar 0.75, legal screens skipped, original camera behaviour.
+- **Recommended** (the defaults): PS2 colour adaptation with restored weather colours, HUD 0.8, radar 0.8, legal screens skipped, original camera behaviour.
 - **Enhanced:** Recommended plus the PS2 filter visual style, Resume on startup (loads your last save straight from startup), Restore fog and Free camera in aircraft.
 
 Field of view is 1.0 in every preset. The save slot and the classic object LODs (a compatibility setting) aren't changed by presets.

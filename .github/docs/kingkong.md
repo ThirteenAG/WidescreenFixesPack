@@ -29,16 +29,17 @@
 - **Swamp performance** — Fix very low frame rates in the Swamps and In the Mud levels on many graphics cards.
 - **Fast loading** — Gamer's Edition textures load quickly without a texture cache.
 - **Gamepad** — XInput controllers work through the included Xidi, in the game and in the settings application, including vibration.
+- **Blur** — The stuck blur in Necropolis, Brontosaurus, In The Mud and New York is removed, and the damage overlay is no longer obscured.
+- **Broken geometry** — Objects with broken geometry or textures in Gamer's Edition are hidden.
 
 ## Options
 
 - **HUD aspect ratio** — Auto spreads the HUD and on-screen text over the whole screen; a ratio such as 16:9 keeps them in a centred box. Menus keep their 16:9 layout on wider screens. Applies while the game runs.
-- **Blur** — The stuck blur in Necropolis, Brontosaurus, In The Mud and New York is removed, and the damage overlay is no longer obscured.
 - **Field of view** — Widen or narrow the view in play. Menus keep their framing, as do scripted cameras in Gamer's Edition.
 - **Cutscene borders** — In Gamer's Edition, choose Off, Letterbox, Pillarbox or Both for scripted cameras. Changes apply while the game runs.
 - **Mouse sensitivity** — Adjust the raw mouse multiplier while playing; enabling or disabling raw input requires restarting.
-- **Broken geometry** — Objects with broken geometry or textures in Gamer's Edition are hidden.
 - **Window modes** — Choose fullscreen, windowed or borderless. The window keeps the size chosen in the settings application.
+- **Vertical sync** — Synchronizes the picture with the display's refresh rate; on by default. Needs a restart.
 - **Skip intro** — Skips the startup logo videos.
 - **Skip title screen** — Goes from the title to the profile menu without waiting for "Press SPACE to continue". On by default; Vanilla keeps the title.
 - **Pause when unfocused** — The game pauses while its window is in the background; turn it off to keep it running.
@@ -70,7 +71,7 @@ Widescreen, HUD, videos, input, timing and existing Direct3D 9 shader replacemen
 1. Download the fix archive from this release.
 2. Extract the archive into the game folder, beside the game executable, preserving the folders in the archive.
 3. Launch the game once to create `scripts/KingKong.FusionFix.cfg`.
-4. Configure the fix on fusionfix.io or in FusionFixHub. Restart the game when an option requires it.
+4. Configure the fix in the game under Options → Plugins, on fusionfix.io or in FusionFixHub. Restart the game when an option requires it.
 
 <details>
   <summary>Xbox 360 Control Scheme</summary>
