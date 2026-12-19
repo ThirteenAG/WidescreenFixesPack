@@ -197,6 +197,14 @@ public:
                 static auto ShadowResolutionHook = safetyhook::create_mid(pattern.get_first(), SetShadowResolution);
             }
 
+            // The sun's shadow is pushed away from surfaces by the distance divided by this value. Scenes use 100 where
+            // races use 300 or more, which lifts the shadows off the ground and off faces, so scenes get at least 300.
+            pattern = hook::pattern("F3 0F 10 80 90 00 00 00 F2 0F 10 0D");
+            static auto ShadowBiasHook = safetyhook::create_mid(pattern.get_first(8), [](SafetyHookContext& regs)
+            {
+                regs.xmm0.f32[0] = std::max(regs.xmm0.f32[0], 300.0f);
+            });
+
             pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 74 53 56 33 DB 8B F1 8B 8E 90 04 00 00 57 8D 54 24 30 89 5C 24 30 89 5C 24 34 89 5C 24 38 89 5C 24 3C 8B 01 8B 00 52 6A 60");
             static auto BlurHook1 = safetyhook::create_mid(pattern.get_first(), ScaleBlur);
             pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC 84 00 00 00 53 56 33 C0 8B F1 8B 8E 90 04 00 00 57 89 44 24 30 89 44 24 34 89 44 24 38 89 44 24 3C 8B 01 8B 00 8D 54 24 30 52 6A 62");

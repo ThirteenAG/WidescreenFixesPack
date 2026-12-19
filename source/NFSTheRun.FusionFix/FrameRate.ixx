@@ -576,6 +576,10 @@ public:
                         return drawn;
                     static thread_local Transform between{};
                     BlendTransform(poses.previous.data(), poses.current.data(), alpha, between.data());
+                    // The fourth column isn't part of the place. The game keeps other values of the car there, which the
+                    // drawing reads back; without them a car can be drawn with its plainest model.
+                    for (int i = 3; i < 16; i += 4)
+                        between[i] = drawn[i];
                     return between.data();
                 };
 
