@@ -1,6 +1,6 @@
 <div align="center">
 
-**Watch Dogs 2 Fusion Fix** skips the startup logo movies and the legal screen, and can continue the last save without stopping at the main menu.
+**Watch Dogs 2 Fusion Fix** skips the startup logo movies and the legal screen, starts without the "game services are not available" error when the Ubisoft services can't be reached, and can continue the last save without stopping at the main menu.
 
 [Website](https://thirteenag.github.io/wfp#watchdogs2) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/WatchDogs2.FusionFix/dllmain.cpp)
 
