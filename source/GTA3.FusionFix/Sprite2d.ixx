@@ -53,6 +53,41 @@ bool g_drawingMenuBackground = false;
 CSprite2d* SniperScopeSprite = nullptr;
 bool g_drawingScopeQuarter = false;
 
+int32_t (__cdecl* RwRenderStateSet)(int32_t state, void* value) = nullptr;
+int32_t (__cdecl* RwRenderStateGet)(int32_t state, void* value) = nullptr;
+constexpr intptr_t rwTEXTUREADDRESSCLAMP = 3;
+
+// The game draws sprites with the wrapping texture addressing its frame setup leaves behind, so bilinear filtering
+// blends a sprite's outermost pixels with the opposite edge of its texture: a line of the weapon icon's yellow frame
+// under it whenever its bottom edge doesn't land on a whole pixel (HUD scale, many resolutions). A sprite's texture
+// covers it once, so its edges are clamped while it draws, as the game already does for its loading screens.
+class ClampedSpriteEdges
+{
+public:
+    explicit ClampedSpriteEdges(CSprite2d* sprite)
+    {
+        if (!sprite->m_pTexture)
+            return;
+        RwRenderStateGet(rwRENDERSTATETEXTUREADDRESSU, &addressU);
+        RwRenderStateGet(rwRENDERSTATETEXTUREADDRESSV, &addressV);
+        RwRenderStateSet(rwRENDERSTATETEXTUREADDRESS, (void*)rwTEXTUREADDRESSCLAMP);
+        clamped = true;
+    }
+
+    ~ClampedSpriteEdges()
+    {
+        if (!clamped)
+            return;
+        RwRenderStateSet(rwRENDERSTATETEXTUREADDRESSU, addressU);
+        RwRenderStateSet(rwRENDERSTATETEXTUREADDRESSV, addressV);
+    }
+
+private:
+    void* addressU = nullptr;
+    void* addressV = nullptr;
+    bool clamped = false;
+};
+
 static inline float CorrectX(float x)
 {
     #if 0
@@ -337,6 +372,7 @@ static bool DrawMenuBackground(CSprite2d* sprite, void* edx, const CRect* rect, 
 SafetyHookInline shDraw1 = {};
 void __fastcall Draw1(CSprite2d* sprite2d, void* edx, CRect* rect, CRGBA* col)
 {
+    ClampedSpriteEdges clamp(sprite2d);
     CRect backgroundRect;
     std::optional<MenuCanvas::Suspend> physicalBackground;
     if (MenuCanvas::Depth && IsFullscreen(rect) && FindMenuBackground(sprite2d))
@@ -371,6 +407,7 @@ void __fastcall Draw1(CSprite2d* sprite2d, void* edx, CRect* rect, CRGBA* col)
 SafetyHookInline shDraw2 = {};
 void __fastcall Draw2(CSprite2d* sprite2d, void* edx, CRect* rect, CRGBA* colorLeft, CRGBA* colorTop, CRGBA* colorRight, CRGBA* colorBottom)
 {
+    ClampedSpriteEdges clamp(sprite2d);
     g_isFullscreen = IsFullscreen(rect);
     g_hasTexture = sprite2d->m_pTexture != nullptr;
     g_alpha = reinterpret_cast<uint8_t*>(colorLeft)[3];
@@ -383,6 +420,7 @@ void __fastcall Draw2(CSprite2d* sprite2d, void* edx, CRect* rect, CRGBA* colorL
 void __fastcall Draw3(CSprite2d* sprite2d, void* edx, CRect* rect, CRGBA* col,
     float u0, float v0, float u1, float v1, float u3, float v3, float u2, float v2)
 {
+    ClampedSpriteEdges clamp(sprite2d);
     g_isFullscreen = IsFullscreen(rect);
     g_hasTexture = sprite2d->m_pTexture != nullptr;
     g_alpha = reinterpret_cast<uint8_t*>(col)[3];
@@ -397,6 +435,7 @@ void __fastcall Draw3(CSprite2d* sprite2d, void* edx, CRect* rect, CRGBA* col,
 SafetyHookInline shDraw4 = {};
 void __fastcall Draw4(CSprite2d* sprite2d, void* edx, float x, float y, float w, float h, CRGBA* color)
 {
+    ClampedSpriteEdges clamp(sprite2d);
     g_hasTexture = sprite2d->m_pTexture != nullptr;
     shDraw4.unsafe_fastcall(sprite2d, edx, x, y, w, h, color);
     g_hasTexture = false;
@@ -405,6 +444,7 @@ void __fastcall Draw4(CSprite2d* sprite2d, void* edx, float x, float y, float w,
 SafetyHookInline shDraw5 = {};
 void __fastcall Draw5(CSprite2d* sprite2d, void* edx, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, CRGBA* color)
 {
+    ClampedSpriteEdges clamp(sprite2d);
     g_hasTexture = sprite2d->m_pTexture != nullptr;
     shDraw5.unsafe_fastcall(sprite2d, edx, x1, y1, x2, y2, x3, y3, x4, y4, color);
     g_hasTexture = false;
@@ -695,6 +735,14 @@ public:
 
                 pattern = hook::pattern("E8 ? ? ? ? 59 59 6A ? 68 ? ? ? ? 6A ? E8 ? ? ? ? 43");
                 shSetMaskVertices = safetyhook::create_inline(injector::GetBranchDestination(pattern.get_first()).as_int(), SetMaskVertices);
+            }
+
+            {
+                auto pattern = find_pattern("A1 ? ? ? ? 83 EC 08 83 38 00 75 26 6A 10", "83 EC 14 A1 ? ? ? ? 8B 10 85 D2 74 16 8B 54 24 18");
+                RwRenderStateSet = (decltype(RwRenderStateSet))pattern.get_first();
+
+                pattern = find_pattern("8B 15 ? ? ? ? FF 62 24", "83 EC 08 8B 44 24 10 8B 54 24 0C 89 44 24 04 A1 ? ? ? ? 89 14 24 FF 50 24");
+                RwRenderStateGet = (decltype(RwRenderStateGet))pattern.get_first();
             }
 
             {
