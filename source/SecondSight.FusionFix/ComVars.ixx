@@ -11,6 +11,7 @@ export GameRef<uint32_t> RenderWidth, RenderHeight;
 export ProtectedGameRef<float> FrontendAspect, OverlayAspect;
 export GameRef<int32_t> HudLeftMargin, HudRightMargin;
 export GameRef<float> CameraBarAmount;
+export GameRef<uint8_t> GameActive; // the game's window is active; the game waits in a message loop while it isn't
 export ProtectedGameRef<uint32_t> ChosenWidth, ChosenHeight, ChosenRefresh;
 export ProtectedGameRef<uint32_t> DeviceWidth, DeviceHeight, DeviceRefresh;
 

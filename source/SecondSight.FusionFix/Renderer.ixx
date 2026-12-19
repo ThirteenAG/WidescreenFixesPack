@@ -158,6 +158,7 @@ export namespace SecondSightRenderer
     inline void Init()
     {
         InitGamepad();
+        GameActive.SetAddress(*hook::pattern("A0 ? ? ? ? 84 C0 75 ? 6A 32 FF D7").get_first<uint8_t*>(1));
         if (SecondSightWindow::Mode)
         {
             refreshActivity = RegisterWindowMessageW(L"SecondSight.FusionFix.RefreshActivity");
@@ -181,7 +182,12 @@ export namespace SecondSightRenderer
             if (message == WM_MOUSEWHEEL && MenuWheel)
                 MenuWheel(GET_WHEEL_DELTA_WPARAM(wParam));
             if (message == WM_DESTROY)
+            {
                 RWGTA::UpdateCheck::OnExit();
+                // While inactive the game waits in a message loop that drops the quit message, so a window closed then
+                // (from the taskbar, or at sign-out) left the process running. The flag ends that loop.
+                GameActive = 1;
+            }
             if (refreshActivity && ((message == WM_SHOWWINDOW && wParam) || (message == WM_SIZE && wParam == SIZE_RESTORED)))
                 PostMessageW(window, refreshActivity, 0, 0);
             if (SecondSightWindow::Mode && message == WM_ACTIVATEAPP && !wParam)

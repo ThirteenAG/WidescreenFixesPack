@@ -27,7 +27,7 @@
 - **Movie framing** — How the logo videos at the start are shown on wider screens: the whole video inside the game's centred 4:3 frame (Original) or fitted to the screen (Fill, default); nothing is cut off.
 - **Field of view** — A multiplier (0.5–2.0, default 1.0) on the gameplay camera, limited to 150 degrees horizontally; applies at once. Cutscenes keep their own.
 - **Skip intro** — On by default: the game starts at the title screen, past the logo videos and the copyright screen. Needs a restart.
-- **Pause in background** — In a window mode, On pauses the game while another window is active. Off keeps it running. Applies at once.
+- **Pause in background** — In a window mode, On pauses the game while another window is active. Off keeps it running. Applies at once. Closing the window while the game is paused quits it.
 - **Confine cursor** — Keeps the mouse cursor inside the game window while the game is active.
 - **Check for updates** — Off by default. When on, the fix asks fusionfix.io once per start whether a newer version is out and names it in one line under the game's logo on the title screen; FusionFixHub opens when you close the game.
 - **Resolution width / height** — Only in the cfg and FusionFixHub's text editor: override the resolution chosen in the game. 0 uses the game's choice.
