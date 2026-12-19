@@ -1,6 +1,6 @@
 <div align="center">
 
-**L.A. Noire Fusion Fix** skips the startup logo movie and the legal screen, and can continue from your latest save without the main menu.
+**L.A. Noire Fusion Fix** skips the startup logo movie and the legal screen, can continue from your latest save without the main menu, and can show what the detective will say during an interview.
 
 [Website](https://thirteenag.github.io/wfp#lanoire) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/LANoire.FusionFix/dllmain.cpp)
 
@@ -12,12 +12,13 @@
 
 - **Skip intro** — On by default: the game starts at the loading screen, past the logo movie and the legal screen. Off shows them as in the original game. Needs a restart.
 - **Skip menu** — Off by default: the game shows the main menu. On continues from your latest save right away; without a save, the main menu shows so you can start a new game. The main menu opened later from the pause menu shows as usual. Needs a restart.
+- **Interrogation lines** — See the detective’s opening line beside Truth, Doubt and Lie in the game’s language. Lie shows the accusation before you choose evidence. When a line can’t be previewed, the usual label stays in place. Off by default. Restart the game after changing this option.
 
 ---
 
 ## Settings and hub
 
-The fix creates `plugins/LANoire.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io change its settings. Vanilla shows the logo movie and the legal screen; Recommended and Enhanced skip them. Only Enhanced skips the main menu. Texts are available in English, French, German, Italian and Spanish.
+The fix creates `plugins/LANoire.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io change its settings. Vanilla shows the logo movie and the legal screen; Recommended and Enhanced skip them. Only Enhanced skips the main menu and turns on interrogation lines. Texts are available in English, French, German, Italian and Spanish.
 
 ## Installation
 

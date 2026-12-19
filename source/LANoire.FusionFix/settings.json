@@ -50,6 +50,21 @@
         "recommended": false,
         "enhanced": true
       }
+    },
+    {
+      "id": "MAIN.InterrogationLines",
+      "type": "bool",
+      "default": false,
+      "label": "@InterrogationLines",
+      "description": "@InterrogationLines.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "restart",
+      "presets": {
+        "vanilla": false,
+        "recommended": false,
+        "enhanced": true
+      }
     }
   ]
 }

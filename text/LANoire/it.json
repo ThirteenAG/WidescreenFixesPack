@@ -4,5 +4,7 @@
   "SkipIntro": "Salta introduzione",
   "SkipIntro.description": "Avvia il gioco direttamente dalla schermata di caricamento, senza il video dei loghi e la schermata delle note legali. Disattivato li mostra come nel gioco originale. Richiede il riavvio.",
   "SkipMenu": "Salta menu",
-  "SkipMenu.description": "Riprende subito dall'ultimo salvataggio invece di mostrare il menu principale. Senza salvataggi compare il menu principale per iniziare una nuova partita. Disattivato mostra il menu principale. Richiede il riavvio."
+  "SkipMenu.description": "Riprende subito dall'ultimo salvataggio invece di mostrare il menu principale. Senza salvataggi compare il menu principale per iniziare una nuova partita. Disattivato mostra il menu principale. Richiede il riavvio.",
+  "InterrogationLines": "Battute degli interrogatori",
+  "InterrogationLines.description": "Mostra la prima battuta del detective accanto a ogni opzione, se disponibile. Richiede un riavvio."
 }

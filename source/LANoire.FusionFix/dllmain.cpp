@@ -6,6 +6,7 @@ ASI_SETTINGS_EXPORT(FixSettings())
 import Intro;
 import MainMenu;
 import Mouse;
+import Interrogation;
 
 void Init()
 {
