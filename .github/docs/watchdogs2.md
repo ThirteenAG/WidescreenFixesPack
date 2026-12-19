@@ -8,6 +8,10 @@
 
 ---
 
+## Vehicle wheels
+
+Car wheels turn smoothly at the frame rate of the game. The fix interpolates the visible rotation between 30 Hz updates and leaves driving physics unchanged.
+
 ## Options
 
 - **Skip intro** — On by default: the game starts without the Ubisoft and NVIDIA logo movies and the legal screen, and the main menu comes up in seconds. Off shows them as in the original game. Needs a restart.
