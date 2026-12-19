@@ -5,6 +5,7 @@ ASI_SETTINGS_EXPORT(FixSettings())
 
 import Engine;
 import Intro;
+import Launch;
 import Menu;
 
 // The searches and the patches are done on threads of their own: the start of the game checks the signatures of its
@@ -18,6 +19,8 @@ CEXP void InitializeASI()
 {
     std::call_once(CallbackHandler::flag, []()
     {
+        if (Launch::RestartWithoutAntiCheat())
+            return;
         FixSettings();
         asi_settings::LiveLink::Start();
         CallbackHandler::RegisterCallbackAtGetSystemTimeAsFileTime(Init, Engine::Pattern(Intro::pPlayVideoIntroExecute));

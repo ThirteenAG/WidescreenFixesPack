@@ -23,4 +23,4 @@ The fix creates `bin/plugins/WatchDogs2.FusionFix.cfg` on first start; FusionFix
 
 1. Download the fix archive from this release.
 2. Extract the archive into the game folder, beside the `bin` folder, preserving the folders in the archive.
-3. Launch the game as usual.
+3. Launch the game as usual. The fix starts the game without EasyAntiCheat, which otherwise stops it from starting with plugins; `-eac_launcher` is not needed in the launch options. Online play needs EasyAntiCheat, so it is not available with the fix installed.
