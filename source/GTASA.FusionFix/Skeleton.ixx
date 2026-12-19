@@ -148,6 +148,49 @@ namespace
         static SafetyHookMid lostGuard = safetyhook::create_mid(lostReset, guard);
     }
 
+    // The camera textures (shadows, mirrors, the post effects' screen copy) have no Direct3D texture from the release
+    // of the video memory before a device reset until the rasters are made again after a reset that worked. A failed
+    // reset leaves them that way and the device waiting for another reset, and clearing or drawing into any of the
+    // camera textures then reads a null texture. Until the device works again, a frame only presents: the present
+    // notices the lost device and resets it again.
+    bool videoMemoryReleased = false;
+
+    void InstallVideoMemoryGuard()
+    {
+        WFP::onBeforeReset() += []() { videoMemoryReleased = true; };
+
+        // Idle, after the game's process step: render the frame or only present it (the frame's end, RsCameraShowRaster
+        // on the scene's camera). SilentPatch takes out the frame delay there and with it the push and pop of esi, so
+        // the stack is the same at the jump in both.
+        const auto present = hook::pattern("8B 15 ? ? ? ? 52 E8 ? ? ? ? 83 C4 08 83 C4 08 C3").get_first<uint8_t>();
+        static const auto sceneCamera = *reinterpret_cast<RwCamera***>(present + 2);
+        static const auto showRaster = reinterpret_cast<RwCamera* (__cdecl*)(RwCamera*)>(injector::GetBranchDestination(present + 7).as_int());
+        const auto render = hook::pattern("83 C4 04 85 C0 ? 0F 84 ? ? ? ? A0").get_first<uint8_t>(6);
+        static const auto skipRender = reinterpret_cast<uintptr_t>(render + 6 + *reinterpret_cast<int32_t*>(render + 2));
+        static SafetyHookMid renderFrame = safetyhook::create_mid(render, [](SafetyHookContext& regs)
+        {
+            if (!regs.eax || !videoMemoryReleased)
+                return;
+            if (auto* device = *pD3D9Device; device && device->TestCooperativeLevel() != D3D_OK)
+            {
+                showRaster(*sceneCamera);
+                regs.eip = skipRender;
+            }
+            else
+                videoMemoryReleased = false;
+        });
+
+        // The driver's present resets a lost device only when the present reports the device lost. A device whose
+        // reset failed can report D3DERR_INVALIDCALL from then on: take any failure for a lost device then. The hook
+        // sits on the jump after the result's check, so the present's own bytes stay as they are for other plugins.
+        static const auto deviceLost = hook::pattern("0F 85 ? ? ? ? A1 ? ? ? ? 50 8B 08 FF 51 0C 8B D8 81 FB 69 08 76 88").get_first<uint8_t>(6);
+        static SafetyHookMid presentResult = safetyhook::create_mid(deviceLost - 6, [](SafetyHookContext& regs)
+        {
+            if (videoMemoryReleased && FAILED(static_cast<HRESULT>(regs.ebx)))
+                regs.eip = reinterpret_cast<uintptr_t>(deviceLost);
+        });
+    }
+
     void InstallRasterLockFix()
     {
         // The D3D9 driver's raster lock and unlock (see RasterLockGuard.hpp)
@@ -335,6 +378,7 @@ public:
             RwEngineInstance.SetAddress(*pattern.get_first<RwGlobals**>(2));
 
             InstallRasterResetFix();
+            InstallVideoMemoryGuard();
             InstallRasterLockFix();
             InstallShadowResetFix();
         };
