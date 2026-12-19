@@ -32,19 +32,19 @@ constexpr uintptr_t screenOffset = 0x564, optionOffset = 0x568, editOffset = 0x5
 enum Option : int16_t { FrameRate = 0x60, MoreOptions, HudSize, RadarSize, FieldOfView, CutsceneBorders,
     HoldCamera, FastLoading, SkipIntro, ModernControls, MultiplayerRadar, DisplayOptions, GameOptions,
     FixOptions, Preset, ApplyPreset, Back, VehicleLights, FixDefaults,
-    LayoutOptions, AspectRatio, HudConstraint, PcCheats, IconSet, LockRadio, OptionEnd };
+    LayoutOptions, AspectRatio, HudConstraint, PcCheats, IconSet, LockRadio, SubtitlesSize, OptionEnd };
 constexpr unsigned optionCount = OptionEnd - FrameRate;
 constexpr char keys[optionCount][8] = {"WF_FPS", "WF_MORE", "WF_HUD", "WF_RAD", "WF_FOV", "WF_CBOR",
     "WF_HOLD", "WF_LOAD", "WF_INTR", "WF_CTRL", "WF_MRAD", "WF_DISP", "WF_GAME", "WF_FIX",
     "WF_PRE", "WF_APLY", "WF_BACK", "WF_VLIT", "WF_FDEF",
-    "WF_LAY", "WF_ASP", "WF_HASP", "WF_PCC", "WF_ICON", "WF_LRAD"};
+    "WF_LAY", "WF_ASP", "WF_HASP", "WF_PCC", "WF_ICON", "WF_LRAD", "WF_SUBS"};
 constexpr char16_t captions[optionCount][28] = {u"FRAME RATE:", u"PLUGINS", u"HUD SIZE:",
     u"RADAR SIZE:", u"FIELD OF VIEW:", u"CUTSCENE BORDERS:", u"HOLD VEHICLE CAMERA:", u"FAST LOADING:",
     u"SKIP INTRO:", u"MODERN CONTROLS:", u"MULTIPLAYER RADAR SIZE:", u"DISPLAY AND CAMERA",
     u"GAME AND CONTROLS", u"FUSION FIX", u"PRESET:", u"APPLY PRESET", u"",
     u"VEHICLE LIGHTS:", u"RESTORE DEFAULTS", u"LAYOUT",
-    u"ASPECT RATIO:", u"HUD ASPECT RATIO:", u"PC CHEATS:", u"CONTROLLER ICONS:", u"KEEP RADIO STATION:"};
-bool Slider(int option) { return option == HudSize || option == RadarSize || option == MultiplayerRadar || option == FieldOfView; }
+    u"ASPECT RATIO:", u"HUD ASPECT RATIO:", u"PC CHEATS:", u"CONTROLLER ICONS:", u"KEEP RADIO STATION:", u"SUBTITLES SIZE:"};
+bool Slider(int option) { return option == HudSize || option == RadarSize || option == MultiplayerRadar || option == FieldOfView || option == SubtitlesSize; }
 bool Ours(int action) { return action >= FrameRate && action < OptionEnd; }
 bool Link(int action) { return action == MoreOptions || action == DisplayOptions || action == GameOptions || action == FixOptions || action == LayoutOptions || action == Back; }
 // Rows that act when pressed and show their state as the value.
@@ -61,7 +61,7 @@ enum Setting : unsigned
     SaveRate, SaveLoading, SaveHud, SaveRadar, SaveFov, SaveBorders, SaveIntro,
     SaveModern, SaveMultiplayerRadar, SaveAspect, SaveHudAspect,
     SaveCheats, SaveIcons, SaveLanguage, SaveLights,
-    SaveHold, SaveRadio, SettingCount
+    SaveHold, SaveRadio, SaveSubtitles, SettingCount
 };
 
 struct CurrentSettings
@@ -90,6 +90,7 @@ template<class Visitor> void VisitSavedSettings(const CurrentSettings& previous,
     visit(SaveLights, settings.vehicleLights, previous.game.vehicleLights);
     visit(SaveHold, settings.holdVehicleCamera, previous.game.holdVehicleCamera);
     visit(SaveRadio, settings.lockRadioStation, previous.game.lockRadioStation);
+    visit(SaveSubtitles, settings.subtitles, previous.game.subtitles);
 }
 
 void TrackChanges(const CurrentSettings& previous)
@@ -145,7 +146,7 @@ void Write(bool sub) {
             add(FixOptions);
             break;
         case Page::Fix: add(Preset); add(ApplyPreset); add(DisplayOptions); add(LayoutOptions); add(GameOptions); add(FixDefaults); break;
-        case Page::Display: add(HudSize); add(RadarSize); add(MultiplayerRadar); add(FieldOfView); add(CutsceneBorders); add(HoldCamera); break;
+        case Page::Display: add(HudSize); add(RadarSize); add(MultiplayerRadar); add(SubtitlesSize); add(FieldOfView); add(CutsceneBorders); add(HoldCamera); break;
         case Page::Game: add(FrameRate); add(FastLoading); add(SkipIntro); add(ModernControls); add(PcCheats); add(IconSet); add(VehicleLights); add(LockRadio); break;
         case Page::Layout: add(AspectRatio); add(HudConstraint); break;
         default: break;
@@ -206,6 +207,7 @@ int Value(int option) {
     case RadarSize: return Percent(Drawing::settings.radar);
     case MultiplayerRadar: return Percent(Drawing::settings.multiplayerRadar);
     case FieldOfView: return Percent(settings.fov);
+    case SubtitlesSize: return Percent(settings.subtitles);
     case CutsceneBorders: return settings.cutsceneBorders;
     case FastLoading: return settings.unthrottle;
     case SkipIntro: return settings.skipIntro;
@@ -267,7 +269,7 @@ void ApplyPresetValues(int preset, bool& confirm) {
 }
 bool DefaultsMatch()
 {
-    return PresetMatches(recommendedPreset) && settings.fps == 0 && settings.fov == 1.0f &&
+    return PresetMatches(recommendedPreset) && settings.fps == 0 && settings.fov == 1.0f && settings.subtitles == 1.0f &&
         settings.modernControls && !settings.holdVehicleCamera && !settings.pcCheats && settings.icons == 8 &&
         settings.textLanguage == TextLanguage::Auto && autoAspect && Drawing::settings.hudAspect == 0.0f;
 }
@@ -304,6 +306,7 @@ void Adjust(int option, int direction) {
     case RadarSize: Drawing::settings.radar = step(Drawing::settings.radar, 0.1f, 2.0f); break;
     case MultiplayerRadar: Drawing::settings.multiplayerRadar = step(Drawing::settings.multiplayerRadar, 0.1f, 2.0f); break;
     case FieldOfView: settings.fov = step(settings.fov, 0.5f, 2.0f); break;
+    case SubtitlesSize: settings.subtitles = step(settings.subtitles, 0.5f, 2.0f); break;
     case CutsceneBorders: settings.cutsceneBorders = (settings.cutsceneBorders + (direction < 0 ? 3 : 1)) % 4; break;
     case SkipIntro: settings.skipIntro = !settings.skipIntro; break;
     case ModernControls: settings.modernControls = !settings.modernControls; break;
@@ -485,6 +488,7 @@ void DrawMenus(uintptr_t menu, int argument) {
     case HudSize: help = u"Scale the HUD. The radar has separate size controls."; break;
     case RadarSize: help = u"Scale the single-player radar."; break;
     case MultiplayerRadar: help = u"Scale the radar used in multiplayer."; break;
+    case SubtitlesSize: help = u"Size of the subtitles, from half to twice the original size."; break;
     case FieldOfView: help = u"Adjust gameplay field of view. Higher values are wider."; break;
     case CutsceneBorders:
         help = u"Keep the original cinematic frame with black borders.";
@@ -534,7 +538,8 @@ void Save() {
         {"MAIN", "SkipIntro", {}}, {"CONTROLS", "ModernControlScheme", {}}, {"MPRADAR", "RadarScale", {}},
         {"MAIN", "ForceAspectRatio", {}}, {"MAIN", "HudAspectRatioConstraint", {}},
         {"CONTROLS", "PCCheats", {}}, {"MAIN", "GamepadIcons", {}}, {"MAIN", "TextLanguage", {}},
-        {"MAIN", "VehicleLights", {}}, {"CONTROLS", "HoldVehicleCamera", {}}, {"MAIN", "LockRadioStation", {}}};
+        {"MAIN", "VehicleLights", {}}, {"CONTROLS", "HoldVehicleCamera", {}}, {"MAIN", "LockRadioStation", {}},
+        {"MAIN", "SubtitlesScale", {}}};
     std::strcpy(values[SaveRate].value, settings.fps ? "60" : "30");
     std::strcpy(values[SaveLoading].value, settings.unthrottle ? "1" : "0");
     console::decimal(values[SaveHud].value, Drawing::settings.hud, 2);
@@ -556,6 +561,7 @@ void Save() {
     std::strcpy(values[SaveLights].value, settings.vehicleLights ? "1" : "0");
     std::strcpy(values[SaveHold].value, settings.holdVehicleCamera ? "1" : "0");
     std::strcpy(values[SaveRadio].value, settings.lockRadioStation ? "1" : "0");
+    console::decimal(values[SaveSubtitles].value, settings.subtitles, 2);
     static console::portable::IniWriter<> writer;
     unsigned count = 0;
     for (unsigned i = 0; i < SettingCount; ++i)

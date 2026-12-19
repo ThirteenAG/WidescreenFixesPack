@@ -43,6 +43,8 @@ struct Settings {
     // MAIN.GamepadCameraSpeed and MAIN.InvertGamepadY: the right stick camera.
     float padCameraSpeed = 1.0f;
     bool invertPad = false;
+    // MAIN.SubtitlesScale: size of the subtitles against the original.
+    float subtitlesScale = 1.0f;
 };
 inline Settings settings;
 

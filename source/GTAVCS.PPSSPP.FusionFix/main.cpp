@@ -62,6 +62,7 @@ void ReadSettings() {
     settings.modernControls=inireader.ReadBoolean("CONTROLS","ModernControlScheme",1);
     settings.pcCheats=inireader.ReadBoolean("CONTROLS","PCCheats",0);
     settings.SetFovRequest(ReadCfgFloat("MAIN","FOVFactor",1));
+    settings.subtitles=bounded(ReadCfgFloat("MAIN","SubtitlesScale",1),0.5f,2.0f,1);
     settings.cutsceneBorders=int(bounded(ReadCfgFloat("MAIN","CutsceneBorders",3),0,3,3));
     settings.vehicleLights=inireader.ReadBoolean("MAIN","VehicleLights",1);
     settings.holdVehicleCamera=inireader.ReadBoolean("CONTROLS","HoldVehicleCamera",0);
@@ -126,6 +127,7 @@ extern "C" int module_start(SceSize,void*) {
         {"RADAR", "RadarScale", "0.83"},
         {"MPRADAR", "RadarScale", "0.63"},
         {"MAIN", "FOVFactor", "1.0"},
+        {"MAIN", "SubtitlesScale", "1.0"},
         {"MAIN", "CutsceneBorders", "3"},
         {"MAIN", "VehicleLights", "1"},
         {"MAIN", "GamepadIcons", "Auto"},

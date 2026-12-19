@@ -102,6 +102,8 @@
   "MAIN.TextLanguage.description": "Language of the blur patch failure notice. The Plugins menu remains in English.",
   "fovfactor": "Field of view",
   "fovfactor.description": "Multiplies the gameplay field of view on top of the widescreen correction. 1.0 is the original framing; higher is wider. Cutscenes are not changed.",
+  "subtitlesscale": "Subtitles Size",
+  "subtitlesscale.description": "Size of the subtitles. The original size is 1.0.",
   "auto": "Auto",
   "hudaspect": "HUD aspect ratio",
   "hudaspect.description": "Keeps the HUD inside a centered box of this aspect ratio (for example 16:9 on an ultrawide screen). Auto uses the whole screen.",

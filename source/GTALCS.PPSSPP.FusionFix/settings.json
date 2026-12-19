@@ -261,6 +261,19 @@
       "step": 0.05
     },
     {
+      "id": "MAIN.SubtitlesScale",
+      "type": "float",
+      "default": 1.0,
+      "label": "@subtitlesscale",
+      "description": "@subtitlesscale.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "min": 0.5,
+      "max": 2.0,
+      "step": 0.05
+    },
+    {
       "id": "MAIN.CutsceneBorders",
       "type": "choice",
       "default": 3,

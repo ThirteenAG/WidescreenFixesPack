@@ -43,6 +43,7 @@ void ReadSettings()
     settings.lockRadioStation=inireader.ReadBoolean("MAIN","LockRadioStation",0);
     float fov=inireader.ReadFloat("MAIN","FOVFactor",1);
     settings.fov=fov>0 ? bounded(fov,0.5f,2.0f,1) : 1;
+    settings.subtitles=bounded(inireader.ReadFloat("MAIN","SubtitlesScale",1),0.5f,2.0f,1);
     settings.cutsceneBorders=int(bounded(inireader.ReadFloat("MAIN","CutsceneBorders",3),0,3,3));
     char icons[16]{};
     const char* selectedIcons = inireader.ReadString("MAIN", "GamepadIcons", "Auto", icons, sizeof(icons));
@@ -114,6 +115,7 @@ extern "C" int module_start(SceSize,void*) {
         {"RADAR", "RadarScale", "0.83"},
         {"MPRADAR", "RadarScale", "0.63"},
         {"MAIN", "FOVFactor", "1.0"},
+        {"MAIN", "SubtitlesScale", "1.0"},
         {"MAIN", "CutsceneBorders", "3"},
         {"MAIN", "GamepadIcons", "Auto"},
         {"MAIN", "VehicleLights", "1"},

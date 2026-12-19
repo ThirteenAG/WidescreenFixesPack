@@ -28,6 +28,7 @@ inline constexpr console::ps2settings::Value defaults[] = {
     {"MAIN", "GamepadCameraSpeed", "1.0"},
     {"MAIN", "InvertGamepadY", "0"},
     {"MAIN", "LockRadioStation", "0"},
+    {"MAIN", "SubtitlesScale", "1.0"},
 };
 inline console::ps2settings::Value values[sizeof(defaults) / sizeof(*defaults)];
 inline float Number(unsigned index, float fallback, float minimum, float maximum) {

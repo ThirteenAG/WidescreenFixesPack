@@ -102,6 +102,8 @@
   "MAIN.TextLanguage.description": "Lingua dell'avviso di errore del filtro sfocatura. Il menu Plugin resta in inglese.",
   "fovfactor": "Campo visivo",
   "fovfactor.description": "Moltiplica il campo visivo in gioco oltre alla correzione widescreen. 1.0 è l'inquadratura originale; valori più alti allargano la vista. I filmati non cambiano.",
+  "subtitlesscale": "Dimensione sottotitoli",
+  "subtitlesscale.description": "Dimensione dei sottotitoli. La dimensione originale è 1.0.",
   "auto": "Auto",
   "hudaspect": "Proporzioni HUD",
   "hudaspect.description": "Mantiene l'HUD in un'area centrata di queste proporzioni (ad esempio 16:9 su uno schermo ultrawide). Auto usa tutto lo schermo.",

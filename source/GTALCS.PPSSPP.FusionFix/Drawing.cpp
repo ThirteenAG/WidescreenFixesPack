@@ -1,8 +1,10 @@
 #include "Game.hpp"
 #include "Shared/Console/PatchNotice.hpp"
 #include "TextDrawing.hpp"
+#include "SubtitleText.hpp"
 #include "MenuFont.hpp"
 #include "MenuFrontend.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
 namespace lcsws {
@@ -11,11 +13,38 @@ bool inHud = false;
 // Text of the crosshair section is laid out like the rest of the centred text.
 bool Centered() { return Drawing::anchor == Anchor::Center || Drawing::anchor == Anchor::Aim; }
 SafetyMipsInline printHook;
+bool subtitlesAvailable;
+// Subtitles are laid out by the game at their new size, so lines wrap in the original width.
+// They grow downwards from their first line and move up only when they would pass the screen's
+// bottom margin, or the original bottom when that was lower already.
+float SubtitleBottom(const uint16_t* text, float x, float y)
+{
+    console::Rect rect{};
+    injector::cstd<void(console::Rect*, const uint16_t*, float, float)>::call(subtitle_text::profile.get<0x08A57954>(), &rect, text, x, y);
+    return rect.bottom;
+}
 int PrintText(const uint16_t* text, void* lines, float x, float y)
 {
     const bool topLeft = inHud && Centered() && x <= 80.0f && y <= 64.0f;
     Drawing::Scope scope(topLeft ? Anchor::TopLeft : Drawing::anchor);
-    return printHook.call<int>(text, lines, x, y);
+    if (!subtitlesAvailable || settings.subtitles == 1.0f ||
+        text != reinterpret_cast<const uint16_t*>(subtitle_text::profile.get<0x08E4DBC0>()))
+    {
+        return printHook.call<int>(text, lines, x, y);
+    }
+    auto* scale = reinterpret_cast<float*>(subtitle_text::profile.get<0x08B8ED68>() + 4);
+    const float scaleX = scale[0], scaleY = scale[1];
+    const float original = SubtitleBottom(text, x, y);
+    scale[0] = scaleX * settings.subtitles;
+    scale[1] = scaleY * settings.subtitles;
+    const float bottom = SubtitleBottom(text, x, y);
+    const float limit = std::max(original, 268.0f);
+    if (bottom > limit)
+        y -= bottom - limit;
+    const int result = printHook.call<int>(text, lines, x, y);
+    scale[0] = scaleX;
+    scale[1] = scaleY;
+    return result;
 }
 template<uintptr_t Reference, Anchor Mode, class Signature=void()>
 void Phase() { console::portable::StoryDrawPhase<Drawing,Reference,Mode,Signature>::Install(Address<Reference>()); }
@@ -256,6 +285,10 @@ void InstallDrawing() {
     {
         // The complete print call includes its background and every queued
         // line; they must share the same top-left transform.
+        subtitlesAvailable = subtitle_text::profile.initialize({pattern.text_addr,
+            reinterpret_cast<const uint8_t*>(pattern.text_addr), pattern.text_size, console::portable::gameGP});
+        if (!subtitlesAvailable)
+            logger.Write("Subtitle size unavailable: unsupported subtitle drawing code.\n");
         printHook = safetymips::create_inline(menu_font::profile.get<0x08A56AD4>(), PrintText);
         boundaries[5]=safetymips::create_mid<&QueuedText>(Address<0x8A569A0>());
         letterLine=reinterpret_cast<const uint32_t*>(text_drawing::profile.get<0x08E55980>());

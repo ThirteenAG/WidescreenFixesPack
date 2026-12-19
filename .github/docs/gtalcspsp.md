@@ -15,6 +15,7 @@
 - **Widescreen** - Matches the display shape selected in PPSSPP. You can also choose an aspect ratio in FusionFixHub.
 - **Field of view** - Widens the gameplay view for your screen. Gameplay FOV ranges from 0.5 to 2.0. The gameplay FOV multiplier does not change cutscenes.
 - **HUD** - Adjust the HUD, radar and multiplayer radar sizes separately. HUD Aspect Ratio Constraint keeps the HUD inside a centered area, or uses the whole screen with Auto. Both radars keep their native anchor inside that area.
+- **Subtitles size** - Subtitles Size (0.5–2.0) changes the size of the subtitles. They stay centered and wrap to more lines when larger; 1.0 is the original size.
 - **Menu artwork** - Keeps its proportions with black bars at the sides when needed.
 - **Cutscene borders** - Choose Off, Letterbox, Pillarbox or Both. Letterbox adds top and bottom bars on narrower screens; Pillarbox adds side bars on wider screens.
 - **Videos** - The logo and title videos keep their proportions, with black bars at the sides on wider screens and above and below on narrower ones. Loading acceleration stops while videos play.
@@ -55,7 +56,7 @@ https://user-images.githubusercontent.com/4904157/218305955-3a8a244f-aae8-456b-a
 
 ## Settings
 
-The settings are stored in `memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/GTALCS.PPSSPP.FusionFix.cfg`, created on the first start. Change them in FusionFixHub, on fusionfix.io, or in the game: the Display menu has one **Plugins** entry that opens this fix's page. It has its preset (Vanilla, Recommended, Enhanced), Display and Camera (HUD, radar and multiplayer radar size, field of view, cutscene borders and hold vehicle camera), Layout (aspect override and HUD constraint), Game and Controls (with vehicle lights), and Restore Defaults. Menu changes are saved when the menu closes. Skip intro, modern controls and vehicle lights need a restart. Other changed cfg values are read during gameplay, including after loading a PPSSPP save state. Restart after installing an updated plugin before making new save states: old states contain the older plugin code.
+The settings are stored in `memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/GTALCS.PPSSPP.FusionFix.cfg`, created on the first start. Change them in FusionFixHub, on fusionfix.io, or in the game: the Display menu has one **Plugins** entry that opens this fix's page. It has its preset (Vanilla, Recommended, Enhanced), Display and Camera (HUD, radar and multiplayer radar size, subtitles size, field of view, cutscene borders and hold vehicle camera), Layout (aspect override and HUD constraint), Game and Controls (with vehicle lights), and Restore Defaults. Menu changes are saved when the menu closes. Skip intro, modern controls and vehicle lights need a restart. Other changed cfg values are read during gameplay, including after loading a PPSSPP save state. Restart after installing an updated plugin before making new save states: old states contain the older plugin code.
 
 - **Presets** - Vanilla keeps the original look (HUD, radar and multiplayer radar at full size, cutscene letterbox, original controller icons, intros, normal loading and no vehicle lights); the Vanilla preset also uses the original control scheme. Recommended is the default; Enhanced adds 60 FPS and Hold vehicle camera. The in-game presets keep your HUD box. Restore Defaults resets all settings.
 

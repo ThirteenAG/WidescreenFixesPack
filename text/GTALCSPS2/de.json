@@ -102,6 +102,8 @@
   "MAIN.TextLanguage.description": "Sprache des Hinweises bei einem Fehler des Unschärfe-Patches. Das Plugins-Menü bleibt auf Englisch.",
   "fovfactor": "Sichtfeld",
   "fovfactor.description": "Multipliziert das Sichtfeld im Spiel zusätzlich zur Breitbildkorrektur. 1.0 ist der Originalausschnitt; höher ist weiter. Zwischensequenzen bleiben unverändert.",
+  "subtitlesscale": "Untertitelgröße",
+  "subtitlesscale.description": "Größe der Untertitel. Die Originalgröße ist 1.0.",
   "auto": "Auto",
   "hudaspect": "HUD-Seitenverhältnis",
   "hudaspect.description": "Hält das HUD in einer zentrierten Fläche dieses Seitenverhältnisses (etwa 16:9 auf einem Ultrawide-Bildschirm). Auto nutzt den ganzen Bildschirm.",

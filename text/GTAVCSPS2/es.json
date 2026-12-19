@@ -105,6 +105,8 @@
   "MAIN.TextLanguage.description": "Idioma del aviso de error del parche de 60 FPS.",
   "fovfactor": "Campo de visión",
   "fovfactor.description": "Multiplica el campo de visión en juego además de la corrección panorámica. 1.0 es el encuadre original; valores mayores amplían la vista. Las cinemáticas no cambian.",
+  "subtitlesscale": "Tamaño de los subtítulos",
+  "subtitlesscale.description": "Tamaño de los subtítulos. El tamaño original es 1.0.",
   "auto": "Auto",
   "hudaspect": "Proporción del HUD",
   "hudaspect.description": "Mantiene el HUD en un área centrada de esta proporción (por ejemplo 16:9 en una pantalla ultrapanorámica). Auto usa toda la pantalla.",

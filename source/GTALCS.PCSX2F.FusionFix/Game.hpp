@@ -42,6 +42,8 @@ struct Settings {
     bool holdVehicleCamera = false;
     // MAIN.LockRadioStation: vehicles play the station the player listened to last.
     bool lockRadioStation = false;
+    // MAIN.SubtitlesScale: size of the subtitles against the original.
+    float subtitlesScale = 1.0f;
 };
 inline Settings settings;
 namespace address {

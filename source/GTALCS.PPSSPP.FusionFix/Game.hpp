@@ -17,6 +17,8 @@ struct Settings {
     bool holdVehicleCamera = false;
     int fps = 0;
     float fov = 1.0f;
+    // MAIN.SubtitlesScale: size of the subtitles against the original.
+    float subtitles = 1.0f;
     // MAIN.CutsceneBorders: 0 off, 1 letterbox, 2 pillarbox, 3 both.
     int cutsceneBorders = 3;
     int icons = 8;

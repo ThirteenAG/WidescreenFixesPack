@@ -18,6 +18,34 @@ void Phase() { HudPhase<Address, Mode, Signature>::Install(); }
 std::array<SafetyMipsMid, 5> boundaries;
 SafetyMipsMid advance;
 pcsx2::GameFunction<float(int, int)> rawWidth;
+safetymips::GameInline<uint64_t(const uint16_t*, int*, float, float)> printString;
+pcsx2::GameFunction<uint64_t(Rect*, const uint16_t*, float, float)> textRect;
+
+// CHud's subtitles (0x669250) are laid out by the game at their new size, so lines wrap in the
+// original width. They grow downwards from their first line and move up only when they would
+// pass the screen's bottom margin, or the original bottom when that was lower already.
+float SubtitleBottom(const uint16_t* text, float x, float y) {
+    Rect rect{};
+    textRect(&rect, text, x, y);
+    return rect.bottom;
+}
+uint64_t PrintString(const uint16_t* text, int* lines, float x, float y) {
+    if (settings.subtitlesScale == 1.0f || reinterpret_cast<uintptr_t>(text) != 0x669250)
+        return printString.call(text, lines, x, y);
+    // CFont::Details: glyph width and height scales.
+    auto* scale = reinterpret_cast<float*>(0x4083B4);
+    const float scaleX = scale[0], scaleY = scale[1];
+    const float original = SubtitleBottom(text, x, y);
+    scale[0] = scaleX * settings.subtitlesScale;
+    scale[1] = scaleY * settings.subtitlesScale;
+    const float bottom = SubtitleBottom(text, x, y);
+    const float limit = original > 268.0f ? original : 268.0f;
+    if (bottom > limit) y -= bottom - limit;
+    const auto result = printString.call(text, lines, x, y);
+    scale[0] = scaleX;
+    scale[1] = scaleY;
+    return result;
+}
 
 // Every font record appended since the last flush, with its native glyph-width
 // scale and the horizontal compression applied below (1 when none). The queue
@@ -117,6 +145,8 @@ void InstallHud() {
     boundaries[4] = safetymips::create_mid<&QueuedText>(0x165720);
     rawWidth.bind(0x1670B0);
     advance = safetymips::create_mid<&GlyphAdvance>(0x165378);
+    printString = safetymips::create_inline_game(0x1658F8, PrintString); // CFont::PrintString
+    textRect.bind(0x165F40); // CFont::GetTextRect
 
     // The widescreen weapon icon is 48.6 wide, 20% wider than the 4:3 one (54) looks.
     // 40.5 has the same proportions; the center stays at 444.3.

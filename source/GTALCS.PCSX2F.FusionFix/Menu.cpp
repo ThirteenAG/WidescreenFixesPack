@@ -42,7 +42,7 @@ enum Option : int16_t {
     FieldOfView, HudAspect, SkipIntro, GamepadIcons, ModernControls, PadCameraSpeed, InvertPad, HoldCamera, OptionEnd,
     BindingRow = 0x78, BindingEnd = 0x82,
     // Rows of the plugin list and the fix's page.
-    FixOptions = 0x88, FixDefaults, VehicleLights, LockRadio, PluginEnd
+    FixOptions = 0x88, FixDefaults, VehicleLights, LockRadio, SubtitlesSize, PluginEnd
 };
 constexpr unsigned bindingsPerPage = BindingEnd - BindingRow;
 constexpr unsigned optionCount = OptionEnd - FrameRate;
@@ -55,8 +55,8 @@ constexpr char captions[optionCount][28] = {"FRAME RATE:", "PLUGINS", "HUD SIZE"
     "NEXT PAGE", "RESET TO DEFAULTS", "", "BLUR EFFECT", "PRESET", "APPLY PRESET", "FIELD OF VIEW", "HUD ASPECT RATIO",
     "SKIP INTRO", "BUTTON ICONS", "MODERN CONTROLS", "PAD CAMERA SPEED", "INVERT PAD Y", "HOLD VEHICLE CAMERA"};
 constexpr unsigned pluginRowCount = PluginEnd - FixOptions;
-constexpr char pluginKeys[pluginRowCount][8] = {"WF_FIX", "WF_FDEF", "WF_VLIT", "WF_RAD"};
-constexpr char pluginCaptions[pluginRowCount][28] = {"FUSION FIX", "RESTORE DEFAULTS", "VEHICLE LIGHTS", "KEEP RADIO STATION"};
+constexpr char pluginKeys[pluginRowCount][8] = {"WF_FIX", "WF_FDEF", "WF_VLIT", "WF_RAD", "WF_SUBS"};
+constexpr char pluginCaptions[pluginRowCount][28] = {"FUSION FIX", "RESTORE DEFAULTS", "VEHICLE LIGHTS", "KEEP RADIO STATION", "SUBTITLES SIZE"};
 // One line of help per row, shown under the menu (empty: none).
 constexpr const char* optionHelp[optionCount] = {
     "Runs the game at 60 frames per second.",
@@ -89,6 +89,7 @@ constexpr const char* pluginHelp[pluginRowCount] = {
     "Puts this page back to its recommended values.",
     "Lit headlights, tail, brake and reverse lights.",
     "Vehicles play the station you listened to last.",
+    "Size of the subtitles, from half to twice the original size.",
 };
 constexpr const char* iconNames[] = {"AUTO", "XBOX", "PLAYSTATION 2", "NINTENDO"};
 constexpr const char* hudAspectNames[] = {"AUTO", "4:3", "16:9", "21:9", "32:9"};
@@ -142,7 +143,7 @@ bool Centered(int action) {
     return action == MoreOptions || action == PcMenu || action == BindingsMenu || action == NextPage ||
         action == ResetBindings || action == Back || action == FixOptions;
 }
-bool Slider(int action) { return action == HudSize || action == MouseSensitivity || action == FieldOfView || action == PadCameraSpeed; }
+bool Slider(int action) { return action == HudSize || action == MouseSensitivity || action == FieldOfView || action == PadCameraSpeed || action == SubtitlesSize; }
 
 struct ActionList {
     Act list[console::stories::ActionCount]{};
@@ -246,11 +247,11 @@ void Write(Extension& extension) {
     } else if (extension.mode == 5 && onDisplay) {
         // 15 rows, the last one above the help line (y 236).
         int16_t y = 36;
-        for (int option : {Preset, ApplyPreset, FrameRate, FieldOfView, HudSize, HudAspect, CutsceneBorders, Blur, FastLoading,
-                           SkipIntro, VehicleLights, GamepadIcons, PcMenu, FixDefaults, Back}) { add(Row(option, y, displayScreen)); y += 13; }
+        for (int option : {Preset, ApplyPreset, FrameRate, FieldOfView, HudSize, HudAspect, SubtitlesSize, CutsceneBorders, Blur, FastLoading,
+                           SkipIntro, VehicleLights, PcMenu, FixDefaults, Back}) { add(Row(option, y, displayScreen)); y += 13; }
     } else if (extension.mode == 1 || extension.mode == 3) {
         int16_t y = 30;
-        for (int option : {ModernControls, PadCameraSpeed, InvertPad, HoldCamera, PcControls, MouseSensitivity, InvertMouse, BindingsMenu, Back}) {
+        for (int option : {ModernControls, PadCameraSpeed, InvertPad, HoldCamera, GamepadIcons, PcControls, MouseSensitivity, InvertMouse, BindingsMenu, Back}) {
             add(Row(option, y, extension.index));
             y += 18;
         }
@@ -332,6 +333,7 @@ int Value(int option) {
     switch (option) {
     case FrameRate: return settings.sixtyFPS;
     case HudSize: return int(settings.hudScale * 100.0f + 0.5f);
+    case SubtitlesSize: return int(settings.subtitlesScale * 100.0f + 0.5f);
     case CutsceneBorders: return settings.cutsceneBorders;
     case FastLoading: return settings.unthrottle;
     case PcControls: return settings.pcControls;
@@ -388,6 +390,7 @@ void TrackChanges(const Settings& previous)
     if (settings.padCameraSpeed != previous.padCameraSpeed) dirtyOptions |= OptionBit(PadCameraSpeed);
     if (settings.invertPad != previous.invertPad) dirtyOptions |= OptionBit(InvertPad);
     if (settings.holdVehicleCamera != previous.holdVehicleCamera) dirtyOptions |= OptionBit(HoldCamera);
+    if (settings.subtitlesScale != previous.subtitlesScale) dirtyOptions |= OptionBit(SubtitlesSize);
 }
 void SetPageValues(const PresetValues& preset)
 {
@@ -422,7 +425,8 @@ bool DefaultsMatch()
 {
     constexpr Settings defaults{};
     return PageMatches(presetValues[recommendedPreset]) && settings.fovFactor == defaults.fovFactor &&
-        settings.hudScale == defaults.hudScale && settings.hudAspect == defaults.hudAspect;
+        settings.hudScale == defaults.hudScale && settings.hudAspect == defaults.hudAspect &&
+        settings.subtitlesScale == defaults.subtitlesScale;
 }
 void RestoreDefaults()
 {
@@ -433,6 +437,7 @@ void RestoreDefaults()
     settings.fovFactor = defaults.fovFactor;
     settings.hudScale = defaults.hudScale;
     settings.hudAspect = defaults.hudAspect;
+    settings.subtitlesScale = defaults.subtitlesScale;
     SetPageValues(presetValues[recommendedPreset]);
     TrackChanges(previous);
     shownPreset = MatchingPreset();
@@ -474,6 +479,12 @@ void Adjust(int option, int direction) {
         int percent = Value(FieldOfView) + (direction > 0 ? 5 : -5);
         percent = (percent + 2) / 5 * 5;
         settings.fovFactor = console::bounded(percent * 0.01f, 0.5f, 2.0f, 1.0f);
+        break;
+    }
+    case SubtitlesSize: {
+        int percent = Value(SubtitlesSize) + (direction > 0 ? 5 : -5);
+        percent = (percent + 2) / 5 * 5;
+        settings.subtitlesScale = console::bounded(percent * 0.01f, 0.5f, 2.0f, 1.0f);
         break;
     }
     case HudAspect: {
@@ -616,7 +627,7 @@ void DrawValue(SafetyMipsContext& regs) {
     } else if (Slider(action)) {
         if (pass) {
             const float value = action == HudSize ? (Value(HudSize) - 50) * 0.01f
-                : action == FieldOfView ? (Value(FieldOfView) - 50) / 150.0f
+                : action == FieldOfView || action == SubtitlesSize ? (Value(action) - 50) / 150.0f
                 : action == PadCameraSpeed ? (Value(PadCameraSpeed) - 25) / 375.0f : (Value(MouseSensitivity) - mouseSensitivityMinimum) /
                     float(mouseSensitivityMaximum - mouseSensitivityMinimum);
             DrawBars(Menu(), focused, float(entry.x + 12), float(entry.y - 1), console::bounded(value, 0.0f, 1.0f, 0.5f));
@@ -799,6 +810,8 @@ void Save() {
     set(Blur, "MAIN", "DisableBlur", settings.disableBlur ? "1" : "0");
     console::decimal(number, settings.fovFactor, 2);
     set(FieldOfView, "MAIN", "FOVFactor", number);
+    console::decimal(number, settings.subtitlesScale, 2);
+    set(SubtitlesSize, "MAIN", "SubtitlesScale", number);
     const int aspect = HudAspectIndex();
     if (aspect >= 0) set(HudAspect, "MAIN", "HudAspectRatioConstraint", aspect == 0 ? "Auto" : hudAspectNames[aspect]);
     set(SkipIntro, "MAIN", "SkipIntro", settings.skipIntro ? "1" : "0");

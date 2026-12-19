@@ -35,6 +35,8 @@
   "MAIN.TextLanguage.description": "Sprache des Plugins-Menüs im Spiel (vorerst nur Englisch). Nach einer Änderung Plugins schließen und erneut öffnen.",
   "fovfactor": "Sichtfeld",
   "fovfactor.description": "Multipliziert das Sichtfeld im Spiel zusätzlich zur Breitbildkorrektur. 1.0 ist der Originalausschnitt; höher ist weiter. Zwischensequenzen bleiben unverändert.",
+  "subtitlesscale": "Untertitelgröße",
+  "subtitlesscale.description": "Größe der Untertitel. Die Originalgröße ist 1.0.",
   "auto": "Auto",
   "hudaspect": "HUD-Seitenverhältnis",
   "hudaspect.description": "Hält das HUD in einer zentrierten Fläche dieses Seitenverhältnisses (etwa 16:9 auf einem Ultrawide-Bildschirm). Auto nutzt den ganzen Bildschirm.",

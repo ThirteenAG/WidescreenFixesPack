@@ -1,4 +1,6 @@
 #include "Game.hpp"
+#include "SubtitleText.hpp"
+#include <algorithm>
 #include <array>
 namespace vcsws {
 namespace {
@@ -14,6 +16,48 @@ void DrawFocusedImage(void* item) { ImageBackground(item); focusedImageHook.call
 template<uintptr_t Reference, Anchor Mode, class Signature=void()>
 void Phase() { console::portable::StoryDrawPhase<Drawing,Reference,Mode,Signature>::Install(Address<Reference>()); }
 
+// Subtitles are laid out by the game at their new size, so lines wrap in the original width.
+// They grow downwards from their first line and move up only when they would pass the screen's
+// bottom margin, or the original bottom when that was lower already.
+injector::hook_back<void(const uint16_t*, int, int)> printSubtitleHooks[2];
+template<class Signature, class... Args> auto Font(uintptr_t function, Args... args)
+{
+    return injector::cstd<Signature>::call(function, args...);
+}
+float SubtitleBottom(const uint16_t* text, const console::Rect& rect, int wrap)
+{
+    using namespace subtitle_text;
+    // The first line starts where CHud centres it, as in cFontSystem::PrintText.
+    int characters = 0;
+    const int width = Font<int(const uint16_t*, int*, int, const console::Rect*, bool)>(profile.get<0x08B0C660>(), text, &characters, int(rect.left), &rect, wrap != 0);
+    const int left = int((rect.right - rect.left) * 0.5f - float(width / 2) + rect.left);
+    const int lines = Font<int(const uint16_t*, int, const console::Rect*, uint8_t)>(profile.get<0x08B0C6DC>(), text, left, &rect, uint8_t(wrap));
+    return rect.top + float(lines) * Font<float()>(profile.get<0x08B0C580>());
+}
+template<unsigned Site> void PrintSubtitles(const uint16_t* text, int x, int y)
+{
+    using namespace subtitle_text;
+    if (settings.subtitles == 1.0f)
+    {
+        printSubtitleHooks[Site].fun(text, x, y);
+        return;
+    }
+    auto& rect = *Font<console::Rect*()>(profile.get<0x08B0C508>());
+    const console::Rect original = rect;
+    const int wrap = Font<uint8_t()>(profile.get<0x08B0C518>());
+    const float scale = Font<float()>(profile.get<0x08B0C554>());
+    const float originalBottom = SubtitleBottom(text, rect, wrap);
+    Font<void(float)>(profile.get<0x08B0C520>(), scale * settings.subtitles);
+    const float bottom = SubtitleBottom(text, rect, wrap);
+    const float limit = std::max(originalBottom, 268.0f);
+    if (bottom > limit)
+        rect.top -= bottom - limit;
+    // The rectangle also clips the letters.
+    rect.bottom = std::max(rect.bottom, std::min(bottom, limit) + 4.0f);
+    printSubtitleHooks[Site].fun(text, x, y);
+    Font<void(float)>(profile.get<0x08B0C520>(), scale);
+    rect = original;
+}
 // World sprites: CSprite::CalcScreenCoors gives a width for the original 480x272 display.
 SafetyMipsInline screenCoorsHook;
 SafetyMipsMid rotateSpriteHook, lockOnTriangleHook, lockOnSpriteHook;
@@ -140,5 +184,15 @@ void InstallDrawing() {
     Phase<0x88F6E68,Anchor::World,void()>();
     Phase<0x8A18294,Anchor::World,void()>();
     Phase<0x89c5cfc,Anchor::None,void(void*)>();
+    if (subtitle_text::profile.initialize({pattern.text_addr,
+        reinterpret_cast<const uint8_t*>(pattern.text_addr), pattern.text_size, console::portable::gameGP}))
+    {
+        printSubtitleHooks[0].fun = injector::MakeCALL(subtitle_text::profile.get<0x089BC688>(), PrintSubtitles<0>).get();
+        printSubtitleHooks[1].fun = injector::MakeCALL(subtitle_text::profile.get<0x089BC800>(), PrintSubtitles<1>).get();
+    }
+    else
+    {
+        logger.Write("Subtitle size unavailable: unsupported subtitle drawing code.\n");
+    }
 }
 }

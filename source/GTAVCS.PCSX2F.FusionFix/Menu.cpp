@@ -44,7 +44,7 @@ enum Option { HudSize = 0x100, FastLoading, MouseSensitivity, InvertMouse, Frame
     DisplayOptions, ControlOptions, Bindings, NextBindings, Back, CutsceneBorders,
     PcControls, ResetBindings, Preset, ApplyPreset, VehicleLights, FixPage, FixDefaults,
     FieldOfView, HudAspect, SkipIntro, ModernControls, GamepadIcons, HoldCamera,
-    PadCameraSpeed, InvertPad, LockRadio, OptionEnd, Binding = 0x200 };
+    PadCameraSpeed, InvertPad, LockRadio, SubtitlesSize, OptionEnd, Binding = 0x200 };
 constexpr unsigned widgetCount = OptionEnd - HudSize;
 constexpr unsigned maxItems = 32, maxPages = 4;
 constexpr char keys[4][16] = {"WF_HUD_SIZE", "WF_FAST_LOADING", "WF_MOUSE_SPEED", "WF_INVERT_MOUSE"};
@@ -53,12 +53,12 @@ constexpr unsigned extraCount = OptionEnd - FrameRate;
 constexpr char extraKeys[extraCount][20] = {"WF_FRAME_RATE", "WF_DISPLAY_OPTIONS", "WF_CONTROL_OPTIONS", "WF_BINDINGS",
     "WF_NEXT_BINDINGS", "WF_BACK", "WF_CUTSCENE_BORDERS", "WF_PC_CONTROLS", "WF_RESET_BINDINGS", "WF_PRESET", "WF_APPLY_PRESET", "WF_LIGHTS",
     "WF_FIX_PAGE", "WF_FIX_DEFAULTS", "WF_FOV", "WF_HUD_ASPECT", "WF_SKIP_INTRO", "WF_MODERN", "WF_ICONS", "WF_HOLD_CAMERA",
-    "WF_PAD_CAMERA", "WF_INVERT_PAD", "WF_LOCK_RADIO"};
+    "WF_PAD_CAMERA", "WF_INVERT_PAD", "WF_LOCK_RADIO", "WF_SUBTITLES"};
 constexpr char16_t extraText[extraCount][24] = {u"Frame rate", u"Plugins", u"Controls", u"Key bindings",
     u"Next page", u"Back", u"Cutscene borders", u"Keyboard and mouse", u"Reset to defaults", u"Preset", u"Apply preset",
     u"Vehicle lights", u"Fusion Fix", u"Restore defaults", u"Field of view", u"HUD aspect ratio",
     u"Skip intro", u"Modern controls", u"Button icons", u"Hold vehicle camera",
-    u"Pad camera speed", u"Invert pad Y", u"Keep radio station"};
+    u"Pad camera speed", u"Invert pad Y", u"Keep radio station", u"Subtitles size"};
 // One line of help per row, shown under the menu (nullptr: none).
 const char* Help(unsigned option) {
     switch (option) {
@@ -88,6 +88,7 @@ const char* Help(unsigned option) {
     case PadCameraSpeed: return "Speed of the right stick camera.";
     case InvertPad: return "Inverts the vertical right stick camera.";
     case LockRadio: return "Vehicles play the station you listened to last.";
+    case SubtitlesSize: return "Size of the subtitles, from half to twice the original size.";
     default: return nullptr;
     }
 }
@@ -139,7 +140,8 @@ bool IsAction(unsigned option) {
 }
 bool IsSlider(unsigned option)
 {
-    return option == HudSize || option == MouseSensitivity || option == FieldOfView || option == PadCameraSpeed;
+    return option == HudSize || option == MouseSensitivity || option == FieldOfView || option == PadCameraSpeed ||
+        option == SubtitlesSize;
 }
 
 // Rebindable actions of this game, in menu order.
@@ -223,6 +225,7 @@ void TrackChanges(const Settings& previous)
     if (settings.invertPad != previous.invertPad) dirtyOptions |= OptionBit(InvertPad);
     if (settings.modernControls != previous.modernControls) dirtyOptions |= OptionBit(ModernControls);
     if (settings.lockRadioStation != previous.lockRadioStation) dirtyOptions |= OptionBit(LockRadio);
+    if (settings.subtitlesScale != previous.subtitlesScale) dirtyOptions |= OptionBit(SubtitlesSize);
 }
 void SetPageValues(const PresetValues& preset)
 {
@@ -255,7 +258,8 @@ bool RestoreDefaults()
 {
     constexpr Settings defaults{};
     if (PageMatches(presetValues[recommendedPreset]) && settings.fovFactor == defaults.fovFactor &&
-        settings.hudScale == defaults.hudScale && settings.hudAspect == defaults.hudAspect)
+        settings.hudScale == defaults.hudScale && settings.hudAspect == defaults.hudAspect &&
+        settings.subtitlesScale == defaults.subtitlesScale)
     {
         confirmDefaults = false;
         return false;
@@ -266,6 +270,7 @@ bool RestoreDefaults()
     settings.fovFactor = defaults.fovFactor;
     settings.hudScale = defaults.hudScale;
     settings.hudAspect = defaults.hudAspect;
+    settings.subtitlesScale = defaults.subtitlesScale;
     SetPageValues(presetValues[recommendedPreset]);
     TrackChanges(previous);
     confirmDefaults = false;
@@ -321,6 +326,7 @@ int Value(unsigned option) {
     case Preset: return selectedPreset;
     case VehicleLights: return settings.vehicleLights;
     case FieldOfView: return int(settings.fovFactor * 100.0f + 0.5f);
+    case SubtitlesSize: return int(settings.subtitlesScale * 100.0f + 0.5f);
     case HudAspect: {
         for (int i = 0; i < customRatio; ++i)
             if (std::fabs(settings.hudAspect - hudAspectValues[i]) < 0.001f) return i;
@@ -363,6 +369,8 @@ void SetValue(MenuItem* item, int value) {
     case FrameRate: settings.sixtyFPS = value != 0; ApplyFrameRate(); break;
     case CutsceneBorders: settings.cutsceneBorders = value >= 0 && value <= 3 ? value : 3; break;
     case FieldOfView: settings.fovFactor = console::bounded(value * 0.01f, 0.5f, 2.0f, 1.0f); break;
+    // The native slider truncates its position, so the value snaps back to its 0.05 step.
+    case SubtitlesSize: settings.subtitlesScale = console::bounded((value + 2) / 5 * 0.05f, 0.5f, 2.0f, 1.0f); break;
     case HudAspect:
         if (value == customRatio) return;
         settings.hudAspect = hudAspectValues[value >= 0 && value < customRatio ? value : 0];
@@ -486,10 +494,10 @@ void InitializeWidget(Widget& widget, const Widget& prototype, unsigned option, 
     // input hook below instead of invoking those aliased actions.
     std::memset(widget.item.actions, 0, sizeof(widget.item.actions));
     if (slider) {
-        widget.slider.minimum = option == HudSize || option == FieldOfView ? 50 : option == PadCameraSpeed ? 25 : 1;
+        widget.slider.minimum = option == HudSize || option == FieldOfView || option == SubtitlesSize ? 50 : option == PadCameraSpeed ? 25 : 1;
         widget.slider.maximum = option == HudSize ? 150 : option == PadCameraSpeed ? 400 : 200;
-        // Pad camera speed moves in 0.25 steps, so 1.0 stays reachable.
-        widget.slider.steps = option == PadCameraSpeed ? 15 : prototype.slider.steps;
+        // Pad camera speed moves in 0.25 steps and subtitles size in 0.05 steps, so 1.0 stays reachable.
+        widget.slider.steps = option == PadCameraSpeed ? 15 : option == SubtitlesSize ? 30 : prototype.slider.steps;
         widget.slider.value = float(Value(option)-widget.slider.minimum) / float(widget.slider.maximum-widget.slider.minimum);
     } else {
         widget.toggle.index = widget.toggle.previous = uint8_t(Value(option));
@@ -538,11 +546,12 @@ void OpenSubmenu(PageExtension& extension, unsigned mode) {
         if (BindingPages() > 1) option(NextBindings);
         option(ResetBindings);
     } else if (mode == 3) {
-        option(ModernControls); option(PadCameraSpeed); option(InvertPad); option(HoldCamera); option(PcControls); option(MouseSensitivity); option(InvertMouse); option(Bindings);
+        option(ModernControls); option(PadCameraSpeed); option(InvertPad); option(HoldCamera); option(GamepadIcons);
+        option(PcControls); option(MouseSensitivity); option(InvertMouse); option(Bindings);
     } else if (mode == 5) {
         option(Preset); option(ApplyPreset); option(FrameRate); option(FieldOfView); option(HudSize); option(HudAspect);
-        option(CutsceneBorders); option(FastLoading); option(SkipIntro); option(VehicleLights); option(LockRadio);
-        option(GamepadIcons); option(ControlOptions); option(FixDefaults);
+        option(SubtitlesSize); option(CutsceneBorders); option(FastLoading); option(SkipIntro); option(VehicleLights);
+        option(LockRadio); option(ControlOptions); option(FixDefaults);
     } else {
         // The plugin list.
         option(FixPage);
@@ -828,6 +837,8 @@ void SaveSettings() {
     set(InvertMouse, "MAIN", "InvertMouseY", settings.invertMouse ? "1" : "0");
     console::decimal(number, settings.fovFactor, 2);
     set(FieldOfView, "MAIN", "FOVFactor", number);
+    console::decimal(number, settings.subtitlesScale, 2);
+    set(SubtitlesSize, "MAIN", "SubtitlesScale", number);
     int aspect = -1;
     for (int i = 0; i < 5; ++i) if (std::fabs(settings.hudAspect - hudAspectValues[i]) < 0.001f) aspect = i;
     if (aspect >= 0) {

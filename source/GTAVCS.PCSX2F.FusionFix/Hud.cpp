@@ -38,6 +38,64 @@ uint64_t IslandLoadingScreen()
     FrameLimitUnthrottle = settings.unthrottle != 0;
     return islandLoadingScreen.call();
 }
+
+// CHud::DrawSubtitles lays the subtitles out at their new size, so lines wrap in the
+// original width. They grow downwards from their first line and move up only when they
+// would pass the screen's bottom margin, or the original bottom when that was lower already.
+safetymips::GameInline<uint64_t(void*)> drawSubtitles;
+safetymips::GameInline<uint64_t(const uint16_t*, int, int)> printString;
+pcsx2::GameFunction<Rect*()> fontRect;
+pcsx2::GameFunction<int()> fontWrap;
+pcsx2::GameFunction<void(float)> setFontScale;
+pcsx2::GameFunction<float()> fontScale, fontHeight;
+pcsx2::GameFunction<int(const uint16_t*, int*, int, const Rect*, int)> stringWidth;
+pcsx2::GameFunction<int(const uint16_t*, int, const Rect*, int)> wrappedLines;
+bool inSubtitles = false;
+
+float SubtitleBottom(const uint16_t* text, const Rect& rect, int wrap)
+{
+    // The subtitles are centred: the first line starts where the game centres it.
+    int characters = 0;
+    const int width = stringWidth(text, &characters, int(rect.left), &rect, wrap);
+    const int left = int((rect.right - rect.left) * 0.5f - float(width / 2) + rect.left);
+    return rect.top + float(wrappedLines(text, left, &rect, wrap)) * fontHeight();
+}
+
+uint64_t PrintString(const uint16_t* text, int x, int y)
+{
+    if (!inSubtitles || settings.subtitlesScale == 1.0f)
+        return printString.call(text, x, y);
+    auto& rect = *fontRect();
+    const Rect savedRect = rect;
+    const int wrap = fontWrap() & 0xFF;
+    const float scale = fontScale();
+    const float originalBottom = SubtitleBottom(text, rect, wrap);
+    setFontScale(scale * settings.subtitlesScale);
+    const float bottom = SubtitleBottom(text, rect, wrap);
+    const float limit = originalBottom > 268.0f ? originalBottom : 268.0f;
+    if (bottom > limit)
+    {
+        rect.top -= bottom - limit;
+    }
+    // The rectangle also clips the letters.
+    const float shown = (bottom < limit ? bottom : limit) + 4.0f;
+    if (rect.bottom < shown)
+    {
+        rect.bottom = shown;
+    }
+    const auto result = printString.call(text, x, y);
+    setFontScale(scale);
+    rect = savedRect;
+    return result;
+}
+
+uint64_t DrawSubtitles(void* hud)
+{
+    inSubtitles = true;
+    const auto result = drawSubtitles.call(hud);
+    inSubtitles = false;
+    return result;
+}
 }
 void InstallHud() {
     Phase<0x21F348, DrawMode::Center, uint64_t()>(); // Render2DStuff: scripts, empire UI, messages
@@ -71,5 +129,15 @@ void InstallHud() {
 
     loadingScreen = safetymips::create_inline_game(0x21E170, LoadingScreen);
     islandLoadingScreen = safetymips::create_inline_game(0x21E590, IslandLoadingScreen);
+
+    fontRect.bind(0x3F4080); // CFont::GetRect
+    fontWrap.bind(0x3F40A0); // CFont::GetWrap
+    setFontScale.bind(0x3F40B0); // CFont::SetScale
+    fontScale.bind(0x3F4100); // CFont::GetScale
+    fontHeight.bind(0x3F4138); // CFont::GetHeight
+    stringWidth.bind(0x3F4280); // CFont::GetStringWidth
+    wrappedLines.bind(0x3F4308); // CFont::GetNumberLines
+    printString = safetymips::create_inline_game(0x3F3D10, PrintString); // CFont::PrintString
+    drawSubtitles = safetymips::create_inline_game(0x3219E0, DrawSubtitles); // CHud::DrawSubtitles
 }
 }

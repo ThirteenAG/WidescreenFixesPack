@@ -368,6 +368,19 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.SubtitlesScale",
+      "type": "float",
+      "default": 1.0,
+      "label": "@subtitlesscale",
+      "description": "@subtitlesscale.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "min": 0.5,
+      "max": 2.0,
+      "step": 0.05
+    },
+    {
       "id": "BINDINGS.Forward",
       "type": "string",
       "default": "W",

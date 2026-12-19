@@ -53,6 +53,7 @@ void ReadSettings() {
     settings.padCameraSpeed = config::Number(16, 1.0f, 0.25f, 4.0f);
     settings.invertPad = config::Boolean(17, false);
     settings.lockRadioStation = config::Boolean(18, false);
+    settings.subtitlesScale = config::Number(19, 1.0f, 0.5f, 2.0f);
 }
 bool RefreshSettings()
 {

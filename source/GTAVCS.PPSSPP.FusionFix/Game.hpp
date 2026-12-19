@@ -19,6 +19,8 @@ struct Settings {
         // MAIN.FOVFactor; zero (the old "auto") renders at the neutral factor.
         fov = value > 0.0f ? console::bounded(value, 0.5f, 2.0f, 1.0f) : 1.0f;
     }
+    // MAIN.SubtitlesScale: size of the subtitles against the original.
+    float subtitles = 1.0f;
     // MAIN.CutsceneBorders: 0 off, 1 letterbox, 2 pillarbox, 3 both.
     int cutsceneBorders = 3;
     // MAIN.VehicleLights (read at startup): lit head, tail, brake and reverse lights on vehicle bodies.

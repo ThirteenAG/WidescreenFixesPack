@@ -102,6 +102,8 @@
   "MAIN.TextLanguage.description": "Langue de la notification d'échec du filtre de flou. Le menu Plugins reste en anglais.",
   "fovfactor": "Champ de vision",
   "fovfactor.description": "Multiplie le champ de vision en jeu en plus de la correction écran large. 1.0 est le cadrage d'origine ; plus haut est plus large. Les cinématiques ne changent pas.",
+  "subtitlesscale": "Taille des sous-titres",
+  "subtitlesscale.description": "Taille des sous-titres. La taille d'origine est 1.0.",
   "auto": "Auto",
   "hudaspect": "Format du HUD",
   "hudaspect.description": "Garde le HUD dans une zone centrée de ce format (par exemple 16:9 sur un écran ultra-large). Auto utilise tout l'écran.",
