@@ -18,6 +18,11 @@ import Engine;
 // Cloth (coats, the clothes of passers-by) takes one step of 1/30 s each frame, whatever the frame time: at 60 fps it
 // moves twice as fast, and faster still above. It takes its 1/30 s steps when the time has come for them instead, and
 // on the frames in between it shows the cloth between its last two steps.
+//
+// Cloth is kept in the space of its character. Each frame the game hands it how far the character moves in a step,
+// from its speed and turn, and each call moves the cloth by that much: this is what makes cloth trail behind as Aiden
+// walks, runs and turns. The call that only shows the cloth takes no move, or the cloth would be shown a step behind
+// the character.
 
 namespace Physics
 {
@@ -53,6 +58,7 @@ namespace Cloth
     // The instance: the cloth of one character
     constexpr ptrdiff_t fStep = 0x130;     // the time of a step, 1/30 s
     constexpr ptrdiff_t fTimeStep = 0x134; // the time of the frame
+    constexpr ptrdiff_t mMove = 0x80;      // how far the character moves in a step, in its own space: rows x, y, z and the shift
 
     // The step the call that only shows the cloth takes: the simulation stands still
     constexpr float StillStep = 1.0f / 10000.0f;
@@ -146,6 +152,13 @@ namespace Cloth
         });
     }
 
+    struct Matrix
+    {
+        float m[4][4];
+    };
+
+    constexpr Matrix Unmoved{ { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } } };
+
     std::shared_ptr<State> StateOf(uint8_t* instance)
     {
         std::scoped_lock lock(mutex);
@@ -215,9 +228,13 @@ namespace Cloth
         float t = std::min(1.0f + state->fSinceStep / step, 1.0f);
         Blend(*state, t);
         auto fullStep = step;
+        auto& move = *reinterpret_cast<Matrix*>(instance + mMove);
+        auto stepMove = move;
         step = StillStep;
+        move = Unmoved;
         Update(job);
         step = fullStep;
+        move = stepMove;
         state->bShown = true;
     }
 
