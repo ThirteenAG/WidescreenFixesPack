@@ -8,6 +8,7 @@ import Engine;
 import Intro;
 import Menu;
 import Mouse;
+import Simulation;
 
 void Init()
 {

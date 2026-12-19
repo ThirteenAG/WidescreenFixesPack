@@ -1,0 +1,284 @@
+module;
+
+#include "stdafx.h"
+
+export module Simulation;
+
+import Engine;
+
+// Physics and cloth were tuned for 30 frames per second.
+//
+// Physics (Havok) steps 1/60 s at a time and catches up with the frame time: two steps a frame at 30 fps, one at 60,
+// and above 60 one step every second or third frame. Whatever moves with the physics (Aiden, the L-Train carriages,
+// cars) then moves unevenly from frame to frame. The world has its own mode for a variable
+// step: each update takes a set number of equal steps of the frame time. The number is set every frame to the fewest
+// steps that keep each of them within 1/60 s: two at 30 fps, one at 60 and above, as many steps as before but always
+// one step a frame when the frame is shorter.
+//
+// Cloth (coats, the clothes of passers-by) takes one step of 1/30 s each frame, whatever the frame time: at 60 fps it
+// moves twice as fast, and faster still above. It takes its 1/30 s steps when the time has come for them instead, and
+// on the frames in between it shows the cloth between its last two steps.
+
+namespace Physics
+{
+    // CPhysWorld
+    constexpr ptrdiff_t pWorld = 0x120;
+    // The Havok world
+    constexpr ptrdiff_t nVariableSteps = 0x778; // 0: steps of 1/60 s that catch up with the time; else: this many equal steps of the frame time
+
+    constexpr float Step = 1.0f / 60.0f;
+
+    uint8_t** ppPhysWorld = nullptr;
+
+    void (*Update)(void* system, float timeStep) = nullptr;
+
+    uint32_t StepsFor(float timeStep)
+    {
+        // A frame a little longer than the step (at 60 fps the frame time wobbles around it) still takes one step
+        return std::max(1u, uint32_t(std::ceil(timeStep / Step - 0.1f)));
+    }
+}
+
+namespace Cloth
+{
+    // The job data of SecondaryMotionUpdate
+    constexpr ptrdiff_t pInstance = 0x00;
+    constexpr ptrdiff_t pDescriptors = 0x90;
+    constexpr ptrdiff_t nDescriptors = 0xA0;
+    constexpr size_t DescriptorSize = 0x170;
+    // A descriptor: one piece of cloth
+    constexpr ptrdiff_t pParticles = 0x90;
+    constexpr ptrdiff_t nParticles = 0x98;
+    constexpr size_t ParticleSize = 64; // position, the position before the step, the velocity, then flags
+    // The instance: the cloth of one character
+    constexpr ptrdiff_t fStep = 0x130;     // the time of a step, 1/30 s
+    constexpr ptrdiff_t fTimeStep = 0x134; // the time of the frame
+
+    // The step the call that only shows the cloth takes: the simulation stands still
+    constexpr float StillStep = 1.0f / 10000.0f;
+    // At 30 fps the frame time wobbles around the step; a step this little early comes on time
+    constexpr float Early = 0.1f;
+    // The most steps a frame takes; a longer frame drops the rest
+    constexpr int MaxSteps = 4;
+    // The state of a character not seen for this long is dropped
+    constexpr uint64_t DropAfter = 2000;
+
+    void** pUpdateFn = nullptr; // where the job looks up its function
+    void (*Update)(uint8_t** job) = nullptr;
+
+    struct Piece
+    {
+        uint8_t* particles;
+        uint32_t count;
+    };
+
+    struct State
+    {
+        std::vector<Piece> pieces;
+        std::vector<uint8_t> current; // the particles after the last step
+        std::vector<float> previous;  // the positions after the step before
+        float fSinceStep = 0.0f;      // the time of the frame less the time of the last step: the steps run up to a step ahead
+        bool bShown = false;          // the particles hold what was shown, not the last step
+        std::atomic<uint64_t> nSeenAt = 0;
+    };
+
+    std::mutex mutex;
+    std::unordered_map<uint8_t*, std::shared_ptr<State>> states;
+
+    std::vector<Piece> PiecesOf(uint8_t* data)
+    {
+        std::vector<Piece> pieces;
+        auto descriptors = *reinterpret_cast<uint8_t**>(data + pDescriptors);
+        auto count = *reinterpret_cast<uint32_t*>(data + nDescriptors);
+        for (uint32_t i = 0; i < count; i++)
+        {
+            auto descriptor = descriptors + i * DescriptorSize;
+            pieces.push_back({ *reinterpret_cast<uint8_t**>(descriptor + pParticles), *reinterpret_cast<uint32_t*>(descriptor + nParticles) });
+        }
+        return pieces;
+    }
+
+    template<class F>
+    void ForEachParticle(const State& state, F&& f)
+    {
+        size_t index = 0;
+        for (auto& piece : state.pieces)
+        {
+            for (uint32_t i = 0; i < piece.count; i++)
+                f(piece.particles + i * ParticleSize, index++);
+        }
+    }
+
+    void Save(State& state)
+    {
+        ForEachParticle(state, [&](uint8_t* particle, size_t index)
+        {
+            std::memcpy(&state.current[index * ParticleSize], particle, ParticleSize);
+        });
+    }
+
+    void Restore(const State& state)
+    {
+        ForEachParticle(state, [&](uint8_t* particle, size_t index)
+        {
+            std::memcpy(particle, &state.current[index * ParticleSize], ParticleSize);
+        });
+    }
+
+    void KeepPositions(State& state)
+    {
+        ForEachParticle(state, [&](uint8_t*, size_t index)
+        {
+            std::memcpy(&state.previous[index * 4], &state.current[index * ParticleSize], 4 * sizeof(float));
+        });
+    }
+
+    // Puts the positions between the step before and the last one into the particles
+    void Blend(const State& state, float t)
+    {
+        ForEachParticle(state, [&](uint8_t* particle, size_t index)
+        {
+            auto position = reinterpret_cast<float*>(particle);
+            auto before = &state.previous[index * 4];
+            auto after = reinterpret_cast<const float*>(&state.current[index * ParticleSize]);
+            for (int k = 0; k < 3; k++)
+                position[k] = before[k] + (after[k] - before[k]) * t;
+        });
+    }
+
+    std::shared_ptr<State> StateOf(uint8_t* instance)
+    {
+        std::scoped_lock lock(mutex);
+        auto& state = states[instance];
+        if (!state)
+            state = std::make_shared<State>();
+        return state;
+    }
+
+    void DropUnseen()
+    {
+        auto now = GetTickCount64();
+        std::scoped_lock lock(mutex);
+        std::erase_if(states, [&](const auto& entry) { return now - entry.second->nSeenAt > DropAfter; });
+    }
+
+    // SecondaryMotionUpdate: simulates the cloth of one character, on the job threads
+    void OnUpdate(uint8_t** job)
+    {
+        auto data = *job;
+        auto instance = *reinterpret_cast<uint8_t**>(data + pInstance);
+        auto& step = *reinterpret_cast<float*>(instance + fStep);
+        float timeStep = *reinterpret_cast<float*>(instance + fTimeStep);
+        if (step <= 0.0f)
+            return Update(job);
+
+        auto state = StateOf(instance);
+        auto now = GetTickCount64();
+        auto pieces = PiecesOf(data);
+        bool fresh = now - state->nSeenAt > DropAfter || pieces.size() != state->pieces.size() ||
+            !std::ranges::equal(pieces, state->pieces, [](const Piece& a, const Piece& b) { return a.particles == b.particles && a.count == b.count; });
+        state->nSeenAt = now;
+        if (fresh)
+        {
+            // A character seen for the first time, or with other cloth: one step as the game takes it
+            state->pieces = std::move(pieces);
+            size_t count = 0;
+            for (auto& piece : state->pieces)
+                count += piece.count;
+            state->current.resize(count * ParticleSize);
+            state->previous.resize(count * 4);
+            state->fSinceStep = 0.0f;
+            state->bShown = false;
+            Update(job);
+            Save(*state);
+            KeepPositions(*state);
+            return;
+        }
+
+        if (state->bShown)
+            Restore(*state);
+
+        state->fSinceStep += std::clamp(timeStep, 0.0f, MaxSteps * step);
+        int steps = 0;
+        while (state->fSinceStep > Early * step && steps < MaxSteps)
+        {
+            KeepPositions(*state);
+            Update(job);
+            Save(*state);
+            state->fSinceStep -= step;
+            steps++;
+        }
+        state->fSinceStep = std::clamp(state->fSinceStep, -step, Early * step);
+
+        // The time of the frame lies this far from the step before towards the last one. The cloth is shown by the
+        // simulation, at the end of a step: a step that stands still shows the blend, on every frame alike.
+        float t = std::min(1.0f + state->fSinceStep / step, 1.0f);
+        Blend(*state, t);
+        auto fullStep = step;
+        step = StillStep;
+        Update(job);
+        step = fullStep;
+        state->bShown = true;
+    }
+
+    // The game sets the job's function the first time it needs it
+    void Hook()
+    {
+        if (*pUpdateFn == reinterpret_cast<void*>(Update))
+            *pUpdateFn = reinterpret_cast<void*>(OnUpdate);
+    }
+}
+
+namespace Physics
+{
+    // Updates the physics with the time of the frame, on the main thread
+    void OnUpdate(void* system, float timeStep)
+    {
+        if (auto physWorld = *ppPhysWorld)
+            *reinterpret_cast<uint32_t*>(*reinterpret_cast<uint8_t**>(physWorld + pWorld) + nVariableSteps) = StepsFor(timeStep);
+
+        Cloth::Hook();
+        static uint64_t nDroppedAt = 0;
+        if (GetTickCount64() - nDroppedAt > Cloth::DropAfter)
+        {
+            nDroppedAt = GetTickCount64();
+            Cloth::DropUnseen();
+        }
+
+        Update(system, timeStep);
+    }
+}
+
+class Simulation
+{
+public:
+    Simulation()
+    {
+        WFP::onInitEventAsync() += []()
+        {
+            // The physics update of the game's frame: the world it updates is the operand of the mov rcx
+            auto update = Engine::Pattern("40 53 48 83 EC 30 48 83 79 28 00 0F 29 74 24 20 48 8B D9 0F 28 F1 75 3B BA 10 00 00 00 B9 80 02 00 00");
+            auto world = Engine::Pattern("48 8B 53 28 48 8B 0D ? ? ? ? 0F 28 D6 E8");
+            Physics::ppPhysWorld = reinterpret_cast<uint8_t**>(world.get_first<uint8_t>(11) + *world.get_first<int32_t>(7));
+
+            // The static that names the job SecondaryMotionUpdate sets the function it runs: lea of the name, then of
+            // the function, then the mov of it to where the job looks it up
+            auto names = Engine::Pattern("48 8D 15 ? ? ? ? 48 8B CB 89 05 ? ? ? ? E8 ? ? ? ? 4C 8D 1D ? ? ? ? 48 8D 05 ? ? ? ? 48 8D 0D ? ? ? ? 4C 89 1D ? ? ? ? 48 89 05");
+            auto target = [](uint8_t* instruction, size_t at, size_t size) { return instruction + size + *reinterpret_cast<int32_t*>(instruction + at); };
+            for (size_t i = 0; i < names.size() && !Cloth::pUpdateFn; i++)
+            {
+                auto code = names.get(i).get<uint8_t>();
+                if (std::string_view(reinterpret_cast<const char*>(target(code, 3, 7))) == "SecondaryMotionUpdate")
+                {
+                    Cloth::Update = reinterpret_cast<void (*)(uint8_t**)>(target(code + 28, 3, 7));
+                    Cloth::pUpdateFn = reinterpret_cast<void**>(target(code + 49, 3, 7));
+                }
+            }
+            if (!Cloth::pUpdateFn)
+                throw std::runtime_error("SecondaryMotionUpdate not found");
+
+            Engine::Virtual virtuals[] = { { update.get_first(), 1, reinterpret_cast<void*>(Physics::OnUpdate), reinterpret_cast<void**>(&Physics::Update) } };
+            Engine::ReplaceVirtuals(virtuals);
+        };
+    }
+} Simulation;
