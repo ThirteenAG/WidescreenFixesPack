@@ -4,6 +4,7 @@
 ASI_SETTINGS_EXPORT(FixSettings())
 
 import Audio;
+import Display;
 import Engine;
 import Intro;
 import Menu;

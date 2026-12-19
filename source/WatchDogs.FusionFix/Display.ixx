@@ -1,0 +1,182 @@
+module;
+
+#include "stdafx.h"
+#include <d3d11.h>
+#include <dxgi.h>
+#pragma comment(lib, "dxgi.lib")
+
+export module Display;
+
+import Engine;
+
+// Loading screens: the game loads a little on each frame while a loading screen is up, so a loading screen takes about as many frames
+// whatever the frame rate: capped at 30 FPS (by vertical sync or a frame limiter) it lasts two to three times longer
+// than uncapped. While a loading screen is up, the frames don't wait for the cap: one frame in each 1/30 s is shown,
+// without waiting for the screen's refresh, and the frames between are made without being shown. Vertical sync and
+// frame limiters wait when a frame is shown, so they hold back only the frames that are shown.
+//
+// A new resolution in fullscreen: the game makes a new fullscreen swap chain for its window while the old one is still
+// fullscreen, and releases the old one afterwards. DXGI may crash making the new one: two swap chains are then
+// fullscreen on the same window. The old one is put in a window first.
+
+namespace LoadingScreen
+{
+    // The application, its loading screen, and what the screen tells: whether it is up
+    constexpr ptrdiff_t pScreen = 8;
+    constexpr size_t IsShownIndex = 8;
+
+    uint8_t** ppApplication = nullptr;
+
+    bool IsShown()
+    {
+        auto application = *ppApplication;
+        auto screen = application ? *reinterpret_cast<void**>(application + pScreen) : nullptr;
+        return screen && (*reinterpret_cast<bool (***)(void*)>(screen))[IsShownIndex](screen);
+    }
+}
+
+namespace SwapChain
+{
+    // IUnknown::Release, IDXGISwapChain::Present
+    constexpr size_t ReleaseIndex = 2;
+    constexpr size_t PresentIndex = 8;
+    // The time between the frames shown while a loading screen is up
+    constexpr double ShownEvery = 1.0 / 30.0;
+
+    using ReleaseFn = ULONG(__stdcall*)(IDXGISwapChain* swapChain);
+    using PresentFn = HRESULT(__stdcall*)(IDXGISwapChain* swapChain, UINT syncInterval, UINT flags);
+    ReleaseFn Release = nullptr;
+    PresentFn Present = nullptr;
+    void** pHookedTable = nullptr;
+
+    // The game's swap chain while it lives
+    std::mutex mutex;
+    IDXGISwapChain* pGameSwapChain = nullptr;
+
+    ULONG __stdcall OnRelease(IDXGISwapChain* swapChain)
+    {
+        std::scoped_lock lock(mutex);
+        auto count = Release(swapChain);
+        if (count == 0 && swapChain == pGameSwapChain)
+            pGameSwapChain = nullptr;
+        return count;
+    }
+
+    double fShownAt = 0.0;
+
+    double Now()
+    {
+        static const double frequency = []()
+        {
+            LARGE_INTEGER f;
+            QueryPerformanceFrequency(&f);
+            return double(f.QuadPart);
+        }();
+        LARGE_INTEGER counter;
+        QueryPerformanceCounter(&counter);
+        return double(counter.QuadPart) / frequency;
+    }
+
+    // The game's immediate context: a frame not shown still sends its work to the GPU, as Present would
+    ID3D11DeviceContext* pContext = nullptr;
+
+    HRESULT __stdcall OnPresent(IDXGISwapChain* swapChain, UINT syncInterval, UINT flags)
+    {
+        WFP::onGameProcessEvent().executeAll();
+        if (!(flags & DXGI_PRESENT_TEST) && LoadingScreen::IsShown())
+        {
+            auto now = Now();
+            if (now - fShownAt < ShownEvery)
+            {
+                if (!pContext)
+                {
+                    ID3D11Device* device = nullptr;
+                    if (FAILED(swapChain->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&device))))
+                        return Present(swapChain, syncInterval, flags);
+                    device->GetImmediateContext(&pContext);
+                    device->Release();
+                }
+                pContext->Flush();
+                return S_OK;
+            }
+            fShownAt = now;
+            syncInterval = 0;
+        }
+        return Present(swapChain, syncInterval, flags);
+    }
+
+    // The swap chains of DXGI share their table of functions: one change covers the game's swap chain and any made
+    // again later
+    void Hook(IDXGISwapChain* swapChain)
+    {
+        auto table = *reinterpret_cast<void***>(swapChain);
+        if (table == pHookedTable)
+            return;
+        pHookedTable = table;
+        Release = reinterpret_cast<ReleaseFn>(table[ReleaseIndex]);
+        Present = reinterpret_cast<PresentFn>(table[PresentIndex]);
+        injector::WriteMemory(&table[ReleaseIndex], reinterpret_cast<void*>(OnRelease), true);
+        injector::WriteMemory(&table[PresentIndex], reinterpret_cast<void*>(OnPresent), true);
+    }
+}
+
+// The game makes its swap chain with IDXGIFactory::CreateSwapChain
+namespace Factory
+{
+    constexpr size_t CreateSwapChainIndex = 10;
+
+    using CreateSwapChainFn = HRESULT(__stdcall*)(IDXGIFactory* factory, IUnknown* device, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** swapChain);
+    CreateSwapChainFn CreateSwapChain = nullptr;
+
+    // Puts the old swap chain in a window when the new one is to be fullscreen
+    void LeaveFullscreen(const DXGI_SWAP_CHAIN_DESC* desc)
+    {
+        if (!desc || desc->Windowed)
+            return;
+        std::scoped_lock lock(SwapChain::mutex);
+        auto old = SwapChain::pGameSwapChain;
+        BOOL fullscreen = FALSE;
+        if (old && SUCCEEDED(old->GetFullscreenState(&fullscreen, nullptr)) && fullscreen)
+            old->SetFullscreenState(FALSE, nullptr);
+    }
+
+    HRESULT __stdcall OnCreateSwapChain(IDXGIFactory* factory, IUnknown* device, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** swapChain)
+    {
+        LeaveFullscreen(desc);
+        auto result = CreateSwapChain(factory, device, desc, swapChain);
+        if (SUCCEEDED(result))
+        {
+            SwapChain::Hook(*swapChain);
+            std::scoped_lock lock(SwapChain::mutex);
+            SwapChain::pGameSwapChain = *swapChain;
+        }
+        return result;
+    }
+}
+
+class Display
+{
+public:
+    Display()
+    {
+        // The game makes its swap chain well after the start, once its own start-up has run
+        WFP::onInitEventAsync() += []()
+        {
+            // CDriverLegalPrepareLoadingScreenOperation::Update asks the application whether its loading screen is up
+            auto pattern = Engine::Pattern("40 53 48 83 EC 20 48 8B D9 E8 ? ? ? ? 48 8B 48 08 48 8B 01 FF 50 40 84 C0 0F 84 ? ? ? ? F3 0F 10 4B 68 0F 2F 0D");
+            // The application's getter: mov rax, [rip + application]
+            auto getter = reinterpret_cast<uint8_t*>(injector::GetBranchDestination(pattern.get_first(9)).as_int());
+            LoadingScreen::ppApplication = reinterpret_cast<uint8_t**>(getter + 7 + *reinterpret_cast<int32_t*>(getter + 3));
+
+            // A factory made here leads to the table of functions of the game's factory. The engine's own memory isn't
+            // changed: each change of its protection holds up the start.
+            IDXGIFactory1* factory = nullptr;
+            if (FAILED(CreateDXGIFactory1(__uuidof(IDXGIFactory1), reinterpret_cast<void**>(&factory))))
+                throw std::runtime_error("Display: no DXGI factory");
+            auto table = *reinterpret_cast<void***>(factory);
+            Factory::CreateSwapChain = reinterpret_cast<Factory::CreateSwapChainFn>(table[Factory::CreateSwapChainIndex]);
+            injector::WriteMemory(&table[Factory::CreateSwapChainIndex], reinterpret_cast<void*>(Factory::OnCreateSwapChain), true);
+            factory->Release();
+        };
+    }
+} Display;

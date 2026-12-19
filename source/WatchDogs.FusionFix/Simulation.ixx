@@ -23,6 +23,10 @@ import Engine;
 // from its speed and turn, and each call moves the cloth by that much: this is what makes cloth trail behind as Aiden
 // walks, runs and turns. The call that only shows the cloth takes no move, or the cloth would be shown a step behind
 // the character.
+//
+// A step that puts the cloth back on its character (after a camera cut in a cutscene) is shown as it is, without the
+// shape from before it. The call that only shows the cloth leaves the speeds of the last step in the particles, so a
+// step from what was shown moves on as the cloth did. A pause doesn't count as time the character went unseen.
 
 namespace Physics
 {
@@ -66,8 +70,16 @@ namespace Cloth
     constexpr float Early = 0.1f;
     // The most steps a frame takes; a longer frame drops the rest
     constexpr int MaxSteps = 4;
-    // The state of a character not seen for this long is dropped
+    // The state of a character not seen for this long, in milliseconds of running cloth, is dropped
     constexpr uint64_t DropAfter = 2000;
+    // A gap this long between two cloth updates is a pause, not running time
+    constexpr uint64_t PauseAfter = 500;
+    // The particle after its position: the position before the step, the velocity, the flags
+    constexpr size_t PositionSize = 16;
+    // Asks the next step to put the cloth back on the character instead of simulating it (after a camera cut in a
+    // cutscene, for one): 2 always, 1 with the character's move
+    constexpr ptrdiff_t nPutBack = 0x153;
+    constexpr ptrdiff_t bMove = 0x150;
 
     void** pUpdateFn = nullptr; // where the job looks up its function
     void (*Update)(uint8_t** job) = nullptr;
@@ -90,6 +102,19 @@ namespace Cloth
 
     std::mutex mutex;
     std::unordered_map<uint8_t*, std::shared_ptr<State>> states;
+
+    // The time the cloth has run, without the time the game was paused
+    std::atomic<uint64_t> nLastUpdateAt = 0;
+    std::atomic<uint64_t> nRunTime = 0;
+
+    uint64_t RunTime()
+    {
+        auto now = GetTickCount64();
+        auto last = nLastUpdateAt.exchange(now);
+        if (last && now - last < PauseAfter)
+            nRunTime += now - last;
+        return nRunTime;
+    }
 
     std::vector<Piece> PiecesOf(uint8_t* data)
     {
@@ -139,6 +164,17 @@ namespace Cloth
         });
     }
 
+    // Puts what the last step left after the positions back into the particles: a step that starts from what was
+    // shown (a character whose state was dropped) starts from the speeds of the last step, not of the step that stood
+    // still
+    void RestoreAfterPositions(const State& state)
+    {
+        ForEachParticle(state, [&](uint8_t* particle, size_t index)
+        {
+            std::memcpy(particle + PositionSize, &state.current[index * ParticleSize + PositionSize], ParticleSize - PositionSize);
+        });
+    }
+
     // Puts the positions between the step before and the last one into the particles
     void Blend(const State& state, float t)
     {
@@ -170,7 +206,7 @@ namespace Cloth
 
     void DropUnseen()
     {
-        auto now = GetTickCount64();
+        auto now = nRunTime.load();
         std::scoped_lock lock(mutex);
         std::erase_if(states, [&](const auto& entry) { return now - entry.second->nSeenAt > DropAfter; });
     }
@@ -186,14 +222,19 @@ namespace Cloth
             return Update(job);
 
         auto state = StateOf(instance);
-        auto now = GetTickCount64();
+        auto now = RunTime();
         auto pieces = PiecesOf(data);
-        bool fresh = now - state->nSeenAt > DropAfter || pieces.size() != state->pieces.size() ||
+        bool other = pieces.size() != state->pieces.size() ||
             !std::ranges::equal(pieces, state->pieces, [](const Piece& a, const Piece& b) { return a.particles == b.particles && a.count == b.count; });
+        bool putBack = (instance[nPutBack] & 2) || ((instance[nPutBack] & 1) && instance[bMove]);
+        bool fresh = other || now - state->nSeenAt > DropAfter || putBack;
         state->nSeenAt = now;
         if (fresh)
         {
-            // A character seen for the first time, or with other cloth: one step as the game takes it
+            // A character seen for the first time, with other cloth, or whose cloth is put back on it: one step as the
+            // game takes it, shown as it is
+            if (state->bShown && !other)
+                Restore(*state);
             state->pieces = std::move(pieces);
             size_t count = 0;
             for (auto& piece : state->pieces)
@@ -235,6 +276,7 @@ namespace Cloth
         Update(job);
         step = fullStep;
         move = stepMove;
+        RestoreAfterPositions(*state);
         state->bShown = true;
     }
 

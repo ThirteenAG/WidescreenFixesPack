@@ -6,11 +6,19 @@ module;
 
 export module Audio;
 
+import Engine;
+
 // The game mixes everything into one 5.1 voice and plays it through a 5.1 mastering voice whatever the speakers are.
 // On stereo output XAudio2 then folds the six channels into two with levels that keep the sum of all six from clipping:
 // the front channels end up far below their level, and the centre, where the dialogue is, lower still. On stereo
 // output the mastering voice is stereo instead, and the 5.1 mix is folded into it with the usual levels: front at full
 // level, centre and surround at -3 dB, no LFE. Other speaker setups are left as they are.
+//
+// The game hears from the player's head, turned as the camera is. In a car the head is in the driver's seat, beside the
+// engine: the engine sounds from the right while the camera looks ahead and from the left while it looks back. The
+// game has a listener for vehicles, a set distance from the vehicle towards the camera, but never uses it. While the
+// player rides in something, the player's listener is put where that one would be, so the engine sounds from where
+// the camera looks at it.
 
 // XAudio2 2.7, the version the game uses, from the DirectX SDK
 namespace XAudio2
@@ -92,11 +100,117 @@ namespace StereoMix
     }
 }
 
+namespace PlayerListener
+{
+    // CListener: its position, then its forward and right directions
+    constexpr size_t fPosition = 9;
+    constexpr size_t fForward = 15;
+    constexpr size_t UpdateIndex = 3;
+    constexpr size_t TableSize = 14;
+
+    // The sound system: its listeners in order of priority, the one heard from last ({ listener, priority })
+    constexpr ptrdiff_t pActiveListener = 56;
+
+    // The player (CPlayer) and its entity, the entity's binding to what it rides in, and positions of entities
+    constexpr ptrdiff_t pEntityHandle = 0x1D8;
+    constexpr ptrdiff_t pHandleEntity = 8;
+    constexpr ptrdiff_t pBinding = 0x80;
+    constexpr ptrdiff_t pBindingParent = 0x30;
+    constexpr ptrdiff_t fEntityPosition = 0x50;
+
+    // SVehicleListenerSettings: the distance of the vehicle's listener from the vehicle
+    constexpr ptrdiff_t fDistance = 0x20;
+
+    using UpdateFn = void(__fastcall*)(float* listener);
+    using SetPositionFn = void(__fastcall*)(float* listener, const float* position);
+
+    uint8_t** ppSoundSystem = nullptr;
+    uint8_t** ppPlayer = nullptr;
+    uint8_t** ppVehicleSettings = nullptr;
+    void** pPlayerTable = nullptr;
+    UpdateFn Update = nullptr;
+    SetPositionFn SetPosition = nullptr;
+
+    // The table of the player's listener with the update replaced, and the entry before the table
+    void* Table[TableSize + 1]{};
+
+    template <typename T>
+    T Read(const uint8_t* object, ptrdiff_t offset)
+    {
+        return *reinterpret_cast<const T*>(object + offset);
+    }
+
+    // What the player rides in, or null
+    uint8_t* Ride()
+    {
+        auto player = *ppPlayer;
+        auto handle = player ? Read<uint8_t*>(player, pEntityHandle) : nullptr;
+        auto entity = handle ? Read<uint8_t*>(handle, pHandleEntity) : nullptr;
+        auto binding = entity ? Read<uint8_t*>(entity, pBinding) : nullptr;
+        auto parent = binding ? Read<uint8_t*>(binding, pBindingParent) : nullptr;
+        return parent ? Read<uint8_t*>(parent, pHandleEntity) : nullptr;
+    }
+
+    void __fastcall OnUpdate(float* listener)
+    {
+        Update(listener);
+
+        auto ride = Ride();
+        auto settings = *ppVehicleSettings;
+        if (!ride || !settings)
+            return;
+
+        // The vehicle's listener: from the vehicle towards the camera, which looks along the listener's forward direction
+        auto distance = Read<float>(settings, fDistance);
+        auto at = reinterpret_cast<const float*>(ride + fEntityPosition);
+        const float position[3] =
+        {
+            at[0] - listener[fForward + 0] * distance,
+            at[1] - listener[fForward + 1] * distance,
+            at[2] - listener[fForward + 2] * distance,
+        };
+        SetPosition(listener, position);
+    }
+
+    // The player's listener is made with the sound system: the one heard from gets the table with the update replaced
+    void OnGameProcess()
+    {
+        auto system = *ppSoundSystem;
+        auto active = system ? Read<void***>(system, pActiveListener) : nullptr;
+        auto listener = active ? *active : nullptr;
+        if (listener && *listener == pPlayerTable)
+            *listener = &Table[1];
+    }
+}
+
 class Audio
 {
 public:
     Audio()
     {
+        WFP::onInitEventAsync() += []()
+        {
+            // The sound system's start-up makes the player's listener and gives it to the sound system
+            auto create = Engine::Pattern("BA 04 00 00 00 B9 30 01 00 00 E8 ? ? ? ? 48 8B D8 48 85 C0 74 14 48 8B C8 E8 ? ? ? ? 4C 8D 1D ? ? ? ? 4C 89 1B EB 03 49 8B DE 48 89 5E 10 E8");
+            auto player = Engine::Pattern("39 48 18 74 02 33 DB 48 89 1D ? ? ? ? 48 8B C3 48 85 DB 74");
+            auto settings = Engine::Pattern("48 8B 05 ? ? ? ? 0F 28 BC 24 ? ? ? ? 48 85 C0 74 05 F3 0F 10 70 20");
+            auto setPosition = Engine::Pattern("48 8D 55 D0 48 8B CF E8 ? ? ? ? 48 8D 55 A0 48 8B CF E8 ? ? ? ? 4C 8D 9C 24 80 00 00 00");
+
+            using namespace PlayerListener;
+            pPlayerTable = injector::ReadRelativeOffset(create.get_first(34), 4, true).get<void*>();
+            // The sound system's getter: mov rax, [rip + system]
+            auto getSystem = injector::GetBranchDestination(create.get_first(50)).as_int();
+            ppSoundSystem = injector::ReadRelativeOffset(getSystem + 3, 4, true).get<uint8_t*>();
+            ppPlayer = injector::ReadRelativeOffset(player.get_first(10), 4, true).get<uint8_t*>();
+            ppVehicleSettings = injector::ReadRelativeOffset(settings.get_first(3), 4, true).get<uint8_t*>();
+            SetPosition = reinterpret_cast<SetPositionFn>(injector::GetBranchDestination(setPosition.get_first(7)).as_int());
+
+            std::copy_n(pPlayerTable - 1, TableSize + 1, Table);
+            Update = reinterpret_cast<UpdateFn>(Table[1 + UpdateIndex]);
+            Table[1 + UpdateIndex] = reinterpret_cast<void*>(OnUpdate);
+            WFP::onGameProcessEvent() += OnGameProcess;
+        };
+
         // The game makes its engine of XAudio2 well after the start, once its own start-up has run
         WFP::onInitEventAsync() += []()
         {

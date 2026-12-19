@@ -14,7 +14,8 @@ import Engine;
 // squared and then drives the camera as a stick would, at the stick's turn speed. Fast moves turn much further than slow
 // ones over the same distance, a frame that takes longer than the last one turns further, and aim assistance pulls
 // and slows the camera. The camera turns by the mouse movement itself instead: every count read from the mouse adds the
-// same angle, in the game's own channel for rotation added to the camera, and the stick path gets no mouse input.
+// same angle, in the game's own channel for rotation added to the camera. The stick path only learns that the mouse
+// moves, so the camera waits as it does for a stick before it turns back behind the player or the car.
 
 namespace DirectInputMouse
 {
@@ -132,6 +133,10 @@ namespace CameraSensing
     constexpr ptrdiff_t fLookPitch = 144;
     constexpr ptrdiff_t fLookYaw = 148;
     constexpr ptrdiff_t bLookByMouse = 156;
+
+    // The camera counts its look input as held when the rotation it makes of it is above 0.0001, and the rotation of
+    // mouse input is the input squared: while it is held the camera doesn't turn back behind the player or the car
+    constexpr float LookHeld = 0.0105f;
 }
 
 // The input listener of the camera
@@ -179,13 +184,16 @@ namespace CameraInputListener
 // CCameraComponent
 namespace CameraComponent
 {
-    constexpr ptrdiff_t fAddedPitch = 260;  // degrees added to the rotation this frame, then cleared
+    constexpr ptrdiff_t fAddedPitch = 260;  // degrees added to the rotation this frame, then cleared; pitch is up, yaw left
     constexpr ptrdiff_t fAddedYaw = 268;
     constexpr ptrdiff_t pSensing = 80;
     constexpr ptrdiff_t pController = 8920;
 
     // The mouse's angle per count at the middle of the sensitivity setting, in degrees
     constexpr float DegreesPerCount = 0.022f;
+
+    // Which way the look input was held last
+    bool bHeldLeft = false;
 
     // CCameraComponentManager::Update: updates every camera
     void (*UpdateAll)(uint8_t* manager, float timeStep) = nullptr;
@@ -207,25 +215,29 @@ namespace CameraComponent
         auto cameras = *reinterpret_cast<uint8_t***>(manager + 0x30);
         const auto count = *reinterpret_cast<uint32_t*>(manager + 0x38);
 
-        if (CameraInputListener::bMouseLook && (x || y))
+        auto profile = GameProfile::Get();
+        if (CameraInputListener::bMouseLook && profile)
         {
-            auto profile = GameProfile::Get();
-            if (profile)
+            // The sensitivity setting scales the angle as it scales the mouse speed, 1 in the middle of the setting
+            const float middle = (*reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMin) + *reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMax)) * 0.5f;
+            const float yaw = -float(x) * DegreesPerCount * GameProfile::GetMouseLookSensitivityX(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertX] ? -1.0f : 1.0f);
+            const float pitch = -float(y) * DegreesPerCount * GameProfile::GetMouseLookSensitivityY(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertY] ? -1.0f : 1.0f);
+            for (uint32_t i = 0; i < count; i++)
             {
-                // The sensitivity setting scales the angle as it scales the mouse speed, 1 in the middle of the setting
-                const float middle = (*reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMin) + *reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMax)) * 0.5f;
-                const float yaw = -float(x) * DegreesPerCount * GameProfile::GetMouseLookSensitivityX(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertX] ? -1.0f : 1.0f);
-                const float pitch = float(y) * DegreesPerCount * GameProfile::GetMouseLookSensitivityY(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertY] ? -1.0f : 1.0f);
-                for (uint32_t i = 0; i < count; i++)
-                {
-                    auto camera = cameras[i];
-                    auto sensing = *reinterpret_cast<uint8_t**>(camera + pSensing);
-                    if (!*reinterpret_cast<void**>(camera + pController) || !sensing || !sensing[CameraSensing::bLookByMouse])
-                        continue;
-                    *reinterpret_cast<float*>(camera + fAddedPitch) += pitch;
-                    *reinterpret_cast<float*>(camera + fAddedYaw) += yaw;
-                }
+                auto camera = cameras[i];
+                auto sensing = *reinterpret_cast<uint8_t**>(camera + pSensing);
+                if (!*reinterpret_cast<void**>(camera + pController) || !sensing || !sensing[CameraSensing::bLookByMouse])
+                    continue;
+                *reinterpret_cast<float*>(camera + fAddedPitch) += pitch;
+                *reinterpret_cast<float*>(camera + fAddedYaw) += yaw;
+
+                // While the mouse moves, the look input holds the least the camera counts as input, one way and then the
+                // other so the camera doesn't turn by it
+                *reinterpret_cast<float*>(sensing + CameraSensing::fLookPitch) = 0.0f;
+                *reinterpret_cast<float*>(sensing + CameraSensing::fLookYaw) = (x || y) ? (bHeldLeft ? -CameraSensing::LookHeld : CameraSensing::LookHeld) : 0.0f;
             }
+            if (x || y)
+                bHeldLeft = !bHeldLeft;
         }
 
         UpdateAll(manager, timeStep);

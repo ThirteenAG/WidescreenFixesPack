@@ -1,6 +1,6 @@
 <div align="center">
 
-**Watch Dogs Fusion Fix** turns the camera by the mouse movement itself, plays the game's 5.1 mix at full level on stereo speakers and headphones, keeps physics and cloth smooth and at the right speed at high frame rates, skips the startup logo movie and the legal screen, and can continue the last save without the title screen and the main menu.
+**Watch Dogs Fusion Fix** turns the camera by the mouse movement itself, plays the game's 5.1 mix at full level on stereo speakers and headphones, keeps physics and cloth smooth and at the right speed at high frame rates, loads faster with a frame rate cap, skips the startup logo movie and the legal screen, and can continue the last save without the title screen and the main menu.
 
 [Website](https://thirteenag.github.io/wfp#watchdogs) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/WatchDogs.FusionFix/dllmain.cpp)
 
@@ -10,9 +10,12 @@
 
 ## Fixes
 
-- **Mouse** — The game drives the camera with the mouse as if it were a stick: faster movements turn much further than slow ones over the same distance, the turn depends on the frame rate, and aim assistance pulls the view. The camera now turns by the same angle for every count of the mouse, at any speed, frame rate and polling rate (up to 8000 Hz), without aim assistance. The game's mouse sensitivity and invert settings still apply.
+- **Mouse** — The game drives the camera with the mouse as if it were a stick: faster movements turn much further than slow ones over the same distance, the turn depends on the frame rate, and aim assistance pulls the view. The camera now turns by the same angle for every count of the mouse, at any speed, frame rate and polling rate (up to 8000 Hz), without aim assistance, on foot, when aiming and when driving. In a vehicle the camera waits after a mouse movement before it turns back behind the vehicle, as it does with a stick. The game's mouse sensitivity and invert settings apply to both axes.
 - **Stereo sound** — The game always mixes for 5.1 speakers and leaves the fold-down to stereo to Windows' audio engine, which plays it about 9 dB too quietly, dialogue included. On stereo output the 5.1 mix is now folded down with the standard levels, at full volume. 5.1 and 7.1 output are unchanged.
+- **Engine sound in vehicles** — The game hears everything from Aiden's head. In a vehicle that is the driver's seat, right beside the engine, so the engine sounded from one side and swapped sides as the camera turned around the vehicle. In a vehicle, sound is now heard from a point just behind the vehicle as the camera sees it, so the engine sounds from the middle.
 - **High frame rates** — Physics and cloth were made for 30 FPS. Above 60 FPS, Aiden, cars and the L-Train carriages moved unevenly from frame to frame, and from 60 FPS up, coats and clothes moved too fast. Both now move evenly and at the correct speed at any frame rate.
+- **Loading screens** — The game loads a little on every frame it shows, so a frame rate cap or V-Sync slowed loading down: about 30 seconds at 30 FPS against about 10 uncapped. While a loading screen is up, frames are no longer held back by the cap or V-Sync, so loading goes faster at any frame rate cap; the loading screen is still shown 30 times a second.
+- **Resolution in fullscreen** — Changing the resolution in fullscreen could crash the game: it set up the new fullscreen picture while the old one still held the screen. The old one now lets go of the screen first.
 
 ---
 
