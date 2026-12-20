@@ -10,7 +10,7 @@
 
 ## Vehicle wheels
 
-Car wheels turn smoothly at the frame rate of the game. The fix interpolates the visible rotation between 30 Hz updates and leaves driving physics unchanged.
+Wheel spin and steering animate at the game’s frame rate. The fix interpolates both angles between 30 Hz updates and leaves driving physics unchanged.
 
 ## Options
 
