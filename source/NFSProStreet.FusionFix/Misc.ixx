@@ -311,6 +311,10 @@ namespace FrameRate
             return;
 
         dt = Clock.Advance(dt);
+#ifdef ASI_OVERLAY
+        if (DeveloperOverlay::Driving() && !GameFlowManager::IsPaused())
+            dt *= DeveloperOverlay::GameSpeed.load();
+#endif
         fStepTime = WFPSimulationStep::Length(*TimeBank + dt, fNominalStepTime);
         dStepTime = fStepTime;
     }

@@ -214,6 +214,9 @@ export namespace Input
         Look.mouseX = 0;
         Look.mouseY = 0;
         result.rawMouse = RawMouse::Consume(result.mouseX, result.mouseY);
+#ifdef ASI_OVERLAY
+        DeveloperOverlay::MouseLook(result.mouseX, result.mouseY);
+#endif
         if (result.rawMouse && (result.mouseX || result.mouseY))
             LastKeyboardMouseInput = SteadyClock::now();
         if (DeveloperOverlay::BlocksInput())
@@ -594,10 +597,17 @@ public:
                 DeveloperOverlay::MouseButton((state->button & 0x80) != 0);
                 if (DeveloperOverlay::BlocksInput())
                 {
+#ifdef ASI_OVERLAY
+                    int x = state->dx;
+                    int y = state->dy;
+                    RawMouse::Consume(x, y);
+                    DeveloperOverlay::MouseLook(x, y);
+#else
+                    RawMouse::Clear();
+#endif
                     state->dx = state->dy = state->wheel = 0;
                     state->button = 0;
                     regs.edx = regs.ecx = 0;    // dy and the wheel, already loaded
-                    RawMouse::Clear();
                     return;
                 }
                 Input::Look.mouseX += state->dx;
@@ -614,6 +624,21 @@ public:
                 if (DeveloperOverlay::BlocksInput())
                 {
                     std::fill_n(keys, 256, uint8_t(0));
+#ifdef ASI_OVERLAY
+                    if (DeveloperOverlay::ResetRequested.exchange(false) && DeveloperOverlay::Driving() && !GameFlowManager::IsPaused())
+                    {
+                        auto slots = Actions.get_ptr()[ActionReset].slots;
+                        for (int i = 0; slots && i < 2; ++i)
+                        {
+                            const auto& binding = slots[i];
+                            if (binding.type == BindKey && binding.device > 0 && binding.device < 256)
+                            {
+                                keys[binding.device] = 0x80;
+                                break;
+                            }
+                        }
+                    }
+#endif
                     return;
                 }
                 if (std::any_of(keys, keys + 256, [](uint8_t key) { return (key & 0x80) != 0; }))
