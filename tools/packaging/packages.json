@@ -3840,6 +3840,27 @@
           "destination": "bin/dinput8.dll"
         }
       ]
+    },
+    {
+      "id": "WatchDogsLegion.FusionFix",
+      "producers": [
+        {
+          "project": "WatchDogsLegion.FusionFix",
+          "solution": "Win64",
+          "source": "data/WatchDogsLegion.FusionFix/bin/plugins/WatchDogsLegion.FusionFix.asi",
+          "destination": "bin/plugins/WatchDogsLegion.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "bin/dinput8.dll"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,6 @@
+SETTINGS ASISETTINGS "settings.json"
+en ASISETTINGS_TEXT "../../text/WatchDogsLegion/en.json"
+fr ASISETTINGS_TEXT "../../text/WatchDogsLegion/fr.json"
+de ASISETTINGS_TEXT "../../text/WatchDogsLegion/de.json"
+it ASISETTINGS_TEXT "../../text/WatchDogsLegion/it.json"
+es ASISETTINGS_TEXT "../../text/WatchDogsLegion/es.json"

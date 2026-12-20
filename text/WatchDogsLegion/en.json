@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs: Legion Fusion Fix",
+  "page.game": "Game",
+  "SkipIntro": "Skip intro",
+  "SkipIntro.description": "Starts without the Ubisoft and NVIDIA logo movies and the photosensitivity warning. Off shows them as in the original game. Needs a restart.",
+  "SkipMenu": "Skip menu",
+  "SkipMenu.description": "Continues the last save right away instead of stopping at the main menu; without a save the campaign menu shows with New Game. Off shows the main menu. Needs a restart."
+}

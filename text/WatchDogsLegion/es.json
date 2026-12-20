@@ -1,0 +1,8 @@
+{
+  "plugin.name": "Watch Dogs: Legion Fusion Fix",
+  "page.game": "Juego",
+  "SkipIntro": "Saltar intro",
+  "SkipIntro.description": "Inicia sin los vídeos de los logotipos de Ubisoft y NVIDIA ni el aviso de fotosensibilidad. Desactivado, se muestran como en el juego original. Requiere reiniciar.",
+  "SkipMenu": "Saltar menú",
+  "SkipMenu.description": "Continúa la última partida guardada directamente en lugar de detenerse en el menú principal; sin partida guardada, se muestra el menú de campaña con Nueva partida. Desactivado, muestra el menú principal. Requiere reiniciar."
+}

@@ -318,6 +318,14 @@ jobs:
         tag: watchdogs2
         artifacts: data/Archives/WatchDogs2.FusionFix.zip
 
+    - name: Watch Dogs Legion Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: watchdogslegion
+        artifacts: data/Archives/WatchDogsLegion.FusionFix.zip
+
     - name: DRIV3R Fusion Fix
       uses: ./.github/workflows/release_tag
       with:

@@ -1091,6 +1091,12 @@ project "WatchDogs2.FusionFix"
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/WatchDogs2/en.json') }
    setpaths("WATCH_DOGS_2_DIR", "bin/WatchDogs2.exe", "bin/plugins/")
+
+project "WatchDogsLegion.FusionFix"
+   files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/WatchDogsLegion/*.json" }
+   dependson { "AsiSettingsValidator" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/WatchDogsLegion/en.json') }
+   setpaths("WATCH_DOGS_LEGION_DIR", "bin/WatchDogsLegion.exe", "bin/plugins/")
 group ""
 
 -- ====================== PCSX2F SOLUTION ======================

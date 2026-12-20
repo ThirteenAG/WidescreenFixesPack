@@ -104,6 +104,7 @@ on:
         - usm
         - watchdogs
         - watchdogs2
+        - watchdogslegion
 
 env:
   bully: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:Bully_FusionFix /p:Configuration=Release
@@ -202,6 +203,7 @@ env:
   usm: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:UltimateSpiderMan_FusionFix /p:Configuration=Release
   watchdogs: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogs_FusionFix /p:Configuration=Release
   watchdogs2: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogs2_FusionFix /p:Configuration=Release
+  watchdogslegion: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogsLegion_FusionFix /p:Configuration=Release
 
 jobs:
   setup_project_name:

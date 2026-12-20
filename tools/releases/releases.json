@@ -1169,6 +1169,18 @@
       ],
       "available": true,
       "unmanagedAssets": []
+    },
+    {
+      "tag": "watchdogslegion",
+      "name": "Watch Dogs Legion Fusion Fix",
+      "packages": [
+        "WatchDogsLegion.FusionFix"
+      ],
+      "platforms": [
+        "Win64"
+      ],
+      "available": true,
+      "unmanagedAssets": []
     }
   ]
 }
