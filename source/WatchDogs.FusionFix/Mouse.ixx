@@ -108,8 +108,6 @@ namespace DirectInputMouse
 // What the player's profile sets for the mouse
 namespace GameProfile
 {
-    constexpr ptrdiff_t fMouseLookSensitivityScaleMin = 0x118;
-    constexpr ptrdiff_t fMouseLookSensitivityScaleMax = 0x11C;
     constexpr ptrdiff_t bMouseInvertX = 0x128;
     constexpr ptrdiff_t bMouseInvertY = 0x12C;
 
@@ -189,8 +187,27 @@ namespace CameraComponent
     constexpr ptrdiff_t pSensing = 80;
     constexpr ptrdiff_t pController = 8920;
 
-    // The mouse's angle per count at the middle of the sensitivity setting, in degrees
-    constexpr float DegreesPerCount = 0.022f;
+    // The camera controller's update identifies the layout of its settings. On foot the same controller
+    // uses a turn speed of 120 normally and 50 when aiming. The vehicle controller has its own layout.
+    void* UpdateOnFoot = nullptr;
+    void* UpdateInVehicle = nullptr;
+    constexpr ptrdiff_t fTurnSpeed = 224;
+
+    float TurnSpeed(uint8_t* controller)
+    {
+        auto update = (*reinterpret_cast<void***>(controller))[4];
+        if (update == UpdateOnFoot)
+            return *reinterpret_cast<float*>(controller + fTurnSpeed);
+        return update == UpdateInVehicle ? 140.0f : 120.0f;
+    }
+
+    // At 1000 counts per second the game turns by the controller's speed times the square of the
+    // sensitivity divided by 100. Keep that angle per count at every mouse speed.
+    float Angle(int32_t counts, float sensitivity, bool invert)
+    {
+        const float scale = sensitivity * 0.01f;
+        return (invert ? float(counts) : -float(counts)) * scale * scale * 0.001f;
+    }
 
     // Which way the look input was held last
     bool bHeldLeft = false;
@@ -218,18 +235,18 @@ namespace CameraComponent
         auto profile = GameProfile::Get();
         if (CameraInputListener::bMouseLook && profile)
         {
-            // The sensitivity setting scales the angle as it scales the mouse speed, 1 in the middle of the setting
-            const float middle = (*reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMin) + *reinterpret_cast<float*>(profile + GameProfile::fMouseLookSensitivityScaleMax)) * 0.5f;
-            const float yaw = -float(x) * DegreesPerCount * GameProfile::GetMouseLookSensitivityX(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertX] ? -1.0f : 1.0f);
-            const float pitch = -float(y) * DegreesPerCount * GameProfile::GetMouseLookSensitivityY(profile, 100.0f) / middle * (profile[GameProfile::bMouseInvertY] ? -1.0f : 1.0f);
+            const float yaw = Angle(x, GameProfile::GetMouseLookSensitivityX(profile, 100.0f), profile[GameProfile::bMouseInvertX] != 0);
+            const float pitch = Angle(y, GameProfile::GetMouseLookSensitivityY(profile, 100.0f), profile[GameProfile::bMouseInvertY] != 0);
             for (uint32_t i = 0; i < count; i++)
             {
                 auto camera = cameras[i];
                 auto sensing = *reinterpret_cast<uint8_t**>(camera + pSensing);
-                if (!*reinterpret_cast<void**>(camera + pController) || !sensing || !sensing[CameraSensing::bLookByMouse])
+                auto controller = *reinterpret_cast<uint8_t**>(camera + pController);
+                if (!controller || !sensing || !sensing[CameraSensing::bLookByMouse])
                     continue;
-                *reinterpret_cast<float*>(camera + fAddedPitch) += pitch;
-                *reinterpret_cast<float*>(camera + fAddedYaw) += yaw;
+                const float speed = TurnSpeed(controller);
+                *reinterpret_cast<float*>(camera + fAddedPitch) += pitch * speed;
+                *reinterpret_cast<float*>(camera + fAddedYaw) += yaw * speed;
 
                 // While the mouse moves, the look input holds the least the camera counts as input, one way and then the
                 // other so the camera doesn't turn by it
@@ -258,6 +275,9 @@ public:
             GameProfile::GetMouseLookSensitivityX = pattern.get_first<float(uint8_t*, float)>();
             pattern = Engine::Pattern("F3 0F 10 99 18 01 00 00 F3 0F 10 81 1C 01 00 00 F3 0F 5C C3 F3 0F 59 81 24 01 00 00");
             GameProfile::GetMouseLookSensitivityY = pattern.get_first<float(uint8_t*, float)>();
+
+            CameraComponent::UpdateOnFoot = Engine::Pattern("48 8B C4 55 53 48 8D 68 E8 48 81 EC 08 01 00 00 44 0F 29 48 88 48 89 78 E0 4C 89 68 D0").get_first();
+            CameraComponent::UpdateInVehicle = Engine::Pattern("48 89 5C 24 08 57 48 83 EC 30 4C 8B 41 08 48 63 51 60 48 8B D9 0F 29 74 24 20 0F 28 F1").get_first();
 
             // CCameraComponent::Update, called for each camera by the manager's update through a jump
             auto update = Engine::Pattern("F3 0F 11 4C 24 10 57 48 83 EC 30 48 8B F9 48 8B 0D ? ? ? ? 0F 29 74 24 20 E8").get_first();
