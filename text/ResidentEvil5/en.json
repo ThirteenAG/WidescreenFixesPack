@@ -38,6 +38,8 @@
   "KnifeParry.description": "Swing or raise the knife just before an enemy's melee attack or grab lands to block it: the enemy staggers and can be hit with a melee attack. A grab that already holds you can't be parried.",
   "StartOnReady": "Start on Ready",
   "StartOnReady.description": "The item management screen shown before play opens with the cursor on Ready instead of Organize, so confirming repeatedly starts the game. Item Management in the main menu still starts on Organize.",
+  "LocalByDefault": "Local by Default",
+  "LocalByDefault.description": "The Network screen shown before a chapter opens with Network Selection on Local instead of Online. Online can still be chosen there.",
   "ForceLaserSight": "Laser Sight with Keyboard/Mouse",
   "ForceLaserSight.description": "Aim with the weapon's laser sight on keyboard/mouse too: the laser shows instead of the crosshair, its dot marks where the shots land, on enemies and on walls and objects alike.",
   "InputChangeMessage": "Input Change Message",

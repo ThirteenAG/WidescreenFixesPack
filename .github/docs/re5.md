@@ -42,6 +42,7 @@
 - **Skip title prompt** — Go past the PRESS ANY KEY screen at start-up.
 - **Responsive menus** — Menu pages and transitions open almost instantly: the fades between pages and the blink of a chosen row take a few frames, and menu sounds and music play as before. In split screen the Organize and Buy screens keep their usual pace.
 - **Start on Ready** — The item management screen (Organize, Buy, Ready) shown before a chapter and after a continue opens with the cursor on Ready instead of Organize, so confirming repeatedly starts the game. In split screen it does so for both players. Item Management in the main menu still starts on Organize.
+- **Local by default** — The Network screen shown before a chapter (Continue and Chapter Select) opens with Network Selection on Local instead of Online. Online can still be chosen there.
 - **Window mode** — Windowed or borderless when the game's full screen option is off.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Shadow resolution** — Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024. Needs a restart.

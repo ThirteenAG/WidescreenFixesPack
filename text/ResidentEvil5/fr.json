@@ -38,6 +38,8 @@
   "KnifeParry.description": "Donnez un coup de couteau ou sortez-le juste avant qu'une attaque au corps à corps ou une saisie ne touche pour la bloquer : l'ennemi vacille et peut recevoir une attaque au corps à corps. Une saisie déjà en cours ne peut pas être parée.",
   "StartOnReady": "Commencer sur Prêt",
   "StartOnReady.description": "L’écran de gestion des objets affiché avant la partie s’ouvre avec le curseur sur Prêt au lieu d’Organiser : valider plusieurs fois lance la partie. Dans le menu principal, il commence toujours sur Organiser.",
+  "LocalByDefault": "Local par défaut",
+  "LocalByDefault.description": "L’écran Réseau affiché avant un chapitre s’ouvre avec la sélection du réseau sur Local au lieu d’En ligne. En ligne reste disponible à cet endroit.",
   "ForceLaserSight": "Visée laser au clavier/souris",
   "ForceLaserSight.description": "Vise aussi au clavier/souris avec le viseur laser de l'arme : le laser remplace le réticule et son point montre où les tirs touchent, sur les ennemis comme sur les murs et les objets.",
   "InputChangeMessage": "Message de changement de périphérique",

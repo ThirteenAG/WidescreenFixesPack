@@ -12,6 +12,7 @@ import AimWalk;
 import Controls;
 import MenuKeys;
 import Preparation;
+import GameSetup;
 import KnifeParry;
 import Menu;
 import ResponsiveMenus;
@@ -63,6 +64,7 @@ void Init()
     Controls::Init();
     MenuKeys::Init();
     Preparation::Init();
+    GameSetup::Init();
     KnifeParry::Init();
     Menu::Init();
     ResponsiveMenus::Init();

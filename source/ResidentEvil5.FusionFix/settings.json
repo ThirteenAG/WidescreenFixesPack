@@ -529,6 +529,21 @@
       }
     },
     {
+      "id": "MAIN.LocalByDefault",
+      "type": "bool",
+      "default": 0,
+      "label": "@LocalByDefault",
+      "description": "@LocalByDefault.description",
+      "page": "gameplay",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.ConfineCursor",
       "type": "bool",
       "default": true,

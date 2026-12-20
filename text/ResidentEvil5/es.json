@@ -38,6 +38,8 @@
   "KnifeParry.description": "Ataca o saca el cuchillo justo antes de que un ataque cuerpo a cuerpo o un agarre impacte para bloquearlo: el enemigo se tambalea y puede recibir un ataque cuerpo a cuerpo. Un agarre que ya te sujeta no se puede parar.",
   "StartOnReady": "Empezar en «A punto»",
   "StartOnReady.description": "La pantalla de gestión de objetos previa a la partida se abre con el cursor en «A punto» en lugar de «Organizar», así que confirmar varias veces inicia la partida. En el menú principal sigue empezando en «Organizar».",
+  "LocalByDefault": "Local por defecto",
+  "LocalByDefault.description": "La pantalla Red previa a un capítulo se abre con la selección de red en Local en lugar de En línea. En línea se puede seguir eligiendo allí.",
   "ForceLaserSight": "Mira láser con teclado/ratón",
   "ForceLaserSight.description": "Apunta también con teclado/ratón con la mira láser del arma: el láser sustituye a la cruz y su punto muestra dónde impactan los disparos, tanto en enemigos como en paredes y objetos.",
   "InputChangeMessage": "Mensaje de cambio de dispositivo",
