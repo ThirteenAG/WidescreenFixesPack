@@ -77,11 +77,12 @@ namespace TonyDisplay
             setAttribute(window, 33, &preference, sizeof(preference));
     }
 
+    // The game asks for a framed window of its own size; borderless scales the render size to the monitor, not that frame
     HWND WINAPI CreateWindowExA_Hook(DWORD exStyle, LPCSTR className, LPCSTR title, DWORD style, int x, int y, int width, int height,
         HWND parent, HMENU menu, HINSTANCE instance, LPVOID parameter)
     {
         auto window = Mode
-            ? WindowedModeWrapper::CreateWindowExA_Hook(exStyle, className, title, style, x, y, width, height, parent, menu, instance, parameter)
+            ? WindowedModeWrapper::CreateWindowExA_Hook(exStyle, className, title, style, x, y, Mode == 2 ? Width : width, Mode == 2 ? Height : height, parent, menu, instance, parameter)
             : CreateWindowExA(exStyle, className, title, style, x, y, width, height, parent, menu, instance, parameter);
         if (window && !parent && !(style & WS_CHILD))
         {
@@ -95,7 +96,7 @@ namespace TonyDisplay
         HWND parent, HMENU menu, HINSTANCE instance, LPVOID parameter)
     {
         auto window = Mode
-            ? WindowedModeWrapper::CreateWindowExW_Hook(exStyle, className, title, style, x, y, width, height, parent, menu, instance, parameter)
+            ? WindowedModeWrapper::CreateWindowExW_Hook(exStyle, className, title, style, x, y, Mode == 2 ? Width : width, Mode == 2 ? Height : height, parent, menu, instance, parameter)
             : CreateWindowExW(exStyle, className, title, style, x, y, width, height, parent, menu, instance, parameter);
         if (window && !parent && !(style & WS_CHILD))
         {
