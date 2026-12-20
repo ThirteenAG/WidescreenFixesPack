@@ -1311,9 +1311,9 @@ export void InitSplitscreen()
     });
 
     // the gear screen's reset, after it's locked to the player (DX11 / DX9)
-    auto gearScreen = hook::pattern("8B 86 D8 02 00 00 50 E8 ? ? ? ? 8B 8E D8 02 00 00 83 C4 04 85 C9 74 07 8B 11 8B 42 28 FF D0 83 BE D8 02 00 00 00");
+    auto gearScreen = hook::pattern("8B 86 D8 02 00 00 50 E8 ? ? ? ? 8B 8E D8 02 00 00 83 C4 04 85 C9 74 07 8B 11 8B 42 28 FF D0 83 BE D8 02 00 00 00 74 15");
     if (gearScreen.empty())
-        gearScreen = hook::pattern("8B 8E D8 02 00 00 51 E8 ? ? ? ? 8B 8E D8 02 00 00 83 C4 04 85 C9 74 07 8B 11 8B 42 28 FF D0 83 BE D8 02 00 00 00");
+        gearScreen = hook::pattern("8B 8E D8 02 00 00 51 E8 ? ? ? ? 8B 8E D8 02 00 00 83 C4 04 85 C9 74 07 8B 11 8B 42 28 FF D0 83 BE D8 02 00 00 00 74 14");
     static auto GearScreen = safetyhook::create_mid(gearScreen.get_first(), [](SafetyHookContext& regs)
     {
         Splitscreen::ShowPlayer2Screen();

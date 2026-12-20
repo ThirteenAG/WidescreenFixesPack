@@ -4,6 +4,9 @@ module;
 #include "FixSettings.hpp"
 #include "overlay/OverlayD3D9.hpp"
 #include "overlay/OverlayD3D11.hpp"
+#ifdef ASI_OVERLAY
+#include "overlay/shaders/Device11.hpp"
+#endif
 #include <xinput.h>
 #include "Shared/PadInput.hpp"
 
@@ -138,7 +141,13 @@ namespace
         {
             Info();
             if (!(flags & DXGI_PRESENT_TEST))
+            {
+#ifdef ASI_OVERLAY
+                asi_overlay::shaders::Attach11(chain, true);
+                asi_overlay::shaders::OverlayPass pass;
+#endif
                 Overlay11.Present(chain, ThisModule());
+            }
         }
         return Present11Hook.unsafe_stdcall<HRESULT>(chain, interval, flags);
     }
@@ -205,6 +214,9 @@ namespace
             {
                 if (!Present11Hook)
                     Present11Hook = safetyhook::create_inline((*reinterpret_cast<void***>(*chain))[8], Present11);
+#ifdef ASI_OVERLAY
+                asi_overlay::shaders::Attach11(*chain);
+#endif
                 Chain11 = *chain;
                 WindowHandle = actual.OutputWindow;
             }
