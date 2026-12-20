@@ -194,6 +194,18 @@ std::tuple<int32_t, int32_t> GetDesktopRes()
     return width > 0 && height > 0 ? std::make_tuple(width, height) : std::make_tuple(640, 480);
 }
 
+std::tuple<int32_t, int32_t> GetDesktopDisplayMode()
+{
+    // The primary monitor's current display mode in physical pixels, whatever the DPI awareness of the process: the
+    // size to look up in a fullscreen mode list
+    MONITORINFOEXW info = { sizeof(info) };
+    DEVMODEW mode = { .dmSize = sizeof(DEVMODEW) };
+    if (GetMonitorInfoW(MonitorFromWindow(GetDesktopWindow(), MONITOR_DEFAULTTOPRIMARY), &info) &&
+        EnumDisplaySettingsW(info.szDevice, ENUM_CURRENT_SETTINGS, &mode) && mode.dmPelsWidth > 0 && mode.dmPelsHeight > 0)
+        return { static_cast<int32_t>(mode.dmPelsWidth), static_cast<int32_t>(mode.dmPelsHeight) };
+    return GetDesktopRes();
+}
+
 std::vector<std::tuple<int, int, int>> GetResolutionsList(bool uniqueByRefresh)
 {
     std::vector<std::tuple<int, int, int>> list;

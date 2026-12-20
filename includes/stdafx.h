@@ -57,6 +57,7 @@ bool IsModuleUAL(HMODULE mod);
 bool IsUALPresent();
 void CreateThreadAutoClose(LPSECURITY_ATTRIBUTES lpThreadAttributes, SIZE_T dwStackSize, LPTHREAD_START_ROUTINE lpStartAddress, LPVOID lpParameter, DWORD dwCreationFlags, LPDWORD lpThreadId);
 std::tuple<int32_t, int32_t> GetDesktopRes();
+std::tuple<int32_t, int32_t> GetDesktopDisplayMode();
 std::vector<std::tuple<int, int, int>> GetResolutionsList(bool uniqueByRefresh = true);
 void GetResolutionsList(std::vector<std::string>& list, bool includeRefreshRate = false);
 [[nodiscard]] uint32_t GetDesktopRefreshRate() noexcept;

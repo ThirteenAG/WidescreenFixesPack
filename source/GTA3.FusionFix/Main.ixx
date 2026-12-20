@@ -281,8 +281,9 @@ public:
         WFP::onInitEvent() += []()
         {
             // Default video mode: the desktop resolution in 32-bit colour. A 16-bit mode makes Windows add its
-            // 8/16-bit colour compatibility layer to the game from then on
-            auto [x, y] = GetDesktopRes();
+            // 8/16-bit colour compatibility layer to the game from then on. The game isn't DPI aware, so the size comes
+            // from the display mode: with display scaling the monitor size it sees isn't a video mode
+            auto [x, y] = GetDesktopDisplayMode();
             auto pattern = hook::pattern("81 3C ? ? ? ? ? 75 ? 81 7C 24 ? ? ? ? ? 75 ? 83 7C 24 ? ? 75 ? 8B 44 24 ? 83 E0 ? 75");
             injector::WriteMemory<int32_t>(pattern.get_first(3), x, true);
             injector::WriteMemory<int32_t>(pattern.get_first(13), y, true);

@@ -21,6 +21,7 @@
 - **HUD** - repositioned and scaled to match the active aspect ratio; optional constraint (Auto, 4:3, 16:9, 21:9, 32:9, or custom); configurable scale for HUD, radar and subtitles
 - **Field of View** - corrected for widescreen
 - **Resolution List** - every video mode of 640x480 and more is listed, whatever video memory the game detects
+- **Default Resolution** - a first start (no settings file) uses the desktop resolution in 32-bit colour, also with Windows display scaling above 100%
 - **Cutscenes** - FOV and letterboxing adjust properly with the aspect ratio
 - **Sky** - smooth color gradients without visible bands
 - **Trails** - the color filter stays after the window or resolution changes
