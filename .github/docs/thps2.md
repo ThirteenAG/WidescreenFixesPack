@@ -32,6 +32,7 @@ Vanilla shows the logos and the intro movie; Recommended and Enhanced skip them.
 ## What the fix does
 
 - **Any resolution and aspect ratio** from 5:4 to 32:9, with square pixels. The 3D view keeps the original vertical view and shows more at the sides (Hor+).
+- **Default resolution:** width and height 0 use the desktop resolution, also with Windows display scaling above 100%.
 - **HUD:** with **HUD aspect ratio** on Auto, the score and special meter sit at the left edge of the screen and the stance icon and the goal list at the right edge; the timer, trick names and balance meter stay centered. A ratio keeps them in a centered box of that shape. In HORSE the shared score stays centered. Nothing is stretched.
 - **Menus and 2D screens** (main menu, options, skater and level select, loading screens) keep their 4:3 layout in the middle of the screen. On screens narrower than 4:3, such as 5:4, they fit the width with black bars above and below. The level-select globe and the level preview video sit inside their frames.
 - **Movies** keep their picture proportions. **Original aspect** fits the entire frame inside the centered 4:3 area. **Fill** fits the picture to the full screen and removes the black bars built into the opening movie and Neversoft logo.

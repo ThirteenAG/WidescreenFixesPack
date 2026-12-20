@@ -54,6 +54,8 @@ void UpdateScreen(int width, int height)
 void InitializeGame()
 {
 
+    // The window code makes the game DPI aware; do it before the desktop size is read, so it is in real pixels
+    WindowedModeWrapper::EnableDpiAwareness();
     Screen.Width = FixSettings().Int("MAIN.ResX");
     Screen.Height = FixSettings().Int("MAIN.ResY");
     MovieMode.store(std::clamp(FixSettings().Int("MAIN.FMVWidescreenMode"), 0, 1), std::memory_order_relaxed);

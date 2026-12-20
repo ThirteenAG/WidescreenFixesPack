@@ -12,7 +12,7 @@
 
 ## Fixes
 
-- **Resolution** — Any resolution; the desktop resolution by default.
+- **Resolution** — Any resolution; the desktop resolution by default, also with Windows display scaling above 100%.
 - **Widescreen** — Hor+ field of view; the 3D view keeps its original height and widens at the sides, with object culling following the wider view.
 - **HUD** — Score, time, rings and lives sit at the left screen edge, the team, Team Blast gauge and formation buttons at the right edge, with their original proportions. In two-player split screen each player's HUD sits at the edges of their own half. Menus, the pause menu, results and messages keep their centred 4:3 layout.
 - **Lens flare, Extras windows, staff roll** — Sized and placed correctly at any aspect ratio.

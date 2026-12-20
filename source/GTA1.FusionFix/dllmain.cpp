@@ -44,6 +44,11 @@ void Init(GTA1Build::Kind kind)
     Log::Read(iniReader);
     InputDevices::Read(iniReader);
     InputDevices::Watch();
+    // Per-monitor DPI awareness before the desktop size is read: the window and the picture are in real pixels at any scaling
+    using SetContext = BOOL(WINAPI*)(HANDLE);
+    auto setContext = reinterpret_cast<SetContext>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
+    if (!setContext || !setContext(reinterpret_cast<HANDLE>(-4)))
+        SetProcessDPIAware();
     Desktop::Resolution(Screen.Width, Screen.Height);
     InitComVars();
     GTA1Window::Install();

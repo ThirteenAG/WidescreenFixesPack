@@ -187,8 +187,9 @@ public:
             injector::MakeNOP(pattern.get_first(22), 6, true);
             skipAspectCheck(pattern.get_first<uint8_t>(108));
 
-            // default res
-            auto [x, y] = GetDesktopRes();
+            // Default video mode: the desktop resolution. The game isn't DPI aware, so the size comes from the display
+            // mode: with display scaling the monitor size it sees isn't a video mode
+            auto [x, y] = GetDesktopDisplayMode();
             pattern = hook::pattern("BD ? ? ? ? BB ? ? ? ? BE");
             injector::WriteMemory<int32_t>(pattern.get_first(1), x, true);
             injector::WriteMemory<int32_t>(pattern.get_first(6), y, true);

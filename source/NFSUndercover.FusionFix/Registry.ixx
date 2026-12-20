@@ -286,7 +286,8 @@ public:
 
                 if (bWriteSettingsToFile)
                 {
-                    auto [DesktopResW, DesktopResH] = GetDesktopRes();
+                    // The default resolution in real pixels: this runs before the window code makes the game DPI aware
+                    auto [DesktopResW, DesktopResH] = GetDesktopDisplayMode();
 
                     // The settings file sits in the game's folder of the user files
                     RegistryWrapper("Need for Speed", UserFilesFolder() / "NFS Undercover" / "Settings.ini");
@@ -338,7 +339,8 @@ public:
                 }
                 else
                 {
-                    auto [DesktopResW, DesktopResH] = GetDesktopRes();
+                    // The default resolution in real pixels: this runs before the window code makes the game DPI aware
+                    auto [DesktopResW, DesktopResH] = GetDesktopDisplayMode();
 
                     RegistryFallback::Init(
                         "Software\\EA Games\\Need for Speed Undercover",

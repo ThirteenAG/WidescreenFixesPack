@@ -25,6 +25,8 @@ void Install()
     WindowCursor::Initialize(FixSettings());
     InitFrameRateLimit();
     InitDeveloperOverlay();
+    // The window code makes the game DPI aware; do it before the desktop size is read, so it is in real pixels
+    WindowedModeWrapper::EnableDpiAwareness();
     Screen.Width = FixSettings().Int("MAIN.ResX");
     Screen.Height = FixSettings().Int("MAIN.ResY");
     static const float& fFOVFactor = FixSettings().Float("MAIN.FOVFactor");

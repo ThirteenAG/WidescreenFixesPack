@@ -598,11 +598,6 @@ export namespace GTA1Window
         {
             if (Window) PostMessageW(Window, ModeMessage, WPARAM(FixSettings().Int("MAIN.WindowMode")), 0);
         });
-        // Per-monitor DPI awareness: the window and the picture are in real pixels at any scaling
-        using SetContext = BOOL(WINAPI*)(HANDLE);
-        auto setContext = reinterpret_cast<SetContext>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
-        if (!setContext || !setContext(reinterpret_cast<HANDLE>(-4)))
-            SetProcessDPIAware();
         // MGL looks DirectDraw up when it starts its display driver: give it this one.
         auto lookup = hook::pattern("FF D6 68 ? ? ? ? 8B 0D ? ? ? ? 51 A3 ? ? ? ? FF D6 33 F6 8B 0D ? ? ? ? A3");
 

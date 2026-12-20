@@ -109,6 +109,8 @@ Screen::Screen()
         pattern = hook::pattern("A3 ? ? ? ? FF D6 50"); //0x5AC3F9 + 1
         screenWidth.SetAddress(*pattern.get_first<int32_t*>(1));
 
+        // The window code makes the game DPI aware; do it before the desktop size is read, so it is in real pixels
+        WindowedModeWrapper::EnableDpiAwareness();
         auto [width, height] = GetDesktopRes();
         static std::string defaultResolution = std::to_string(width) + "x" + std::to_string(height);
         // Saved menu settings take precedence over this startup fallback.

@@ -20,7 +20,7 @@
 - **HUD and Radar** - keeps health bars, race indicators and the radar in proportion and correctly positioned
 - **Map and Enemy Markers** - keeps icons aligned with their locations as you move the camera or pan and zoom the map
 - **Disappearing Buildings** - fixes buildings incorrectly disappearing and reappearing when moving through the city in widescreen
-- **Resolution** - starts at your desktop resolution if no resolution is saved, then remembers your choice in the game's settings
+- **Resolution** - starts at your desktop resolution if no resolution is saved (also with Windows display scaling above 100%), then remembers your choice in the game's settings
 
 </td>
 <td width="42%" valign="middle" align="center">

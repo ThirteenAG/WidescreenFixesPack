@@ -15,6 +15,7 @@
 <img src="https://thirteenag.github.io/screens/nfsuc/race1.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
 - **Resolution** - every display mode of at least 640x480 is listed in the video options menu; long resolution lists no longer overflow the menu and crash
+- **Default Resolution** - a first start (no saved settings) uses the desktop resolution, also with Windows display scaling above 100%
 - **HUD** - repositioned and scaled to match the active aspect ratio; **HUD Aspect Ratio** (Options > Gameplay, after GPS Mini-Map) is Auto (the whole screen, the HUD at its edges), 4:3, 16:9, 21:9, 32:9 or a custom ratio set on fusionfix.io or in FusionFixHub, applied at once; the GPS map background and screen transitions cover the full width
 - **Movies** - the 16:9 movies were stretched on screens wider than 16:9; they are shown whole with black bars where needed
 - **Cutscenes** - the in-engine scenes use the widened field of view like the game. **Cutscene Borders** (Options > Plugins > Fusion Fix > Movies & Cutscenes, applied at once): Letterbox keeps the game's bars above and below; without it the bars are gone and the scene fills the screen; Pillarbox keeps the scenes at 16:9 on wider screens; Both (the default). The Vanilla preset keeps the game's own bars. **Animated Cutscene Borders** off shows the bars at full height at once instead of easing them in and out like the scene does

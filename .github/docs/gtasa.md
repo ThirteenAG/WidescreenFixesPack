@@ -17,6 +17,7 @@
 <td width="58%" valign="middle">
 
 - **Resolution** - unlocks all resolutions in Advanced Display Options, including ultrawide
+- **Default Resolution** - a first start (no settings file) uses the desktop resolution, also with Windows display scaling above 100%
 - **Aspect Ratio** - corrected for all rendered elements
 - **HUD** - repositioned and scaled to match the active aspect ratio; configurable scale for HUD, radar, subtitles and weapon icons
 - **Field of View** - corrected for widescreen

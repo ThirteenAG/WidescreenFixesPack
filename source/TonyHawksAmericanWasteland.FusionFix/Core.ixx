@@ -33,6 +33,8 @@ void Install()
     asi_settings::LiveLink::Start();
     THAWMenu::Init();
     THAWRawMouse::Install(settings);
+    // The window code makes the game DPI aware; do it before the desktop size is read, so it is in real pixels
+    WindowedModeWrapper::EnableDpiAwareness();
     Screen.Width = settings.Int("MAIN.ResX");
     Screen.Height = settings.Int("MAIN.ResY");
 

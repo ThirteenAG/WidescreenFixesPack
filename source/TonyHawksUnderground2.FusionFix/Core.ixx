@@ -22,6 +22,8 @@ void Install()
     // The main loop empties the message queue before each frame; a high polling rate mouse must not keep it going
     MessagePumpGuard::Install(GetModuleHandle(nullptr));
     WindowCursor::Initialize(FixSettings());
+    // The window code makes the game DPI aware; do it before the desktop size is read, so it is in real pixels
+    WindowedModeWrapper::EnableDpiAwareness();
     Screen.Width = FixSettings().Int("MAIN.ResX");
     Screen.Height = FixSettings().Int("MAIN.ResY");
 

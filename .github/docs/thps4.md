@@ -34,6 +34,7 @@ Vanilla shows the logos and the intro movie; Recommended and Enhanced skip them.
 ## What the fix does
 
 - **Any resolution and aspect ratio** from 5:4 to 32:9, with square pixels. The 3D view keeps the original vertical view and shows more at the sides (Hor+).
+- **Default resolution:** width and height 0 use the desktop resolution, also with Windows display scaling above 100%.
 - **HUD:** with **HUD aspect ratio** on Auto, the score, special meter and stance sit at the left edge of the screen, and the goal, cash and pro points at the right edge; trick text, the balance meter and messages stay centered. A ratio keeps them in a centered box of that shape. Nothing is stretched. In side-by-side split screen each player's HUD sits in their own half.
 - **Menus and 2D screens** (main menu, options, level select, skater select, dialogs) keep their 4:3 layout in the middle of the screen; the button help bar at the bottom spans the whole width. On screens narrower than 4:3, such as 5:4, they fit the width with the 3D scene above and below.
 - **Movies** are never cut off or stretched. All of the game's movies are 4:3 pictures, shown at full height with black bars at the sides.

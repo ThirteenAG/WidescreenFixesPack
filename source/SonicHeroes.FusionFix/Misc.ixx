@@ -221,6 +221,8 @@ public:
             asi_settings::LiveLink::Start();
             SonicCursor::Initialize();
 
+            // The window code makes the game DPI aware; do it before the desktop size is read, so it is in real pixels
+            WindowedModeWrapper::EnableDpiAwareness();
             Resolution::Init(Windowed::CoversMonitor());
             Windowed::Init();
             Widescreen::Init();

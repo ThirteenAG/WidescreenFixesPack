@@ -32,6 +32,8 @@ void Install()
     THPS2Pad::Init();
     THPS2Startup::Install(FixSettings().Bool("MAIN.SkipIntro"));
 
+    // The window code makes the game DPI aware; do it before the desktop size is read, so it is in real pixels
+    WindowedModeWrapper::EnableDpiAwareness();
     Screen.Width = FixSettings().Int("MAIN.ResX");
     Screen.Height = FixSettings().Int("MAIN.ResY");
 

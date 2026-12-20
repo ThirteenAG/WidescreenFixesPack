@@ -28,7 +28,7 @@ Extract the release archive into the game directory, preserving folders, then la
 
 
 
-Configure on fusionfix.io or in FusionFixHub. Resolution defaults to the desktop size; choose another size through the game’s Resolution row or set a width and height in the editor. Resolution changes apply immediately. Window Mode chooses fullscreen, a resizable window or a borderless window on the current monitor; changes apply immediately. A bordered window keeps the chosen client resolution, including at desktop size. Resolution and window mode are excluded from presets. Video Mode changes apply during playback: Original keeps the whole 4:3 picture with black bars, and Fill enlarges it past the black bars stored in the videos until their wide picture fits the screen, without cutting the picture. Recommended and Enhanced use Fill; Vanilla uses Original.
+Configure on fusionfix.io or in FusionFixHub. Resolution defaults to the desktop size, also with Windows display scaling above 100%; choose another size through the game’s Resolution row or set a width and height in the editor. Resolution changes apply immediately. Window Mode chooses fullscreen, a resizable window or a borderless window on the current monitor; changes apply immediately. A bordered window keeps the chosen client resolution, including at desktop size. Resolution and window mode are excluded from presets. Video Mode changes apply during playback: Original keeps the whole 4:3 picture with black bars, and Fill enlarges it past the black bars stored in the videos until their wide picture fits the screen, without cutting the picture. Recommended and Enhanced use Fill; Vanilla uses Original.
 
 
 
