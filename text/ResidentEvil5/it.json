@@ -40,6 +40,8 @@
   "StartOnReady.description": "La schermata di gestione degli oggetti prima della partita si apre con il cursore su Pronto invece che su Organizza, così confermando più volte si avvia la partita. Nel menu principale parte ancora da Organizza.",
   "LocalByDefault": "Locale come predefinito",
   "LocalByDefault.description": "La schermata Rete mostrata prima di un capitolo si apre con la selezione della rete su Locale invece che su Online. Online si può ancora scegliere lì.",
+  "AutoContinue": "Continua automaticamente",
+  "AutoContinue.description": "Nelle partite locali, dopo la morte il gioco seleziona automaticamente Sì per ripartire dall’ultimo checkpoint.",
   "ForceLaserSight": "Mirino laser con tastiera/mouse",
   "ForceLaserSight.description": "Mira anche con tastiera/mouse con il mirino laser dell'arma: il laser sostituisce il reticolo e il suo punto mostra dove arrivano i colpi, sui nemici come su muri e oggetti.",
   "InputChangeMessage": "Messaggio di cambio dispositivo",

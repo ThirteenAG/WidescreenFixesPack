@@ -40,6 +40,8 @@
   "StartOnReady.description": "Die Gegenstandsverwaltung vor dem Spielstart öffnet sich mit dem Cursor auf „Fertig“ statt auf „Verwalten“, sodass mehrfaches Bestätigen das Spiel startet. Im Hauptmenü beginnt sie weiterhin auf „Verwalten“.",
   "LocalByDefault": "Standardmäßig lokal",
   "LocalByDefault.description": "Der Netzwerk-Bildschirm vor einem Kapitel öffnet sich mit der Netzwerkauswahl auf „Lokal“ statt „Online“. Online lässt sich dort weiterhin wählen.",
+  "AutoContinue": "Automatisch fortsetzen",
+  "AutoContinue.description": "Im lokalen Spiel wird nach dem Tod automatisch Ja gewählt, um am letzten Kontrollpunkt fortzufahren.",
   "ForceLaserSight": "Laservisier mit Tastatur/Maus",
   "ForceLaserSight.description": "Zielt auch mit Tastatur/Maus mit dem Laservisier der Waffe: Statt des Fadenkreuzes wird der Laser gezeigt, sein Punkt zeigt, wo die Schüsse treffen, auf Gegnern ebenso wie auf Wänden und Objekten.",
   "InputChangeMessage": "Meldung bei Gerätewechsel",

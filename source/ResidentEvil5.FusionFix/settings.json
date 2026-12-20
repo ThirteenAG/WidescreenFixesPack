@@ -544,6 +544,21 @@
       }
     },
     {
+      "id": "MAIN.AutoContinue",
+      "type": "bool",
+      "default": 0,
+      "label": "@AutoContinue",
+      "description": "@AutoContinue.description",
+      "page": "gameplay",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.ConfineCursor",
       "type": "bool",
       "default": true,
