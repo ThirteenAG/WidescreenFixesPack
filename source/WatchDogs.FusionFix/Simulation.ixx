@@ -80,6 +80,8 @@ namespace Cloth
     // cutscene, for one): 2 always, 1 with the character's move
     constexpr ptrdiff_t nPutBack = 0x153;
     constexpr ptrdiff_t bMove = 0x150;
+    // Before the job starts the game can already have moved the particles and their velocities to a new pose.
+    constexpr ptrdiff_t bReposed = 0x152;
 
     void** pUpdateFn = nullptr; // where the job looks up its function
     void (*Update)(uint8_t** job) = nullptr;
@@ -227,13 +229,14 @@ namespace Cloth
         bool other = pieces.size() != state->pieces.size() ||
             !std::ranges::equal(pieces, state->pieces, [](const Piece& a, const Piece& b) { return a.particles == b.particles && a.count == b.count; });
         bool putBack = (instance[nPutBack] & 2) || ((instance[nPutBack] & 1) && instance[bMove]);
-        bool fresh = other || now - state->nSeenAt > DropAfter || putBack;
+        bool reposed = instance[bReposed] != 0;
+        bool fresh = other || now - state->nSeenAt > DropAfter || putBack || reposed;
         state->nSeenAt = now;
         if (fresh)
         {
             // A character seen for the first time, with other cloth, or whose cloth is put back on it: one step as the
             // game takes it, shown as it is
-            if (state->bShown && !other)
+            if (state->bShown && !other && !reposed)
                 Restore(*state);
             state->pieces = std::move(pieces);
             size_t count = 0;
