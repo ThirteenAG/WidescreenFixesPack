@@ -19,6 +19,10 @@ import Engine;
 // game has a listener for vehicles, a set distance from the vehicle towards the camera, but never uses it. While the
 // player rides in something, the player's listener is put where that one would be, so the engine sounds from where
 // the camera looks at it.
+//
+// An intercepted conversation has a timer made from the lengths of its recorded lines. The panel stops the
+// dialogue when the timer runs out, even if the last line is still playing. Its update also checks the actual
+// dialogue, so use that result while the speaker is present.
 
 // XAudio2 2.7, the version the game uses, from the DirectX SDK
 namespace XAudio2
@@ -183,6 +187,27 @@ namespace PlayerListener
     }
 }
 
+namespace VoiceActivity
+{
+    // SVoiceActivityPanelHandler, the speaker's entity handle and the result of the panel's dialogue check
+    constexpr ptrdiff_t pSpeaker = 0x18;
+    constexpr ptrdiff_t pHandleEntity = 8;
+    constexpr ptrdiff_t bFinished = 0x34;
+
+    using FinishedFn = bool(__fastcall*)(const uint8_t*);
+    FinishedFn Finished = nullptr;
+
+    bool __fastcall OnFinished(const uint8_t* panel)
+    {
+        if (panel[bFinished])
+            return true;
+
+        // The game skips the dialogue check when the speaker is gone. Keep its timeout in that case.
+        auto handle = *reinterpret_cast<const uint8_t* const*>(panel + pSpeaker);
+        return !*reinterpret_cast<void* const*>(handle + pHandleEntity) && Finished(panel);
+    }
+}
+
 class Audio
 {
 public:
@@ -190,6 +215,12 @@ public:
     {
         WFP::onInitEventAsync() += []()
         {
+            // Text messages and mail share the same timeout function. Only change the voice panel's table.
+            auto voice = Engine::Pattern("8B 44 24 78 4C 8D 1D ? ? ? ? 89 47 54 4C 89 1F 48 8B 1B FF 4B 18");
+            auto table = injector::ReadRelativeOffset(voice.get_first(7), 4, true).get<VoiceActivity::FinishedFn>();
+            VoiceActivity::Finished = table[5];
+            injector::WriteMemory(&table[5], VoiceActivity::OnFinished, true);
+
             // The sound system's start-up makes the player's listener and gives it to the sound system
             auto create = Engine::Pattern("BA 04 00 00 00 B9 30 01 00 00 E8 ? ? ? ? 48 8B D8 48 85 C0 74 14 48 8B C8 E8 ? ? ? ? 4C 8D 1D ? ? ? ? 4C 89 1B EB 03 49 8B DE 48 89 5E 10 E8");
             auto player = Engine::Pattern("39 48 18 74 02 33 DB 48 89 1D ? ? ? ? 48 8B C3 48 85 DB 74");
