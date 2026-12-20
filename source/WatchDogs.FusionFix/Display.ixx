@@ -15,6 +15,10 @@ import Engine;
 // without waiting for the screen's refresh, and the frames between are made without being shown. Vertical sync and
 // frame limiters wait when a frame is shown, so they hold back only the frames that are shown.
 //
+// The loading logo is a single image. A stencil mask reveals it a stroke at a time. Early in a load the renderer
+// misses the masks made of positions alone, though it draws the final rectangle with texture coordinates. Give
+// the moving masks the same vertex format as the rectangle. The stencil only needs the positions.
+//
 // A new resolution in fullscreen: the game makes a new fullscreen swap chain for its window while the old one is still
 // fullscreen, and releases the old one afterwards. DXGI may crash making the new one: two swap chains are then
 // fullscreen on the same window. The old one is put in a window first.
@@ -32,6 +36,76 @@ namespace LoadingScreen
         auto application = *ppApplication;
         auto screen = application ? *reinterpret_cast<void**>(application + pScreen) : nullptr;
         return screen && (*reinterpret_cast<bool (***)(void*)>(screen))[IsShownIndex](screen);
+    }
+}
+
+namespace LoadingMask
+{
+    constexpr ptrdiff_t bLoadingScreen = 336;
+    constexpr ptrdiff_t MaskMode = 24;
+    constexpr uint32_t WriteMask = 1;
+    constexpr uint32_t PositionOnly = 0;
+    constexpr uint32_t Textured = 1;
+
+    struct Position
+    {
+        float x, y;
+    };
+
+    struct Vertex
+    {
+        Position position;
+        float u, v;
+    };
+
+    // A cached Fire shape points to a reference-counted buffer of vertices.
+    struct Buffer
+    {
+        void* table;
+        int32_t references;
+        uint8_t* data;
+        size_t size;
+    };
+
+    struct Shape
+    {
+        void* table;
+        int32_t references;
+        Buffer* buffer;
+    };
+
+    using DrawShapeFn = int32_t* (*)(uint8_t*, int32_t*, Shape*, uint32_t, uint32_t, uint32_t);
+    using DrawVerticesFn = int32_t* (*)(uint8_t*, int32_t*, const Vertex*, uint32_t, uint32_t);
+    DrawShapeFn DrawShape = nullptr;
+    DrawVerticesFn DrawVertices = nullptr;
+
+    int32_t* OnDrawShape(uint8_t* renderer, int32_t* result, Shape* shape, uint32_t offset, uint32_t count, uint32_t format)
+    {
+        if (renderer[bLoadingScreen] && format == PositionOnly && *reinterpret_cast<uint32_t*>(renderer + MaskMode) == WriteMask)
+        {
+            auto buffer = shape->buffer;
+            if (buffer && buffer->data && offset + count * sizeof(Position) <= buffer->size)
+            {
+                auto positions = reinterpret_cast<const Position*>(buffer->data + offset);
+                // The immediate draw copies the vertices into the game's own command buffer.
+                thread_local std::vector<Vertex> vertices;
+                vertices.resize(count);
+                for (uint32_t i = 0; i < count; ++i)
+                    vertices[i] = { positions[i], 0.0f, 0.0f };
+                return DrawVertices(renderer, result, vertices.data(), count, Textured);
+            }
+        }
+        return DrawShape(renderer, result, shape, offset, count, format);
+    }
+
+    void Hook()
+    {
+        // The Fire renderer created for the loading screen. Several renderers share the draw functions.
+        auto renderer = Engine::Pattern("4C 8D 1D ? ? ? ? 48 8D 54 24 40 48 8D 0D ? ? ? ? 45 33 C9 41 B0 01 4C 89 1F 48 C7 87 F8 02 00 00");
+        auto table = injector::ReadRelativeOffset(renderer.get_first(3), 4, true).get<void*>();
+        DrawShape = reinterpret_cast<DrawShapeFn>(table[6]);
+        DrawVertices = reinterpret_cast<DrawVerticesFn>(table[7]);
+        injector::WriteMemory(&table[6], reinterpret_cast<void*>(OnDrawShape), true);
     }
 }
 
@@ -167,6 +241,7 @@ public:
             // The application's getter: mov rax, [rip + application]
             auto getter = reinterpret_cast<uint8_t*>(injector::GetBranchDestination(pattern.get_first(9)).as_int());
             LoadingScreen::ppApplication = reinterpret_cast<uint8_t**>(getter + 7 + *reinterpret_cast<int32_t*>(getter + 3));
+            LoadingMask::Hook();
 
             // A factory made here leads to the table of functions of the game's factory. The engine's own memory isn't
             // changed: each change of its protection holds up the start.

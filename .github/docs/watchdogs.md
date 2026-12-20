@@ -16,6 +16,7 @@
 - **Engine sound in vehicles** — The game hears everything from Aiden's head. In a vehicle that is the driver's seat, right beside the engine, so the engine sounded from one side and swapped sides as the camera turned around the vehicle. In a vehicle, sound is now heard from a point just behind the vehicle as the camera sees it, so the engine sounds from the middle.
 - **High frame rates** — Physics and cloth were made for 30 FPS. Above 60 FPS, Aiden, cars and the L-Train carriages moved unevenly from frame to frame, and from 60 FPS up, coats and clothes moved too fast. Both now move evenly and at the correct speed at any frame rate.
 - **Loading screens** — The game loads a little on every frame it shows, so a frame rate cap or V-Sync slowed loading down: about 30 seconds at 30 FPS against about 10 uncapped. While a loading screen is up, frames are no longer held back by the cap or V-Sync, so loading goes faster at any frame rate cap; the loading screen is still shown 30 times a second.
+- **Loading animation** — The W logo draws stroke by stroke from the start of loading, even with V-Sync off or an external frame rate cap.
 - **Resolution in fullscreen** — Changing the resolution in fullscreen could crash the game: it set up the new fullscreen picture while the old one still held the screen. The old one now lets go of the screen first.
 
 ---
