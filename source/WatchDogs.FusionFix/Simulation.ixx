@@ -54,6 +54,8 @@ namespace Cloth
     constexpr ptrdiff_t pInstance = 0x00;
     constexpr ptrdiff_t pDescriptors = 0x90;
     constexpr ptrdiff_t nDescriptors = 0xA0;
+    constexpr ptrdiff_t pCollisions = 0xB0;
+    constexpr ptrdiff_t nMoveCollisions = 0xB8;
     constexpr size_t DescriptorSize = 0x170;
     // A descriptor: one piece of cloth
     constexpr ptrdiff_t pParticles = 0x90;
@@ -228,7 +230,10 @@ namespace Cloth
         auto pieces = PiecesOf(data);
         bool other = pieces.size() != state->pieces.size() ||
             !std::ranges::equal(pieces, state->pieces, [](const Piece& a, const Piece& b) { return a.particles == b.particles && a.count == b.count; });
-        bool putBack = (instance[nPutBack] & 2) || ((instance[nPutBack] & 1) && instance[bMove]);
+        // Riding keeps the low bit set. The game only acts on it when it has collisions for the move.
+        auto collisions = *reinterpret_cast<uint8_t**>(data + pCollisions);
+        bool putBack = (instance[nPutBack] & 2) || ((instance[nPutBack] & 1) && instance[bMove] &&
+            *reinterpret_cast<uint32_t*>(collisions + nMoveCollisions));
         bool reposed = instance[bReposed] != 0;
         bool fresh = other || now - state->nSeenAt > DropAfter || putBack || reposed;
         state->nSeenAt = now;
