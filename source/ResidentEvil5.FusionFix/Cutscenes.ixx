@@ -38,6 +38,12 @@ namespace
         return state && *reinterpret_cast<int32_t*>(state + 0x558) == 7;
     }
 
+    int32_t SubtitleSize(uintptr_t messages)
+    {
+        const auto language = *reinterpret_cast<int32_t*>(messages + 0x2F644);
+        return (language == 0 || language == 9 || language == 10) ? 40 : 36;
+    }
+
     // The cutscene view for a screen of width x height
     Rect CinemaView(int32_t width, int32_t height, int borders)
     {
@@ -105,6 +111,46 @@ export namespace Cutscenes
                 return;
             EdgeMaskHook.unsafe_thiscall(mask, context);
         }));
+
+        // sEvent submits the dialogue of both the opening movie and in-engine scenes here. It measures the
+        // whole block and places its last line above the lower bar. Gameplay radio dialogue instead anchors
+        // the first line at 540 plus an aspect-dependent margin, with a larger font for languages 0, 9 and 10.
+        // Leave the separate per-player message calls in split screen and the other event graphics alone.
+        pattern = hook::pattern("68 00 24 00 00 8D 44 24 30 50 03 D5 52 6A 06 E8");
+        static auto MeasureSubtitleHook = safetyhook::create_mid(pattern.get_first(15), [](SafetyHookContext& regs)
+        {
+            if ((*pBorders & 1) || !InCutscene())
+                return;
+            auto font = reinterpret_cast<int32_t*>(regs.esp + 16);
+            font[0] = font[1] = SubtitleSize(regs.ecx);
+        });
+
+        pattern = hook::pattern("68 00 24 00 00 83 EC 08 D9 5C 24 04 03 D5 D9 EE D9 1C 24 52 6A 06 E8");
+        static auto SubtitleHook = safetyhook::create_mid(pattern.get_first(22), [](SafetyHookContext& regs)
+        {
+            if ((*pBorders & 1) || !InCutscene() || !Screen)
+                return;
+
+            const auto width = *reinterpret_cast<int32_t*>(Screen + 0x50);
+            const auto height = *reinterpret_cast<int32_t*>(Screen + 0x54);
+            const float size = float(SubtitleSize(regs.ecx));
+            const float aspect = float(width) / float(height);
+            const float ratio = (std::min)(aspect * 9.0f / 16.0f, 1.0f);
+            const float margin = (1.0f / ratio + 1.0f - ratio) * 85.0f;
+
+            // Automatic centring (0x400) uses the original cinema frame. Centre the measured block in the
+            // actual view instead. The 2D transform applies the screen's horizontal inset relative to that view.
+            const auto view = CinemaView(width, height, *pBorders);
+            const float textWidth = *reinterpret_cast<float*>(regs.esp + 0x5C);
+            auto position = reinterpret_cast<float*>(regs.esp + 8);
+            auto font = reinterpret_cast<float*>(regs.esp + 24);
+            *reinterpret_cast<uint32_t*>(regs.esp + 16) &= ~0x400u;
+            position[0] = 640.0f * float(view.right - view.left) / float(width) - textWidth * 0.5f;
+            position[1] = 540.0f - size * 0.5f + margin;
+            font[0] = font[1] = size;
+            // Use the font's spacing as in the measurement and gameplay, including for the larger font.
+            *reinterpret_cast<float*>(regs.esp + 36) = -1.0f;
+        });
 
         // The cutscene cameras' projection: with the horizontal field of view flag (+0x104) the game scales the
         // matrix by the view's aspect (+0x20); the fix keeps the vertical extent of the 2.35:1 view
