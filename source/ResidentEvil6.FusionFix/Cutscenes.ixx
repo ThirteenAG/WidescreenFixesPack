@@ -6,6 +6,7 @@ module;
 #include <algorithm>
 #include <cmath>
 #include <chrono>
+#include <cstring>
 
 export module Cutscenes;
 
@@ -99,8 +100,21 @@ namespace
     int32_t nBorderSize = 0;
     CutsceneGeometry::Transition transition;
 
-    bool Letterbox() { return (*pCutsceneBorders & 1) != 0; }
-    bool Pillarbox() { return (*pCutsceneBorders & 2) != 0; }
+    GameRef<uintptr_t> pEvent;
+
+    int Borders()
+    {
+        // The Prelude draws the opening credits as a model in the scene. The names at the
+        // sides need the original camera frame. The active event's MT string starts with an 8-byte header.
+        const auto event = pEvent.get();
+        if (event && *reinterpret_cast<const int*>(event + 0xAC))
+        {
+            const auto name = *reinterpret_cast<const char* const*>(event + 0x30);
+            if (name && std::strcmp(name + 8, "e1320") == 0)
+                return 3;
+        }
+        return *pCutsceneBorders;
+    }
 }
 
 export bool IsCutsceneBorderTransitionActive()
@@ -116,6 +130,8 @@ public:
         WFP::onInitEvent() += []()
         {
             pCutsceneBorders = &FixSettings().Int("MAIN.CutsceneBorders");
+            auto event = hook::pattern("8B 0D ? ? ? ? 83 B9 AC 00 00 00 00 74 ? 80 7E 07 00");
+            pEvent.SetAddress(*event.get_first<uintptr_t*>(2));
 
             // The frame's width: 720 * aspect instead of 1280
             auto pattern = hook::pattern("C7 44 24 ? ? ? ? ? C7 44 24 ? ? ? ? ? E8 ? ? ? ? 8B 8E ? ? ? ? 89 6C 24");
@@ -140,8 +156,9 @@ public:
                 const CutsceneGeometry::Rect native{ x, y, w, h };
                 const auto now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
                 const auto view = *reinterpret_cast<const int*>(pGameMode.get() + 0x86C);
-                const auto rect = transition.Update(native, resX, resY, view, *pCutsceneBorders, now);
-                const auto letterbox = CutsceneGeometry::Fit(native, resX, resY, *pCutsceneBorders | 1);
+                const auto borders = Borders();
+                const auto rect = transition.Update(native, resX, resY, view, borders, now);
+                const auto letterbox = CutsceneGeometry::Fit(native, resX, resY, borders | 1);
                 nBorderSize = (std::max)(letterbox[1] - rect[1], 0);
                 x = rect[0]; y = rect[1]; w = rect[2]; h = rect[3];
             });
@@ -151,7 +168,7 @@ public:
             injector::MakeNOP(pattern.get_first(), 5, true);
             static auto ForceSubtitlesStyle = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
-                if ((Pillarbox() && IsCutsceneViewActive()) || IsSplitScreenActive())
+                if ((IsCutsceneViewActive() && (Borders() & 2)) || IsSplitScreenActive())
                     SetSubtitlesNow();
                 regs.eax = *(uint32_t*)(regs.ecx + 0x20);
                 if (regs.eax == 1)

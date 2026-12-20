@@ -30,8 +30,8 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 
 - **HUD aspect ratio** — Auto (default) puts the HUD at the screen's edges; a ratio such as 16:9 or 21:9 keeps it in a centred box of that shape. Applies at once.
 - **Field of view** — Multiplier for the normal and vehicle gameplay cameras, also under Options › Camera; scripted, weapon and cinematic cameras keep their framing.
-- **Cutscene borders** — Off, Letterbox (the original bars), Pillarbox (16:9 with side bars on wider screens) or Both (default). Applies at once.
-- **Video framing** — Original shows the videos inside the game's centred 16:9 frame. On screens wider than 16:9, Fill (default) enlarges the two story videos, which have black bars in the file, until their picture fits the screen. No picture is cut off or stretched.
+- **Cutscene borders** — Off, Letterbox (the original bars), Pillarbox (16:9 with side bars on wider screens) or Both (default). The Prelude opening credits always use Both so the names stay visible.
+- **Video framing** — Original centres videos in a 16:9 frame. On wider screens, Fill (default) enlarges the two letterboxed story videos to fit without stretching them. The Prelude opening credits are a real-time cutscene and keep their original framing.
 - **Frame rate limit** — What the game's VARIABLE frame rate option is capped at: 120 FPS (default), Unlimited, the refresh rate or a number. Applies at once.
 - **Window mode** — Windowed or borderless when the game's own Full Screen option is off. A window as big as the screen has its frame outside the screen.
 - **Pause when unfocused** — On by default; off keeps the game running while its window isn't active.
