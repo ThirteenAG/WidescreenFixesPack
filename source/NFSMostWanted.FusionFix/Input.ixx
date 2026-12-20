@@ -219,6 +219,9 @@ export namespace Input
     {
         LookInput result = Look;
         result.rawMouse = RawMouse::Consume(result.mouseX, result.mouseY);
+#ifdef ASI_OVERLAY
+        DeveloperOverlay::MouseLook(result.mouseX, result.mouseY);
+#endif
         if (result.rawMouse && (result.mouseX || result.mouseY))
             LastKeyboardMouseInput = SteadyClock::now();
         if (SteadyClock::now() - LastStickUpdate > std::chrono::milliseconds(100))
@@ -641,9 +644,16 @@ public:
                 DeveloperOverlay::MouseButton((state->button & 0x80) != 0);
                 if (DeveloperOverlay::BlocksInput())
                 {
+#ifdef ASI_OVERLAY
+                    int x = state->dx;
+                    int y = state->dy;
+                    RawMouse::Consume(x, y);
+                    DeveloperOverlay::MouseLook(x, y);
+#else
+                    RawMouse::Clear();
+#endif
                     state->dx = state->dy = state->wheel = 0;
                     state->button = 0;
-                    RawMouse::Clear();
                     return;
                 }
                 Input::Look.mouseX += state->dx;
@@ -660,6 +670,19 @@ public:
                 if (DeveloperOverlay::BlocksInput())
                 {
                     std::fill_n(keys, 256, uint8_t(0));
+#ifdef ASI_OVERLAY
+                    if (DeveloperOverlay::ResetRequested.exchange(false) && !IsFrontEnd() && !GameFlowManager::IsPaused())
+                    {
+                        for (const auto& binding : Actions[ActionReset].keyboard)
+                        {
+                            if (binding.type == BindKey && binding.device > 0 && binding.device < 256)
+                            {
+                                keys[binding.device] = 0x80;
+                                break;
+                            }
+                        }
+                    }
+#endif
                     return;
                 }
                 if (std::any_of(keys, keys + 256, [](uint8_t key) { return (key & 0x80) != 0; }))
