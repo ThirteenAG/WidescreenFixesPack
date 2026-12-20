@@ -784,13 +784,13 @@ public:
             auto getScreen = GetPattern("56 8B B1 30 01 00 00 33 C0 85 F6 57 7C 1B");
             // The screen manager: the global that's passed to the screen lookup, here for screen 39 (the code around it
             // differs between the builds)
-            auto screenLookups = GetPattern("8B 0D ? ? ? ? 6A 27 E8");
+            auto screenLookups = GetPattern("56 57 8B F9 8B 0D ? ? ? ? 6A 27 E8 ? ? ? ? 8B F0 85 F6 74 20");
             auto search = GetPattern("53 55 56 8B 74 24 14 8B 4E 10 83 E9 01 8B C1 99 2B C2 57 8B 7E 18");
             auto languages = GetPattern("8B 54 24 04 33 C9 B8 ? ? ? ? EB 03 8D 49 00 39 10 74 12");
             auto language = GetPattern("89 3D ? ? ? ? A3 ? ? ? ? E8");
             // The description line's update (a call of the screen's script function) and the Default Settings dialog
-            auto description = GetPattern("68 ? ? ? ? 6A 01 6A 00 68 ? ? ? ? 55 E8");
-            auto dialog = GetPattern("68 71 90 CC 7E E8 ? ? ? ? 83 C4 04 50 E8");
+            auto description = GetPattern("68 ? ? ? ? 6A 01 6A 00 68 ? ? ? ? 55 E8 ? ? ? ? 83 C4 14 8D 4C 24 10");
+            auto dialog = GetPattern("68 71 90 CC 7E E8 ? ? ? ? 83 C4 04 50 E8 ? ? ? ? 83 C4 08 C3 6A 01");
 
             auto getChildren = reinterpret_cast<uintptr_t>(children.get_first(-0x24));
             auto tableBegin = *children.get_first<TreeEntry*>(9);
@@ -799,7 +799,7 @@ public:
             GetScreen = reinterpret_cast<decltype(GetScreen)>(getScreen.get_first());
             CallScreenFunction = reinterpret_cast<decltype(CallScreenFunction)>(injector::GetBranchDestination(description.get_first(15)).as_int());
             ShowYesNoDialog = reinterpret_cast<decltype(ShowYesNoDialog)>(injector::GetBranchDestination(dialog.get_first(14)).as_int());
-            ScreenManager = *screenLookups.get_first<void**>(2);
+            ScreenManager = *screenLookups.get_first<void**>(6);
             StateManager = *stateManager.get_first<void**>(0x16);
             Languages = *languages.get_first<LanguageInfo*>(7);
             LanguagesEnd = *languages.get_first<LanguageInfo*>(0x1B);

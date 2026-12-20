@@ -168,6 +168,11 @@ namespace FrameRate
         if (!*SimActive || dt <= 0.0f)
             return;
 
+#ifdef ASI_OVERLAY
+        // Scale time entering the fixed-step queue, leaving the step length and frame limiter alone.
+        if (DeveloperOverlay::Driving() && !GameFlowManager::IsPaused())
+            dt *= DeveloperOverlay::GameSpeed.load();
+#endif
         float previous = *TimeBank;
         float due = previous + dt + Carry;
         int steps = static_cast<int>(std::floor(due / fStepTime + 0.5f));
