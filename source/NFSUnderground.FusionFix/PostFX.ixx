@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include <d3d9.h>
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 #include "automation/asi_automation_frames.h"
 
 #pragma comment(lib, "version.lib")
@@ -17,6 +18,9 @@ import AntiAliasing;
 namespace
 {
     asi_overlay::D3D9Overlay Overlay;
+#ifdef ASI_OVERLAY
+    std::atomic<unsigned> RenderFrame{ 1 };
+#endif
 
     HMODULE ThisModule()
     {
@@ -45,14 +49,67 @@ namespace
 
 export namespace DeveloperOverlay
 {
+#ifdef ASI_OVERLAY
+    std::atomic<bool> ResetRequested{ false };
+
+    void MouseLook(int x, int y)
+    {
+        if (asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+            asi_debug::FreeCamera::AddMouse(x, y);
+    }
+
+    bool Fly(bVector3& from, bVector3& to, bVector3& up)
+    {
+        using namespace asi_debug;
+        using Clock = std::chrono::steady_clock;
+        static auto last = Clock::now();
+        static unsigned previous = 0;
+        static Vector eye, forward, vertical;
+        static bool flying = false;
+        const auto frame = RenderFrame.load();
+        if (previous != frame)
+        {
+            previous = frame;
+            auto now = Clock::now();
+            float dt = std::chrono::duration<float>(now - last).count();
+            last = now;
+            eye = { from.x, from.y, from.z };
+            forward = { to.x - from.x, to.y - from.y, to.z - from.z };
+            vertical = { 0.0f, 0.0f, 1.0f };
+            float distance = forward.Length();
+            flying = distance > 0.001f && FreeCamera::Update(dt > 0.25f ? 0.0f : dt, eye, forward, vertical);
+            if (flying)
+                forward = forward * distance;
+        }
+        if (!flying || !FreeCamera::Active())
+            return false;
+
+        auto target = eye + forward;
+        from = { eye.x, eye.y, eye.z };
+        to = { target.x, target.y, target.z };
+        up = { vertical.x, vertical.y, vertical.z };
+        return true;
+    }
+#endif
+
     bool Message(HWND window, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& result)
     {
+#ifdef ASI_OVERLAY
+        asi_debug::FreeCamera::window = window;
+        bool consumed = asi_debug::FreeCamera::Message(message, wParam, lParam);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        if (consumed)
+            result = 0;
+        return consumed;
+#else
         return Overlay.Message(window, message, wParam, lParam, result);
+#endif
     }
 
     bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     void MouseButton(bool down)
@@ -73,6 +130,14 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+#ifdef ASI_OVERLAY
+            asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui)
+            {
+                asi_debug::DrawMenu(ui);
+                if (ui.Section("Vehicle") && ui.Button("Reset car to road", "Uses the game's reset action while driving.", "Reset"))
+                    DeveloperOverlay::ResetRequested = true;
+            }, -100);
+#endif
             asi_overlay::Overlay::AddPage("Debug", "Info", [](asi_overlay::OverlayUI& ui)
             {
                 static const auto buildTime = BuildTime();
@@ -102,6 +167,9 @@ public:
 
             WFP::onEndScene() += []()
             {
+#ifdef ASI_OVERLAY
+                ++RenderFrame;
+#endif
                 const bool gamma = *pConsoleGamma != 0;
                 // Off, nothing of the gamma pass is kept: its copy of the picture is released
                 if (CPostFX::bConsoleGammaEnabled && !gamma && !CPostFX::bSmaaEnabled)

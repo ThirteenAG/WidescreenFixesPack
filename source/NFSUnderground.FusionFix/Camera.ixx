@@ -10,6 +10,9 @@ export module Camera;
 
 import ComVars;
 import Input;
+#ifdef ASI_OVERLAY
+import PostFX;
+#endif
 import Resolution;
 
 using namespace usercall;
@@ -84,13 +87,35 @@ namespace
 
     void __cdecl eCreateLookAtMatrix(bVector3* to, bVector3* from, bMatrix4* out, bVector3* up)
     {
+#ifndef ASI_OVERLAY
         if (!*pFreeLook)
         {
             ResetLook();
             return CreateLookAtMatrix(to, from, out, up);
         }
+#endif
 
         auto look = Input::ConsumeLook();
+#ifdef ASI_OVERLAY
+        static bool wasFlying = false;
+        if (IsChaseCamera() && nCameraMode != 4)
+        {
+            auto eye = *from;
+            auto target = *to;
+            auto vertical = *up;
+            if (DeveloperOverlay::Fly(eye, target, vertical))
+            {
+                wasFlying = true;
+                return CreateLookAtMatrix(&target, &eye, out, &vertical);
+            }
+        }
+        if (wasFlying)
+        {
+            wasFlying = false;
+            ResetLook();
+            look = {};
+        }
+#endif
 
         // A new race, or the chase camera back after another view: the look starts behind the car, and
         // mouse movement made in the menus or while loading doesn't turn it

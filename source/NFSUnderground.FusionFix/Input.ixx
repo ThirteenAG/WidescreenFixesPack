@@ -257,6 +257,9 @@ export namespace Input
     {
         LookInput result = Look;
         result.rawMouse = RawMouse::Consume(result.mouseX, result.mouseY);
+#ifdef ASI_OVERLAY
+        DeveloperOverlay::MouseLook(result.mouseX, result.mouseY);
+#endif
         if (result.rawMouse && (result.mouseX || result.mouseY))
             LastKeyboardMouseInput = SteadyClock::now();
         Look.mouseX = 0;
@@ -1126,6 +1129,13 @@ public:
                     Channel::At<uint32_t>(regs.esi, Channel::ActionMaskHigh) = ~0u;
                     Channel::At<uint8_t>(regs.esi, Channel::SteerByte) = 0x80;
                     Channel::At<uint8_t>(regs.esi, Channel::PedalsByte) = 0x80;
+#ifdef ASI_OVERLAY
+                    Channel::At<uint8_t>(regs.esi, Channel::ThrottleByte) = 0;
+                    Channel::At<uint8_t>(regs.esi, Channel::BrakeByte) = 0;
+                    if (Channel::At<int32_t>(regs.esi, Channel::DeviceType) == Channel::KeyboardType &&
+                        DeveloperOverlay::ResetRequested.exchange(false) && !IsFrontEnd() && !GameFlowManager::IsPaused())
+                        SetActionPressed(regs.esi, ActionRespot, true);
+#endif
                 }
             });
 
@@ -1174,9 +1184,16 @@ public:
                 DeveloperOverlay::MouseButton((state->button & 0x80) != 0);
                 if (DeveloperOverlay::BlocksInput())
                 {
+#ifdef ASI_OVERLAY
+                    int x = state->dx;
+                    int y = state->dy;
+                    RawMouse::Consume(x, y);
+                    DeveloperOverlay::MouseLook(x, y);
+#else
+                    RawMouse::Clear();
+#endif
                     state->dx = state->dy = state->wheel = 0;
                     state->button = 0;
-                    RawMouse::Clear();
                     return;
                 }
                 Input::Look.mouseX += state->dx;
