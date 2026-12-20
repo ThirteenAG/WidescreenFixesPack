@@ -193,11 +193,41 @@ namespace CameraComponent
     void* UpdateInVehicle = nullptr;
     constexpr ptrdiff_t fTurnSpeed = 224;
 
+    // The blend keeps the view on the old world-space target until the stick moves far enough.
+    // The small look input used for the mouse never reaches that threshold, so the target would
+    // undo the added rotation. A blend can start inside UpdateAll, even on the first frame of aim.
+    constexpr ptrdiff_t pCamera = 8;
+    constexpr ptrdiff_t pFrom = 48;
+    constexpr ptrdiff_t pTo = 56;
+    constexpr ptrdiff_t fBlend = 156;
+    constexpr ptrdiff_t bKeepTarget = 173;
+    bool bMouseMoved = false;
+
+    void (*UpdateBlend)(uint8_t* controller, float timeStep) = nullptr;
+    void OnUpdateBlend(uint8_t* controller, float timeStep)
+    {
+        UpdateBlend(controller, timeStep);
+
+        if (bMouseMoved)
+        {
+            auto camera = *reinterpret_cast<uint8_t**>(controller + pCamera);
+            auto sensing = *reinterpret_cast<uint8_t**>(camera + pSensing);
+            if (sensing && sensing[CameraSensing::bLookByMouse])
+                controller[bKeepTarget] = false;
+        }
+    }
+
     float TurnSpeed(uint8_t* controller)
     {
         auto update = (*reinterpret_cast<void***>(controller))[4];
         if (update == UpdateOnFoot)
             return *reinterpret_cast<float*>(controller + fTurnSpeed);
+        if (update == OnUpdateBlend)
+        {
+            auto from = *reinterpret_cast<uint8_t**>(controller + pFrom);
+            auto to = *reinterpret_cast<uint8_t**>(controller + pTo);
+            return std::lerp(TurnSpeed(from), TurnSpeed(to), *reinterpret_cast<float*>(controller + fBlend));
+        }
         return update == UpdateInVehicle ? 140.0f : 120.0f;
     }
 
@@ -245,19 +275,21 @@ namespace CameraComponent
                 if (!controller || !sensing || !sensing[CameraSensing::bLookByMouse])
                     continue;
                 const float speed = TurnSpeed(controller);
+                bMouseMoved = x || y;
                 *reinterpret_cast<float*>(camera + fAddedPitch) += pitch * speed;
                 *reinterpret_cast<float*>(camera + fAddedYaw) += yaw * speed;
 
                 // While the mouse moves, the look input holds the least the camera counts as input, one way and then the
                 // other so the camera doesn't turn by it
                 *reinterpret_cast<float*>(sensing + CameraSensing::fLookPitch) = 0.0f;
-                *reinterpret_cast<float*>(sensing + CameraSensing::fLookYaw) = (x || y) ? (bHeldLeft ? -CameraSensing::LookHeld : CameraSensing::LookHeld) : 0.0f;
+                *reinterpret_cast<float*>(sensing + CameraSensing::fLookYaw) = bMouseMoved ? (bHeldLeft ? -CameraSensing::LookHeld : CameraSensing::LookHeld) : 0.0f;
             }
             if (x || y)
                 bHeldLeft = !bHeldLeft;
         }
 
         UpdateAll(manager, timeStep);
+        bMouseMoved = false;
     }
 }
 
@@ -278,6 +310,10 @@ public:
 
             CameraComponent::UpdateOnFoot = Engine::Pattern("48 8B C4 55 53 48 8D 68 E8 48 81 EC 08 01 00 00 44 0F 29 48 88 48 89 78 E0 4C 89 68 D0").get_first();
             CameraComponent::UpdateInVehicle = Engine::Pattern("48 89 5C 24 08 57 48 83 EC 30 4C 8B 41 08 48 63 51 60 48 8B D9 0F 29 74 24 20 0F 28 F1").get_first();
+
+            auto blend = Engine::Pattern("40 56 48 83 EC 30 F3 0F 10 61 5C 0F 57 DB 0F 28 D1 0F 29 74 24 20 48 8B F1 0F 28 F1").get_first();
+            Engine::Virtual transition[] = { { blend, 4, reinterpret_cast<void*>(CameraComponent::OnUpdateBlend), reinterpret_cast<void**>(&CameraComponent::UpdateBlend) } };
+            Engine::ReplaceVirtuals(transition);
 
             // CCameraComponent::Update, called for each camera by the manager's update through a jump
             auto update = Engine::Pattern("F3 0F 11 4C 24 10 57 48 83 EC 30 48 8B F9 48 8B 0D ? ? ? ? 0F 29 74 24 20 E8").get_first();
