@@ -5,6 +5,9 @@
 #include <atomic>
 #include <mutex>
 #include "d3dvtbl.h"
+#ifdef ASI_OVERLAY
+#include "overlay/shaders/Page.hpp"
+#endif
 
 // Frame rate limit, anisotropic filtering and window mode for D3D9 games, applied in the D3D9 runtime's own methods.
 // - frameLimit: frames per second, 0 = off. Each Present waits for its time slot.
@@ -112,6 +115,9 @@ namespace D3D9Options
 
         inline HRESULT STDMETHODCALLTYPE Present(IDirect3DDevice9* device, const RECT* source, const RECT* dest, HWND window, const RGNDATA* dirty)
         {
+#ifdef ASI_OVERLAY
+            asi_overlay::shaders::Attach<IDirect3DVertexShader9*, IDirect3DPixelShader9*>(device, true, true);
+#endif
             if (frame)
                 frame(device);
             if (!limitDevice || limitDevice(device))
@@ -212,6 +218,9 @@ namespace D3D9Options
                 detail::Hook(detail::setSamplerState, methods[IDirect3DDevice9VTBL::SetSamplerState], reinterpret_cast<void*>(&detail::SetSamplerState));
             }
         }
+#ifdef ASI_OVERLAY
+        asi_overlay::shaders::Attach<IDirect3DVertexShader9*, IDirect3DPixelShader9*>(device, true);
+#endif
     }
 
     namespace detail

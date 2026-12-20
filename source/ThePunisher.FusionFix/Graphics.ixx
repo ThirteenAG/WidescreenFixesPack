@@ -4,6 +4,9 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/FrameLimit.hpp"
 #include <minidx8/d3d8.h>
+#ifdef ASI_OVERLAY
+#include "overlay/shaders/Page.hpp"
+#endif
 
 export module Graphics;
 
@@ -322,6 +325,10 @@ export namespace PunisherGraphics
             auto methods = *reinterpret_cast<void***>(*device);
             PresentHook = safetyhook::create_inline(methods[15], Present);
         }
+#ifdef ASI_OVERLAY
+        if (SUCCEEDED(result) && device)
+            asi_overlay::shaders::Attach8(*device);
+#endif
         return result;
     }
 
