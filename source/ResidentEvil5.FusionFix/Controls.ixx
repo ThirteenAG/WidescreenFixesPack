@@ -13,7 +13,8 @@ import AimWalk;
 //   +0x1D4 yaw around the character) for the game's own short look-around. Here the look-around is replaced: the
 //   right stick or the mouse turn a camera yaw kept in the character's parent space, and the look yaw is that minus
 //   the character's facing every frame. The rig, its wall handling and the controller's smoothing stay the game's.
-//   Aiming, looking at the partner and scripted cameras keep the game's own behaviour.
+//   While running, steering with the left stick or movement keys also turns the camera unless the player is looking
+//   around. Walking leaves the view alone. Aiming, looking at the partner and scripted cameras keep the game's own behaviour.
 // - Movement: the character's command builder gets the stick straight ahead while the character is steered toward
 //   the stick's direction seen from the camera, so walking, running, stopping and their animations stay the game's.
 // - Aiming turns the character to the camera first. Pulling toward the camera with A (keyboard: the quick turn key)
@@ -111,6 +112,7 @@ namespace
         bool cameraValid = false;
         float inputYaw = 0.0f;    // camera input since the camera last ran
         float inputPitch = 0.0f;
+        float runYaw = 0.0f;
         double lastCamera = 0.0;
         double lastPad = 0.0;
         double lastSteer = 0.0;
@@ -345,6 +347,7 @@ namespace
         double now = Now();
         float dt = p->lastSteer > 0.0 ? float(std::min(now - p->lastSteer, 0.1)) : 0.0f;
         p->lastSteer = now;
+        p->runYaw = 0.0f;
 
         bool keyboard = KeyboardPlayer(ch);
         uint32_t raw = keyboard ? 0 : RawButtons(pad);
@@ -427,6 +430,16 @@ namespace
             Field<uint8_t>(padEx, CmdTurn180) = 1;
             angle = 180.0f;
             return;
+        }
+
+        if (action == 5 && !p->directionLocked && !p->aimHeld)
+        {
+            // Running turns the view by the stick's direction, independent of how far it is pushed.
+            // The first 15 degrees are straight ahead, and a sideways run turns 90 degrees a second.
+            float direction = Wrap(angle * DegToRad);
+            float side = std::fabs(direction);
+            if (side > 15.0f * DegToRad && side < 179.99f * DegToRad)
+                p->runYaw = std::copysign((std::min(side, Pi * 0.5f) - 15.0f * DegToRad) * 1.2f * dt, direction);
         }
 
         // Steer, faster from standing
@@ -532,6 +545,7 @@ namespace
                 p->cameraPitch = 0.0f;
                 p->cameraValid = true;
                 p->inputYaw = p->inputPitch = 0.0f;
+                p->runYaw = 0.0f;
                 p->swingStart = -1.0;
             }
             return;
@@ -566,7 +580,9 @@ namespace
             t = t * t * (3.0f - 2.0f * t);
             p->cameraYaw = Wrap(p->swingFrom + Wrap(p->swingTo - p->swingFrom) * t);
         }
-
+        else if (action == 5 && p->inputYaw == 0.0f && p->inputPitch == 0.0f)
+            p->cameraYaw = Wrap(p->cameraYaw + p->runYaw);
+        p->runYaw = 0.0f;
         p->cameraYaw = Wrap(p->cameraYaw + p->inputYaw);
         p->cameraPitch = std::clamp(p->cameraPitch + p->inputPitch, -1.0f, 1.0f);
         p->inputYaw = p->inputPitch = 0.0f;

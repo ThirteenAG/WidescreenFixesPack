@@ -50,7 +50,7 @@
 - **Increase level of detail** — Characters, enemies, objects and scenery keep their most detailed models at any distance instead of switching to simpler ones far away, whatever the game's LOD option is set to.
 - **Depth of field** — Off keeps the whole picture sharp in cutscenes and the gameplay scenes that blur the background or foreground.
 - **Modern controls** — Controls like Resident Evil 6, for pad and keyboard/mouse:
-  - A free over-the-shoulder camera: the right stick or the mouse turns it around the character and it stays where you leave it. It uses the game's own camera rig and wall handling; the mouse turns the view 1:1 in the same frame (the game's camera smoothing stays for the pad).
+  - The over-the-shoulder camera turns behind you while you run. Use the right stick or mouse to look around freely. It uses the game's own camera rig and wall handling; the mouse turns the view 1:1 in the same frame (the game's camera smoothing stays for the pad).
   - Movement relative to the camera; walking, running and stopping are the game's own.
   - Aiming turns the character to where the camera looks; the crosshair/laser is the game's.
   - Walking while aiming and shooting, with the knife out, while reloading and while switching weapons: the legs play the weapon's own walk clips while the upper body keeps the aim, shot, reload or switch. Reloading or switching outside the aim, the character also turns with the stick and runs (the weapon's run clip) when the run button is held, and the camera stays free.
