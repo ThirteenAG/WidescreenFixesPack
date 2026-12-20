@@ -742,7 +742,27 @@ export namespace Controls
                     aimPoint[i] = origin[i] + toShot[i] * ((std::max)(aimLength, shotLength) / shotLength);
             }
             auto result = LaserTrace(ch, nullptr);
-            *reinterpret_cast<int*>(regs.esp + 0x14) = result == 3 ? 2 : result;
+            auto& crosshairResult = *reinterpret_cast<int*>(regs.esp + 0x14);
+            // The camera and gun can select different body parts. The mouse shot goes through the camera hit
+            // (+0x2860), even when the gun's selected part misses. Keep that hit unless something is closer.
+            if (crosshairResult == 1)
+            {
+                auto hit = reinterpret_cast<const float*>(ch + 0x2860);
+                auto distanceSquared = [origin](const float* point)
+                {
+                    const float x = point[0] - origin[0];
+                    const float y = point[1] - origin[1];
+                    const float z = point[2] - origin[2];
+                    return x * x + y * y + z * z;
+                };
+                const float hitDistance = distanceSquared(hit);
+                if (hitDistance < distanceSquared(shot) && hitDistance < distanceSquared(aimPoint))
+                {
+                    std::memcpy(aimPoint, hit, sizeof(shot));
+                    result = 1;
+                }
+            }
+            crosshairResult = result == 3 ? 2 : result;
             std::memcpy(shotPoint, shot, sizeof(shot));
         });
 
