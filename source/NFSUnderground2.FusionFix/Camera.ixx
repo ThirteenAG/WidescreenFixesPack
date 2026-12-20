@@ -8,6 +8,9 @@ export module Camera;
 
 import ComVars;
 import Input;
+#ifdef ASI_OVERLAY
+import PostFX;
+#endif
 
 // Free look for the chase cameras: the right stick or the mouse orbits the camera around the car. Like the
 // car camera of GTA San Andreas, the look direction stays put in the world when the car turns. Once the
@@ -76,6 +79,26 @@ namespace
     void __cdecl eCreateLookAtMatrix(bMatrix4* out, bVector3* from, bVector3* to, bVector3* up)
     {
         auto look = Input::ConsumeLook();
+#ifdef ASI_OVERLAY
+        static bool wasFlying = false;
+        if (IsChaseCamera() && nCameraMode != 5)
+        {
+            auto eye = *from;
+            auto target = *to;
+            auto vertical = *up;
+            if (DeveloperOverlay::Fly(eye, target, vertical))
+            {
+                wasFlying = true;
+                return CreateLookAtMatrix(&target, &eye, out, &vertical);
+            }
+        }
+        if (wasFlying)
+        {
+            wasFlying = false;
+            ResetLook();
+            look = {};
+        }
+#endif
 
         // A new race, or the chase camera back after another view: the look starts behind the car, and
         // mouse movement made in the menus or while loading doesn't turn it
