@@ -7,6 +7,7 @@ module;
 #include "Shared/CursorConfinement.hpp"
 #include "Shared/PadInput.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 #include <array>
 #include <charconv>
 
@@ -120,11 +121,11 @@ namespace
         auto& overlay = PsychonautsRenderer::Overlay;
         const auto window = PsychonautsRenderer::Window.load(std::memory_order_acquire);
         if (!window || GetForegroundWindow() != window)
-            return padSuppressed || overlay.BlocksInput();
+            return padSuppressed || overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
 
         const auto pad = connected ? padState.Gamepad : XINPUT_GAMEPAD{};
         PadInput::ToOverlay(overlay, pad);
-        if (overlay.BlocksInput())
+        if (overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput())
             return true;
         return padSuppressed && PadActive(pad, 0);
     }
@@ -222,7 +223,7 @@ export namespace PsychonautsRenderer
 
     inline bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     inline void ClearWindow(HWND window)
@@ -253,7 +254,13 @@ export namespace PsychonautsRenderer
                 result = 0;
                 return true;
             }
-            return Overlay.Message(window, message, wParam, lParam, result);
+            if (Overlay.Message(window, message, wParam, lParam, result))
+                return true;
+            if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+            {
+                result = 0;
+                return true;
+            }
         }
         return false;
     }
@@ -288,8 +295,10 @@ export namespace PsychonautsRenderer
                     ui.Value("Resolution", std::to_string(desc.Width) + " x " + std::to_string(desc.Height));
                 }
             });
+            asi_debug::AddMenuPage();
             return true;
         }();
+        asi_debug::FreeCamera::window = window;
         Keyboard(window);
         CurrentDevice = device;
         Overlay.Present(device, ThisModule());

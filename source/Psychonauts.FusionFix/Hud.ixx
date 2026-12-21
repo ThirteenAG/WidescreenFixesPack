@@ -10,6 +10,7 @@ export module Hud;
 
 import ComVars;
 import Camera;
+import DebugMenu;
 import Movies;
 import Intro;
 import Display;
@@ -184,6 +185,8 @@ void InitializeFix()
         PsychonautsMenu::Frame();
     };
     InstallGameplayFov();
+    if constexpr (WFP::DeveloperOverlay)
+        PsychonautsDebug::Init();
     settings.OnChange("MAIN.HudAspectRatioConstraint", []()
     {
         HudLayoutChanged.store(true, std::memory_order_release);

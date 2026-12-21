@@ -16,7 +16,7 @@ export namespace PsychonautsUpdates
     void Tick()
     {
         if (dismissNotice.load(std::memory_order_relaxed) && dismissNotice.exchange(false, std::memory_order_relaxed))
-            PsychonautsMenu::notice = {};
+            PsychonautsMenu::Notice() = {};
         RWGTA::UpdateCheck::Tick();
     }
 
@@ -37,7 +37,7 @@ export namespace PsychonautsUpdates
         config.format = [](const std::string& latest, bool hub)
         {
             // The journal formats the result using the current settings language.
-            PsychonautsMenu::notice = { latest, RWGTA::UpdateCheck::Page(), hub };
+            PsychonautsMenu::Notice() = { latest, RWGTA::UpdateCheck::Page(), hub };
             return std::wstring{};
         };
         config.show = [](const std::wstring&) {};

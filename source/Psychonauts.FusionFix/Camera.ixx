@@ -7,6 +7,7 @@ module;
 export module Camera;
 
 import ComVars;
+import DebugMenu;
 
 SafetyHookInline CameraUpdateHook, CameraViewHook;
 std::atomic<float> gameplayFovFactor{ 1.0f };
@@ -60,6 +61,8 @@ struct GameplayFovScope
 
 void __fastcall UpdateGameplayCamera(void* camera, void*, int target, float delta)
 {
+    if constexpr (WFP::DeveloperOverlay)
+        PsychonautsDebug::BeforeUpdate(camera);
     GameplayFovScope fov(camera);
     CameraUpdateHook.thiscall<void>(camera, target, delta);
 }

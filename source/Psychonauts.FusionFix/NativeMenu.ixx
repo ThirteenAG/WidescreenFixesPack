@@ -74,7 +74,11 @@ export namespace PsychonautsMenu
         bool hub{};
         std::string language, text;
     };
-    inline UpdateNotice notice;
+    inline UpdateNotice& Notice()
+    {
+        static UpdateNotice notice;
+        return notice;
+    }
 
     struct Line
     {
@@ -115,6 +119,7 @@ export namespace PsychonautsMenu
 
     inline const std::string& UpdateNoticeText()
     {
+        auto& notice = Notice();
         if (notice.version.empty())
             return notice.text;
         const auto language = SettingsLanguage();
