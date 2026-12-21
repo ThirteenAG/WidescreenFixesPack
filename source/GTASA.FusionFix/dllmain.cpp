@@ -21,6 +21,10 @@ ASI_AUTOMATION_FRAMES_EXPORT()
 void Init()
 {
     FixSettings();
+#ifdef ASI_OVERLAY
+    extern void InitGtaOverlay();
+    InitGtaOverlay();
+#endif
     asi_settings::LiveLink::Start();
 
     auto pattern = hook::pattern("BF ? ? ? ? 83 C4 ? 3B EF 89 44 24");

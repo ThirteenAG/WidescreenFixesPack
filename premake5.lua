@@ -464,6 +464,7 @@ project "GTAVC.FusionFix"
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/RWGTA/en.json') }
    setpaths("GRAND_THEFT_AUTO_VICE_CITY_DIR", "gta-vc.exe")
 project "GTASA.FusionFix"
+   add_overlay_imgui()
    add_postfx()
    add_skydither()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/RWGTA/*.hpp", "text/RWGTA/*.json" }

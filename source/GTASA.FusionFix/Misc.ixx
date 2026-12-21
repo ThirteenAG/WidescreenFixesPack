@@ -26,11 +26,19 @@ namespace
     CameraShakeOptions cameraShake{};
 }
 
+#ifdef ASI_OVERLAY
+extern "C" void UpdateDebugCamera(CMatrix& matrix);
+#endif
+
 injector::hook_back<void(__fastcall*)(CCamera*, void*, bool, bool)> hbCalculateDerivedValues;
 void __fastcall CalculateDerivedValues(CCamera* camera, void* edx, bool bForMirror, bool bOriented)
 {
     if (cameraShake.enabled)
         CCamera::UpdatePlayerVehicleSpeedBlur(camera, cameraShake.minSpeed, cameraShake.intensity);
+#ifdef ASI_OVERLAY
+    if (!bForMirror)
+        UpdateDebugCamera(camera->m_mCameraMatrix);
+#endif
     return hbCalculateDerivedValues.fun(camera, edx, bForMirror, bOriented);
 }
 
@@ -149,7 +157,11 @@ static void InstallVCSCamShake()
     cameraShake = { ReadFixSetting("MISC.VCSCamShake", 0) != 0, ReadFixSetting("MISC.VCSCamShakeMinSpeed", 117) / 180.0f,
         ReadFixSetting("MISC.VCSCamShakeIntensity", 100) / 100.0f };
     static bool installed = false;
-    if (installed || !cameraShake.enabled)
+#ifndef ASI_OVERLAY
+    if (!cameraShake.enabled)
+        return;
+#endif
+    if (installed)
         return;
     installed = true;
     auto pattern = hook::pattern("E8 ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? 8B 96 ? ? ? ? 89 8E ? ? ? ? 8B CE 89 86");
