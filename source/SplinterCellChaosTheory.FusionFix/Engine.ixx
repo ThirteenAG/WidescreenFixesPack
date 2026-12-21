@@ -13,6 +13,7 @@ import WidescreenHUD;
 import GUI;
 import Focus;
 import GameplayCamera;
+import DeveloperOverlay;
 
 // Cloth moves with the level frame time, which the engine clamps to at least 15 ms; above 66 FPS cloth sped up.
 // Every cloth now steps at 60 Hz, as many steps per frame as the real frame time adds up to.
@@ -86,6 +87,8 @@ namespace UGameEngine
     SafetyHookInline shTick = {};
     void __fastcall Tick(void* UGameEngine, void* edx, float deltaTime)
     {
+        if constexpr (WFP::DeveloperOverlay)
+            deltaTime *= DeveloperOverlay::GameSpeed();
         RefreshHudConstraint();
         Focus::Update(UGameEngine);
         WFP::onGameProcessEvent().executeAll();
@@ -301,6 +304,8 @@ export void InitEngine()
         auto call = hook::get_pattern(cameraCallers[i].first, cameraCallers[i].second);
         CTGameplayCamera::callers[i] = reinterpret_cast<uintptr_t>(call) + 5;
     }
+    if constexpr (WFP::DeveloperOverlay)
+        DeveloperOverlay::InitDebug();
 
     static auto FCameraSceneNodeCtorHook = safetyhook::create_mid(cameraProjection, [](SafetyHookContext& regs)
     {

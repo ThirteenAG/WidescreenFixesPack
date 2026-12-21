@@ -61,6 +61,8 @@ namespace UWindowsViewport
                     feedViewport = UWindowsViewport;
                     RawMouseFeed = [UWindowsViewport](int dx, int dy)
                     {
+                        if (hGameWindow == GetForegroundWindow() && DeveloperOverlay::FlyMouse(dx, dy))
+                            return;
                         if (hGameWindow != GetForegroundWindow() || DeveloperOverlay::BlocksInput() ||
                             (NativeWindowsMenuMouse && NativeWindowsMenuMouse(0, false)))
                             return;
