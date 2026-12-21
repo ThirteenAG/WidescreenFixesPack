@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "ModernControls.hpp"
 namespace ctw {
 namespace {
@@ -68,6 +72,10 @@ bool Remap(uintptr_t pad, int action, uintptr_t caller) {
 }
 bool querying;
 template<class Invoke> int Query(uintptr_t pad, int action, uintptr_t caller, Invoke invoke) {
+
+#ifdef WFP_CONSOLE_DEBUG
+    if (debug::blocked() && GameplayPad(pad)) return 0;
+#endif
     // Repeat/reset queries call the held query internally; map only once.
     if (querying || !Remap(pad, action, caller)) return invoke();
     auto* masks = reinterpret_cast<uint16_t*>(pad + 4);
@@ -97,6 +105,10 @@ int ResetRepeat(uintptr_t pad, int action, uint8_t reset) {
 }
 void InstallInput() {
     BindGameplay();
+#ifdef WFP_CONSOLE_DEBUG
+    debug::install();
+#endif
+
     safetymips::Options caller;caller.preserve_game_callees=false;
     held = safetymips::create_inline(Address<0x08891160>(), Held, caller);
     pressed = safetymips::create_inline(Address<0x08890E68>(), Pressed, caller);

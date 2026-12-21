@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Shared/Console/PortableIni.hpp"
 #include <algorithm>
 #include <cmath>
@@ -74,7 +78,11 @@ namespace ctw
 
             const uint32_t now = sceKernelGetSystemTimeLow();
             SceCtrlData pad{};
-            if (sceCtrlPeekBufferPositive(&pad, 1) > 0)
+            if (
+#ifdef WFP_CONSOLE_DEBUG
+                !debug::blocked() &&
+#endif
+                sceCtrlPeekBufferPositive(&pad, 1) > 0)
             {
                 // A held button after an inactive frame or a failed read is not a new press.
                 const bool continuous = padSynchronized && drivingCamera == regs.s6 && now - lastSample <= 100000u;
@@ -125,6 +133,10 @@ namespace ctw
 
     void FlushCameraSave(uint32_t now)
     {
+
+#ifdef WFP_CONSOLE_DEBUG
+        if (debug::blocked()) return;
+#endif
         if (dirty && !GameplayCamera())
             Save(now);
     }

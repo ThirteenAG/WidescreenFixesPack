@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include <cmath>
 #include <cstdlib>
 
@@ -14,7 +18,11 @@ namespace ctw
         {
             float scale = targetAspect < nativeAspect ? nativeAspect / targetAspect : 1.0f;
             if (!CutsceneApp())
+#ifdef WFP_CONSOLE_DEBUG
+                scale *= debug::overrideScale ? debug::overrideScale : fovFactor;
+#else
                 scale *= fovFactor;
+#endif
             return scale;
         }
         void BuildCamera(void* object)
@@ -59,7 +67,15 @@ namespace ctw
                 sine = int(tangent * scaledCosine * 4096.0f + 0.5f);
                 cosine = int(scaledCosine * 4096.0f + 0.5f);
             }
+
+#ifdef WFP_CONSOLE_DEBUG
+            {
+                debug::View view(camera);
+                buildCamera.fun(object);
+            }
+#else
             buildCamera.fun(object);
+#endif
             sine = nativeSine;
             cosine = nativeCosine;
             pitch = nativePitch;
