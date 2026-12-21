@@ -139,7 +139,7 @@ void TickCheats()
         for (const auto& cheat:cheats) {
             if (!Matches(cheat.word)) continue;
             injector::game_fn<void*(int)> get{Address<0x898B428>()};
-            injector::game_fn<void(void*,char)> add{Address<0x898EBC0>()};
+            injector::game_fn<void(void*,char)> add{Address<0x898EBBC>()};
             void* pad=get(0);
             if (pad) for (unsigned j=0;j<8;++j) add(pad,sequences[cheat.id][j]);
             std::memset(buffer, 0, sizeof(buffer));

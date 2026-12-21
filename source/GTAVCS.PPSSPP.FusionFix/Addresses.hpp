@@ -497,7 +497,7 @@ inline constexpr std::array<console::AddressRule,200> rules={{
     {0x0898E1B0u,0x0898E1A0u,words62,masks62,12,28,16,0,0,console::AddressKind::Code},
     {0x0898E1DCu,0x0898E1CCu,words63,masks63,12,31,16,0,0,console::AddressKind::Code},
     {0x0898EAACu,0x0898EA9Cu,words64,masks64,12,20,16,0,0,console::AddressKind::Code},
-    {0x0898EBC0u,0x0898EBB0u,words65,masks65,12,21,16,0,0,console::AddressKind::Code},
+    {0x0898EBBCu,0x0898EBB0u,words65,masks65,12,21,12,0,0,console::AddressKind::Code},
     {0x0898F560u,0x0898F550u,words66,masks66,12,0,16,0,0,console::AddressKind::Code},
     {0x089991D4u,0x089991C4u,freeAimAboveWords,freeAimAboveMasks,12,17,16,0,0,console::AddressKind::Code},
     {0x0899F96Cu,0x0899F95Cu,words67,masks67,12,8,16,0,0,console::AddressKind::Code},
