@@ -4,6 +4,9 @@
 #include <cstdio>
 #include <utility>
 #include "Settings.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 extern "C" {
 #include "ps2/plugin_settings.h"
 }
@@ -275,6 +278,16 @@ uint64_t Update(Pad* pad, int16_t number) {
     static_assert(sizeof(CMouseControllerState) == sizeof(console::Mouse));
     // Sampled for both schemes: the bindings page captures keys either way.
     input.sample(KeyboardState[0], reinterpret_cast<console::Mouse&>(MouseState[0]), MouseStateV2, MouseStateV3);
+#ifdef WFP_CONSOLE_DEBUG
+    if (debug::sample(pad))
+    {
+        mouseMotion.sample(0, 0);
+        keyboardController = previousPhysicalController = {};
+        zoomInFrames = zoomOutFrames = 0;
+        std::memset(pad->steeringBuffer, 0, sizeof(pad->steeringBuffer));
+        return result;
+    }
+#endif
     mouseMotion.sample(input.mouse.x, input.mouse.y);
     const bool swapped = *reinterpret_cast<const int32_t*>(directionalSwap) != 0;
     const bool padTouched = PadTouched(pad->current, previousPhysicalController, swapped);
@@ -358,6 +371,9 @@ const char* ModernTextKey(const char* key) {
     return nullptr;
 }
 void InstallControls() {
+#ifdef WFP_CONSOLE_DEBUG
+    debug::install();
+#endif
     updatePad = safetymips::create_inline_game(0x16F8D8, Update);
     Bind<0x170C00, Query::SteeringX>(); Bind<0x170D18, Query::SteeringY>();
     Bind<0x170E10, Query::CarGunY>(); Bind<0x170EB0, Query::CarGunX>();
