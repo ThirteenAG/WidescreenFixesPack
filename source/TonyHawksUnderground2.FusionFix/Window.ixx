@@ -4,6 +4,7 @@ module;
 #include <atomic>
 #include "FixSettings.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 #include "Shared/TonyHawk/Display.hpp"
 #include "Shared/TonyHawk/PadPrompts.hpp"
 #include "Shared/TonyHawk/ModeSwitch.hpp"
@@ -29,6 +30,15 @@ export namespace THUG2Device
     inline std::mutex FrameLimitMutex;
     inline void (*MouseFrame)(HWND, bool) = nullptr;
     inline void (*MouseMessage)(HWND, UINT, LPARAM) = nullptr;
+    // Debug builds: when the free camera last flew the skater's view
+    inline std::atomic<ULONGLONG> FreeCameraFlight{ 0 };
+
+    // The free camera holds the game's input only while it flies the skater's view; menus, cutscenes and loading
+    // screens stop that view, so they keep their input
+    inline bool FreeCameraBlocksInput()
+    {
+        return asi_debug::FreeCamera::BlocksGameInput() && GetTickCount64() - FreeCameraFlight.load() < 250;
+    }
 
     inline void UpdateFrameLimit(HWND window)
     {
@@ -155,7 +165,7 @@ export namespace THUG2Device
                 Overlay.Present(device, ThisModule());
             }
             if (MouseFrame)
-                MouseFrame(Window, Overlay.BlocksInput());
+                MouseFrame(Window, Overlay.BlocksInput() || FreeCameraBlocksInput());
             TonyPad::Frame();
             LimitFrameRate();
         }
@@ -184,6 +194,7 @@ export namespace THUG2Device
         if (SUCCEEDED((GameDevice.get())->GetCreationParameters(&parameters)))
         {
             Window = parameters.hFocusWindow;
+            asi_debug::FreeCamera::window = parameters.hFocusWindow;
             UpdateFrameLimit(parameters.hFocusWindow);
         }
         auto table = *reinterpret_cast<void***>(GameDevice.get());
@@ -228,11 +239,12 @@ export namespace THUG2Device
         return WindowHook.unsafe_stdcall<LRESULT>(window, message, wParam, lParam);
     }
 
-    // The game reads the keyboard through DirectInput once per frame; the open overlay keeps the keys for itself
+    // The game reads the keyboard through DirectInput once per frame; the open overlay and the free camera keep the
+    // keys for themselves
     inline void __cdecl ReadKeyboard()
     {
         KeyboardHook.unsafe_ccall<void>();
-        if (Overlay.BlocksInput())
+        if (Overlay.BlocksInput() || FreeCameraBlocksInput())
             std::memset(KeyBuffer.get().data(), 0, 256);
         TonyModeSwitch::KeysRead(KeyBuffer.get().data());
         TonyPad::KeysRead(KeyBuffer.get().data(), PreviousKeys.get().data());

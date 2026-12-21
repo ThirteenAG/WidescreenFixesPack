@@ -65,6 +65,8 @@ void Install()
     InstallControls();
 
     InstallMusic();
+
+    InstallFreeCamera();
 }
 
 class Core
