@@ -804,6 +804,7 @@ project "SecondSight.FusionFix"
 
 group "SilentHill"
 project "SilentHill3.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/SilentHill/*.hpp", "text/SilentHill/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }

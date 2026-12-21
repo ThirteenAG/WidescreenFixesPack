@@ -175,6 +175,15 @@ public:
             aPlayerInput.SetAddress(*record.get_first<uint8_t*>(4) - 0x240);
             RecordHook = safetyhook::create_mid(sampler.get_first(5), [](SafetyHookContext&)
             {
+#ifdef ASI_OVERLAY
+                if (BlockGameControls())
+                {
+                    aPlayerInput->fill(0);
+                    const float neutral[4]{ 0.5f, 0.5f, 0.5f, 0.5f };
+                    memcpy(aPlayerInput->data() + 0x14, neutral, sizeof(neutral));
+                    return;
+                }
+#endif
                 if (IsModernCameraActive())
                     (*aPlayerInput)[0x06] = (*aPlayerInput)[0x2E] = 0;
             });

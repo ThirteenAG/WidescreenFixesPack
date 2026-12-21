@@ -6,10 +6,91 @@ module;
 #include "Shared/NFS/BufferedRawMouse.hpp"
 #include "Shared/SilentHill/Display.hpp"
 #include "Shared/SilentHill/Gamepad.hpp"
+#ifdef ASI_OVERLAY
+#include "overlay/OverlayD3D8.hpp"
+#include "overlay/DebugPage.hpp"
+#endif
 
 export module Camera;
 
 import ComVars;
+
+#ifdef ASI_OVERLAY
+namespace
+{
+    using Flight = asi_debug::FreeCamera;
+    asi_overlay::D3D8Overlay overlay;
+    SafetyHookInline stateHook, dataHook;
+
+    bool BlockControls()
+    {
+        return overlay.BlocksInput() || Flight::BlocksGameInput();
+    }
+
+    HRESULT WINAPI ReadState(IDirectInputDevice8A* device, DWORD size, void* data)
+    {
+        auto result = stateHook.unsafe_stdcall<HRESULT>(device, size, data);
+        if (SUCCEEDED(result) && data && BlockControls())
+        {
+            if (size == 256 || size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2))
+                memset(data, 0, size);
+            else if (size == sizeof(DIJOYSTATE) || size == sizeof(DIJOYSTATE2))
+            {
+                auto& joy = *static_cast<DIJOYSTATE*>(data);
+                auto& layout = SHPad::Detail::PadLayout;
+                for (int offset : { int(layout.leftX), int(layout.leftY), int(layout.rightX), int(layout.rightY), layout.ltAxis, layout.rtAxis })
+                {
+                    if (offset >= 0)
+                    {
+                        const float neutral = offset == layout.ltAxis || offset == layout.rtAxis ? -1.0f : 0.0f;
+                        *reinterpret_cast<LONG*>(static_cast<uint8_t*>(data) + offset) = SHPad::Detail::Denormalise(device, offset, neutral);
+                    }
+                }
+                memset(joy.rgbButtons, 0, sizeof(joy.rgbButtons));
+                memset(joy.rgdwPOV, 0xFF, sizeof(joy.rgdwPOV));
+            }
+        }
+        return result;
+    }
+
+    HRESULT WINAPI ReadEvents(IDirectInputDevice8A* device, DWORD size, DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags)
+    {
+        auto result = dataHook.unsafe_stdcall<HRESULT>(device, size, data, count, flags);
+        if (SUCCEEDED(result) && count && BlockControls())
+            *count = 0;
+        return result;
+    }
+
+    void InitOverlay()
+    {
+        Flight::speed = 2500.0f;
+        Flight::maxSpeed = 25000.0f;
+        asi_debug::AddMenuPage();
+        SHDisplay::OnWindowMessage().insert(SHDisplay::OnWindowMessage().begin(), [](HWND window, UINT msg, WPARAM wp, LPARAM lp, LRESULT& result)
+        {
+            Flight::window = window;
+            if (overlay.Message(window, msg, wp, lp, result))
+                return true;
+            return Flight::Message(msg, wp, lp);
+        });
+        SHDisplay::OnPresent().push_back([]()
+        {
+            HMODULE module = nullptr;
+            GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                reinterpret_cast<LPCWSTR>(&InitOverlay), &module);
+            overlay.Present(SHDisplay::Get().device, module);
+        });
+        stateHook = safetyhook::create_inline(&SHPad::Detail::GetDeviceState, ReadState);
+        dataHook = safetyhook::create_inline(&SHPad::Detail::GetDeviceData, ReadEvents);
+    }
+}
+
+export bool BlockGameControls()
+{
+    return BlockControls();
+}
+#endif
+
 
 // The modern camera: a free third-person camera over Heather's right shoulder, turned with the right stick or the
 // mouse, in the style of the Silent Hill 2 remake. Movement becomes camera-relative, readying a weapon brings the
@@ -97,9 +178,9 @@ namespace
     }
 
     // Whether the free camera may run this frame
-    bool CanRun()
+    bool CanRun(bool requireModern = true)
     {
-        if (!PlayerTicked || FixSettingNumber("CAMERA.Camera", 1) != 1)
+        if (!PlayerTicked || (requireModern && FixSettingNumber("CAMERA.Camera", 1) != 1))
             return false;
         auto player = Player();
         if (!player)
@@ -141,6 +222,43 @@ namespace
         };
         memcpy(m, rows, sizeof(rows));
     }
+
+#ifdef ASI_OVERLAY
+    int (__cdecl* setPlayerPose)(const float*, float) = nullptr;
+    std::optional<asi_debug::Vector> playerPosition, pendingMove;
+    const float* gameMatrix = nullptr;
+    float originalProjection = 0.0f, flightProjection = 0.0f;
+
+    void Fly()
+    {
+        using Clock = std::chrono::steady_clock;
+        static auto last = Clock::now();
+        const auto now = Clock::now();
+        const float dt = std::chrono::duration<float>(now - last).count();
+        last = now;
+        const auto m = gameMatrix;
+        asi_debug::Vector eye{ m[12], m[13], m[14] }, forward{ m[8], m[9], m[10] }, up{ 0, -1, 0 };
+        originalProjection = fProjectionDistance;
+        float fov = 2.0f * std::atan2(224.0f, originalProjection) * 180.0f / Pi;
+        if (!Flight::Update(dt, eye, forward, up, &fov))
+            return;
+
+        const auto right = forward.Cross(up).Normalized();
+        const float matrix[16] =
+        {
+            right.x, right.y, right.z, 0,
+            -up.x, -up.y, -up.z, 0,
+            forward.x, forward.y, forward.z, 0,
+            eye.x, eye.y, eye.z, 1
+        };
+        SetCameraMatrix(0, matrix);
+        if (Flight::fov > 0.0f)
+        {
+            flightProjection = 224.0f / std::tan(fov * Pi / 360.0f);
+            SetProjection(flightProjection);
+        }
+    }
+#endif
 
     void UpdateCamera()
     {
@@ -188,6 +306,13 @@ namespace
         const auto [nativeX, nativeY] = SHPad::TakeMouse();
         int mouseX = nativeX, mouseY = nativeY;
         RawMouse::Consume(mouseX, mouseY);
+#ifdef ASI_OVERLAY
+        if (BlockControls())
+        {
+            sx = sy = 0;
+            mouseX = mouseY = 0;
+        }
+#endif
         float mouseScale = 0.0003f * sensitivity;              // rad per count
         Yaw += sx * speed * dt + float(mouseX) * mouseScale;
         // Stick or mouse down looks down (pitch is positive looking up)
@@ -371,6 +496,19 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+#ifdef ASI_OVERLAY
+            InitOverlay();
+            setPlayerPose = reinterpret_cast<decltype(setPlayerPose)>(Find("8B 44 24 04 8B 0D ? ? ? ? 50 51 E8 ? ? ? ? 8B 54 24 10 A1 ? ? ? ? 52 50 E8"));
+            asi_debug::Menu::SetTeleport({
+                [](asi_debug::Vector& position)
+                {
+                    if (!playerPosition)
+                        return false;
+                    position = *playerPosition;
+                    return true;
+                },
+                [](const asi_debug::Vector& target) { pendingMove = target; } });
+#endif
             SHDisplay::OnWindowMessage().push_back([](HWND window, UINT message, WPARAM wParam, LPARAM lParam, LRESULT&)
             {
                 RawMouse::Message(window, message, wParam, lParam);
@@ -391,6 +529,9 @@ public:
             SetProjection = reinterpret_cast<decltype(SetProjection)>(setter);
 
             SetCameraMatrix = reinterpret_cast<decltype(SetCameraMatrix)>(Find("55 8B EC 8B 4D 0C 8B 45 08 51 68 ? ? ? ? C7 05 ? ? ? ? 00 00 00 00"));
+#ifdef ASI_OVERLAY
+            gameMatrix = *reinterpret_cast<const float**>(reinterpret_cast<uint8_t*>(SetCameraMatrix) + 11);
+#endif
             SegmentQuery = reinterpret_cast<decltype(SegmentQuery)>(Find("83 EC 14 55 8B 6C 24 24 D9 45 00 57 8B 7C 24 2C D8 27 8B 44 24 20 D9 45 04 6A 00"));
 
             auto playerUpdate = Find("56 8B 74 24 08 8B 46 7C 83 E8 00 74 6F 48 75 7D E8 ? ? ? ? E8 ? ? ? ? 56 E8 ? ? ? ?");
@@ -407,7 +548,32 @@ public:
 
             CameraHook = safetyhook::create_mid(cameraTail, [](SafetyHookContext&)
             {
+#ifdef ASI_OVERLAY
+                const bool gameplay = CanRun(false);
+                playerPosition.reset();
+                if (gameplay)
+                {
+                    auto player = Player();
+                    if (pendingMove)
+                    {
+                        // The room entry setter synchronizes the previous and current positions.
+                        const float target[4]{ pendingMove->x, pendingMove->y, pendingMove->z, player[3] };
+                        setPlayerPose(target, player[5]);
+                    }
+                    playerPosition = asi_debug::Vector{ player[0], player[1], player[2] };
+                }
+                pendingMove.reset();
+                if (flightProjection > 0 && fProjectionDistance.get() == flightProjection)
+                    SetProjection(originalProjection);
+                flightProjection = 0;
+#endif
                 UpdateCamera();
+#ifdef ASI_OVERLAY
+                if (gameplay)
+                    Fly();
+                else if (Flight::Active() && !bPauseActive)
+                    Flight::Set(false);
+#endif
             });
 
             // Camera-relative ("2D") controls while the modern camera runs, whatever the option says
