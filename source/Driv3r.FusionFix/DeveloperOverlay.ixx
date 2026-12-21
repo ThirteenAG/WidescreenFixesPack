@@ -3,7 +3,9 @@ module;
 #include "stdafx.h"
 #include <d3d9.h>
 #include "FixSettings.hpp"
+#include <numbers>
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -67,7 +69,17 @@ export namespace Driv3rOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+#ifdef ASI_OVERLAY
+        asi_debug::FreeCamera::window = window;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+#endif
+        return false;
     }
 
     void Keyboard(HWND window)
@@ -112,6 +124,85 @@ export namespace Driv3rOverlay
     bool BlocksInput()
     {
         return Overlay.BlocksInput();
+    }
+
+    // Free camera and debug menu (Debug builds). The view takes the active camera's parameters once per frame (a world
+    // matrix: right, up, back and position rows, Y up, right-handed; field of view in degrees; the time scale the game
+    // runs at under this camera). Flying replaces the matrix and field of view before the view uses them; the menu's
+    // game speed scales the time scale.
+    namespace Debug
+    {
+#ifdef ASI_OVERLAY
+        std::atomic<float> Speed{ 1.0f };
+
+        void Camera(float* params)
+        {
+            static LARGE_INTEGER frequency{}, last{};
+            LARGE_INTEGER now{};
+            if (!frequency.QuadPart)
+                QueryPerformanceFrequency(&frequency);
+            QueryPerformanceCounter(&now);
+            const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+            last = now;
+
+            params[18] *= Speed.load();
+
+            asi_debug::Vector eye{ params[12], params[13], params[14] };
+            asi_debug::Vector forward{ -params[8], -params[9], -params[10] };
+            asi_debug::Vector up{ 0.0f, 1.0f, 0.0f };
+            float fov = params[16];
+            if (!asi_debug::FreeCamera::Update(dt, eye, forward, up, &fov))
+                return;
+            const auto back = forward * -1.0f;
+            const auto right = forward.Cross(up).Normalized();
+            const float rows[16] = {
+                right.x, right.y, right.z, 0.0f,
+                up.x, up.y, up.z, 0.0f,
+                back.x, back.y, back.z, 0.0f,
+                eye.x, eye.y, eye.z, 1.0f };
+            std::copy(std::begin(rows), std::end(rows), params);
+            params[16] = fov;
+        }
+#endif
+
+        // Mouse counts of the game's DirectInput mouse, read once per frame
+        void Mouse(int x, int y)
+        {
+#ifdef ASI_OVERLAY
+            if (asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+                asi_debug::FreeCamera::AddMouse(x, y);
+#endif
+        }
+
+        // The game ignores its keyboard, mouse and pad while the free camera flies
+        bool BlocksInput()
+        {
+#ifdef ASI_OVERLAY
+            return asi_debug::FreeCamera::BlocksGameInput();
+#else
+            return false;
+#endif
+        }
+
+        void Init()
+        {
+#ifdef ASI_OVERLAY
+            // The view copies the camera's parameters into the frame's matrix
+            auto pattern = hook::pattern("B9 10 00 00 00 8D 74 24 10 8B FB F3 A5");
+            static auto CameraHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                Camera(reinterpret_cast<float*>(regs.esp + 0x10));
+            });
+
+            asi_debug::FreeCamera::speed = 15.0f;
+            asi_debug::FreeCamera::maxSpeed = 300.0f;
+            asi_debug::FreeCamera::rightHanded = true;
+            asi_debug::Menu::SetSpeed({
+                []() { return Speed.load(); },
+                [](float speed) { Speed = std::clamp(speed, 0.0f, 4.0f); } });
+            asi_debug::AddMenuPage();
+#endif
+        }
     }
 
     void Draw(IDirect3DDevice9* device)

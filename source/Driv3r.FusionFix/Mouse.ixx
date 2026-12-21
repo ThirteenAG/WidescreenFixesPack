@@ -11,6 +11,7 @@ module;
 export module Mouse;
 
 import ComVars;
+import DeveloperOverlay;
 
 // The game's mouse state in its input manager, the mouse object is at +0x21C and this at +0x224
 struct MouseState
@@ -122,6 +123,7 @@ public:
                     return;
                 }
 
+                Driv3rOverlay::Debug::Mouse(current.lX, current.lY);
                 if (BlockGameInput) current = {};
                 state->x = current.lX;
                 state->y = current.lY;

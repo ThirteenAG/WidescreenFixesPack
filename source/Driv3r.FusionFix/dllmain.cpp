@@ -23,6 +23,7 @@ void Init()
     InputManager.SetAddress(*hook::pattern("A1 ? ? ? ? 56 8B F1 E8 ? ? ? ? 8B 8E C0 00 00 00").get_first<uintptr_t*>(1));
     WindowedModeWrapper::EnableDpiAwareness();
     Driv3rMenu::Init();
+    Driv3rOverlay::Debug::Init();
     Driv3rUpdates::Install();
     Driv3rFocus::Install();
     Driv3rIcons::Install();
@@ -38,7 +39,7 @@ void Init()
     {
         Driv3rOverlay::AttachWindow(hWnd.get());
         Driv3rOverlay::Keyboard(hWnd.get());
-        BlockGameInput = Driv3rOverlay::BlocksInput() || (hWnd.get() && GetForegroundWindow() != hWnd.get());
+        BlockGameInput = Driv3rOverlay::BlocksInput() || Driv3rOverlay::Debug::BlocksInput() || (hWnd.get() && GetForegroundWindow() != hWnd.get());
         BlockGameInput = Driv3rWindow::Frame(Direct3DDevice.get(), Driv3rOverlay::BlocksInput()) || BlockGameInput;
         Driv3rPad::Frame();
         CursorConfinement::Suspend(Driv3rOverlay::BlocksInput());
