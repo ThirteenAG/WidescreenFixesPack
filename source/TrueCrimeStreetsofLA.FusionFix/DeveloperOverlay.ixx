@@ -5,6 +5,7 @@ module;
 #include "Shared/CursorConfinement.hpp"
 #include "Shared/RWGTA/UpdateCheck.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -45,9 +46,16 @@ export namespace TrueCrimeOverlay
         return asi_settings::text::Narrow(value);
     }
 
-    inline bool BlocksInput()
+    // The overlay has the keyboard and mouse
+    inline bool MenuBlocksInput()
     {
         return Overlay.BlocksInput();
+    }
+
+    // The game sees no input: the overlay has it or the free camera flies
+    inline bool BlocksInput()
+    {
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     inline bool Message(HWND window, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& result)
@@ -65,7 +73,14 @@ export namespace TrueCrimeOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     inline void Keyboard(HWND window)
@@ -108,14 +123,16 @@ export namespace TrueCrimeOverlay
                         ui.Value("Resolution", std::to_string(desc.Width) + " x " + std::to_string(desc.Height));
                     }
                 });
+                asi_debug::AddMenuPage();
                 return true;
             }();
             Keyboard(TrueCrimeWindow::Window);
+            asi_debug::FreeCamera::window = TrueCrimeWindow::Window;
             CurrentDevice = device;
             Overlay.Present(device, module);
         }
         TrueCrimeUpdates::Draw(device, module);
-        TrueCrimeWindow::SetCursorOverlayBlocked(BlocksInput());
+        TrueCrimeWindow::SetCursorOverlayBlocked(MenuBlocksInput());
     }
 
     inline void Init()

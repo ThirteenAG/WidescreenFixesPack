@@ -646,15 +646,27 @@ namespace TrueCrimeMenu
         api.setId = reinterpret_cast<decltype(api.setId)>(hook::pattern("8B 51 08 8B 44 24 04 83 E2 EF 83 CA 20 89 41 7C 89 51 08 C2 04 00").get_first());
         api.focus = reinterpret_cast<decltype(api.focus)>(hook::pattern("83 EC 08 53 55 56 8B E9 8B B5 84 00 00 00 85 F6 57").get_first());
         api.sound = reinterpret_cast<decltype(api.sound)>(hook::pattern("56 6A 00 6A 20 E8 ? ? ? ? 8B F0 83 C4 08 85 F6").get_first());
-        auto chain = hook::pattern("FF 0D ? ? ? ? A1 ? ? ? ? 8B 10 8D 48 04");
-        api.freeCount = *chain.get_first<int32_t*>(2);
-        api.freeLast = *chain.get_first<uintptr_t*>(7);
+        // The pool's free list, taken from one of its many inlined uses
+        auto chain = hook::pattern("89 86 4C 03 00 00 FF 0D ? ? ? ? A1 ? ? ? ? 8B 10 8D 48 04");
+        ptrdiff_t chainAt = 6;
+        if (chain.empty()) // TrueCrimeMB.exe
+        {
+            chain = hook::pattern("C7 86 14 06 00 00 2C 01 00 00 FF 0D ? ? ? ? A1 ? ? ? ? 8B 10 8D 48 04");
+            chainAt = 10;
+        }
+        api.freeCount = *chain.get_first<int32_t*>(chainAt + 2);
+        api.freeLast = *chain.get_first<uintptr_t*>(chainAt + 7);
         api.forward = reinterpret_cast<uintptr_t>(hook::pattern("8B 09 85 C9 74 05 8B 01 FF 60 30 32 C0").get_first());
         api.options = *hook::pattern("8B 4E 20 8B 01 68 ? ? ? ? FF 50 38").get_first<Setup*>(6);
-        auto screen = hook::pattern("B9 B5 00 00 00 F3 AB 74 09 8B CA E8");
+        // The first of three screens built the same way
+        auto screen = hook::pattern("89 46 10 E8 ? ? ? ? 8B F8 8B D7 33 C0 83 C4 10 3B D3 B9 B5 00 00 00 F3 AB 74 09 8B CA E8");
+        ptrdiff_t constructAt = 30;
         if (screen.empty()) // TrueCrimeMB.exe
-            screen = hook::pattern("B9 B5 00 00 00 83 C4 10 89 54 24 ? F3 AB 3B D3 C7 44 24 ? ? 00 00 00 74 09 8B CA E8");
-        api.construct = reinterpret_cast<decltype(api.construct)>(injector::GetBranchDestination(screen.get_first(screen.get_first<uint8_t>(0)[5] == 0xF3 ? 11 : 28)).as_int());
+        {
+            screen = hook::pattern("89 46 10 E8 ? ? ? ? 8B F8 8B D7 33 C0 B9 B5 00 00 00 83 C4 10 89 54 24 ? F3 AB 3B D3 C7 44 24 ? ? 00 00 00 74 09 8B CA E8");
+            constructAt = 47;
+        }
+        api.construct = reinterpret_cast<decltype(api.construct)>(injector::GetBranchDestination(screen.get_first(constructAt)).as_int());
 
         // PLUGINS before EXTRAS, the next to last entry: the Options entries with one more
         auto& setup = *api.options;

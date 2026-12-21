@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include <dinput.h>
 #include <wrl/client.h>
+#include "overlay/Debug.hpp"
 
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -111,7 +112,15 @@ export namespace TrueCrimeInput
         if (TrueCrimeOverlay::BlocksInput())
         {
             if (mouse)
+            {
                 ClearCameraCounts();
+                // The free camera turns with the game's own mouse counts
+                if (!TrueCrimeOverlay::MenuBlocksInput())
+                {
+                    const auto& state = *static_cast<const DIMOUSESTATE*>(data);
+                    asi_debug::FreeCamera::AddMouse(state.lX, state.lY);
+                }
+            }
             std::memset(data, 0, size);
             return result;
         }

@@ -217,7 +217,8 @@ export namespace TrueCrimeResolution
 
         FindModeHook = safetyhook::create_inline(hook::pattern("8B 41 1C 85 C0 56 74 21 8B 4C 24 10").get_first(), FindMode);
 
-        // The game reads the resolution from TrueCrime.INI at start: it gets the startup resolution
+        // The game reads the resolution from TrueCrime.INI at start (five reads; width and height are the second and
+        // third): it gets the startup resolution
         auto ini = hook::pattern("8B D8 53 8D ? 24 10 68 ? ? ? ? ? E8");
         struct IniWidth
         {
@@ -226,8 +227,8 @@ export namespace TrueCrimeResolution
                 regs.ebx = Screen.Width;
                 regs.edx = regs.esp + 0x10;
             }
-        }; injector::MakeInline<IniWidth>(ini.count(3).get(1).get<void>(0), ini.count(3).get(1).get<void>(7));
-        injector::WriteMemory<uint8_t>(ini.count(3).get(1).get<uint8_t>(5), 0x53, true); // push ebx
+        }; injector::MakeInline<IniWidth>(ini.count(5).get(1).get<void>(0), ini.count(5).get(1).get<void>(7));
+        injector::WriteMemory<uint8_t>(ini.count(5).get(1).get<uint8_t>(5), 0x53, true); // push ebx
         struct IniHeight
         {
             void operator()(injector::reg_pack& regs)
@@ -235,8 +236,8 @@ export namespace TrueCrimeResolution
                 regs.ebx = Screen.Height;
                 regs.ecx = regs.esp + 0x10;
             }
-        }; injector::MakeInline<IniHeight>(ini.count(3).get(2).get<void>(0), ini.count(3).get(2).get<void>(7));
-        injector::WriteMemory<uint8_t>(ini.count(3).get(2).get<uint8_t>(5), 0x53, true); // push ebx
+        }; injector::MakeInline<IniHeight>(ini.count(5).get(2).get<void>(0), ini.count(5).get(2).get<void>(7));
+        injector::WriteMemory<uint8_t>(ini.count(5).get(2).get<uint8_t>(5), 0x53, true); // push ebx
 
         // The device's back buffer follows the game's choice
         TrueCrimeDevice::Resolution = [](int newWidth, int newHeight)

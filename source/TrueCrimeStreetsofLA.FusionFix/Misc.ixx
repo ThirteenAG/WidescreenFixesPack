@@ -23,6 +23,7 @@ import Gamepad;
 import Prompts;
 import FreeCamera;
 import NativeMenu;
+import DebugMenu;
 
 SafetyHookInline sub_5EE430_hook{};
 static std::atomic<float> GameplayFov{ 1.0f };
@@ -56,6 +57,8 @@ public:
             TrueCrimeGamepad::Init();
             TrueCrimePrompts::Init();
             TrueCrimeFreeCamera::Init();
+            if constexpr (WFP::DeveloperOverlay)
+                TrueCrimeDebug::Init();
             TrueCrimeUpdates::Init();
             const auto refreshFov = []()
             {

@@ -46,6 +46,8 @@ export namespace TrueCrimeFreeCamera
     inline void* World = nullptr;
     inline void* (__fastcall* CheckRay)(void*, void*, const float*, const float*, float*, float*, void*, void*, int, int, int) = nullptr;
     inline SafetyHookMid RenderHook;
+    // Where the drawn frame's camera matrix is handed to the renderer (push eax), for the debug camera
+    inline void* ViewSite = nullptr;
 
     // Immediate mouse counts are read once per drawn frame, independently of the game's update rate
     inline std::atomic<int32_t> CountsX{ 0 }, CountsY{ 0 };
@@ -255,6 +257,7 @@ export namespace TrueCrimeFreeCamera
         auto render = hook::pattern("8B 0D ? ? ? ? 8D ? 24 ? ? E8 ? ? ? ? 50 B9 ? ? ? ? E8");
         CurrentCamera.SetAddress(*render.get_first<uint8_t**>(2));
         WorldMatrix = reinterpret_cast<decltype(WorldMatrix)>(injector::GetBranchDestination(render.get_first(11)).as_int());
+        ViewSite = render.get_first(16);
         // The pedestrian camera's own obstruction test: the world and its ray test
         auto ray = hook::pattern("B9 ? ? ? ? E8 ? ? ? ? 85 C0 74 ? 8B C8");
         World = *ray.get_first<void*>(1);
