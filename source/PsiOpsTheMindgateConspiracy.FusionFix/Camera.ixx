@@ -16,6 +16,9 @@ export namespace PsiOpsCamera
     inline std::atomic<int> borders{ 3 };
     inline std::atomic<bool> controlsDisabled{ false }, changed{ false };
     inline thread_local void* drawingCamera = nullptr;
+    // Debug builds: the free camera after the world camera's view is built, and a rebuild every frame
+    inline void (*AfterWorldBuild)(void*) = nullptr;
+    inline bool (*RebuildWorld)() = nullptr;
 
     inline float GameplayAngle()
     {
@@ -49,7 +52,10 @@ export namespace PsiOpsCamera
             Scope(void* camera) : previous(std::exchange(drawingCamera, camera)) {}
             ~Scope() { drawingCamera = previous; }
         } scope(self);
-        return buildHook.unsafe_thiscall<void*>(self);
+        const auto result = buildHook.unsafe_thiscall<void*>(self);
+        if (WFP::DeveloperOverlay && AfterWorldBuild && self == worldCamera.load())
+            AfterWorldBuild(self);
+        return result;
     }
 
     inline void* __fastcall Projection(void* self, void*, void* output, float angle, float nearPlane, float farPlane, int clipping)
@@ -96,7 +102,7 @@ export namespace PsiOpsCamera
 
     inline uintptr_t __fastcall Update(void* self, void*, uint8_t force, uint8_t parent)
     {
-        if (self == worldCamera.load() && changed.exchange(false))
+        if (self == worldCamera.load() && (changed.exchange(false) || (WFP::DeveloperOverlay && RebuildWorld && RebuildWorld())))
             *(static_cast<uint8_t*>(self) + 41) = 1;
         return updateHook.unsafe_thiscall<uintptr_t>(self, force, parent);
     }

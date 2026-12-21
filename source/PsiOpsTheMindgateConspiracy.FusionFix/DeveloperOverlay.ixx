@@ -2,6 +2,7 @@ module;
 #include <stdafx.h>
 #include "Shared/AsiSettings/asi_settings.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 
 export module DeveloperOverlay;
 import Window;
@@ -54,7 +55,15 @@ export namespace PsiOpsOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        asi_debug::FreeCamera::window = window;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     void Keyboard(HWND window)
@@ -112,7 +121,11 @@ export namespace PsiOpsOverlay
     inline int __fastcall Input(void* self, void*)
     {
         const auto result = inputHook.unsafe_thiscall<int>(self);
-        if (BlocksInput())
+        // The mouse state (DIMOUSESTATE) follows the 256 key bytes; it turns the free camera
+        const auto mouse = reinterpret_cast<const LONG*>(static_cast<uint8_t*>(self) + 288);
+        if (asi_debug::FreeCamera::Active() && !BlocksInput())
+            asi_debug::FreeCamera::AddMouse(mouse[0], mouse[1]);
+        if (BlocksInput() || asi_debug::FreeCamera::BlocksGameInput())
             std::memset(static_cast<uint8_t*>(self) + 32, 0, 272);
         return result;
     }

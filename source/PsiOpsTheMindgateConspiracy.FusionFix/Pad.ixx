@@ -228,7 +228,7 @@ export namespace PsiOpsPad
         const char* symbols;    // the font's symbols for the controller: the left stick and its directions
         std::string keys;
     };
-    inline LiveText LiveTexts[] = { { "inventory_dpad_one", "\xB9 \xAC\xB3:" }, { "inventory_dpad_two", "\xB9 \xB2\xB5:" } };
+    inline std::array<LiveText, 2> LiveTexts{ { { "inventory_dpad_one", "\xB9 \xAC\xB3:" }, { "inventory_dpad_two", "\xB9 \xB2\xB5:" } } };
     inline void TextDrawn(void* text)
     {
         using namespace PsiOpsMenu;
