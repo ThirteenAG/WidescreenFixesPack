@@ -10,6 +10,7 @@ module;
 export module Camera;
 
 import ComVars;
+import DeveloperOverlay;
 
 namespace Camera
 {
@@ -199,6 +200,7 @@ namespace Camera
         GameplayFovEnabled = GameplayCamera && !(nControlFlags & 1) &&
             (mode == 1 || (mode >= 7 && mode <= 9)) && !Field<uint8_t>(_this, 32) &&
             !Field<uint8_t>(_this, 148) && std::abs(Field<float>(_this, 48)) <= 0.001f;
+        MafiaOverlay::Debug::Camera(_this);
         return result;
     }
 

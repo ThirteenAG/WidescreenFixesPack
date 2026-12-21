@@ -324,7 +324,7 @@ namespace MafiaWindow
         WFP::onGameProcessEvent().executeAll();
         if constexpr (WFP::DeveloperOverlay)
         {
-            const bool overlay = MafiaOverlay::BlocksInput();
+            const bool overlay = MafiaOverlay::Overlay.BlocksInput();
             static bool previousOverlay = false;
             if (overlay != previousOverlay)
                 CursorConfinement::Suspend(overlay);

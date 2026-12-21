@@ -11,6 +11,7 @@ export module LS3DF;
 
 import ComVars;
 import Cutscene;
+import DeveloperOverlay;
 
 struct FovSite
 {
@@ -73,6 +74,11 @@ export void CameraDisplayResized()
 
 double CameraHalfAngle(uintptr_t camera, double angle)
 {
+    if (camera == GameplayCamera)
+    {
+        if (const double fov = MafiaOverlay::Debug::Fov(); fov > 0.0)
+            return std::atan(std::tan(fov * 0.5) * GetCameraFovScale());
+    }
     double corrected = std::atan(std::tan(angle * 0.5) * GetCameraFovScale());
     if (GameplayFovEnabled && camera == GameplayCamera && !IsCutsceneCamera())
     {

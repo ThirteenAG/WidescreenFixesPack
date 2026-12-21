@@ -42,6 +42,7 @@ namespace MafiaMouse
         if (!DirectInputRawMouse::Active())
         {
             MenuWheel += nativeMouse->lZ;
+            MafiaOverlay::Debug::Mouse(nativeMouse->lX, nativeMouse->lY);
             return;
         }
         const auto state = DirectInputRawMouse::Take();
@@ -49,6 +50,7 @@ namespace MafiaMouse
         nativeMouse->lY = state.y;
         nativeMouse->lZ = state.wheel;
         MenuWheel += state.wheel;
+        MafiaOverlay::Debug::Mouse(state.x, state.y);
         for (size_t i = 0; i < std::size(nativeMouse->rgbButtons); ++i)
             nativeMouse->rgbButtons[i] = ((state.down | state.pressed) & (1u << i)) ? 0x80 : 0;
     }
@@ -132,6 +134,7 @@ public:
         {
             MafiaMouse::Install();
             InitCamera();
+            MafiaOverlay::Debug::Init();
         };
     }
 } Mouse;
