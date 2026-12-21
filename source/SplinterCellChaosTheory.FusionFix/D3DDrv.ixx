@@ -85,13 +85,21 @@ namespace DeviceRecovery
         active = false;
     }
 
+    // The last failed creation: lost while another program holds the display in exclusive fullscreen
+    HWND lostWindow = nullptr;
+
+    bool Lost(HRESULT status)
+    {
+        return status == D3DERR_DEVICELOST || status == D3DERR_DEVICENOTRESET;
+    }
+
     // A fullscreen retry only runs while the window is in front, a windowed one every 50 ms
     template <typename Create>
     void Retry(HWND window, HRESULT status, bool fullscreen, Create create)
     {
         const auto deadline = GetTickCount64() + 2000;
         active = true;
-        while (status == D3DERR_DEVICELOST || status == D3DERR_DEVICENOTRESET)
+        while (Lost(status))
         {
             const auto now = GetTickCount64();
             if (now >= deadline || !WaitForRetry(window, std::min(deadline, now + 50)))
@@ -100,7 +108,20 @@ namespace DeviceRecovery
                 continue;
             status = create();
         }
+        lostWindow = Lost(status) ? window : nullptr;
         active = false;
+    }
+
+    // Opening the game window tries every render device setting once and then uses the device unchecked. While the
+    // display stays taken, the window waits half a second at a time and tries again.
+    bool WaitToReopen()
+    {
+        if (!lostWindow)
+            return false;
+        active = true;
+        const auto reopen = WaitForRetry(lostWindow, GetTickCount64() + 500);
+        active = false;
+        return reopen;
     }
 }
 
@@ -129,7 +150,7 @@ export constexpr std::array<uint32_t, 10> SuitLightColors =
     0x37E0FF, // Ghost Blue
 };
 
-// Sam's suit and goggle lights are SCX_glow_materials of ESam_TEX. They draw the skin's diffuse texture, whose lenses
+// Sam's suit and goggle lights are the SCX_glow_materials of ESam_TEX. They draw the skin's diffuse texture, whose lenses
 // are painted green, times an HSV colour: a surface pass added to the scene and a pass into the glow buffer.
 // A colour multiply can't turn green texels red or blue, so with a chosen colour these draws use shaders that keep
 // the texel's brightness and replace its hue.
@@ -144,17 +165,15 @@ const char* ObjectName(const uint8_t* object)
     return reinterpret_cast<const char*>(entry + 12);
 }
 
+// Every outfit has its own pair of lights in ESam_TEX: Sam_B_GLow / Sam_R_Glow (with mission variants), Sam_D_Binoc_Glow /
+// Sam_D_Glow_Radio and SamC_Glow_Binoc / SamC_Glow_Radio. The beanie outfit of Bank and Seoul draws its goggles and suit lights
+// with SamC_Glow_Radio alone.
 bool IsSuitLight(const uint8_t* material)
 {
     auto package = material;
     while (auto outer = *reinterpret_cast<const uint8_t* const*>(package + 0x18))
         package = outer;
-    if (_stricmp(ObjectName(package), "ESam_TEX") != 0)
-        return false;
-
-    std::string name = ObjectName(material);
-    std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return name.find("glow") != std::string::npos && name.find("radio") == std::string::npos;
+    return _stricmp(ObjectName(package), "ESam_TEX") == 0;
 }
 
 void ApplyLightHsv(SafetyHookContext& regs, uintptr_t material, uintptr_t resume)
@@ -537,6 +556,7 @@ export void InitD3DDrv()
     static auto CreateDeviceHook = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
     {
         auto device = reinterpret_cast<IDirect3DDevice9**>(regs.esi + 0x4D3C);
+        DeviceRecovery::lostWindow = nullptr;
         if (*device)
             return;
 
@@ -554,6 +574,31 @@ export void InitD3DDrv()
         });
         if (!*device)
             regs.eip = creationReturn;
+    });
+
+    // The frame start creates a missing device, or resets a lost one, with SetRes and uses it unchecked. While another
+    // program holds the display, creation fails; the frame is skipped as for a lost device and the next one tries again.
+    pattern = hook::pattern("FF 50 68 E9 ? ? ? ? 5F 5E 5D 33 C0 5B 83 C4 18 C2 0C 00");
+    static const auto skipFrame = reinterpret_cast<uintptr_t>(pattern.get_first(8));
+    static auto ResetDeviceHook = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
+    {
+        if (!*reinterpret_cast<IDirect3DDevice9**>(regs.esi + 0x4D3C))
+            regs.eip = skipFrame;
+    });
+    pattern = hook::pattern("8B 86 3C 4D 00 00 8B 10 50 FF 52 0C 85 C0");
+    static auto MissingDeviceHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+    {
+        if (!*reinterpret_cast<IDirect3DDevice9**>(regs.esi + 0x4D3C))
+            regs.eip = skipFrame;
+    });
+
+    pattern = hook::pattern("8B 5C 24 3C 8B 46 60 85 C0 0F 85 ? ? ? ? 68");
+    static const auto openRenderDevice = reinterpret_cast<uintptr_t>(pattern.get_first());
+    pattern = hook::pattern("8A 8E 04 02 00 00 A1 ? ? ? ? 80 E1 01 F6 D9 1B C9 83 C1 06");
+    static auto OpenWindowHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+    {
+        if (!*reinterpret_cast<void**>(regs.esi + 0x60) && DeviceRecovery::WaitToReopen())
+            regs.eip = openRenderDevice;
     });
 
     pattern = hook::pattern("5F 5D 5B 33 C0 5E 81 C4 80 00 00 00 C2 14 00");
