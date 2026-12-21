@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "DebugOverlay.hpp"
 #include <atomic>
 #include <charconv>
 #include "FixSettings.hpp"
@@ -66,7 +67,9 @@ export namespace GTA1Camera
     {
         RefreshSettings();
         const int player = int(Value(context, site.player));
+#ifndef ASI_OVERLAY
         if (!Enabled && Zoom == 1.0) { if (player >= 0 && player < int(Players.size())) Players[player].time = 0; return; }
+#endif
         if (player < 0 || player >= int(Players.size()) || !Control) return;
         auto control = Control(player);
         if (!control) return;
@@ -99,6 +102,9 @@ export namespace GTA1Camera
         *x = control[4] + int(std::lround(state.offset[0]));
         *y = control[5] + int(std::lround(state.offset[1]));
         int result = std::max(16, int(std::lround(state.height)));
+#ifdef ASI_OVERLAY
+        if (player == nLocalPlayer && Available()) GTA1Debug::View(*x, *y, result, now);
+#endif
         if (heightSlot) *heightSlot = result;
         else Value(context, site.heightRegister) = uint32_t(result);
     }

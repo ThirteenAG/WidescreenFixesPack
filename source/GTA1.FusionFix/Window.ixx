@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "DebugOverlay.hpp"
 #include "FixSettings.hpp"
 #include <ddraw.h>
 #include "include/WindowStyle.hpp"
@@ -366,6 +367,10 @@ export namespace GTA1Window
         int x = (client.right - w) / 2, y = (client.bottom - h) / 2;
         HDC dc = GetDC(Window);
         if (!dc) return;
+#ifdef ASI_OVERLAY
+        HDC output = dc;
+        dc = GTA1Debug::Begin(Window, output, client.right, client.bottom);
+#endif
         if (w != client.right || h != client.bottom)
         {
             auto black = static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH));
@@ -405,6 +410,10 @@ export namespace GTA1Window
         else
             StretchDIBits(dc, x, y, w, h, 0, 0, surface->width, surface->height, surface->memory.data(),
                 reinterpret_cast<BITMAPINFO*>(&info), DIB_RGB_COLORS, SRCCOPY);
+#ifdef ASI_OVERLAY
+        GTA1Debug::End(Window, output, dc);
+        dc = output;
+#endif
         ReleaseDC(Window, dc);
     }
 

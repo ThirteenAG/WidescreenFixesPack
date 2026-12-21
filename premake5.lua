@@ -436,6 +436,7 @@ project "FarCry.FusionFix"
 
 group "GrandTheftAuto"
 project "GTA1.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "text/GTAClassic/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTAClassic/en.json') }

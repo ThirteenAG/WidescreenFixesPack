@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "DebugOverlay.hpp"
 #include "FixSettings.hpp"
 #include "Shared/CursorConfinement.hpp"
 #include "Shared/GTAClassic/InputDevices.hpp"
@@ -52,6 +53,15 @@ export namespace GTA1Input
         CursorConfinement::Frame(Window);
         static bool controlled = false;
         static bool held[6]{};
+#ifdef ASI_OVERLAY
+        GTA1Debug::Tick();
+        if (GTA1Debug::Block())
+        {
+            controlled = false;
+            std::fill(std::begin(held), std::end(held), false);
+            return 1u | 0x82u | 4u | 8u | 16u | 32u | 256u;
+        }
+#endif
         if (QuitPromptActive())
         {
             UpdateRumble(true);

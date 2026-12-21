@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "DebugOverlay.hpp"
 #include "FixSettings.hpp"
 #include "Shared/CursorConfinement.hpp"
 #include "Shared/GTAClassic/InputDevices.hpp"
@@ -57,6 +58,10 @@ export namespace GTA1Presentation
     std::atomic<bool> PauseOnFocusPending = false;
     LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM key, LPARAM flags)
     {
+#ifdef ASI_OVERLAY
+        LRESULT reply{};
+        if (GTA1Debug::Message(window, message, key, flags, reply)) return reply;
+#endif
         if (GTA1Options::KeyMessage(message, key, flags)) return 0;
         if (GTA1Window::Paint(window, message)) return message == WM_ERASEBKGND ? 1 : 0;
         if (GTA1Window::KeyDown(message, key, flags)) return 0;
@@ -104,6 +109,9 @@ export namespace GTA1Presentation
 
     int __cdecl DrawMenu(int action)
     {
+#ifdef ASI_OVERLAY
+        if (GTA1Debug::Block()) action = 0;
+#endif
         if (GTA1Options::OverlayActive()) GTA1Options::ResetPause();
         InputDevices::Frontend = true;
         InputDevices::BeginInputFrame();
@@ -207,6 +215,9 @@ export namespace GTA1Presentation
         MovePerRead::Moved = false;
         int key = OriginalReadKey();
         MovePerRead::Reading = false;
+#ifdef ASI_OVERLAY
+        if (GTA1Debug::Block()) { PendingKey = 0; return 0; }
+#endif
         if (GTA1Options::OverlayActive()) { PendingKey = 0; return 0; }   // the options have the keyboard
         using namespace InputDevices;
         Poll();
