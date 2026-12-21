@@ -1055,6 +1055,8 @@ project "GTAVCDE.FusionFix"
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTAVCDE/en.json') }
    setpaths("GTA_VICE_CITY_DEFINITIVE_EDITION_DIR", "Gameface/Binaries/Win64/ViceCity.exe", "Gameface/Binaries/Win64/scripts/")
 project "GTASADE.FusionFix"
+   add_overlay_imgui()
+   files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp", "external/FusionFixUtils/imgui/backends/imgui_impl_dx12.cpp" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/GTASADE/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTASADE/en.json') }

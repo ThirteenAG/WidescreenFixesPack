@@ -6,6 +6,9 @@ module;
 export module Window;
 
 import Build;
+#ifdef ASI_OVERLAY
+import DevOverlay;
+#endif
 import Settings;
 import RawMouse;
 
@@ -252,6 +255,10 @@ export void SetCursorCapture(bool capture)
 
 LRESULT CustomWndProc(void* application, HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
+#ifdef ASI_OVERLAY
+    if (DebugMessage(window, message, wParam, lParam))
+        return 0;
+#endif
     if (window == GetForegroundWindow())
         gameWindow = window;
     // A minimized window reports a 0x0 client area. The game then frees its
