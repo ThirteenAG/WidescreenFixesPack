@@ -134,15 +134,15 @@ namespace SwapChain
     void** pHookedTable = nullptr;
 
     // The game's swap chain while it lives
-    std::mutex mutex;
-    IDXGISwapChain* pGameSwapChain = nullptr;
+    std::atomic<IDXGISwapChain*> pGameSwapChain = nullptr;
 
+    // Overlays that hook Release count the references with another AddRef and Release, so this function can run again
+    // inside the call: no lock may be held over it
     ULONG __stdcall OnRelease(IDXGISwapChain* swapChain)
     {
-        std::scoped_lock lock(mutex);
         auto count = Release(swapChain);
-        if (count == 0 && swapChain == pGameSwapChain)
-            pGameSwapChain = nullptr;
+        if (count == 0)
+            pGameSwapChain.compare_exchange_strong(swapChain, nullptr);
         return count;
     }
 
@@ -187,12 +187,7 @@ namespace SwapChain
             syncInterval = 0;
         }
 #ifdef ASI_OVERLAY
-        bool gameChain;
-        {
-            std::scoped_lock lock(mutex);
-            gameChain = swapChain == pGameSwapChain;
-        }
-        if (!(flags & DXGI_PRESENT_TEST) && gameChain)
+        if (!(flags & DXGI_PRESENT_TEST) && swapChain == pGameSwapChain)
             DeveloperOverlay::Present(swapChain);
 #endif
         return Present(swapChain, syncInterval, flags);
@@ -226,8 +221,7 @@ namespace Factory
     {
         if (!desc || desc->Windowed)
             return;
-        std::scoped_lock lock(SwapChain::mutex);
-        auto old = SwapChain::pGameSwapChain;
+        auto old = SwapChain::pGameSwapChain.load();
         BOOL fullscreen = FALSE;
         if (old && SUCCEEDED(old->GetFullscreenState(&fullscreen, nullptr)) && fullscreen)
             old->SetFullscreenState(FALSE, nullptr);
@@ -243,7 +237,6 @@ namespace Factory
             DeveloperOverlay::Attach(*swapChain);
 #endif
             SwapChain::Hook(*swapChain);
-            std::scoped_lock lock(SwapChain::mutex);
             SwapChain::pGameSwapChain = *swapChain;
         }
         return result;
