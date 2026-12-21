@@ -77,6 +77,7 @@ public:
             BullyShadows::Install(FixSettings().Int("GRAPHICS.ShadowResolution"));
             GameplayCamera::Install();
             BullyFrameRate::Init();
+            BullyOverlay::Debug::Init();
         };
     }
 } Main;

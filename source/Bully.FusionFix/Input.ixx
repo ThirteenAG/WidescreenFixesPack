@@ -201,8 +201,11 @@ export namespace BullyInput
     char __fastcall Poll(uint8_t* context, void*)
     {
         const int slot = Slot(reinterpret_cast<uintptr_t>(context));
-        if (slot >= 0 && hGameWindow.is_initialized() && hGameWindow && (!Focused() || BullyOverlay::BlocksInput()))
+        if (slot >= 0 && hGameWindow.is_initialized() && hGameWindow && (!Focused() || BullyOverlay::BlocksGameInput()))
         {
+            // The free camera reads the mouse through the game's poll
+            if (slot == 0 && Focused() && !BullyOverlay::BlocksInput())
+                PollHook.thiscall<char>(context);
             Clear(context, true);
             if (!*context)
             {
