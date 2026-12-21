@@ -1,0 +1,329 @@
+#ifdef ASI_OVERLAY
+#include <windows.h>
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <algorithm>
+#include <atomic>
+#include <cmath>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
+#include <wrl/client.h>
+#include <safetyhook.hpp>
+#include <overlay/OverlayD3D11.hpp>
+#include <overlay/OverlayD3D12.hpp>
+#include "Bridge.hpp"
+
+namespace emulator
+{
+using Microsoft::WRL::ComPtr;
+HMODULE module;
+std::atomic<asi_overlay::Overlay*> active;
+std::atomic<HWND> renderWindow;
+std::recursive_mutex drawMutex;
+std::atomic<ULONGLONG> lastPresent;
+std::atomic<HWND> rawWindow;
+int debugPage;
+
+void log(const char* message)
+{
+    wchar_t path[MAX_PATH]{};
+    if (GetModuleFileNameW(module, path, MAX_PATH) >= MAX_PATH) return;
+    std::ofstream file(std::filesystem::path(path).replace_extension(L".log"), std::ios::app);
+    file << message << '\n';
+}
+
+void CALLBACK checkRenderer(void*, BOOLEAN)
+{
+    if (!lastPresent && (GetModuleHandleW(L"vulkan-1.dll") || GetModuleHandleW(L"opengl32.dll")))
+        log("No DXGI presentation. The Vulkan and OpenGL overlay renderers are unavailable.");
+}
+
+// The window and the DXGI presenter run on different threads. MessageGate
+// cannot wait on a drawing frame. Keep value-only events until the next one.
+struct Event { UINT message; WPARAM key; LPARAM data; };
+struct Pending
+{
+    std::mutex mutex;
+    std::array<Event, 256> events{};
+    size_t count{};
+    bool ctrl{};
+
+    bool submit(UINT msg, WPARAM w, LPARAM l, bool open)
+    {
+        std::lock_guard lock(mutex);
+        if (msg == WM_KILLFOCUS) ctrl = false;
+        if (w == VK_CONTROL || w == VK_LCONTROL || w == VK_RCONTROL)
+        {
+            if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) ctrl = true;
+            if (msg == WM_KEYUP || msg == WM_SYSKEYUP) ctrl = false;
+        }
+        const bool toggle = ctrl && (w == VK_F10 || w == 'B') && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN);
+        if (msg == WM_MOUSEMOVE && count && events[count - 1].message == msg) --count;
+        if (count == events.size())
+        {
+            count = 0;
+            events[count++] = {WM_KILLFOCUS, 0, 0};
+        }
+        events[count++] = {msg, w, l};
+        return toggle || open;
+    }
+
+    void pump(asi_overlay::Overlay& ui)
+    {
+        std::array<Event, 256> batch;
+        size_t size{};
+        {
+            std::lock_guard lock(mutex);
+            size = std::exchange(count, 0);
+            std::copy_n(events.begin(), size, batch.begin());
+        }
+        for (size_t i = 0; i < size; ++i)
+        {
+            const auto [msg, w, l] = batch[i];
+            LRESULT result{};
+            bool open = ui.IsOpen();
+            const bool handled = ui.Message(renderWindow.load(), msg, w, l, result);
+            const bool cameraKey = msg >= WM_KEYFIRST && msg <= WM_KEYLAST &&
+                (w == VK_CONTROL || w == VK_LCONTROL || w == VK_RCONTROL || w == 'B');
+            if (!handled || cameraKey)
+                CameraControl::Message(msg, w, l);
+            if (open != ui.IsOpen()) CameraControl::Message(WM_KILLFOCUS, 0, 0);
+        }
+    }
+};
+Pending pending;
+
+// PPSSPP translates accelerators before dispatching to its window procedure.
+// Only filter the game window's own UI thread while the overlay owns input.
+LRESULT CALLBACK queuedKey(int code, WPARAM remove, LPARAM data)
+{
+    if (code == HC_ACTION && remove == PM_REMOVE)
+    {
+        auto& msg = *reinterpret_cast<MSG*>(data);
+        auto* ui = active.load();
+        if (ui && GetTickCount64() - lastPresent.load() < 500 &&
+            (ui->IsOpen() || CameraControl::BlocksGameInput()) &&
+            msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST &&
+            msg.hwnd && GetAncestor(msg.hwnd, GA_ROOT) == GetAncestor(renderWindow.load(), GA_ROOT))
+        {
+            if (ui->IsOpen() && msg.message == WM_KEYDOWN) TranslateMessage(&msg);
+            pending.submit(msg.message, msg.wParam, msg.lParam, true);
+            msg.message = WM_NULL;
+        }
+    }
+    return CallNextHookEx(nullptr, code, remove, data);
+}
+
+void watchKeyboard(HWND root)
+{
+    static DWORD watched{};
+    static HHOOK filter{};
+    const auto thread = GetWindowThreadProcessId(root, nullptr);
+    if (!thread || (filter && watched == thread)) return;
+    if (filter) UnhookWindowsHookEx(filter);
+    watched = thread;
+    filter = SetWindowsHookExW(WH_GETMESSAGE, queuedKey, module, thread);
+}
+
+LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l)
+{
+    auto original = reinterpret_cast<WNDPROC>(GetPropW(window, L"WFP.Emulator.Proc"));
+    if (msg == WM_NCDESTROY) RemovePropW(window, L"WFP.Emulator.Proc");
+    auto* ui = active.load();
+    if (ui && GetTickCount64() - lastPresent.load() < 500 && (window != rawWindow || msg == WM_INPUT))
+    {
+        if (msg == WM_INPUT)
+        {
+            // HRAWINPUT is valid only for the lifetime of this message.
+            if (!ui->IsOpen()) CameraControl::Message(msg, w, l);
+            if (ui->IsOpen() || CameraControl::BlocksGameInput()) return DefWindowProcW(window, msg, w, l);
+        }
+        else if ((msg >= WM_KEYFIRST && msg <= WM_KEYLAST) || (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST))
+        {
+            const bool swallow = pending.submit(msg, w, l, ui->IsOpen() || CameraControl::BlocksGameInput());
+            const bool ctrlUp = (msg == WM_KEYUP || msg == WM_SYSKEYUP) &&
+                (w == VK_CONTROL || w == VK_LCONTROL || w == VK_RCONTROL);
+            if (swallow && !ctrlUp) return 0;
+        }
+        else if (msg == WM_KILLFOCUS || (msg == WM_ACTIVATEAPP && !w))
+            pending.submit(WM_KILLFOCUS, 0, 0, false);
+        else if (msg == WM_SETCURSOR && ui->IsOpen() && LOWORD(l) == HTCLIENT)
+        {
+            SetCursor(nullptr);
+            return TRUE;
+        }
+    }
+    return original ? CallWindowProcW(original, window, msg, w, l) : DefWindowProcW(window, msg, w, l);
+}
+
+void listen(HWND window)
+{
+    if (!window || GetPropW(window, L"WFP.Emulator.Proc")) return;
+    auto old = GetWindowLongPtrW(window, GWLP_WNDPROC);
+    if (!old || !SetPropW(window, L"WFP.Emulator.Proc", HANDLE(old))) return;
+    if (!SetWindowLongPtrW(window, GWLP_WNDPROC, LONG_PTR(messages)))
+        RemovePropW(window, L"WFP.Emulator.Proc");
+}
+
+template<class Renderer> struct Adapter
+{
+    Renderer ui;
+    HWND attached{};
+    ULONGLONG nextInputCheck{};
+    void attach(HWND window)
+    {
+        if (attached != window)
+        {
+            if (attached) ui.ShutdownRenderer();
+            attached = window;
+            nextInputCheck = 0;
+        }
+        const auto now = GetTickCount64();
+        if (now < nextInputCheck) return;
+        nextInputCheck = now + 500;
+        const auto root = GetAncestor(window, GA_ROOT);
+        renderWindow = window;
+        CameraControl::window = root;
+        watchKeyboard(root);
+        listen(root);
+        listen(window);
+        // PCSX2F routes relative mouse counts to its own input sink.
+        HWND sink{};
+        while ((sink = FindWindowExW(nullptr, sink, L"PCSX2PluginInjectorRawInput", nullptr)))
+        {
+            DWORD pid{};
+            GetWindowThreadProcessId(sink, &pid);
+            if (pid != GetCurrentProcessId()) continue;
+            rawWindow = sink;
+            listen(sink);
+            break;
+        }
+    }
+    void present(IDXGISwapChain* chain, HWND window)
+    {
+        if (active.load() == &ui) pending.pump(ui);
+        if (!bridge.update(ui))
+        {
+            if (!bridge.connected) active = nullptr;
+            return;
+        }
+        attach(window);
+        ui.Present(chain, module);
+        if (active.load() != &ui)
+        {
+            log(bridge.game.game);
+            ui.SelectPage(debugPage);
+        }
+        active = &ui;
+        bridge.publish(ui);
+    }
+    void resize() { ui.ShutdownRenderer(); }
+    void detach()
+    {
+        active = nullptr;
+        bridge.stop(ui);
+        ui.ShutdownRenderer();
+    }
+};
+Adapter<asi_overlay::D3D11Overlay> dx11;
+Adapter<asi_overlay::D3D12Overlay> dx12;
+SafetyHookInline present, present1, create, createForWindow;
+thread_local bool drawing;
+
+void draw(IDXGISwapChain* chain)
+{
+    if (drawing) return;
+    std::unique_lock lock(drawMutex, std::try_to_lock);
+    if (!lock) return;
+    DXGI_SWAP_CHAIN_DESC desc{};
+    if (FAILED(chain->GetDesc(&desc)) || !desc.OutputWindow || !IsWindowVisible(desc.OutputWindow)) return;
+    lastPresent = GetTickCount64();
+    drawing = true;
+    ComPtr<ID3D11Device> device;
+    if (SUCCEEDED(chain->GetDevice(IID_PPV_ARGS(&device)))) dx11.present(chain, desc.OutputWindow);
+    else dx12.present(chain, desc.OutputWindow);
+    drawing = false;
+}
+
+HRESULT WINAPI onPresent(IDXGISwapChain* chain, UINT sync, UINT flags)
+{
+    if (!(flags & DXGI_PRESENT_TEST)) draw(chain);
+    return present.unsafe_call<HRESULT>(chain, sync, flags);
+}
+HRESULT WINAPI onPresent1(IDXGISwapChain1* chain, UINT sync, UINT flags, const DXGI_PRESENT_PARAMETERS* params)
+{
+    if (!(flags & DXGI_PRESENT_TEST)) draw(chain);
+    return present1.unsafe_call<HRESULT>(chain, sync, flags, params);
+}
+HRESULT WINAPI onCreate(IDXGIFactory* factory, IUnknown* device, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** out)
+{
+    auto result = create.unsafe_call<HRESULT>(factory, device, desc, out);
+    if (SUCCEEDED(result)) dx12.ui.SetQueue(device);
+    return result;
+}
+HRESULT WINAPI onCreateForWindow(IDXGIFactory2* factory, IUnknown* device, HWND window,
+    const DXGI_SWAP_CHAIN_DESC1* desc, const DXGI_SWAP_CHAIN_FULLSCREEN_DESC* full, IDXGIOutput* output,
+    IDXGISwapChain1** out)
+{
+    auto result = createForWindow.unsafe_call<HRESULT>(factory, device, window, desc, full, output, out);
+    if (SUCCEEDED(result)) dx12.ui.SetQueue(device);
+    return result;
+}
+
+void install()
+{
+    const auto window = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 8, 8, nullptr, nullptr, module, nullptr);
+    if (!window) return;
+    DXGI_SWAP_CHAIN_DESC desc{};
+    desc.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    desc.SampleDesc.Count = 1;
+    desc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    desc.BufferCount = 1;
+    desc.OutputWindow = window;
+    desc.Windowed = TRUE;
+    ComPtr<IDXGISwapChain> chain;
+    ComPtr<ID3D11Device> device;
+    auto hr = D3D11CreateDeviceAndSwapChain(nullptr, D3D_DRIVER_TYPE_WARP, nullptr, 0, nullptr, 0,
+        D3D11_SDK_VERSION, &desc, &chain, &device, nullptr, nullptr);
+    if (SUCCEEDED(hr))
+    {
+        debugPage = asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui) { bridge.rows(ui); }, -100);
+        CameraControl::UseOwnMouse();
+        const auto methods = [](auto* p) { return *reinterpret_cast<void***>(p); };
+        ComPtr<IDXGIFactory2> factory;
+        if (SUCCEEDED(chain->GetParent(IID_PPV_ARGS(&factory))))
+        {
+            create = safetyhook::create_inline(methods(factory.Get())[10], onCreate);
+            createForWindow = safetyhook::create_inline(methods(factory.Get())[15], onCreateForWindow);
+        }
+        present = safetyhook::create_inline(methods(chain.Get())[8], onPresent);
+        ComPtr<IDXGISwapChain1> extended;
+        if (SUCCEEDED(chain.As(&extended)))
+            present1 = safetyhook::create_inline(methods(extended.Get())[22], onPresent1);
+    }
+    DestroyWindow(window);
+    log(present ? "DXGI presentation hooks installed." : "DXGI presentation hook failed.");
+    HANDLE timer{};
+    CreateTimerQueueTimer(&timer, nullptr, checkRenderer, nullptr, 15000, 0, WT_EXECUTEONLYONCE);
+}
+}
+
+extern "C" __declspec(dllexport) void InitializeASI()
+{
+    static std::once_flag once;
+    std::call_once(once, emulator::install);
+}
+BOOL WINAPI DllMain(HMODULE instance, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        emulator::module = instance;
+        DisableThreadLibraryCalls(instance);
+    }
+    return TRUE;
+}
+#endif
+

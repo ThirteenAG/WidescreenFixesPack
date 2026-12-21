@@ -1020,6 +1020,18 @@ group ""
 --   targetextension ".exe"
 --   files { "./source/%{prj.name}/*.h", "./source/%{prj.name}/*.c" }
 --   setpaths("./data/%{prj.name}/", "%{prj.name}.exe", "")
+project "Emulator.DebugOverlay"
+   add_overlay_imgui()
+   targetdir "build/Emulator.DebugOverlay/%{cfg.buildcfg}"
+   removefiles { "Resources/*.rc", "includes/stdafx.cpp", "external/hooking/Hooking.Patterns.cpp", "external/injector/minhook/**", "external/injector/utility/FunctionHookMinHook.cpp", "external/FusionFixUtils/imgui/backends/imgui_impl_dx9.cpp" }
+   filter "configurations:Debug"
+      defines { "NOMINMAX", "WIN32_LEAN_AND_MEAN" }
+      files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp", "external/FusionFixUtils/imgui/backends/imgui_impl_dx12.cpp" }
+      links { "d3d11", "d3d12", "dxgi", "d3dcompiler", "bcrypt", "imm32", "dwmapi" }
+   filter "configurations:Release"
+      kind "Utility"
+   filter {}
+
 project "FarCry64.FusionFix"
    files { "source/FarCry.FusionFix/resources.rc", "source/FarCry.FusionFix/settings.json", "source/FarCry.FusionFix/FixSettings.hpp", "text/FarCry/*.json" }
    dependson { "AsiSettingsValidator" }

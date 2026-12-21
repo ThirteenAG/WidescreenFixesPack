@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Shared/Console/VehicleCameraHold.hpp"
 #include "Cinematic.hpp"
 #include "Shared/Console/Cutscene.hpp"
@@ -30,7 +34,10 @@ void SetFov(float degrees) {
     const float aspect = framing ? CinematicAspect(Drawing::settings.aspect, cinematic.aspect,
         borders.amount, settings.cutsceneBorders) : Drawing::settings.aspect;
     const float factor = cutscene ? 1.0f : settings.fov;
-    const float wide = console::bounded(console::horizontal_fov(degrees, cinematic.aspect, aspect * factor), 1.0f, 175.0f, 70.0f);
+    float wide = console::bounded(console::horizontal_fov(degrees, cinematic.aspect, aspect * factor), 1.0f, 175.0f, 70.0f);
+#ifdef WFP_CONSOLE_DEBUG
+    if (!cutscene) wide = emu_debug::lens(wide);
+#endif
     *reinterpret_cast<float*>(Address<0x8B30D64>()) = wide;
     SetSpriteScale(degrees, wide);
 }
@@ -46,6 +53,10 @@ SafetyMipsMid followCarSwing;
 console::VehicleCameraHold cameraHold;
 }
 void InstallCamera() {
+#ifdef WFP_CONSOLE_DEBUG
+    debug::start();
+#endif
+
     console::slot_zero::PatchPortable<4>(pattern.text_addr, pattern.text_size); // Script handles in slot 0 are valid.
     cameraSize.fun=injector::MakeCALL(Address<0x89C1374>(),CameraSize).get();
     injector::MakeCALL(Address<0x8902530>(),SetFov);

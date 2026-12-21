@@ -92,6 +92,7 @@ data/MaxPayne.FusionFix/MSVCP60.dll
 
 # Build results
 [Dd]ebug/
+!source/Shared/Console/Debug/
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/

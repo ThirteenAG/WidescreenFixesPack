@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include <cstring>
 
 namespace lcsws
@@ -78,8 +82,43 @@ void ResetCheatInput()
     std::memset(buffer, 0, sizeof(buffer));
 }
 
+
+#ifdef WFP_CONSOLE_DEBUG
+bool debug::apply(const emu_debug::Command& command)
+{
+    const auto setClock = [](int h, int m)
+    {
+        if (clockSetter) injector::cstd<void(int, int)>::call(clockSetter, h, m);
+    };
+    const auto cheat = [](unsigned id)
+    {
+        injector::game_fn<void*(int)> get{profile.get<0x08A96408>()};
+        injector::game_fn<void(void*, char)> add{profile.get<0x08A99710>()};
+        void* pad = get(0);
+        if (!pad) return false;
+        for (const auto& cheat : cheats)
+        {
+            if (std::strcmp(cheat.word, emu_debug::aliases[id])) continue;
+            for (auto* c = cheat.sequence; *c; ++c) add(pad, *c);
+            return true;
+        }
+        return false;
+    };
+    return emu_debug::apply(command, entity(), emu_debug::teleport<0x68>, setClock, cheat);
+
+}
+#endif
 void TickCheats()
 {
+#ifdef WFP_CONSOLE_DEBUG
+    if (emu_debug::playing) emu_debug::receiver.drain(WFPDebugLink, debug::apply);
+    if (emu_debug::receiver.current.flags & emu_debug::Block)
+    {
+        ResetCheatInput();
+        return;
+    }
+#endif
+
     if (!available || !settings.pcCheats || *reinterpret_cast<const uint8_t*>(Address<0x8B8EE20>() + 0x131))
     {
         ResetCheatInput();
