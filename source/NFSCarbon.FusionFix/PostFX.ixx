@@ -133,10 +133,10 @@ namespace
         if (ui.Toggle("Force rain", rain, "Turn off to restore the previous weather settings."))
             ForceRain = rain;
         float amount = RainAmount.load();
-        if (ui.Slider("Rain amount", amount, 0.0f, 1.0f, "%.2f", "Precipitation while Force rain is on."))
+        if (ui.Percent("Rain amount", amount, 0.0f, 1.0f, "Precipitation while Force rain is on."))
             RainAmount = amount;
         float intensity = RainIntensity.load();
-        if (ui.Slider("Rain intensity", intensity, 0.01f, 1.0f, "%.2f", "Length of falling streaks while Force rain is on."))
+        if (ui.Percent("Rain intensity", intensity, 0.01f, 1.0f, "Length of falling streaks while Force rain is on."))
             RainIntensity = intensity;
         bool fog = ForceFog.load();
         if (ui.Toggle("Force fog", fog, "Use the game's debug fog settings."))
@@ -287,7 +287,7 @@ public:
                 }
                 asi_debug::DrawMenu(ui);
                 float time = currentTime.load();
-                if (time >= 0.0f && ui.Section("Lighting") && ui.Slider("Time of day", time, 0.05f, 0.95f, "%.3f", "Position in the lighting cycle."))
+                if (time >= 0.0f && ui.Section("Lighting") && ui.Percent("Lighting cycle", time, 0.05f, 0.95f, "How far the lighting is through its day and night cycle."))
                     requestedTime = time;
                 if (ui.Section("Vehicle") && ui.Button("Reset car to road", "Uses the game's reset binding while driving.", "Reset"))
                     DeveloperOverlay::ResetRequested = true;
