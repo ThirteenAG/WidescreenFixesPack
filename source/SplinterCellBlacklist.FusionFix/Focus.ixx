@@ -18,7 +18,7 @@ namespace
     {
         const auto paused = PausePredicate.fastcall<BOOL>(info, edx);
         if (paused || !info || !GetEngine || !WindowHandle || !IsWindow(WindowHandle) ||
-            (!DeveloperOverlay::BlocksInput() && (GetForegroundWindow() == WindowHandle || !PauseOnFocusLoss.load())) ||
+            (!DeveloperOverlay::OverlayOpen() && (GetForegroundWindow() == WindowHandle || !PauseOnFocusLoss.load())) ||
             (*reinterpret_cast<const uint8_t*>(info + 0x5F0) & 2))
             return paused;
         const auto engine = GetEngine();

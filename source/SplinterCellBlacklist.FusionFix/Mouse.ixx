@@ -51,6 +51,11 @@ namespace Mouse
 
     int __fastcall CauseInputEventHook(uintptr_t viewport, void* edx, uintptr_t input, int key, int action, float delta, int controller, int a7)
     {
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            if (action == IST_Axis && DeveloperOverlay::FlyMouse(key, delta))
+                return 0;
+        }
         if (DeveloperOverlay::BlocksInput())
         {
             DeveloperOverlay::MouseInput(key, action);
@@ -68,7 +73,7 @@ namespace Mouse
 
     BOOL WINAPI SetCursorPosHook(int x, int y)
     {
-        return DeveloperOverlay::BlocksInput() ? TRUE : SetCursorPos(x, y);
+        return DeveloperOverlay::OverlayOpen() ? TRUE : SetCursorPos(x, y);
     }
 
     // The WM_MOUSEMOVE handler puts the cursor back to the window center after every move (sub_1AF55C0), each SetCursorPos makes

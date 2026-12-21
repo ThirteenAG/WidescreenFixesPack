@@ -9,6 +9,7 @@ module;
 #endif
 #include <xinput.h>
 #include "Shared/PadInput.hpp"
+#include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
 #pragma comment(lib, "d3d11.lib")
@@ -236,7 +237,7 @@ namespace
                 auto& overlay = Chain11 ? static_cast<asi_overlay::Overlay&>(Overlay11) : static_cast<asi_overlay::Overlay&>(Overlay9);
                 PadInput::ToOverlay(overlay, state->Gamepad);
             }
-            if (Overlay9.BlocksInput() || Overlay11.BlocksInput())
+            if (Overlay9.BlocksInput() || Overlay11.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput())
                 state->Gamepad = {};
         }
         SetLastError(error);
@@ -254,9 +255,26 @@ namespace
 
 export namespace DeveloperOverlay
 {
-    bool BlocksInput()
+    bool OverlayOpen()
     {
         return Overlay9.BlocksInput() || Overlay11.BlocksInput();
+    }
+
+    bool BlocksInput()
+    {
+        return OverlayOpen() || asi_debug::FreeCamera::BlocksGameInput();
+    }
+
+    // The game's mouse look input while the free camera flies
+    bool FlyMouse(int key, float delta)
+    {
+        if (!asi_debug::FreeCamera::BlocksGameInput() || OverlayOpen())
+            return false;
+        if (key == 0xE4)
+            asi_debug::FreeCamera::AddMouse(int(delta), 0);
+        else if (key == 0xE5)
+            asi_debug::FreeCamera::AddMouse(0, -int(delta));
+        return true;
     }
 
     bool Message(HWND window, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& result)
@@ -267,7 +285,18 @@ export namespace DeveloperOverlay
             result = message == WM_INPUT ? DefWindowProcW(window, message, wParam, lParam) : 0;
             return true;
         }
-        return Chain11 ? Overlay11.Message(window, message, wParam, lParam, result) : Overlay9.Message(window, message, wParam, lParam, result);
+        if (Chain11 ? Overlay11.Message(window, message, wParam, lParam, result) : Overlay9.Message(window, message, wParam, lParam, result))
+            return true;
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            asi_debug::FreeCamera::window = window;
+            if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+            {
+                result = 0;
+                return true;
+            }
+        }
+        return false;
     }
 
     void MouseInput(int key, int action)
@@ -288,6 +317,9 @@ export namespace DeveloperOverlay
         Import("d3d11.dll", "D3D11CreateDeviceAndSwapChain", Create11, OriginalCreate11);
         // The overlay's pad and its input block exist only in Debug builds
         if constexpr (WFP::DeveloperOverlay)
+        {
             Import("xinput1_3.dll", "XInputGetState@2", Pad, OriginalPad);
+            asi_debug::AddMenuPage();
+        }
     }
 }

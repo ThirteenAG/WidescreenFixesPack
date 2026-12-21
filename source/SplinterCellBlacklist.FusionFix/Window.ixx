@@ -368,7 +368,7 @@ namespace Window
         }
         LRESULT overlayResult = 0;
         const bool consumed = DeveloperOverlay::Message(window, message, wParam, lParam, overlayResult);
-        CursorConfinement::Suspend(DeveloperOverlay::BlocksInput());
+        CursorConfinement::Suspend(DeveloperOverlay::OverlayOpen());
         if (consumed)
             return overlayResult;
         auto result = DefSubclassProc(window, message, wParam, lParam);
