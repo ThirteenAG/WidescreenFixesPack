@@ -55,6 +55,7 @@ namespace OverdoseMouse
     inline HWND reader{};
     inline bool registered{}, useSample{};
     inline bool (*blocksInput)(){};
+    inline void (*blockedMovement)(LONG, LONG){};  // the movement while the game's mouse is blocked, when set
 
     inline void Clear()
     {
@@ -152,10 +153,11 @@ namespace OverdoseMouse
         const auto game = window.load();
         const auto epoch = generation.load();
         const bool active = game && !suspended.load() && GetForegroundWindow() == game;
+        const bool feed = !active && blockedMovement && game && GetForegroundWindow() == game;
         Movement batch;
         RAWINPUT first{};
         UINT size = sizeof(first);
-        if (active && GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, &first, &size, sizeof(RAWINPUTHEADER)) != UINT(-1) &&
+        if ((active || feed) && GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, &first, &size, sizeof(RAWINPUTHEADER)) != UINT(-1) &&
             first.header.dwType == RIM_TYPEMOUSE)
             AddReport(batch, first.data.mouse, first.header.hDevice, epoch);
 
@@ -169,7 +171,7 @@ namespace OverdoseMouse
         alignas(8) uint8_t buffer[16384];
         size = sizeof(buffer);
         const UINT count = GetRawInputBuffer(reinterpret_cast<RAWINPUT*>(buffer), &size, sizeof(RAWINPUTHEADER));
-        if (active && count != UINT(-1))
+        if ((active || feed) && count != UINT(-1))
         {
             const uint8_t* packet = buffer;
             for (UINT i = 0; i < count; ++i)
@@ -180,7 +182,12 @@ namespace OverdoseMouse
                 packet += (input.dwSize + alignment - 1) & ~(alignment - 1);
             }
         }
-        if (batch.x || batch.y || batch.changed || batch.wheelDirections)
+        if (feed)
+        {
+            if (batch.x || batch.y)
+                blockedMovement(static_cast<LONG>(batch.x), static_cast<LONG>(batch.y));
+        }
+        else if (batch.x || batch.y || batch.changed || batch.wheelDirections)
         {
             const std::lock_guard lock(inputMutex);
             if (epoch == generation.load() && game == window.load())

@@ -209,7 +209,8 @@ export namespace TODMenu
         MenuList::Repeat pageUp, pageDown;
         bool held[4]{};
         HWND window = nullptr;
-    } inline state;
+    };
+    State state;
 
     inline RWGTAMenu::Model model;
 
