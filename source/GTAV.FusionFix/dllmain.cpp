@@ -1,6 +1,10 @@
 #include "stdafx.h"
 #include "FixSettings.hpp"
 
+#ifdef ASI_OVERLAY
+import DevOverlay;
+#endif
+
 ASI_SETTINGS_EXPORT(FixSettings())
 
 import AudioSync;
@@ -9,6 +13,9 @@ import Minimap;
 
 void Init()
 {
+#ifdef ASI_OVERLAY
+    InitDeveloperOverlay();
+#endif
     if (FixSettings().Bool("MAIN.SkipIntro"))
     {
         // CLoadingScreens::InitUpdateIntroMovie: the Rockstar Games logo movie counts as not loaded, so the intro ends

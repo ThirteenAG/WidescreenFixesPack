@@ -1,6 +1,10 @@
 #include "stdafx.h"
 #include "FixSettings.hpp"
 
+#ifdef ASI_OVERLAY
+import DevOverlay;
+#endif
+
 ASI_SETTINGS_EXPORT(FixSettings())
 
 namespace IntroMovie
@@ -46,6 +50,9 @@ namespace LandingPage
 
 void Init()
 {
+#ifdef ASI_OVERLAY
+    InitDeveloperOverlay();
+#endif
     if (FixSettings().Bool("MAIN.SkipIntro"))
     {
         // CLoadingScreens::InitUpdateLegalMain: the game has a flag of its own that leaves out the Rockstar Games logo
