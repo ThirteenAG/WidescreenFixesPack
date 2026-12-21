@@ -28,6 +28,7 @@ void Init()
     InitRenderingRequiredRefs();
     FixSettings();
     DPLMenu::Init();
+    DPLOverlay::Debug::Init();
     DPLUpdates::Install();
     DPLFocus::Install();
     DPLFrameRate::Install();
@@ -53,7 +54,7 @@ void Init()
         DPLOverlay::AttachWindow(hWnd.get());
         DPLOverlay::Keyboard(hWnd.get());
         const bool modeInput = DPLWindow::Frame(Direct3DDevice, DPLOverlay::BlocksInput());
-        BlockGameInput = modeInput || DPLOverlay::BlocksInput() || (hWnd.get() && GetForegroundWindow() != hWnd.get());
+        BlockGameInput = modeInput || DPLOverlay::BlocksInput() || DPLOverlay::Debug::BlocksInput() || (hWnd.get() && GetForegroundWindow() != hWnd.get());
         DPLPad::Frame();
         DPLIcons::Frame();
         DPLUpdates::Tick();

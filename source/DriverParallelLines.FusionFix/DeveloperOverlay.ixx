@@ -4,7 +4,9 @@ module;
 #include <d3d9.h>
 #include <mutex>
 #include "FixSettings.hpp"
+#include <numbers>
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -99,7 +101,17 @@ export namespace DPLOverlay
                 }
             }
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+#ifdef ASI_OVERLAY
+        asi_debug::FreeCamera::window = window;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+#endif
+        return false;
     }
 
     void Keyboard(HWND window)
@@ -150,6 +162,118 @@ export namespace DPLOverlay
     bool BlocksInput()
     {
         return Overlay.BlocksInput();
+    }
+
+    // Free camera and debug menu (Debug builds). The game camera hands the renderer its matrix (rows right, up,
+    // back and position; Y up, right-handed, the view looks along -Z) and vertical field of view in
+    // radians once per frame; flying replaces both before the renderer gets them. The game's loop runs at a rate the
+    // camera sets every frame (base rate times the master speed multiplier); the menu's game speed scales that rate.
+    // Time of day goes through the environment's clock setter, as the missions' time of day nodes set it.
+    namespace Debug
+    {
+#ifdef ASI_OVERLAY
+        constexpr float Radians = std::numbers::pi_v<float> / 180.0f;
+        constexpr size_t EnvironmentClock = 260;     // days, hours, minutes, seconds of the day (float)
+        std::atomic<float> Speed{ 1.0f };
+        SafetyHookInline LoopRateHook;
+        uintptr_t* Environment = nullptr;
+        void(__thiscall* SetClock)(uintptr_t, float) = nullptr;
+        std::atomic<float> PendingHours{ -1.0f }, CurrentHours{ 0.0f };
+
+        // Hours of the day, or -1 without an environment
+        float Hours()
+        {
+            const auto environment = *Environment;
+            if (!environment)
+                return -1.0f;
+            auto clock = reinterpret_cast<const int32_t*>(environment + EnvironmentClock);
+            return float(clock[1] % 24) + float(clock[2]) / 60.0f;
+        }
+
+        void __stdcall LoopRate(float rate)
+        {
+            LoopRateHook.unsafe_stdcall<void>(rate * Speed.load());
+        }
+
+        void Camera(float* matrix, float* fov)
+        {
+            static LARGE_INTEGER frequency{}, last{};
+            LARGE_INTEGER now{};
+            if (!frequency.QuadPart)
+                QueryPerformanceFrequency(&frequency);
+            QueryPerformanceCounter(&now);
+            const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+            last = now;
+
+            const float hours = PendingHours.exchange(-1.0f);
+            if (hours >= 0.0f && *Environment)
+                SetClock(*Environment, hours * 3600.0f);
+            CurrentHours = std::max(Hours(), 0.0f);
+
+            asi_debug::Vector eye{ matrix[12], matrix[13], matrix[14] };
+            asi_debug::Vector forward{ -matrix[8], -matrix[9], -matrix[10] };
+            asi_debug::Vector up{ 0.0f, 1.0f, 0.0f };
+            float degrees = *fov / Radians;
+            if (!asi_debug::FreeCamera::Update(dt, eye, forward, up, &degrees))
+                return;
+            const auto right = forward.Cross(up).Normalized();
+            const float values[16] = {
+                right.x, right.y, right.z, 0.0f,
+                up.x, up.y, up.z, 0.0f,
+                -forward.x, -forward.y, -forward.z, 0.0f,
+                eye.x, eye.y, eye.z, 1.0f };
+            std::copy(std::begin(values), std::end(values), matrix);
+            *fov = degrees * Radians;
+        }
+#endif
+
+        // Mouse counts of the game's DirectInput mouse, read once per frame
+        void Mouse(int x, int y)
+        {
+#ifdef ASI_OVERLAY
+            if (asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+                asi_debug::FreeCamera::AddMouse(x, y);
+#endif
+        }
+
+        // The game ignores its keyboard, mouse and pad while the free camera flies
+        bool BlocksInput()
+        {
+#ifdef ASI_OVERLAY
+            return asi_debug::FreeCamera::BlocksGameInput();
+#else
+            return false;
+#endif
+        }
+
+        void Init()
+        {
+#ifdef ASI_OVERLAY
+            onView = Camera;
+            // Sets the game loop's rate from the camera's time scale and the master speed multiplier
+            auto pattern = hook::pattern("F3 0F 10 44 24 04 F3 0F 59 05 ? ? ? ? 51 8B 0D ? ? ? ? 81 C1 28 01 00 00");
+            LoopRateHook = safetyhook::create_inline(pattern.get_first(), LoopRate);
+            // The time of day node: the environment and its clock setter
+            pattern = hook::pattern("51 8B 0D ? ? ? ? F3 0F 58 C1 F3 0F 11 04 24 E8");
+            Environment = *pattern.get_first<uintptr_t*>(3);
+            SetClock = reinterpret_cast<decltype(SetClock)>(injector::GetBranchDestination(pattern.get_first(16)).as_int());
+
+            asi_debug::FreeCamera::speed = 15.0f;
+            asi_debug::FreeCamera::maxSpeed = 300.0f;
+            asi_debug::FreeCamera::rightHanded = true;
+            asi_debug::Menu::SetSpeed({
+                []() { return Speed.load(); },
+                [](float speed) { Speed = std::clamp(speed, 0.0f, 4.0f); } });
+            asi_debug::Menu::SetTime({
+                []()
+                {
+                    const float pending = PendingHours.load();
+                    return pending >= 0.0f ? pending : CurrentHours.load();
+                },
+                [](float hours) { PendingHours = std::clamp(hours, 0.0f, 23.99f); } });
+            asi_debug::AddMenuPage();
+#endif
+        }
     }
 
     void Draw(IDirect3DDevice9* device)

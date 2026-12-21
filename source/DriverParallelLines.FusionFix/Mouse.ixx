@@ -12,6 +12,7 @@ module;
 export module Mouse;
 
 import ComVars;
+import DeveloperOverlay;
 
 export namespace DPLMouse
 {
@@ -43,6 +44,8 @@ export namespace DPLMouse
         DIMOUSESTATE2 input{};
         const bool success = SUCCEEDED(device->GetDeviceState(sizeof(input), &input));
         const bool blocked = BlockGameInput;
+        if (success)
+            DPLOverlay::Debug::Mouse(input.lX, input.lY);
         if (!success)
         {
             device->Acquire();

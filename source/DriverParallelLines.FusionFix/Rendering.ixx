@@ -65,6 +65,9 @@ void* __fastcall SetCameraOverride(void* camera, void*, void* controller, int bl
 
 // Cutscenes are framed for 16:9: Pillarbox keeps that picture between side bars on wider screens, Letterbox between
 // bars above and below on narrower ones (the 2D overlays already sit in that box there)
+// Called with the view's world matrix and field of view (radians) before they go to the renderer
+export void (*onView)(float* matrix, float* fov) = nullptr;
+
 export void DrawCutsceneBorders(IDirect3DDevice9* device)
 {
     const auto mode = cutsceneBorders.load(std::memory_order_relaxed);
@@ -329,6 +332,8 @@ public:
                 // Every camera keeps its 16:9 vertical view (Hor+); the multiplier only widens gameplay cameras.
                 // With Letterbox, cutscene cameras on narrower screens keep their 16:9 width instead.
                 auto* value = reinterpret_cast<float*>(regs.esp);
+                if (onView)
+                    onView(reinterpret_cast<float*>(regs.esp + 0xF4), value);
                 auto* camera = reinterpret_cast<const uint8_t*>(regs.ebx);
                 auto* scripted = scriptedCameraController.load(std::memory_order_relaxed);
                 const bool cutscene = scripted && *reinterpret_cast<void* const*>(camera + 200) == scripted;
