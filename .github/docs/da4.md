@@ -23,7 +23,7 @@
 
 - **Gameplay Field of View** - Use 1.0 for the intended view, a larger value for a wider view or a smaller value for a narrower view. Changes apply immediately during gameplay. Aiming, scripted views and the hub keep their own framing.
 - **HUD aspect ratio** - Keep side-anchored HUD elements within the chosen screen shape. Automatic uses the full screen width. Applies immediately.
-- **Window Mode** - Choose Fullscreen, Windowed or Borderless, then restart. Windowed modes require support from the selected graphics adapter. The window starts at the selected client resolution and can be resized; a window larger than the desktop extends beyond the screen.
+- **Window Mode** - Choose Fullscreen, Windowed or Borderless, then restart. Windowed modes require support from the selected graphics adapter. The window starts at the selected client resolution and can be resized; the game keeps drawing while the window is dragged, resized or snapped. A window larger than the desktop extends beyond the screen.
 - **Frame Rate Limit** - Limits frames per second: Monitor refresh rate (the game's own pace, default), a number from 30 to 1000, or Unlimited. Changes apply immediately. The game moves everything by the measured frame time, so its speed is the same at any limit.
 - **Skip Intro** - Skip startup movies while retaining later movies.
 - **Confine Cursor** - Keep the pointer inside the active game window; it is released when the game loses focus.

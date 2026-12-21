@@ -29,7 +29,10 @@ export namespace DeerWindow
     inline float* game_frameTime = nullptr;
     inline float* game_totalTime = nullptr;
     inline int mode = 0;
-    inline bool ready = false, windowed = false;
+    inline bool ready = false, windowed = false, sizing = false;
+    inline int* game_active = nullptr;
+    inline int (__cdecl* gameEvent)(int, void*) = nullptr;
+    constexpr UINT_PTR sizingTimer = 0x44413446;
     inline thread_local bool placing = false;
 
     inline bool FixDeviceLimit()
@@ -174,8 +177,32 @@ export namespace DeerWindow
         WindowStyle::Place(window, desiredWidth, desiredHeight);
     }
 
+    // Moving or resizing the window runs a modal loop that holds the game's own loop until the mouse
+    // button is released, leaving the last frame at the old size in the window. Keep drawing meanwhile.
+    inline void SizingFrame()
+    {
+        if (*game_active != 0 || !FixSettings().Bool("MAIN.PauseOnFocusLoss"))
+            gameEvent(17, nullptr);
+    }
+
     inline LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     {
+        if (message == WM_ENTERSIZEMOVE && window == Window())
+        {
+            sizing = true;
+            SetTimer(window, sizingTimer, USER_TIMER_MINIMUM, nullptr);
+        }
+        else if (message == WM_EXITSIZEMOVE && sizing)
+        {
+            sizing = false;
+            KillTimer(window, sizingTimer);
+        }
+        else if (message == WM_TIMER && wParam == sizingTimer)
+        {
+            if (sizing)
+                SizingFrame();
+            return 0;
+        }
 #ifdef ASI_OVERLAY
         if (DeerCamera::Message(window, message, wParam, lParam) && message != WM_KEYUP && message != WM_SYSKEYUP)
             return message == WM_INPUT ? DefWindowProcA(window, message, wParam, lParam) : 0;
@@ -201,6 +228,8 @@ export namespace DeerWindow
                 injector::WriteMemory<int>(game_windowHeight.get_ptr(), h, true);
             }
         }
+        if (sizing && message == WM_SIZE && wParam != SIZE_MINIMIZED && window == Window())
+            SizingFrame();
         return result;
     }
 
@@ -230,6 +259,8 @@ export namespace DeerWindow
         });
         showHook = safetyhook::create_mid(show.get_first(), [](SafetyHookContext&) { Place(); });
         procedureHook = safetyhook::create_inline(procedure.get_first(), Procedure);
+        game_active = *focus.get_first<int*>(1);
+        gameEvent = reinterpret_cast<decltype(gameEvent)>(injector::GetBranchDestination(focus.get_first(13)).as_int());
         focusHook = safetyhook::create_mid(focus.get_first(5), [](SafetyHookContext& context)
         {
             if (!FixSettings().Bool("MAIN.PauseOnFocusLoss"))
