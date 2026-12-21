@@ -51,7 +51,7 @@ void Install()
     THAWMovies::Install(settings);
     THAWDevice::Install();
     THAWCinema::Install(settings, Screen.Width, Screen.Height);
-    THAWController::BlockKeys = THAWDevice::BlocksInput;
+    THAWController::BlockKeys = []() { return THAWDevice::BlocksInput() || THAWController::FreeCameraBlocksInput(); };
 
     THAWDisplay::UpdateDimensions(Screen.Width, Screen.Height);
 
@@ -62,6 +62,7 @@ void Install()
     InstallAspectRatio();
 
     InstallCameraFix();
+    InstallFreeCamera();
 
     InstallHud();
 
@@ -97,7 +98,7 @@ public:
             THAWDisplay::UpdateMode();
             THAWDisplay::UpdateResize();
             THAWVibration::Frame();
-            THAWRawMouse::Frame(THAWDevice::BlocksInput());
+            THAWRawMouse::Frame(THAWDevice::BlocksInput() || THAWController::FreeCameraBlocksInput());
         };
         WFP::onShutdownEvent() += []() { WindowCursor::Shutdown(); };
     }

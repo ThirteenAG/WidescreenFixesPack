@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include "Shared/TonyHawk/Camera.hpp"
 #include "Shared/TonyHawk/RawMouse.hpp"
+#include "overlay/Debug.hpp"
 
 export module RawMouse;
 
@@ -102,6 +103,13 @@ export namespace THAWRawMouse
         static const auto* nativeState = *mouse.get_first<int32_t*>(1);
         MouseState = safetyhook::create_mid(mouse.get_first(35), [](SafetyHookContext& regs)
         {
+            if (THAWController::FreeCameraBlocksInput() && SUCCEEDED(static_cast<HRESULT>(regs.eax)))
+            {
+                // The free camera turns with the mouse; the game sees it still
+                auto* state = const_cast<int32_t*>(nativeState);
+                asi_debug::FreeCamera::AddMouse(state[0], state[1]);
+                std::fill_n(state, 4, 0);
+            }
             TonyRawMouse::ReadRelativeState(nativeState, static_cast<HRESULT>(regs.eax));
         });
         auto cameraX = hook::pattern("8B 8F ? ? ? ? 8B 97 ? ? ? ? 51 52 55 E8 ? ? ? ? D8 0D ? ? ? ? 83 C4 0C E8 ? ? ? ? 66 85 C0 74 ? 8A 0D ? ? ? ? 84 C9 0F BF C0 74 ? F7 D8 66 89 46 12");

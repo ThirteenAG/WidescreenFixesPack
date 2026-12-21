@@ -2,6 +2,7 @@ module;
 
 #include <stdafx.h>
 #include "FixSettings.hpp"
+#include "overlay/Debug.hpp"
 
 export module Controller;
 
@@ -24,6 +25,15 @@ export namespace THAWController
     inline bool (*BlockKeys)() = nullptr;
     inline std::atomic<bool> UsingPad = false;
     inline std::atomic<int> ActivePlayer = 0;
+    // Debug builds: when the free camera last flew the skater's view
+    inline std::atomic<ULONGLONG> FreeCameraFlight{ 0 };
+
+    // The free camera holds the game's input only while it flies the skater's view; menus, cutscenes and loading
+    // screens stop that view, so they keep their input
+    inline bool FreeCameraBlocksInput()
+    {
+        return asi_debug::FreeCamera::BlocksGameInput() && GetTickCount64() - FreeCameraFlight.load() < 250;
+    }
 
     inline bool Focused()
     {
@@ -35,6 +45,13 @@ export namespace THAWController
         auto* current = PadPoll.ccall<uint8_t*>(player);
         if (!current || player < 0 || player >= 4)
             return current;
+        // A DIJOYSTATE2 (axes -1000..1000); while the free camera flies the game sees a pad at rest
+        if (FreeCameraBlocksInput())
+        {
+            std::memset(current, 0, 272);
+            std::memset(current + 32, 0xFF, 16);
+            return current;
+        }
         struct StickActivity
         {
             std::array<int32_t, 8> reference{};
@@ -78,7 +95,7 @@ export namespace THAWController
     inline int __cdecl ReadKeyboard()
     {
         const int result = KeyboardPoll.ccall<int>();
-        // The open overlay keeps the keys for itself
+        // The open overlay and the flying free camera keep the keys for themselves
         if (BlockKeys && BlockKeys())
             std::memset(CurrentKeys.get().data(), 0, 256);
         // Alt+Enter switches the window mode; Enter doesn't also reach the game

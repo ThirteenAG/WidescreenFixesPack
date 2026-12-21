@@ -4,6 +4,7 @@ module;
 #include <atomic>
 #include "FixSettings.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 #include "Shared/TonyHawk/Display.hpp"
 #include "Shared/TonyHawk/ModeSwitch.hpp"
 
@@ -174,6 +175,7 @@ export namespace THAWDevice
         if (SUCCEEDED((GameDevice.get())->GetCreationParameters(&parameters)))
         {
             Window = parameters.hFocusWindow;
+            asi_debug::FreeCamera::window = parameters.hFocusWindow;
             UpdateFrameLimit(parameters.hFocusWindow);
         }
         // In fullscreen the window wrapper never saw the game's window; input focus checks and Alt+Enter need it
