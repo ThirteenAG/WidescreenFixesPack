@@ -11,6 +11,10 @@ extern "C" {
 }
 #include "Shared/Console/PatchNotice.hpp"
 #include "Shared/Console/SocomInput.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Shared/Console/Debug/PortableMatrix.hpp"
+#endif
 #include "Sites.hpp"
 #include "Shared/Console/PortableCfg.hpp"
 #include "Shared/Console/PortableSettings.hpp"
@@ -25,6 +29,9 @@ using namespace console::portable;
 bool dualAnalog;
 #include "Stick.hpp"
 #include "Geometry.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Hud.hpp"
 #include "HudText.hpp"
 #include "Graphics.hpp"
@@ -47,6 +54,9 @@ safetymips::Options Scalar(bool executeOriginal = true) {
 }
 int Update(Input* input, float delta) {
     const int result = update.fun(input, delta);
+#ifdef WFP_CONSOLE_DEBUG
+    if (BravoDebug::sample(input)) return result;
+#endif
     NativeMenu::PollOptions();
     NativeMenu::Input(input);
     if (dualAnalog)
@@ -144,6 +154,10 @@ int Install() {
         return -1;
     }
     Geometry::Install();
+#ifdef WFP_CONSOLE_DEBUG
+    if (!BravoDebug::install("SOCOM Fireteam Bravo"))
+        PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
+#endif
     if (!Hud::Install())
     {
         PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
