@@ -8,6 +8,10 @@ module;
 
 export module Mouse;
 
+#ifdef ASI_OVERLAY
+import Overlay;
+#endif
+
 // DirectInput reads the mouse through raw input sent to the game window, so a high polling rate mouse floods the
 // game's message loop. The mouse registration goes to a reader thread instead, and each poll gets the movement,
 // wheel and buttons gathered since the last one.
@@ -31,14 +35,19 @@ namespace HD2Mouse
 
     void ReadMouse(SafetyHookContext&)
     {
-        if (!DirectInputRawMouse::Active())
-            return;
-        const auto state = DirectInputRawMouse::Take();
-        nativeMouse->lX = state.x;
-        nativeMouse->lY = state.y;
-        nativeMouse->lZ = state.wheel;
-        for (size_t i = 0; i < std::size(nativeMouse->rgbButtons); ++i)
-            nativeMouse->rgbButtons[i] = ((state.down | state.pressed) & (1u << i)) ? 0x80 : 0;
+        if (DirectInputRawMouse::Active())
+        {
+            const auto state = DirectInputRawMouse::Take();
+            nativeMouse->lX = state.x;
+            nativeMouse->lY = state.y;
+            nativeMouse->lZ = state.wheel;
+            for (size_t i = 0; i < std::size(nativeMouse->rgbButtons); ++i)
+                nativeMouse->rgbButtons[i] = ((state.down | state.pressed) & (1u << i)) ? 0x80 : 0;
+        }
+#ifdef ASI_OVERLAY
+        if (HD2Debug::Mouse(nativeMouse->lX, nativeMouse->lY))
+            *nativeMouse = {};
+#endif
     }
 
     void Install()

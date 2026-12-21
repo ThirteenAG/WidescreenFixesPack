@@ -11,6 +11,10 @@ module;
 
 export module Misc;
 
+#ifdef ASI_OVERLAY
+import Overlay;
+#endif
+
 import ComVars;
 import Movies;
 import Focus;
@@ -324,7 +328,11 @@ void FitMovieFrame(uint8_t* movie)
 namespace HD2Update
 {
     inline std::mutex lock;
+#ifdef ASI_OVERLAY
+    std::string notice;
+#else
     inline std::string notice;
+#endif
     SafetyHookInline textHook;
     inline void(__cdecl* makeText)(void**, const char*, ...){};
 
@@ -695,6 +703,9 @@ void Install()
         injector::MakeJMP(site, i == 0 ? ProjectionFOV0 : ProjectionFOV1, true);
     }
     HD2Cutscene::Init(&Screen.Width, &Screen.Height);
+#ifdef ASI_OVERLAY
+    HD2Debug::Install(graphics);
+#endif
 
     // New cameras get the aspect of the 4:3 frame (the 2D scenes rely on it); 3D views get the screen's aspect
     // when their projection is built
