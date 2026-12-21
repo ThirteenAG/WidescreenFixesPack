@@ -7,6 +7,11 @@ module;
 #include "gameref.hpp"
 #include "safetyhook.hpp"
 #include <ddraw.h>
+#ifdef ASI_OVERLAY
+#include "overlay/OverlayD3D7.hpp"
+#include "overlay/DebugPage.hpp"
+#pragma comment(lib, "version.lib")
+#endif
 
 export module Camera;
 
@@ -187,6 +192,137 @@ export namespace DeerCamera
         view.adjusted = factor != 1.0f;
     }
 
+#ifdef ASI_OVERLAY
+    using Flight = asi_debug::FreeCamera;
+    using Vec = asi_debug::Vector;
+    struct Matrix
+    {
+        Vec left;
+        uint32_t flags;
+        Vec up;
+        uint32_t pad1;
+        Vec forward;
+        uint32_t pad2;
+        Vec eye;
+        uint32_t pad3;
+    };
+    static_assert(sizeof(Matrix) == 64);
+    inline SafetyHookInline renderHook;
+    inline asi_overlay::D3D7Overlay menu;
+    inline HMODULE host{};
+    inline bool finalPass{}, drawn{};
+    inline uint8_t** player{};
+    inline uint8_t* queued{};
+    inline Vec target;
+    inline void* (__cdecl* place)(void*, float, float, float, void*, float, float);
+
+    inline bool Position(Vec& value)
+    {
+        if (!Gameplay() || !*player)
+            return false;
+        auto frame = *reinterpret_cast<uint8_t**>(*player + 4);
+        if (!frame || *reinterpret_cast<uint8_t**>(frame + 160) != frame)
+            return false;
+        value = reinterpret_cast<Matrix*>(frame + 8)->eye;
+        return true;
+    }
+
+    inline void InstallMenu(HMODULE game)
+    {
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+            reinterpret_cast<LPCWSTR>(&menu), &host);
+        player = *hook::pattern(game, "8B 0D ? ? ? ? 8B 51 04 52 E8 ? ? ? ? D9 40 38 A1 ? ? ? ?").get_first<uint8_t**>(2);
+        place = reinterpret_cast<decltype(place)>(hook::pattern(game, "8B 44 24 14 83 EC 0C 85 C0 74 1B 50 E8 ? ? ? ? 50 8D 44 24 1C 6A 01 8D 4C 24 20 50 51").get_first());
+        asi_debug::Menu::SetTeleport({ Position, [](const Vec& to)
+        {
+            queued = *player;
+            target = to;
+        } });
+        asi_debug::AddMenuPage();
+        static auto tick = safetyhook::create_mid(hook::pattern(game, "E8 ? ? ? ? E8 ? ? ? ? A1 ? ? ? ? 85 C0 74 20 E8 ? ? ? ? A1 ? ? ? ?").get_first(), [](SafetyHookContext&)
+        {
+            Vec current;
+            auto actor = std::exchange(queued, nullptr);
+            if (actor && actor == *player && Position(current))
+                place(actor, target.x, target.y, target.z, nullptr, 0.0f, -1.0f);
+        });
+        auto finish = hook::pattern(game, "57 E8 ? ? ? ? 83 C4 04 A1 ? ? ? ? 33 D2 8B 58 08 8B 00 85 DB 0F 95 C2 52 50 57 E8");
+        static auto before = safetyhook::create_mid(finish.get_first(), [](SafetyHookContext&)
+        {
+            finalPass = true;
+            drawn = false;
+        });
+        // Draw after the engine flushes its last primitives, before IDirect3DDevice7::EndScene.
+        static auto end = safetyhook::create_mid(hook::pattern(game, "A1 ? ? ? ? C7 05 ? ? ? ? 00 00 00 00 8B 40 08 50 8B 00 FF 50 18 85 C0 74 06 33 C0 8B E5 5D C3").get_first(18), [](SafetyHookContext& regs)
+        {
+            if (finalPass)
+                drawn = menu.Present(Flight::window, host, reinterpret_cast<IDirect3DDevice7*>(regs.eax));
+        });
+        static auto after = safetyhook::create_mid(finish.get_first(9), [](SafetyHookContext& regs)
+        {
+            finalPass = false;
+            if (!drawn && menu.IsOpen())
+            {
+                auto raster = *reinterpret_cast<void**>(regs.edi + 96);
+                if (raster)
+                    menu.Surface(Flight::window, host, DeerMovie::Surface(raster));
+            }
+        });
+    }
+    inline void* (__cdecl* dirty)(void*);
+
+    inline bool Message(HWND window, UINT msg, WPARAM w, LPARAM l)
+    {
+        Flight::window = window;
+        LRESULT reply{};
+        if (menu.Message(window, msg, w, l, reply))
+        {
+            if (msg == WM_KEYUP || msg == WM_SYSKEYUP || msg == WM_KILLFOCUS)
+                Flight::Message(msg, w, l);
+            return true;
+        }
+        return msg != WM_INPUT && Flight::Message(msg, w, l);
+    }
+
+    inline bool Mouse(int x, int y)
+    {
+        if (Flight::Active() && !menu.BlocksInput())
+            Flight::AddMouse(x, y);
+        return menu.BlocksInput() || Flight::BlocksGameInput();
+    }
+
+    inline int __cdecl Render(void* world, void* camera)
+    {
+        // Scope and aim overlays can begin the camera again during the same frame.
+        auto frame = *reinterpret_cast<uint8_t**>(static_cast<uint8_t*>(camera) + 4);
+        if (!Gameplay() || camera != cameraPrimary.get() || !frame || *reinterpret_cast<void**>(frame + 160) != frame)
+        {
+            Flight::Set(false);
+            return renderHook.unsafe_ccall<int>(world, camera);
+        }
+        // This RenderWare version has the local matrix at +8 and the world matrix at +72.
+        auto& m = *reinterpret_cast<Matrix*>(frame + 8);
+        auto pose = m;
+        Vec up{ 0, 1, 0 };
+        using Clock = std::chrono::steady_clock;
+        static auto last = Clock::now();
+        auto now = Clock::now();
+        const float dt = std::chrono::duration<float>(now - std::exchange(last, now)).count();
+        if (!Flight::Update(menu.BlocksInput() ? 0.0f : dt, pose.eye, pose.forward, up))
+            return renderHook.unsafe_ccall<int>(world, camera);
+
+        pose.up = up;
+        pose.left = up.Cross(pose.forward).Normalized();
+        pose.flags &= ~0x20000u;
+        auto original = std::exchange(m, pose);
+        dirty(frame);
+        int result = renderHook.unsafe_ccall<int>(world, camera);
+        m = original;
+        dirty(frame);
+        return result;
+    }
+#endif
+
     inline void* __cdecl Begin(void* camera)
     {
         Update(camera);
@@ -206,6 +342,13 @@ export namespace DeerCamera
         auto owner = hook::pattern(game, "A1 ? ? ? ? 68 ? ? ? ? 50 E8 ? ? ? ? 83 C4 34 EB ? D9 05");
         auto setter = hook::pattern(game, "D9 05 ? ? ? ? D8 73 68 D9 05 ? ? ? ? D8 73 6C D9 C9");
         cameraPrimary.SetAddress(*owner.get_first<void**>(1));
+#ifdef ASI_OVERLAY
+        InstallMenu(game);
+        Flight::UseOwnMouse();
+        Flight::speed = 60.0f;
+        dirty = reinterpret_cast<decltype(dirty)>(hook::pattern(game, "53 8B 54 24 08 8A 42 03 8B 8A A0 00 00 00 0C 0C 88 42 03 8A 41 03 A8 03").get_first());
+        renderHook = safetyhook::create_inline(hook::pattern(game, "53 57 8B 7C 24 10 6A 03 68 ? ? ? ? 57 E8 ? ? ? ? 57 E8 ? ? ? ? 83 C4 10 85 C0 0F 84").get_first(), Render);
+#endif
         // A window resize rebuilds the camera with the window's own extent (fixed width, Vert-);
         // give it the 4:3 extent fullscreen uses, so the setter below widens it like at startup.
         auto resize = hook::pattern(game, "A8 01 74 16 D9 44 24 34 D8 74 24 38");

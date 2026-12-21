@@ -11,6 +11,9 @@ export module Window;
 
 import Frontend;
 import ComVars;
+#ifdef ASI_OVERLAY
+import Camera;
+#endif
 
 export namespace DeerWindow
 {
@@ -173,6 +176,10 @@ export namespace DeerWindow
 
     inline LRESULT CALLBACK Procedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
     {
+#ifdef ASI_OVERLAY
+        if (DeerCamera::Message(window, message, wParam, lParam) && message != WM_KEYUP && message != WM_SYSKEYUP)
+            return message == WM_INPUT ? DefWindowProcA(window, message, wParam, lParam) : 0;
+#endif
         if (ready && windowed && mode != 0 && window == Window() && message == WM_GETMINMAXINFO && lParam)
         {
             const auto style = DWORD(GetWindowLongW(window, GWL_STYLE));

@@ -73,7 +73,11 @@ namespace DeerControls
         return result;
     }
 
+#ifdef ASI_OVERLAY
+    int PollDevices(JoystickState* joystick, void* mouse)
+#else
     int __cdecl ReadDevices(JoystickState* joystick, void* mouse)
+#endif
     {
         const auto state = static_cast<DIMOUSESTATE*>(mouse);
         if (!*joystickDevice)
@@ -93,6 +97,21 @@ namespace DeerControls
         *useJoystick = active || wasActive;
         return result;
     }
+
+#ifdef ASI_OVERLAY
+    int __cdecl ReadDevices(JoystickState* joystick, void* mouse)
+    {
+        auto state = static_cast<DIMOUSESTATE*>(mouse);
+        *state = {};
+        const auto result = PollDevices(joystick, mouse);
+        if (DeerCamera::Mouse(state->lX, state->lY))
+        {
+            *state = {};
+            *joystick = {};
+        }
+        return result;
+    }
+#endif
 
     void Install()
     {

@@ -398,6 +398,7 @@ project "Condemned.FusionFix"
    add_overlay_imgui()
 
 project "DeerAvenger4.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/DeerAvenger4/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/DeerAvenger4/en.json') }
