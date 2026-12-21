@@ -1,11 +1,114 @@
 module;
 
 #include <stdafx.h>
+#include "overlay/Debug.hpp"
 
 export module GameMode;
 
 import ComVars;
 import e2mfc;
+
+// Free camera (Ctrl+B, developer builds). The player camera's update places the level camera object (rotation rows
+// right, up, forward; Y up). While flying that update is skipped and the object is turned and moved with the room
+// tracking the game's own fly camera uses, so the rooms seen follow the camera. Game speed scales the frame time
+// MaxPayne_GameMode::update gets.
+namespace FreeFlight
+{
+    struct Vector3
+    {
+        float x, y, z;
+    };
+
+    SafetyHookInline UpdateHook;
+    SafetyHookInline GameModeUpdateHook;
+    std::atomic<float> Speed{ 1.0f };
+
+    const float*(__fastcall* GetPosition)(void* object, void* edx) = nullptr;
+    const float*(__fastcall* GetRotation)(void* object, void* edx) = nullptr;
+    void*(__fastcall* GetCurrentRoom)(void* object, void* edx) = nullptr;
+    void(__fastcall* SetRotation)(void* object, void* edx, const float* matrix) = nullptr;
+    void(__fastcall* SetCurrentRoom)(void* object, void* edx, void* room, const float* position, const float* rotation) = nullptr;
+    void(__fastcall* SetSecondaryRooms)(void* object, void* edx, void* room) = nullptr;
+    void*(__fastcall* GetTracker)() = nullptr;
+    void(__fastcall* TrackPrimaryRoom)(void* tracker, void* edx, void** room, const void* segment) = nullptr;
+    void(__fastcall* LineSegment)(void* segment, void* edx, const Vector3* start, const Vector3* end) = nullptr;
+    void(__fastcall* LineSegmentDestructor)(void* segment, void* edx) = nullptr;
+    const float*(__fastcall* LineSegmentEnd)(const void* segment, void* edx) = nullptr;
+
+    void __fastcall Update(void* camera, void* edx, void* target, void* time)
+    {
+        if (!asi_debug::FreeCamera::Active())
+            UpdateHook.unsafe_fastcall(camera, edx, target, time);
+
+        static LARGE_INTEGER frequency{}, last{};
+        LARGE_INTEGER now{};
+        if (!frequency.QuadPart)
+            QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&now);
+        const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+        last = now;
+
+        auto matrix = GetRotation(camera, nullptr);
+        auto current = GetPosition(camera, nullptr);
+        asi_debug::Vector position{ current[0], current[1], current[2] };
+        asi_debug::Vector forward{ matrix[6], matrix[7], matrix[8] };
+        asi_debug::Vector up{ 0.0f, 1.0f, 0.0f };
+        if (!asi_debug::FreeCamera::Update(dt, position, forward, up))
+            return;
+
+        auto right = up.Cross(forward).Normalized();
+        const float rotation[9] = { right.x, right.y, right.z, up.x, up.y, up.z, forward.x, forward.y, forward.z };
+        SetRotation(camera, nullptr, rotation);
+
+        // Follow the move through the rooms' portals, without collision
+        Vector3 start{ current[0], current[1], current[2] };
+        Vector3 end{ position.x, position.y, position.z };
+        alignas(16) uint8_t segment[256]{};
+        LineSegment(segment, nullptr, &start, &end);
+        void* room = GetCurrentRoom(camera, nullptr);
+        TrackPrimaryRoom(GetTracker(), nullptr, &room, segment);
+        SetCurrentRoom(camera, nullptr, room, LineSegmentEnd(segment, nullptr), GetRotation(camera, nullptr));
+        SetSecondaryRooms(camera, nullptr, room);
+        LineSegmentDestructor(segment, nullptr);
+    }
+
+    void __fastcall GameModeUpdate(void* mode, void* edx, float frameTime)
+    {
+        GameModeUpdateHook.unsafe_fastcall(mode, edx, frameTime * Speed.load());
+    }
+
+    template<typename T>
+    void Import(T& function, HMODULE module, const char* name)
+    {
+        function = reinterpret_cast<T>(GetProcAddress(module, name));
+        if (!function)
+            throw std::runtime_error(name);
+    }
+
+    void Init()
+    {
+        auto levelRuntime = GetModuleHandleW(L"X_LevelRuntimeMFC");
+        auto physics = GetModuleHandleW(L"X_PhysicalSimulationMFC");
+        Import(GetPosition, levelRuntime, "?getPosition@X_LevelRuntimeObjectBase@@QBEABV?$M_Vector3Template@M@@XZ");
+        Import(GetRotation, levelRuntime, "?getRotation@X_LevelRuntimeObjectBase@@QBEABV?$M_Matrix3Template@M@@XZ");
+        Import(GetCurrentRoom, levelRuntime, "?getCurrentRoom@X_LevelRuntimeObjectBase@@QBEPAVX_LevelRuntimeRoom@@XZ");
+        Import(SetRotation, levelRuntime, "?setRotation@X_LevelRuntimeObjectBase@@QAEXABV?$M_Matrix3Template@M@@@Z");
+        Import(SetCurrentRoom, levelRuntime, "?setCurrentRoomNoChecks@X_LevelRuntimeObjectBase@@QAEXPAVX_LevelRuntimeRoom@@ABV?$M_Vector3Template@M@@ABV?$M_Matrix3Template@M@@@Z");
+        Import(SetSecondaryRooms, levelRuntime, "?setSecondaryRoomsNoChecks@X_LevelRuntimeObjectBase@@QAEXPAVX_LevelRuntimeRoom@@@Z");
+        Import(GetTracker, levelRuntime, "?getInstance@X_RuntimeRoomTracker@@SIPAV1@XZ");
+        Import(TrackPrimaryRoom, levelRuntime, "?trackPrimaryRoom@X_RuntimeRoomTracker@@QAEXAAPAVX_LevelRuntimeRoom@@ABVX_LineSegment@@@Z");
+        Import(LineSegment, physics, "??0X_LineSegment@@QAE@ABV?$M_Vector3Template@M@@0@Z");
+        Import(LineSegmentDestructor, physics, "??1X_LineSegment@@QAE@XZ");
+        Import(LineSegmentEnd, physics, "?getEnd@X_LineSegment@@QBEABV?$M_Vector3Template@M@@XZ");
+
+        // The player camera's update(target, time)
+        UpdateHook = safetyhook::create_inline(hook::get_pattern("6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC E0 01 00 00 53 56 57 8B F1 68"), Update);
+        // MaxPayne_GameMode::update(frame time)
+        GameModeUpdateHook = safetyhook::create_inline(hook::get_pattern("64 A1 00 00 00 00 6A FF 68 ? ? ? ? 50 64 89 25 00 00 00 00 83 EC 64 55 56 8B F1 8B 86 E8 00 00 00"), GameModeUpdate);
+        asi_debug::Menu::SetSpeed({ [] { return Speed.load(); }, [](float speed) { Speed = speed; } });
+        asi_debug::FreeCamera::rightHanded = false;
+    }
+}
 
 class GameMode
 {
@@ -69,6 +172,9 @@ public:
             {
                 KeepOriginalProjection(*(void**)(regs.ecx + 0x10));
             });
+
+            if constexpr (WFP::DeveloperOverlay)
+                FreeFlight::Init();
         };
     }
 } GameMode;
