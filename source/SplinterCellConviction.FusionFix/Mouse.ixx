@@ -32,6 +32,11 @@ namespace RawMouse
 
         auto x = RawInput::RawMouseDeltaX.exchange(0);
         auto y = RawInput::RawMouseDeltaY.exchange(0);
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            if ((x || y) && DeveloperOverlay::FlyMouse(x, y))
+                x = y = 0;
+        }
         if (!DeveloperOverlay::BlocksInput() && viewport && captured && IsCapturingInput(viewport))
         {
             // split screen: the window's mouse messages may go to player 2's viewport, the mouse is player 1's

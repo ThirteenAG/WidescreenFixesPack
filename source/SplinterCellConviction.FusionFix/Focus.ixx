@@ -8,6 +8,13 @@ export module Focus;
 
 import ComVars;
 
+// Debug menu: game speed and work that has to run on the game thread before each tick
+export namespace Focus
+{
+    std::atomic<float> GameSpeed{ 1.0f };
+    void (*BeforeTick)() = nullptr;
+}
+
 namespace
 {
     SafetyHookInline TickHook;
@@ -93,6 +100,12 @@ namespace
         const bool suspend = hGameWindow && (IsIconic(hGameWindow) ||
             (GetForegroundWindow() != hGameWindow && FixSettings().Bool("MAIN.PauseOnFocusLoss")));
         UpdatePause(reinterpret_cast<uintptr_t>(engine), suspend);
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            if (Focus::BeforeTick)
+                Focus::BeforeTick();
+            delta *= std::max(Focus::GameSpeed.load(), 0.001f);
+        }
         return TickHook.fastcall<int>(engine, edx, delta);
     }
 }

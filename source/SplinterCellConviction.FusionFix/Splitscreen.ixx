@@ -479,6 +479,11 @@ export bool IsLocalPlayerViewport(uintptr_t viewport)
         (viewport == Splitscreen::viewportPlayer1 || viewport == Splitscreen::viewportPlayer2);
 }
 
+export bool IsSecondPlayerViewport(uintptr_t viewport)
+{
+    return Splitscreen::localSplitscreenPlaying && viewport && viewport == Splitscreen::viewportPlayer2;
+}
+
 export PlayerViewport GetCameraViewport(uintptr_t camera)
 {
     if (Splitscreen::localSplitscreenPlaying)
