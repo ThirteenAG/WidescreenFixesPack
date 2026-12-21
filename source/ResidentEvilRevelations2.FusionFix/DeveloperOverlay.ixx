@@ -5,10 +5,92 @@ module;
 #include "FixSettings.hpp"
 #include "overlay/OverlayD3D9.hpp"
 #include "Shared/WindowCursor.hpp"
+#include "overlay/DebugPage.hpp"
 
 export module DeveloperOverlay;
 
+import ComVars;
+
 #pragma comment(lib, "version.lib")
+
+namespace
+{
+    // The player list (sPlayer); the getter returns the first player the user controls
+    GameRef<uintptr_t> Players;
+    const uint8_t* (__thiscall* GetPlayer)(uintptr_t) = nullptr;
+    constexpr uint32_t CharacterPosition = 0x40;
+
+    uintptr_t FirstPlayer()
+    {
+        auto players = Players.get();
+        return players ? reinterpret_cast<uintptr_t>(GetPlayer(players)) : 0;
+    }
+
+    // The menu moves the player from the overlay's thread; the move is made in the camera's update
+    std::mutex TeleportMutex;
+    std::optional<asi_debug::Vector> PendingTeleport;
+    ULONGLONG PendingSince = 0;
+
+    // The time the free camera last moved the player's view: menus and loading screens update other cameras, and
+    // the game keeps its input there
+    std::atomic<ULONGLONG> LastFlight{ 0 };
+
+    // uCameraCtrl publishes the view it hands to the renderer: vertical FOV +0x3C (degrees), eye +0x40, up +0x50,
+    // target +0x60. sBioCamera holds the first player's controller at +0x34.
+    constexpr uint32_t ViewportCamera = 0x34;
+    constexpr uint32_t CamFOV = 0x3C;
+    constexpr uint32_t CamEye = 0x40;
+    constexpr uint32_t CamUp = 0x50;
+    constexpr uint32_t CamTarget = 0x60;
+
+    // uCameraCtrl::move, slot 21 of the controller's table. The table entry is replaced and the previous one called,
+    // so hooks on the function itself still run.
+    int(__fastcall* CameraUpdateNext)(uintptr_t, void*, float, float) = nullptr;
+    int __fastcall CameraUpdate(uintptr_t controller, void* edx, float a, float b)
+    {
+        const auto result = CameraUpdateNext(controller, edx, a, b);
+        auto system = pCameraSystem.get();
+        if (!system || *reinterpret_cast<uintptr_t*>(system + ViewportCamera) != controller)
+            return result;
+        {
+            std::lock_guard lock(TeleportMutex);
+            if (PendingTeleport)
+            {
+                auto player = FirstPlayer();
+                if (player && GetTickCount64() - PendingSince < 1000)
+                    *reinterpret_cast<asi_debug::Vector*>(player + CharacterPosition) = *PendingTeleport;
+                PendingTeleport.reset();
+            }
+        }
+        static LARGE_INTEGER frequency{}, last{};
+        LARGE_INTEGER now{};
+        if (!frequency.QuadPart)
+            QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&now);
+        const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+        last = now;
+
+        auto vector = [controller](uint32_t offset) -> asi_debug::Vector&
+        {
+            return *reinterpret_cast<asi_debug::Vector*>(controller + offset);
+        };
+        auto eye = vector(CamEye);
+        auto target = vector(CamTarget);
+        auto up = vector(CamUp);
+        auto toTarget = target - eye;
+        const float distance = (std::max)(toTarget.Length(), 1.0f);
+        auto forward = toTarget.Normalized();
+        auto& fov = *reinterpret_cast<float*>(controller + CamFOV);
+        if (asi_debug::FreeCamera::Update(dt, eye, forward, up, &fov))
+        {
+            vector(CamEye) = eye;
+            vector(CamTarget) = eye + forward * distance;
+            vector(CamUp) = up;
+            LastFlight = GetTickCount64();
+        }
+        return result;
+    }
+}
 
 export namespace Rev2Overlay
 {
@@ -127,7 +209,39 @@ export namespace Rev2Overlay
             RemovePropW(window, WindowProperty);
     }
 
-    bool BlocksInput()
+    void InstallDebug()
+    {
+        if constexpr (!WFP::DeveloperOverlay)
+            return;
+        // uCameraCtrl's constructor: mov dword ptr [esi], table
+        auto table = *hook::pattern("8D 8E D0 01 00 00 C7 06 ? ? ? ? E8 ? ? ? ? 8D 8E 50 28 00 00").get_first<void**>(8);
+        CameraUpdateNext = reinterpret_cast<decltype(CameraUpdateNext)>(table[21]);
+        injector::WriteMemory(&table[21], reinterpret_cast<void*>(CameraUpdate), true);
+        auto manager = hook::pattern("8B 0D ? ? ? ? 56 E8 ? ? ? ? 85 C0 74 7B 8B C8");
+        Players.SetAddress(*manager.get_first<uintptr_t*>(2));
+        auto getter = hook::pattern("33 C0 8D 51 20 56 8B 32 85 F6 74 09 83 BE 20 79 00 00 00 74 0D 40 83 C2 04 83 F8 08");
+        GetPlayer = reinterpret_cast<decltype(GetPlayer)>(getter.get_first());
+        asi_debug::Menu::SetTeleport({
+            [](asi_debug::Vector& position)
+            {
+                auto player = FirstPlayer();
+                if (player)
+                    position = *reinterpret_cast<asi_debug::Vector*>(player + CharacterPosition);
+                return player != 0;
+            },
+            [](const asi_debug::Vector& position)
+            {
+                std::lock_guard lock(TeleportMutex);
+                PendingTeleport = position;
+                PendingSince = GetTickCount64();
+            } });
+        asi_debug::FreeCamera::speed = 300.0f;
+        asi_debug::FreeCamera::maxSpeed = 3000.0f;
+        asi_debug::AddMenuPage();
+    }
+
+    // The overlay is open or the game's window is in the background (without pausing): the cursor is released
+    bool ReleasesCursor()
     {
         if (Overlay.BlocksInput())
             return true;
@@ -138,6 +252,11 @@ export namespace Rev2Overlay
         DWORD process = 0;
         GetWindowThreadProcessId(GetForegroundWindow(), &process);
         return process != GetCurrentProcessId();
+    }
+
+    bool BlocksInput()
+    {
+        return ReleasesCursor() || (asi_debug::FreeCamera::BlocksGameInput() && GetTickCount64() - LastFlight.load() < 250);
     }
 
     void Draw(IDirect3DDevice9* device)

@@ -2,10 +2,13 @@ module;
 
 #include <stdafx.h>
 #include <d3d9.h>
+#define DIRECTINPUT_VERSION 0x0800
+#include <dinput.h>
 #include "FixSettings.hpp"
 #include "Shared/D3D9Options.hpp"
 #include "Shared/PadInput.hpp"
 #include "Shared/WindowCursor.hpp"
+#include "overlay/Debug.hpp"
 #include <mutex>
 #include <map>
 
@@ -100,7 +103,12 @@ namespace Rev2Runtime
             }
             const auto result = original->unsafe_stdcall<HRESULT>(device, size, data);
             if (SUCCEEDED(result) && data && Rev2Overlay::BlocksInput())
+            {
+                // The keyboard goes through raw input without window messages; the free camera turns with the mouse here
+                if ((size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2)) && asi_debug::FreeCamera::BlocksGameInput())
+                    asi_debug::FreeCamera::AddMouse(static_cast<DIMOUSESTATE*>(data)->lX, static_cast<DIMOUSESTATE*>(data)->lY);
                 std::memset(data, 0, size);
+            }
             return result;
         }
 
@@ -185,9 +193,10 @@ namespace Rev2Runtime
         }
         Rev2Icons::Frame(device);
         Rev2Overlay::AttachWindow(parameters.hFocusWindow);
+        asi_debug::FreeCamera::window = parameters.hFocusWindow;
         if (Rev2Overlay::cursorWindow.load() != parameters.hFocusWindow)
             PostMessageW(parameters.hFocusWindow, WM_NULL, 0, 0);
-        CursorConfinement::Suspend(Rev2Overlay::BlocksInput());
+        CursorConfinement::Suspend(Rev2Overlay::ReleasesCursor());
         Rev2Overlay::Keyboard(parameters.hFocusWindow);
         Rev2Overlay::Draw(device);
         Rev2FrameRate::Frame(parameters.hFocusWindow);
@@ -251,5 +260,6 @@ namespace Rev2Runtime
         D3D9Options::frame = Frame;
         D3D9Options::beforeReset = BeforeReset;
         D3D9Options::HookCreation();
+        Rev2Overlay::InstallDebug();
     }
 }
