@@ -6,6 +6,7 @@ module;
 #include "Shared/D3D9Options.hpp"
 #include "Shared/CursorConfinement.hpp"
 #include "Shared/RWGTA/UpdateCheck.hpp"
+#include "overlay/Debug.hpp"
 
 export module Renderer;
 
@@ -78,6 +79,12 @@ export namespace CondemnedRenderer
         }
         if (CondemnedOverlay::Message(target, message, wParam, lParam, result))
             return result;
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            asi_debug::FreeCamera::window = target;
+            if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+                return 0;
+        }
         if (message == WM_ACTIVATEAPP && !wParam && windowMode && !FixSettings().Bool("MAIN.PauseOnFocusLoss"))
         {
             CursorConfinement::Release();
