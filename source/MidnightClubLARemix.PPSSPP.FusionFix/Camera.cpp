@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
@@ -58,13 +62,29 @@ namespace mc3
                 const float tangent = std::tan(float(regs.f12) * (radians * 0.5f)) * scale;
                 regs.f12 = std::min(std::atan(tangent) * (2.0f / radians), 170.0f);
             }
+#ifdef WFP_CONSOLE_DEBUG
+            if (viewport == debug::viewport && !Cutscene())
+            {
+                debug::fov = regs.f12;
+                auto pose = portable_view::flight();
+                if (pose && pose->fov >= 1 && pose->fov <= 120) regs.f12 = pose->fov;
+            }
+#endif
         });
     }
 
     void InstallCamera()
     {
+#ifdef WFP_CONSOLE_DEBUG
+        if (!debug::install())
+        {
+            PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
+            return;
+        }
+#else
         if (!dualAnalog)
             return;
+#endif
         const auto sampleSite = pattern.get_first("10 00 06 A2 11 00 05 A2", 0);
         const auto neutralSite = pattern.get_first("00 00 A0 A0 01 00 A7 A0 02 00 A6 A0", 0);
         const auto panSite =
@@ -72,6 +92,18 @@ namespace mc3
         // Pad sampling: the game keeps the second stick in its pad record (+18/+19).
         sample = safetymips::create_mid(sampleSite, [](SafetyMipsContext& regs) {
             const auto object = uintptr_t(regs.s0);
+#ifdef WFP_CONSOLE_DEBUG
+            if (debug::sample())
+            {
+                regs.a3 = 0;
+                regs.a1 = regs.a2 = 128;
+                at<uint32_t>(object + 24) = 0;
+                at<uint32_t>(object + 16) = 0x80808080;
+                stickX = stickY = lookYaw = lookHold = 0;
+                return;
+            }
+            if (!dualAnalog) return;
+#endif
             const auto pad = reinterpret_cast<const SceCtrlData*>(uintptr_t(regs.sp) + 4);
             const bool available = regs.v0 != 0 && !(uint32_t(regs.a3) & PSP_CTRL_HOLD);
             uint8_t x = available ? pad->Rsrv[0] : 128, y = available ? pad->Rsrv[1] : 128;
@@ -93,6 +125,9 @@ namespace mc3
             stickX = Axis(x);
             stickY = -Axis(y);
         });
+#ifdef WFP_CONSOLE_DEBUG
+        if (!dualAnalog) return;
+#endif
         // Unbound analog actions rest at the centre instead of full deflection.
         safetymips::Options replace;
         replace.execute_original = false;
