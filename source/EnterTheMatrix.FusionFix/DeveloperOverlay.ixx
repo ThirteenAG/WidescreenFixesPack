@@ -7,6 +7,7 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/PadInput.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -37,6 +38,115 @@ namespace
     };
 }
 
+// Debug menu and free camera (Debug builds). The game keeps each view in a block it copies in and out. A frame first
+// draws the view as the last update left it, then updates the world and sets the view up again. The free camera is
+// written in when the view is set up; the game's own camera is put back once the next frame has drawn, so the game
+// keeps steering its camera. Views have y up and are left-handed; the camera is a 4 x 4 world-to-view matrix (the
+// view's right, up and forward axes as its columns) and its position.
+namespace MatrixDebug
+{
+    using asi_debug::Vector;
+
+    constexpr ptrdiff_t ViewMatrix = 0x240, ViewPosition = 0x2D4, ViewStep = 0x33C, ViewTargetStep = 0x340;
+
+    SafetyHookMid CameraHook, RestoreHook;
+    float* Step = nullptr;          // game time per update; the game sets it once per level
+    float Applied = 0.0f, Base = 1.0f;
+    std::atomic<float> Speed{ 1.0f };
+    bool Saved = false;
+    float SavedMatrix[16]{};
+    Vector SavedPosition;
+
+    inline uint8_t* View(SafetyHookContext& ctx)
+    {
+        return *reinterpret_cast<uint8_t**>(ctx.ebp - 0x24);
+    }
+
+    // The game's speed: its time per update, and the bullet time steps of the view, which are kept in its units
+    inline void ApplySpeed(uint8_t* view)
+    {
+        const float current = *Step;
+        if (current != Applied)
+            Base = current;
+        const float wanted = Base * Speed.load();
+        if (current != wanted)
+        {
+            const float ratio = wanted / current;
+            *Step = wanted;
+            *reinterpret_cast<float*>(view + ViewStep) *= ratio;
+            *reinterpret_cast<float*>(view + ViewTargetStep) *= ratio;
+        }
+        Applied = wanted;
+    }
+
+    // Before the frame's view is set up from the camera
+    inline void Camera(SafetyHookContext& ctx)
+    {
+        const auto view = View(ctx);
+        ApplySpeed(view);
+
+        static LARGE_INTEGER frequency{}, last{};
+        LARGE_INTEGER now{};
+        if (!frequency.QuadPart)
+            QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&now);
+        const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+        last = now;
+
+        auto matrix = reinterpret_cast<float*>(view + ViewMatrix);
+        auto& position = *reinterpret_cast<Vector*>(view + ViewPosition);
+        Vector eye = position;
+        Vector forward{ matrix[2], matrix[6], matrix[10] };
+        Vector up{ 0, 1, 0 };
+        if (!asi_debug::FreeCamera::Update(dt, eye, forward, up))
+            return;
+
+        std::memcpy(SavedMatrix, matrix, sizeof(SavedMatrix));
+        SavedPosition = position;
+        Saved = true;
+
+        const auto z = forward.Normalized();
+        const auto x = Vector{ 0, 1, 0 }.Cross(z).Normalized();
+        const auto y = z.Cross(x);
+        const float view4[16]
+        {
+            x.x, y.x, z.x, 0.0f,
+            x.y, y.y, z.y, 0.0f,
+            x.z, y.z, z.z, 0.0f,
+            -eye.Dot(x), -eye.Dot(y), -eye.Dot(z), 1.0f,
+        };
+        std::memcpy(matrix, view4, sizeof(view4));
+        position = eye;
+    }
+
+    // After the frame has drawn: the game's camera again
+    inline void Restore(SafetyHookContext& ctx)
+    {
+        if (!Saved)
+            return;
+        const auto view = View(ctx);
+        std::memcpy(view + ViewMatrix, SavedMatrix, sizeof(SavedMatrix));
+        *reinterpret_cast<Vector*>(view + ViewPosition) = SavedPosition;
+        Saved = false;
+    }
+
+    void Install()
+    {
+        // The frame's view, just before the field of view is set from it
+        CameraHook = safetyhook::create_mid(hook::get_pattern("8B ? F4 8B ? 20 ? 8B ? DC ? 8B ? DC 8B ? 40"), Camera);
+        // The end of drawing the views, where each is copied back
+        RestoreHook = safetyhook::create_mid(hook::pattern("8B 75 DC B9 73 01 00 00 8B 7D F8 F3 A5").count(3).get(0).get<void>(0), Restore);
+
+        Step = *hook::get_pattern<float*>("C7 05 ? ? ? ? 00 00 80 3F 8B ? 08 ? E1 FF 00 00 00 85", 2);
+        asi_debug::Menu::SetSpeed({ []() { return Speed.load(); }, [](float speed) { Speed = std::clamp(speed, 0.1f, 4.0f); } });
+
+        asi_debug::FreeCamera::rightHanded = false;
+        asi_debug::FreeCamera::speed = 300.0f;
+        asi_debug::FreeCamera::maxSpeed = 5000.0f;
+        asi_debug::AddMenuPage();
+    }
+}
+
 // Ctrl+F10 overlay
 export namespace MatrixOverlay
 {
@@ -53,7 +163,7 @@ export namespace MatrixOverlay
     int __fastcall Keyboard(uint8_t* self)
     {
         const int result = KeyboardHook.thiscall<int>(self);
-        if (Overlay.BlocksInput())
+        if (Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput())
             std::memset(self + KeyboardState, 0, 256);
         return result;
     }
@@ -61,7 +171,12 @@ export namespace MatrixOverlay
     int __fastcall Mouse(uint8_t* self)
     {
         const int result = MouseHook.thiscall<int>(self);
-        if (Overlay.BlocksInput())
+        if (asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+        {
+            const auto state = reinterpret_cast<const DIMOUSESTATE*>(self + MouseState);
+            asi_debug::FreeCamera::AddMouse(state->lX, state->lY);
+        }
+        if (Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput())
             std::memset(self + MouseState, 0, 20);
         return result;
     }
@@ -106,7 +221,7 @@ export namespace MatrixOverlay
     bool BlocksController()
     {
         const auto pad = ReadOverlayPad();
-        ControllerSuppressed = Overlay.BlocksInput() || OverlayChord(pad) || (ControllerSuppressed && Held(pad));
+        ControllerSuppressed = Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput() || OverlayChord(pad) || (ControllerSuppressed && Held(pad));
         return ControllerSuppressed;
     }
 
@@ -153,6 +268,7 @@ export namespace MatrixOverlay
             ControllerButtons = 592;
         }
         ControllerHook = safetyhook::create_inline(controller.get_first(), Controller);
+        MatrixDebug::Install();
     }
 
     HMODULE ThisModule()
@@ -190,7 +306,14 @@ export namespace MatrixOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     void Hotkey(HWND window)
@@ -234,6 +357,7 @@ export namespace MatrixOverlay
         }();
         (void)page;
         Hotkey(window);
+        asi_debug::FreeCamera::window = window;
         CurrentDevice = device;
         Overlay.Present(device, ThisModule());
         UpdateOverlayPad();
