@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include <cstring>
 namespace vcsws {
 namespace {
@@ -118,8 +122,37 @@ void ResetCheatInput()
     std::memset(buffer, 0, sizeof(buffer));
 }
 
+
+#ifdef WFP_CONSOLE_DEBUG
+bool debug::apply(const emu_debug::Command& command)
+{
+    const auto setClock = [](int h, int m)
+    {
+        if (clockSetter) injector::cstd<void(int, int)>::call(clockSetter, h, m);
+    };
+    const auto cheat = [](unsigned id)
+    {
+        injector::game_fn<void*(int)> get{Address<0x898B428>()};
+        injector::game_fn<void(void*, char)> add{Address<0x898EBBC>()};
+        void* pad = get(0);
+        if (!pad) return false;
+        for (unsigned j = 0; j < 8; ++j) add(pad, sequences[id][j]);
+        return true;
+    };
+    return emu_debug::apply(command, entity(), emu_debug::teleport<0x70>, setClock, cheat);
+}
+#endif
 void TickCheats()
 {
+#ifdef WFP_CONSOLE_DEBUG
+    if (emu_debug::playing) emu_debug::receiver.drain(WFPDebugLink, debug::apply);
+    if (emu_debug::receiver.current.flags & emu_debug::Block)
+    {
+        ResetCheatInput();
+        return;
+    }
+#endif
+
     if (!settings.pcCheats || *reinterpret_cast<const uint8_t*>(Address<0x8BC9100>() + 0x20))
     {
         ResetCheatInput();

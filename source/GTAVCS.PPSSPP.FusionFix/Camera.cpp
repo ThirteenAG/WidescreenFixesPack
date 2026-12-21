@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Shared/Console/VehicleCameraHold.hpp"
 #include "Shared/Console/Cutscene.hpp"
 #include "Shared/Console/ScriptSlotZero.hpp"
@@ -21,7 +25,10 @@ void SetFov(float degrees) {
     const float factor = cutscene ? 1.0f : settings.fov;
     // The factor stops at a 150-degree horizontal FOV, past which the perspective collapses on wide screens
     const float high = wide > 150.0f ? (wide < 175.0f ? wide : 175.0f) : 150.0f;
-    const float used = console::bounded(wide * factor, 1.0f, high, 70.0f);
+    float used = console::bounded(wide * factor, 1.0f, high, 70.0f);
+#ifdef WFP_CONSOLE_DEBUG
+    if (!cutscene) used = emu_debug::lens(used);
+#endif
     *reinterpret_cast<float*>(Address<0x8BADB10>()) = used;
     SetSpriteScale(degrees, used);
 }
@@ -41,6 +48,10 @@ SafetyMipsMid followCarSwing;
 console::VehicleCameraHold cameraHold;
 }
 void InstallCamera() {
+#ifdef WFP_CONSOLE_DEBUG
+    debug::start();
+#endif
+
     cameraSize.fun=injector::MakeCALL(Address<0x8934C58>(),CameraSize).get();
     injector::MakeCALL(Address<0x8A23E98>(),SetFov);
     // Run the transition after pickup text every frame, including its exit.
