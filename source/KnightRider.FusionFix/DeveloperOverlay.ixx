@@ -3,6 +3,7 @@ module;
 #include "Shared/CursorConfinement.hpp"
 #include "FixSettings.hpp"
 #include "overlay/Overlay.hpp"
+#include "overlay/Debug.hpp"
 
 export module DeveloperOverlay;
 import OverlayD3D7;
@@ -38,7 +39,9 @@ export namespace KnightRiderOverlay
         if ((state[12] || state[13] || *reinterpret_cast<int32_t*>(state) || *reinterpret_cast<int32_t*>(state + 4))
             && KnightRiderFrame::KeyboardInput)
             KnightRiderFrame::KeyboardInput();
-        if (WFP::DeveloperOverlay && Overlay.BlocksInput())
+        if (WFP::DeveloperOverlay && asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+            asi_debug::FreeCamera::AddMouse(*reinterpret_cast<int32_t*>(state), *reinterpret_cast<int32_t*>(state + 4));
+        if (WFP::DeveloperOverlay && (Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput()))
             std::memset(state, 0, 16);
     }
 
@@ -57,7 +60,7 @@ export namespace KnightRiderOverlay
                 KnightRiderFrame::KeyboardInput();
             PreviousKeys[i] = keys[i];
         }
-        if (WFP::DeveloperOverlay && Overlay.BlocksInput())
+        if (WFP::DeveloperOverlay && (Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput()))
             std::memset(keys, 0, PreviousKeys.size());
         else if (WFP::DeveloperOverlay && NativeChord)
             keys[0x1D] = keys[0x9D] = keys[0x44] = 0;
@@ -112,6 +115,12 @@ export namespace KnightRiderOverlay
         LRESULT result = 0;
         if (Overlay.Message(window, message, wParam, lParam, result))
             return result;
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            asi_debug::FreeCamera::window = window;
+            if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+                return 0;
+        }
         return DefSubclassProc(window, message, wParam, lParam);
     }
 
