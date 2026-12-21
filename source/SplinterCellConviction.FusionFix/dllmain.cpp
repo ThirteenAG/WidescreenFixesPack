@@ -39,6 +39,21 @@ BOOL WINAPI SetProcessAffinityMaskHook(HANDLE hProcess, DWORD_PTR dwProcessAffin
     return shSetProcessAffinityMask.stdcall<BOOL>(hProcess, dwProcessAffinityMask);
 }
 
+// The game is over when WinMain returns. The CRT then destroys the static objects of the Quazal network library (its
+// locks among them) while Quazal's worker threads still run, and only ExitProcess ends those threads. Exit-time work
+// that takes time (LED shutdown, update notice) runs here, before that teardown, so ExitProcess follows it at once
+// and no worker wakes up in between to enter a destroyed lock.
+namespace GameExit
+{
+    SafetyHookInline shWinMain = {};
+    int WINAPI WinMainHook(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int nShowCmd)
+    {
+        auto result = shWinMain.stdcall<int>(hInstance, hPrevInstance, lpCmdLine, nShowCmd);
+        WFP::onShutdownEvent().executeAll();
+        return result;
+    }
+}
+
 namespace UESEQJobUnlockAchievement
 {
     SafetyHookInline shsub_4D6DD5 = {};
@@ -132,6 +147,12 @@ void Init()
     {
         auto pattern = hook::pattern("75 13 E8 ? ? ? ? 50 E8");
         injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(), 0xEB, true);
+    }
+
+    // WinMain
+    {
+        auto pattern = hook::pattern("6A 10 68 ? ? ? ? E8 ? ? ? ? 68 ? ? ? ? 33 FF 47 57 57 33 DB 53");
+        GameExit::shWinMain = safetyhook::create_inline(pattern.get_first(), GameExit::WinMainHook);
     }
 
     // run on all CPU cores

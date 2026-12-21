@@ -521,11 +521,6 @@ export namespace SCCMenu
         if (context && context->manager == manager) Close();
         return retireHook.fastcall<int>(manager, edx);
     }
-    inline void WINAPI ExitNotice(UINT code)
-    {
-        RWGTA::UpdateCheck::OnExit();
-        ExitProcess(code);
-    }
     inline uintptr_t Find(const char* pattern)
     {
         return reinterpret_cast<uintptr_t>(hook::pattern(pattern).get_first());
@@ -558,6 +553,6 @@ export namespace SCCMenu
                 context->details = context->notice = true;
         };
         RWGTA::UpdateCheck::Init(std::move(update));
-        IATHook::Replace(GetModuleHandleW(nullptr), "KERNEL32.dll", std::forward_as_tuple("ExitProcess", ExitNotice));
+        WFP::onShutdownEvent() += []() { RWGTA::UpdateCheck::OnExit(); };
     }
 }

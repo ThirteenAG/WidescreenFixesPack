@@ -39,7 +39,9 @@ public:
 
                     auto [R, G, B] = LEDEffects::RGBtoPercent(255, 39, 26, gBlacklistIndicators.load(std::memory_order_relaxed) ? fPlayerVisibility : ((maxBrightness + minBrightness) - fPlayerVisibility));
                     LEDEffects::SetLighting(R, G, B, false, false, false);
-                });
+                }, false);
+
+                WFP::onShutdownEvent() += []() { LEDEffects::Shutdown(); };
             }
         };
     }
