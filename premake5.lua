@@ -446,6 +446,7 @@ project "GTA2.FusionFix"
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTA2/en.json') }
    setpaths("GRAND_THEFT_AUTO_2_DIR", "gta2.exe")
 project "GTA3.FusionFix"
+   add_overlay_imgui()
    add_postfx()
    add_skydither()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/RWGTA/*.hpp", "text/RWGTA/*.json" }

@@ -22,6 +22,10 @@ ASI_AUTOMATION_FRAMES_EXPORT()
 void Init()
 {
     FixSettings();
+#ifdef ASI_OVERLAY
+    extern void InitGtaOverlay();
+    InitGtaOverlay();
+#endif
     asi_settings::LiveLink::Start();
 
     Movie::Init({ "FF 15 ? ? ? ? 8B 44 24 0C 8B 54 24 08 50 8B 44 24 08 8B 4C 24 04 52 50 A1 ? ? ? ? 8B 18 51 50 FF 93 9C 00 00 00" });
