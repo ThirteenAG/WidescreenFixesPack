@@ -1,3 +1,6 @@
+#ifdef WFP_CONSOLE_DEBUG
+#include "../Shared/Console/Debug/EEView.hpp"
+#endif
 #include "Game.hpp"
 #include <cmath>
 
@@ -76,6 +79,9 @@ namespace tcny
         // scale is at +0x10. The FOV factor widens the view angle in gameplay.
         void Projection(SafetyMipsContext& regs)
         {
+#ifdef WFP_CONSOLE_DEBUG
+            const float fovFactor = ee_view::factor ? ee_view::factor : tcny::fovFactor;
+#endif
             if (fovFactor == 1.0f || uint32_t(regs.ra) != projectionReturn || Cinema())
             {
                 return;

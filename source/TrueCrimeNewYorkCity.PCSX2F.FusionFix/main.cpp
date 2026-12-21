@@ -1,3 +1,6 @@
+#ifdef WFP_CONSOLE_DEBUG
+#include "../Shared/Console/Debug/EEView.hpp"
+#endif
 #include "Game.hpp"
 #include "Sites.hpp"
 #include "../Shared/Console/PS2Settings.hpp"
@@ -25,6 +28,44 @@ extern "C"
 namespace
 {
     using namespace tcny;
+#ifdef WFP_CONSOLE_DEBUG
+    SafetyMipsMid debugView, debugPad;
+
+    void WorldCamera(SafetyMipsContext& regs)
+    {
+        using namespace ee_view;
+        const auto camera = uintptr_t(regs.s0);
+        if (!camera || Read<uint32_t>(camera) != gameCamera || Cinema() || (loading && *loading)) return;
+
+        // The stack copy includes the parent transform. Local Y points down.
+        // Map world negative Y to host Z and invert the camera's down vector.
+        auto* m = reinterpret_cast<float*>(uintptr_t(regs.sp));
+        const auto axis = [](const float* v) -> Vector { return { v[0], v[2], -v[1] }; };
+        const auto invert = [](Vector v) -> Vector { return { -v.x, -v.y, -v.z }; };
+        Pose pose{ axis(m + 12), axis(m + 8), invert(axis(m + 4)), axis(m), 0 };
+        if (!publish("True Crime: New York City", pose, fovFactor)) return;
+        const auto store = [](float* v, Vector p)
+        {
+            v[0] = p.x;
+            v[1] = -p.z;
+            v[2] = p.y;
+        };
+        store(m, pose.right);
+        store(m + 4, invert(pose.up));
+        store(m + 8, pose.forward);
+        store(m + 12, pose.position);
+    }
+
+    void PadPacket(SafetyMipsContext& regs)
+    {
+        const auto device = uintptr_t(regs.s0);
+        if (Read<uint8_t>(device + 0x1D0) || Read<uint8_t>(device + 0x1D1)) return;
+        const auto index = Read<uint32_t>(device + 0x1C4);
+        if (index < 4)
+            ee_view::neutral(reinterpret_cast<uint8_t*>(device + 0x140 + index * 32), unsigned(regs.v0));
+    }
+
+#endif
     constexpr console::ps2settings::Value defaults[] = {
         {"MAIN", "SkipIntro", "1"},          {"MAIN", "ForceAspectRatio", "Auto"},
         {"MAIN", "HudAspectRatioConstraint", "Auto"}, {"MAIN", "FOVFactor", "1.0"},
@@ -82,6 +123,9 @@ namespace tcny
         static uint32_t frames;
         static uint32_t lastAttemptGeneration;
         const uint32_t generation = *reinterpret_cast<volatile uint32_t*>(&PCSX2FStateLoadGeneration);
+#ifdef WFP_CONSOLE_DEBUG
+        ee_view::sample(generation, enable60 ? 17 : 34);
+#endif
         if (generation == lastAttemptGeneration && ++frames < 30)
         {
             return;
@@ -154,6 +198,15 @@ extern "C" void init()
     const auto barsBegin = sites::at_20B4C0(), barsHeight = sites::at_20B66C(), barsEnd = sites::at_20B780();
     const auto barsReset = sites::at_20B430(), cinemaStart = sites::at_1F1318();
     const auto cameraConstructor = sites::at_16B4D8(), projection = sites::at_4A1924(), manager = sites::at_204E1C();
+#ifdef WFP_CONSOLE_DEBUG
+    const auto worldView = pattern.get(0, "2D 28 00 02 ? ? ? 0C 2D 20 A0 03 2D 20 20 02 ? ? ? 0C 2D 28 A0 03", 12);
+    const auto padPacket = pattern.get(0, "D1 01 05 92 39 00 40 18 01 00 11 24 D2 01 03 92 13 00 71 10 02 00 62 28", 12);
+    if (!Required(worldView, "world transform") || !Required(padPacket, "controller packet"))
+    {
+        FrameLimitUnthrottle = 0;
+        return;
+    }
+#endif
     const uintptr_t required[] = {load,       processCall, frameCall,  intervalCall, wide,       scale,
                                   width,      layout,      subtitle,   models,       map,        menuBlips,
                                   radarBlips, blips,       radar,      radarDisc,    radarClip,  barsBegin,
@@ -192,6 +245,10 @@ extern "C" void init()
     InstallHud(width, layout, subtitle, models, map, blips, radar, radarDisc, scale);
     InstallCutscene(barsBegin, barsHeight, barsEnd, barsReset);
     InstallCamera(projection);
+#ifdef WFP_CONSOLE_DEBUG
+    debugView = safetymips::create_mid<&WorldCamera>(worldView);
+    debugPad = safetymips::create_mid<&PadPacket>(padPacket);
+#endif
     if (console::ps2settings::boolean(options[8], true))
     {
         const auto title = sites::at_2587E0(), modalInput = sites::at_258A38();
