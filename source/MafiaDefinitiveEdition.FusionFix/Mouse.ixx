@@ -8,6 +8,10 @@ module;
 
 export module Mouse;
 
+#ifdef ASI_OVERLAY
+import DevOverlay;
+#endif
+
 namespace
 {
     SafetyHookInline pollHook, registrationHook;
@@ -74,6 +78,10 @@ namespace
             for (size_t button = 0; button < 5; ++button)
                 state.rgbButtons[button] = ((mouse.down | mouse.pressed) & (1u << button)) ? 0x80 : 0;
         }
+#ifdef ASI_OVERLAY
+        if (SUCCEEDED(result) && DebugBlocksMouse())
+            *reinterpret_cast<DIMOUSESTATE2*>(device + mouseStateOffset) = {};
+#endif
         if (checkMouseRegistration && SUCCEEDED(result))
             AdoptExistingMouseRegistration();
         return result;

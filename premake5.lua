@@ -1093,6 +1093,8 @@ project "GTAVEnhanced.FusionFix"
 group ""
 
 project "MafiaDefinitiveEdition.FusionFix"
+   add_overlay_imgui()
+   files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/MafiaDefinitiveEdition/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/MafiaDefinitiveEdition/en.json') }

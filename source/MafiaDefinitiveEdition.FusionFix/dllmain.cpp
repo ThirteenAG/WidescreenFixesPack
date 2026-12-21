@@ -4,6 +4,10 @@
 import Mouse;
 import NativeMenu;
 
+#ifdef ASI_OVERLAY
+import DevOverlay;
+#endif
+
 ASI_SETTINGS_EXPORT(FixSettings())
 
 namespace MenuCursor
@@ -164,6 +168,9 @@ namespace StartupScreens
 
 void Init(bool skipIntro)
 {
+#ifdef ASI_OVERLAY
+    InitDeveloperOverlay();
+#endif
     InitMouse();
     MenuCursor::Init();
 
@@ -189,5 +196,9 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
     }
     else if (reason == DLL_PROCESS_DETACH && !lpReserved && MenuCursor::foregroundEvents)
         UnhookWinEvent(MenuCursor::foregroundEvents);
+#ifdef ASI_OVERLAY
+    if (reason == DLL_PROCESS_DETACH && !lpReserved)
+        WFP::onShutdownEvent().executeAll();
+#endif
     return TRUE;
 }
