@@ -23,6 +23,7 @@
 - **Resolution List** - every video mode of 640x480 and more is listed, whatever video memory the game detects
 - **Default Resolution** - a first start (no settings file) uses the desktop resolution in 32-bit colour, also with Windows display scaling above 100%
 - **Cutscenes** - FOV and letterboxing adjust properly with the aspect ratio
+- **Player Skin Setup** - the player model stands in the free area left of the skin list at every aspect ratio and field of view
 - **Sky** - smooth color gradients without visible bands
 - **Trails** - the color filter stays after the window or resolution changes
 

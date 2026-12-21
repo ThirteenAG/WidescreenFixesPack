@@ -280,6 +280,10 @@ public:
 
 int __cdecl MenuConstraintHooks::RenderPreview()
 {
+    // The model uses the physical 3D viewport, but its horizontal placement
+    // follows the centered menu canvas. Restore only the renderer dimensions.
+    const float x = playerSkinPos->x;
     MenuCanvas::Suspend physicalViewport;
+    playerSkinPos->x = x;
     return Preview.unsafe_ccall<int>();
 }

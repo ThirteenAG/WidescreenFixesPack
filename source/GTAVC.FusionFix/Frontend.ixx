@@ -56,6 +56,8 @@ export struct CFontDetails
 };
 #pragma pack(pop)
 
+export ProtectedGameRef<CVector> playerSkinPos;
+
 export struct CFontRenderState
 {
     uint32_t anonymous_0;
@@ -805,6 +807,18 @@ public:
             pattern = hook::pattern("D8 0D ? ? ? ? DD D9 D9 C0 D9 7C 24 ? 8B 44 24 ? 80 4C 24 ? ? D9 6C 24 ? 89 44 24 ? A1 ? ? ? ? DB 5C 24 ? D9 6C 24 ? 3D C0 01 00 00");
             injector::WriteMemory(pattern.get_first(2), &fLegendRight, true);
 
+            pattern = hook::pattern("BE ? ? ? ? 8D 7C 24 ? A5 A5 A5 BE ? ? ? ? A1");
+            playerSkinPos.SetAddress(*pattern.get_first<CVector*>(1));
+
+            // The game draws the model with the scene camera as the paused game left it, so its size followed the
+            // field of view of that moment and of the window size it was set for. Its distance makes up for that
+            static const float skinDistance = playerSkinPos->z;
+            static auto PlayerSkinView = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                constexpr float ViewWindow = 0.26794919f / (4.0f / 3.0f); // tan(15 degrees)
+                playerSkinPos->z = skinDistance * ViewWindow / TheCamera->m_pRwCamera->viewWindow.y;
+            });
+
             auto UpdateMenuLayout = [](int Width, int Height)
             {
                 float fAspectRatio = static_cast<float>(Width) / static_cast<float>(Height);
@@ -846,6 +860,9 @@ public:
 
                 fLegendLeft = (offset + boxW * (160.0f / 640.0f)) / static_cast<float>(Width);
                 fLegendRight = (offset + boxW * (350.0f / 640.0f)) / static_cast<float>(Width);
+
+                // The skin list widens with the menu, the model keeps its place in the free area to the left of it
+                playerSkinPos->x = 1.35f * (fAspectRatio / (4.0f / 3.0f));
             };
             onResChange() += UpdateMenuLayout;
             MenuCanvas::onLayoutChange() += UpdateMenuLayout;

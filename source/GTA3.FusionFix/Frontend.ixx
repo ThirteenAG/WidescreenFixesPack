@@ -298,6 +298,15 @@ public:
             pattern = hook::pattern("BE ? ? ? ? 8D 7C 24 ? A5 A5 A5 BE ? ? ? ? A1");
             playerSkinPos.SetAddress(*pattern.get_first<CVector*>(1));
 
+            // The game draws the model with the scene camera as the paused game left it, so its size followed the
+            // field of view of that moment and of the window size it was set for. Its distance makes up for that
+            static const float skinDistance = playerSkinPos->z;
+            static auto PlayerSkinView = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                constexpr float ViewWindow = 0.26794919f / (4.0f / 3.0f); // tan(15 degrees)
+                playerSkinPos->z = skinDistance * ViewWindow / static_cast<RwCamera*>(TheCamera->m_pRwCamera)->viewWindow.y;
+            });
+
             static float fHeadRadioOffset = 0.0f;
             static float fDoubRadioOffset = 0.0f;
             static float fKjahRadioOffset = 0.0f;
