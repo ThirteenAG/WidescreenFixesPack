@@ -64,6 +64,8 @@ void Install()
 
     THPS4Pad::Install();
 
+    InstallFreeCamera();
+
     {
         auto pattern = hook::pattern("E8 ? ? ? ? 8B E8 8B 87 D0");
         struct RandomHook

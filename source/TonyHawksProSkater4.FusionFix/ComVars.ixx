@@ -2,6 +2,7 @@ module;
 
 #include <stdafx.h>
 #include <minidx8/d3d8.h>
+#include "overlay/Debug.hpp"
 
 export module ComVars;
 
@@ -58,3 +59,12 @@ export GameRef<int32_t> KeyBufferIndex;
 // Prompts show pad buttons while the pad was the last device used
 export std::atomic<bool> UsingPad = false;
 export std::atomic<int> ActivePadPlayer = 0;
+
+// Debug builds: when the free camera last flew the skater camera. Game input is blocked only while it flies, so menus
+// and loading screens keep theirs.
+export std::atomic<ULONGLONG> FreeCameraFlight{ 0 };
+
+export bool FreeCameraBlocksInput()
+{
+    return asi_debug::FreeCamera::BlocksGameInput() && GetTickCount64() - FreeCameraFlight.load() < 250;
+}

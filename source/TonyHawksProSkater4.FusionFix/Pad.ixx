@@ -203,7 +203,17 @@ export namespace THPS4Pad
         auto state = hook::pattern("8D 3C 76 C6 45 10 01 C1 E7 06 81 C7");
         StateHook = safetyhook::create_mid(state.get_first(), [](SafetyHookContext& regs)
         {
-            Inspect(static_cast<int>(regs.esi), reinterpret_cast<const uint8_t*>(regs.esp + 0x28));
+            auto* state = reinterpret_cast<uint8_t*>(regs.esp + 0x28);
+            if constexpr (WFP::DeveloperOverlay)
+            {
+                // The flying free camera keeps the pad for itself: the game sees a pad at rest
+                if (FreeCameraBlocksInput())
+                {
+                    std::memset(state, 0, 0x110);
+                    std::memset(state + 32, 0xFF, 16);
+                }
+            }
+            Inspect(static_cast<int>(regs.esi), state);
         });
 
         // Button glyphs (\b and \d) of the text renderer; \d also appends the bound key's name, left out for the pad

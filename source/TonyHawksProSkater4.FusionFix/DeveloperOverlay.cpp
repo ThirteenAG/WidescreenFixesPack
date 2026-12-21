@@ -66,12 +66,13 @@ namespace
         return result;
     }
 
-    // The game reads the keyboard through DirectInput each frame; the open overlay keeps the keys for itself
+    // The game reads the keyboard through DirectInput each frame; the open overlay and the flying free camera keep the
+    // keys for themselves
     int __cdecl ReadKeyboard()
     {
         const auto result = KeyboardHook.unsafe_ccall<int>();
         const int current = KeyBufferIndex.get() & 1;
-        if (Overlay.BlocksInput())
+        if (Overlay.BlocksInput() || FreeCameraBlocksInput())
             std::memset(KeyBuffer.get().data() + 256 * current, 0, 256);
         // A newly pressed key switches the prompts back to the keyboard
         const auto* keys = KeyBuffer.get().data() + 256 * current;
