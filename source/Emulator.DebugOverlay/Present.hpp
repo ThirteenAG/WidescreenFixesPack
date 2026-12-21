@@ -79,6 +79,7 @@ namespace vk
     VkSwapchainKHR chain{};
     VkExtent2D extent{};
     VkFormat format{};
+    VkImageUsageFlags usage{};
     std::vector<VkImage> images;
 
     PFN_vkVoidFunction load(const char* name, void*)
@@ -157,6 +158,7 @@ namespace vk
             chain = *out;
             extent = info->imageExtent;
             format = info->imageFormat;
+            usage = info->imageUsage;
             images = std::move(next);
             log("Vulkan swapchain.");
             return result;
@@ -206,7 +208,7 @@ namespace vk
                     adapter.present(window, [&](auto& ui)
                     {
                         asi_overlay::VulkanOverlay::Target target{ instance, physical, device, graphics, family,
-                            chain, format, extent, images, load, nullptr };
+                            chain, format, extent, images, load, nullptr, usage };
                         done = ui.Present(window, module, target, info->pImageIndices[0],
                             { info->pWaitSemaphores, info->waitSemaphoreCount }, queue);
                     });
