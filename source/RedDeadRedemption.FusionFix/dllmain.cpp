@@ -3,6 +3,9 @@
 #include "Shared/PadInput.hpp"
 #include "Shared/WidescreenFixConflict.hpp"
 #include "rawinput.hpp"
+#ifdef ASI_OVERLAY
+#include "Overlay.hpp"
+#endif
 
 import NativeMenu;
 import SkipMenu;
@@ -38,11 +41,20 @@ namespace MouseCursor
     struct MouseDevice
     {
         uint8_t pad[0x0B];
+#ifdef ASI_OVERLAY
+        bool bButtons[5];
+        uint8_t pad2[0x44 - 0x10];
+#else
         bool bButtons[3];
         uint8_t pad2[0x44 - 0x0E];
+#endif
         float fDeltaX;
         float fDeltaY;
         float fWheel;
+#ifdef ASI_OVERLAY
+        int pad3;
+        int wheelSteps;
+#endif
     };
 
     // The title screen and other mouse-driven menus keep the pointer up from the moment they open until the mouse is
@@ -101,6 +113,13 @@ namespace MouseCursor
     bool __fastcall MouseUpdate(MouseDevice* mouse)
     {
         auto result = MouseUpdateHook.fastcall<bool>(mouse);
+#ifdef ASI_OVERLAY
+        if (result)
+        {
+            RdrDebug::Mouse(mouse->fDeltaX, mouse->fDeltaY, mouse->fWheel, mouse->bButtons);
+            if (!mouse->fWheel) mouse->wheelSteps = 0;
+        }
+#endif
         if (result && (mouse->fDeltaX != 0.0f || mouse->fDeltaY != 0.0f || mouse->fWheel != 0.0f ||
             mouse->bButtons[0] || mouse->bButtons[1] || mouse->bButtons[2]))
         {
@@ -123,6 +142,9 @@ namespace MouseCursor
 
 void Init()
 {
+#ifdef ASI_OVERLAY
+    RdrDebug::Init();
+#endif
     MouseCursor::Init();
 
     // The window's message loop ran until the queue was empty; with a high polling rate mouse the moves kept coming
@@ -162,5 +184,11 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
     {
         if (!IsUALPresent()) { InitializeASI(); }
     }
+#ifdef ASI_OVERLAY
+    else if (reason == DLL_PROCESS_DETACH && !lpReserved)
+    {
+        RdrDebug::Shutdown();
+    }
+#endif
     return TRUE;
 }
