@@ -164,7 +164,7 @@ public:
             FixedSteps = *reinterpret_cast<int**>(steps + 11);
             Leftover = *reinterpret_cast<float**>(steps + 24);
             StepsHook = safetyhook::create_inline(steps, Steps);
-            asi_debug::Menu::SetSpeed({ []() { return Speed.load(); }, [](float value) { Speed = std::clamp(value, 0.1f, 4.0f); } });
+            asi_debug::Menu::SetSpeed({ []() { return Speed.load(); }, [](float value) { Speed = std::clamp(value, 0.1f, 4.0f); }, 0.1f });
             asi_debug::AddMenuPage();
         };
     }

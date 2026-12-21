@@ -85,7 +85,7 @@ public:
             asi_debug::FreeCamera::speed = 300.0f;
             asi_debug::FreeCamera::maxSpeed = 10000.0f;
             asi_debug::Menu::SetSpeed({ []() { return OnimushaTiming::Speed.load(); },
-                [](float value) { OnimushaTiming::Speed = std::clamp(value, 0.1f, 4.0f); } });
+                [](float value) { OnimushaTiming::Speed = std::clamp(value, 0.1f, 4.0f); }, 0.1f });
             asi_debug::AddMenuPage();
         };
     }

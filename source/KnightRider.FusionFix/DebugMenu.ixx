@@ -147,7 +147,7 @@ public:
             ClockHook = safetyhook::create_inline(clock.get_first(), Clock);
             asi_debug::Menu::SetSpeed({
                 []() { return Speed.load(); },
-                [](float speed) { Speed.store(std::clamp(speed, 0.1f, 4.0f)); } });
+                [](float speed) { Speed.store(std::clamp(speed, 0.1f, 4.0f)); }, 0.1f });
             asi_debug::AddMenuPage();
         };
     }

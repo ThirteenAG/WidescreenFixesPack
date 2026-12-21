@@ -134,7 +134,7 @@ public:
             asi_debug::FreeCamera::maxSpeed = 20000.0f;
             // Frames come once per tick, so a slow clock slows the frame rate too; 0.25 keeps it usable
             asi_debug::Menu::SetSpeed({ []() { return Speed.load(std::memory_order_relaxed); },
-                [](float speed) { Speed.store(std::clamp(speed, 0.25f, 4.0f), std::memory_order_relaxed); } });
+                [](float speed) { Speed.store(std::clamp(speed, 0.25f, 4.0f), std::memory_order_relaxed); }, 0.25f });
             asi_debug::AddMenuPage();
         };
     }
