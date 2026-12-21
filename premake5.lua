@@ -831,6 +831,7 @@ project "SonicHeroes.FusionFix"
 
 group "SplinterCell"
 project "SplinterCell.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "text/SplinterCell/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/SplinterCell/en.json') }

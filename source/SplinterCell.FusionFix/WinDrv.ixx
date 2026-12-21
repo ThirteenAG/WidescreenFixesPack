@@ -9,6 +9,9 @@ module;
 export module WinDrv;
 
 import ComVars;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 import Xidi;
 import Gamepad;
 
@@ -30,6 +33,11 @@ namespace UWindowsViewport
         const HWND window = *(HWND*)(*(uintptr_t*)((uintptr_t)UWindowsViewport + 0x180) + 4);
         if (!hGameWindow || window == GetForegroundWindow())
             hGameWindow = window;
+#ifdef ASI_OVERLAY
+        LRESULT result{};
+        if (window == hGameWindow && DeveloperOverlay::Message(window, Msg, wParam, lParam, result))
+            return result;
+#endif
 
         // Use the engine's shutdown path instead of letting DefWindowProc destroy
         // the window/device mid-frame, which can cause rendering on a dead device
@@ -68,6 +76,10 @@ namespace UWindowsViewport
                     feedViewport = UWindowsViewport;
                     RawMouseFeed = [UWindowsViewport](int dx, int dy)
                     {
+#ifdef ASI_OVERLAY
+                        if (DeveloperOverlay::BlocksInput())
+                            return;
+#endif
                         if (hGameWindow != GetForegroundWindow() ||
                             (WindowsMenuMouseActive && WindowsMenuMouseActive(UWindowsViewport)))
                             return;
@@ -137,6 +149,10 @@ namespace UWindowsViewport
 
     int __fastcall CauseInputEvent(void* UWindowsViewport, void* edx, int inputID, int a3, float value)
     {
+#ifdef ASI_OVERLAY
+        if (DeveloperOverlay::BlocksInput() && a3 != 2)
+            return 1;
+#endif
         Gamepad::OnInput(inputID, a3, value);
         if (bCalledFromWndProc && (inputID == 228 || inputID == 229))
         {
@@ -144,6 +160,10 @@ namespace UWindowsViewport
                 ViewportMouse::nativeFrame = true;
             deferredCauseInputEvent.emplace([UWindowsViewport, edx, inputID, a3, value]()
             {
+#ifdef ASI_OVERLAY
+                if (DeveloperOverlay::BlocksInput())
+                    return;
+#endif
                 shCauseInputEvent.unsafe_fastcall(UWindowsViewport, edx, inputID, a3, value);
             });
             return 1;

@@ -16,6 +16,9 @@ module;
 export module Engine;
 
 import ComVars;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 import WidescreenHUD;
 import Gamepad;
 import CutsceneFrame;
@@ -70,6 +73,10 @@ namespace UInput
 
     int __fastcall Process(void* input, void* edx, void* output, int key, int action, int flags, float value)
     {
+#ifdef ASI_OVERLAY
+        if (DeveloperOverlay::BlocksInput() && action != 2)
+            return 1;
+#endif
         constexpr int axisAction = 4;
         const LookAxisScope scope(action == axisAction ? key : -1);
         return shProcess.unsafe_fastcall<int>(input, edx, output, key, action, flags, value);
@@ -77,6 +84,10 @@ namespace UInput
 
     void __fastcall DirectAxis(void* input, void* edx, int key, float value, float deltaTime)
     {
+#ifdef ASI_OVERLAY
+        if (DeveloperOverlay::BlocksInput())
+            return;
+#endif
         const LookAxisScope scope(key);
         shDirectAxis.unsafe_fastcall(input, edx, key, value, deltaTime);
     }
@@ -191,6 +202,9 @@ namespace UGameEngine
     SafetyHookInline shTick = {};
     void __fastcall Tick(void* UGameEngine, void* edx, float deltaTime)
     {
+#ifdef ASI_OVERLAY
+        deltaTime *= DeveloperOverlay::BeginTick(UGameEngine);
+#endif
         RefreshHudConstraint();
         WFP::onGameProcessEvent().executeAll();
         if (hGameWindow)
@@ -800,6 +814,9 @@ export void InitEngine()
         auto call = hook::module_pattern(GetModuleHandle(L"Engine"), cameraCallers[i].first).get_first<void>(cameraCallers[i].second);
         SCGameplayCamera::callers[i] = reinterpret_cast<uintptr_t>(call) + 5;
     }
+#ifdef ASI_OVERLAY
+    DeveloperOverlay::Init();
+#endif
 
     pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "8B CB 89 42 ? 89 72");
     static auto FCameraSceneNodeCtorHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)

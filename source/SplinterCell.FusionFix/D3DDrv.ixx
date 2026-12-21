@@ -11,6 +11,9 @@ module;
 export module D3DDrv;
 
 import ComVars;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 import Xidi;
 import CutsceneFrame;
 import MovieFrame;
@@ -71,6 +74,9 @@ int __fastcall UD3DRenderDeviceSetRes(void* UD3DRenderDevice, void* edx, void* U
     auto ret = shUD3DRenderDeviceSetRes.unsafe_fastcall<int>(UD3DRenderDevice, edx, UViewport, width, height, a5);
     if (!ret)
         return ret;
+#ifdef ASI_OVERLAY
+    DeveloperOverlay::Attach(*reinterpret_cast<IDirect3DDevice8**>(uintptr_t(UD3DRenderDevice) + 0x4684));
+#endif
 
     if (nativeResolution && UViewport)
     {
