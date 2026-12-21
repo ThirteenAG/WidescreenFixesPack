@@ -130,6 +130,66 @@ export namespace DeveloperOverlay
     }
 }
 
+#ifdef ASI_OVERLAY
+namespace
+{
+    enum class PositionAction { None, Save, Load };
+    std::atomic<PositionAction> PositionRequest{ PositionAction::None };
+    std::atomic<bool> HasPosition{ false };
+
+    void InitPosition()
+    {
+        auto player = hook::pattern("83 3D ? ? ? ? 00 0F 84 ? ? ? ? A1 ? ? ? ? 8B 38 85 FF 0F 84 ? ? ? ? 8B 4F 04 68 ? ? ? ? E8");
+        static auto count = *player.get_first<int*>(2);
+        static auto cars = *player.get_first<void***>(14);
+        static auto type = *player.get_first<void*>(32);
+        static auto findBody = reinterpret_cast<void*(__thiscall*)(void*, void*)>(injector::GetBranchDestination(player.get_first(36)).as_int());
+        static auto updateWorld = reinterpret_cast<void(__cdecl*)(float*, int)>(injector::GetBranchDestination(
+            hook::pattern("FF D2 8D 44 24 14 6A 01 50 E8 ? ? ? ? D9 46 14 8B 17").get_first(9)).as_int());
+
+        WFP::onGameProcessEvent() += []()
+        {
+            static void* savedCar = nullptr;
+            alignas(16) static float position[4], direction[4];
+            auto action = PositionRequest.exchange(PositionAction::None);
+            auto car = *count && *cars ? **cars : nullptr;
+            if (car != savedCar)
+            {
+                savedCar = nullptr;
+                HasPosition = false;
+            }
+            if (!car || action == PositionAction::None || !DeveloperOverlay::Driving())
+                return;
+
+            // Use the native hot position placement and streaming update, keeping the spot in memory.
+            auto table = *static_cast<void***>(car);
+            if (action == PositionAction::Save)
+            {
+                auto body = findBody(static_cast<void**>(car)[1], type);
+                if (!body)
+                    return;
+                using GetVector = const float*(__thiscall*)(void*);
+                auto facing = reinterpret_cast<GetVector>((*static_cast<void***>(body))[13])(body);
+                float length = std::hypot(facing[0], facing[2]);
+                if (length < 0.001f)
+                    return;
+                direction[0] = facing[0] / length;
+                direction[2] = facing[2] / length;
+                std::copy_n(reinterpret_cast<GetVector>(table[3])(car), 3, position);
+                savedCar = car;
+                HasPosition = true;
+            }
+            else if (car == savedCar)
+            {
+                reinterpret_cast<void(__thiscall*)(void*, float*, float*, int)>(table[37])(car, position, direction, 1);
+                updateWorld(position, 1);
+                reinterpret_cast<void(__thiscall*)(void*, float)>(table[48])(car, 0.0f);
+            }
+        };
+    }
+}
+#endif
+
 class PostFX
 {
 public:
@@ -138,8 +198,16 @@ public:
         WFP::onInitEventAsync() += []()
         {
 #ifdef ASI_OVERLAY
+            InitPosition();
             asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui)
             {
+                if (DeveloperOverlay::Driving() && ui.Section("Car position"))
+                {
+                    if (ui.Button("Save car position", "Remember this spot for the current car.", "Save"))
+                        PositionRequest = PositionAction::Save;
+                    if (HasPosition.load() && ui.Button("Load car position", "Return to the saved spot at rest.", "Load"))
+                        PositionRequest = PositionAction::Load;
+                }
                 asi_debug::DrawMenu(ui);
                 if (ui.Section("Game speed"))
                 {
