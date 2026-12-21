@@ -151,7 +151,8 @@ try {
             [xml]$xml = Get-Content -LiteralPath (Join-Path $RepositoryRoot "build/$solution.WidescreenFixesPack.slnx") -Raw
             foreach ($item in $xml.SelectNodes('//Project')) {
                 $name = [IO.Path]::GetFileNameWithoutExtension($item.Path)
-                if ($name -notlike 'ReleaseDependencies.*' -and $name -ne 'AsiSettingsValidator' -and -not $known.ContainsKey($name)) { throw "Project has no packaging rule: $name" }
+                # The emulator debug menu is built in Debug only, so no archive has it.
+                if ($name -notlike 'ReleaseDependencies.*' -and $name -notin 'AsiSettingsValidator', 'Emulator.DebugOverlay' -and -not $known.ContainsKey($name)) { throw "Project has no packaging rule: $name" }
             }
         }
         # Every solution's projects validate their settings with this tool before compiling.
