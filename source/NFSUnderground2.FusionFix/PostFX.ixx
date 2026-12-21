@@ -112,10 +112,10 @@ namespace
         if (ui.Toggle("Force rain", rain, "Turn off to restore the previous weather settings."))
             ForceRain = rain;
         float amount = RainAmount.load();
-        if (ui.Slider("Rain amount", amount, 0.0f, 1.0f, "%.2f", "Precipitation while Force rain is on."))
+        if (ui.Percent("Rain amount", amount, 0.0f, 1.0f, "Precipitation while Force rain is on."))
             RainAmount = amount;
         float intensity = RainIntensity.load();
-        if (ui.Slider("Rain intensity", intensity, 0.01f, 1.0f, "%.2f", "Length of falling streaks while Force rain is on."))
+        if (ui.Percent("Rain intensity", intensity, 0.01f, 1.0f, "Length of falling streaks while Force rain is on."))
             RainIntensity = intensity;
     }
 #endif
