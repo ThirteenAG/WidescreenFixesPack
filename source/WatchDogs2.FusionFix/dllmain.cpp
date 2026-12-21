@@ -4,6 +4,9 @@
 ASI_SETTINGS_EXPORT(FixSettings())
 
 import Engine;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 import Intro;
 import Launch;
 import Menu;
@@ -14,6 +17,9 @@ import Wheels;
 // modules within a few seconds, and nothing of this is needed before the first logo
 void Init()
 {
+#ifdef ASI_OVERLAY
+    DeveloperOverlay::Init();
+#endif
     static auto futures = WFP::onInitEventAsync().executeAllAsync();
 }
 

@@ -1127,6 +1127,8 @@ project "WatchDogs.FusionFix"
    setpaths("WATCH_DOGS_DIR", "bin/watch_dogs.exe", "bin/plugins/")
 
 project "WatchDogs2.FusionFix"
+   add_overlay_imgui()
+   files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/WatchDogs2/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/WatchDogs2/en.json') }
