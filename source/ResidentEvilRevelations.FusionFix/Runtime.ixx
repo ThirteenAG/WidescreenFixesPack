@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/D3D9Options.hpp"
 #include "Shared/WindowCursor.hpp"
+#include "overlay/Debug.hpp"
 
 export module Runtime;
 
@@ -55,9 +56,10 @@ namespace
             return;
         RevIcons::Frame(device);
         RevOverlay::AttachWindow(parameters.hFocusWindow);
+        asi_debug::FreeCamera::window = parameters.hFocusWindow;
         if (RevOverlay::cursorWindow.load() != parameters.hFocusWindow)
             PostMessageW(parameters.hFocusWindow, WM_NULL, 0, 0);
-        CursorConfinement::Suspend(RevOverlay::BlocksInput());
+        CursorConfinement::Suspend(RevOverlay::OverlayOpen());
         // Extend the scanner's black bezel outside its 16:9 artwork.
         if (ConsumeScannerMask() || ShouldPillarboxCutscene())
             FillSideBars(device);
@@ -84,6 +86,7 @@ public:
             // A display that is off or asleep loses the device: wait for it instead of the game's fatal error
             D3D9Options::waitForDevice = true;
             D3D9Options::HookCreation();
+            RevOverlay::InstallDebug();
             if (auto device = GetD3DDevice())
                 D3D9Options::HookDevice(device);
         };
