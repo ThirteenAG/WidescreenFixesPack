@@ -752,8 +752,8 @@ int __cdecl _sub_62BB30(int a1, float* a2)
 
 // GOG's 2D canvas, back to the game's 640x480 at a scale of 1: the HUD functions above work in it
 auto fCanvasWidth = ([]() -> float* { auto p = hook::pattern("C7 45 F0 00 00 ? 44 C7 45 F4 00 00 F0 43"); return p.get_first<float>(3); })(); //0x403A71
-auto fCanvasScaleX = ([]() -> float* { auto p = hook::pattern("8D 4D F0 50 51 C7 45 F8"); return p.get_first<float>(8); })(); //0x42AEAA
-auto fCanvasScaleY = ([]() -> float* { auto p = hook::pattern("8D 4D F0 50 51 C7 45 F8"); return p.get_first<float>(15); })(); //0x42AEB1
+auto fCanvasScaleX = ([]() -> float* { auto p = hook::pattern("8D 4D F0 50 51 C7 45 F8"); return p.get(0).get<float>(8); })(); //0x42AEAA
+auto fCanvasScaleY = ([]() -> float* { auto p = hook::pattern("8D 4D F0 50 51 C7 45 F8"); return p.get(0).get<float>(15); })(); //0x42AEB1
 
 // The menu's page names (off_762C00): the fix's page takes Language_EUROPE's slot, see Menu.hpp
 const bool menuPageBound = []() { auto p = hook::pattern("8B 0C BD ? ? ? ? 8B F0 8A 19"); szMenuPageName.SetAddress(*p.get_first<const char**>(3) + ColdFearMenu::PageSlot); return true; }(); //0x762C04
@@ -865,8 +865,8 @@ namespace Menu
                 }
             }; injector::MakeInline<GOGMenuHook>(gogMenu.get_first(0), gogMenu.get_first(10));
         }
-        SetPage = reinterpret_cast<decltype(SetPage)>(injector::GetBranchDestination(start.get_first(10), true).as_int());
-        PageShown = reinterpret_cast<decltype(PageShown)>(injector::GetBranchDestination(start.get_first(30), true).as_int());
+        SetPage = reinterpret_cast<decltype(SetPage)>(injector::GetBranchDestination(start.get(0).get<void>(10), true).as_int());
+        PageShown = reinterpret_cast<decltype(PageShown)>(injector::GetBranchDestination(start.get(0).get<void>(30), true).as_int());
         ColdFearMenu::Get().skipStart = [](uint8_t* page)
         {
             if (auto owner = *reinterpret_cast<void**>(page + 0xD400))
@@ -877,8 +877,8 @@ namespace Menu
         };
 
         // The menu's sounds (sub_495590, 0: move, 1: back, 2: select)
-        auto playSound = injector::GetBranchDestination(sounds.get_first(13), true).get<void>();
-        auto sound = *sounds.get_first<void*>(9);
+        auto playSound = injector::GetBranchDestination(sounds.get(0).get<void>(13), true).get<void>();
+        auto sound = *sounds.get(0).get<void*>(9);
         // The texts of menu.lng (dword_876918, sub_461730 looks a key up in it)
         ColdFearMenu::Init(hModule, playSound, sound, *texts.get_first<void*>(16));
         // The width of a text in the menu's font, as a page's setup centres its items
@@ -1220,15 +1220,15 @@ public:
             //FOV: both scales of the camera's projection (sub_62BB30), GOG's fixed 16:9 one included. The first match is the
             //original function; GOG's code cave keeps a copy of it for the shadow camera.
             pattern = hook::pattern("D9 05 ? ? ? ? 89 4E 68 8B 50 04");
-            auto sub_62BB30_addr = pattern.get_first<uint8_t>(-0xB); //0x62BB30
+            auto sub_62BB30_addr = pattern.get(0).get<uint8_t>(-0xB); //0x62BB30
             static auto projection = safetyhook::create_mid(sub_62BB30_addr, [](SafetyHookContext&)
             {
                 const float factor = ColdFearMenu::Get().frontend || CutsceneBlend.get() > 0.0f ? 1.0f : fFOVFactor;
                 Screen.fDynamicScreenFieldOfViewScale = 0.75f * (4.0f / 3.0f) / Screen.fAspectRatio / factor;
             });
-            injector::WriteMemory<float*>(pattern.get_first<float*>(2), &Screen.fDynamicScreenFieldOfViewScale, true);
+            injector::WriteMemory<float*>(pattern.get(0).get<float*>(2), &Screen.fDynamicScreenFieldOfViewScale, true);
             pattern = hook::pattern("D9 05 ? ? ? ? D8 76 6C D9 5E 74");
-            injector::WriteMemory<float*>(pattern.get_first<float*>(2), &Screen.fDynamicScreenFieldOfViewScale, true);
+            injector::WriteMemory<float*>(pattern.get(0).get<float*>(2), &Screen.fDynamicScreenFieldOfViewScale, true);
             sub_62D480_addr = injector::GetBranchDestination(sub_62BB30_addr + 0x34, true).as_int(); //0x62BB64: call sub_62D480
 
             //Shadow camera (sub_44CE70): GOG's version calls its own copy already

@@ -7,6 +7,8 @@ module;
 #include "Shared/D3D9Options.hpp"
 #include "Shared/RWGTA/UpdateCheck.hpp"
 #include <map>
+#include <set>
+#include "overlay/Debug.hpp"
 #include <mutex>
 
 export module Runtime;
@@ -28,11 +30,12 @@ export namespace ColdFearRuntime
     inline SafetyHookInline InputDeviceHook;
     inline std::mutex InputHooksMutex;
     inline std::map<void*, SafetyHookInline> InputStateHooks, InputDataHooks;
+    inline std::set<void*> Mice; // Debug builds: the mouse devices, whose moves turn the free camera
     inline HRESULT (WINAPI* InputCreate)(HINSTANCE, DWORD, const IID*, void**, void*) = nullptr;
 
     inline bool BlocksInput()
     {
-        return ColdFearOverlay::BlocksInput() || (Window && GetForegroundWindow() != Window);
+        return ColdFearOverlay::BlocksInput() || asi_debug::FreeCamera::BlocksGameInput() || (Window && GetForegroundWindow() != Window);
     }
 
     inline HRESULT WINAPI InputState(void* device, DWORD size, void* data)
@@ -61,6 +64,26 @@ export namespace ColdFearRuntime
             original = &InputDataHooks.at((*reinterpret_cast<void***>(device))[10]);
         }
         const auto result = original->unsafe_stdcall<HRESULT>(device, size, data, count, blocked ? flags & ~1u : flags);
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            // DIDEVICEOBJECTDATA: offset, value; offsets 0 and 4 are the mouse's X and Y
+            bool mouse = false;
+            {
+                std::lock_guard lock(InputHooksMutex);
+                mouse = Mice.contains(device);
+            }
+            if (SUCCEEDED(result) && mouse && data && count && asi_debug::FreeCamera::Active() && !ColdFearOverlay::BlocksInput())
+            {
+                for (DWORD i = 0; i < *count; ++i)
+                {
+                    const auto entry = reinterpret_cast<const uint32_t*>(static_cast<const uint8_t*>(data) + i * size);
+                    if (entry[0] == 0)
+                        asi_debug::FreeCamera::AddMouse(int32_t(entry[1]), 0);
+                    else if (entry[0] == 4)
+                        asi_debug::FreeCamera::AddMouse(0, int32_t(entry[1]));
+                }
+            }
+        }
         if (SUCCEEDED(result) && blocked)
         {
             if (count)
@@ -77,6 +100,13 @@ export namespace ColdFearRuntime
         {
             const auto table = *reinterpret_cast<void***>(*device);
             std::lock_guard lock(InputHooksMutex);
+            if constexpr (WFP::DeveloperOverlay)
+            {
+                // GUID_SysMouse
+                constexpr GUID SysMouse{ 0x6F1D2B60, 0xD5A0, 0x11CF, { 0xBF, 0xC7, 0x44, 0x45, 0x53, 0x54, 0x00, 0x00 } };
+                if (guid && *guid == SysMouse)
+                    Mice.insert(*device);
+            }
             if (auto [entry, added] = InputStateHooks.try_emplace(table[9]); added)
                 entry->second = safetyhook::create_inline(table[9], InputState);
             if (auto [entry, added] = InputDataHooks.try_emplace(table[10]); added)
