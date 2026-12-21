@@ -6,6 +6,9 @@ module;
 export module Camera;
 
 import ComVars;
+#ifdef ASI_OVERLAY
+import Overlay;
+#endif
 
 export namespace THPS3Camera
 {
@@ -47,11 +50,19 @@ export namespace THPS3Camera
             const auto mode = *reinterpret_cast<int*>(owner + 0x1C);
             const float focalLength = *reinterpret_cast<float*>(owner + 0x6C);
             float factor = 1.0f;
+#ifdef ASI_OVERLAY
+            bool mainView = false;
+#endif
             if (mode >= 1 && mode <= 4 && *reinterpret_cast<uintptr_t*>(owner + 0x48) &&
                 !*reinterpret_cast<uintptr_t*>(owner + 0x3C) && !*reinterpret_cast<uint8_t*>(owner + 0x11D) &&
                 focalLength > 0.000001f && std::abs(view.native[1] - 0.018f / focalLength) < 0.0001f &&
                 Factor && std::isfinite(*Factor))
+            {
                 factor = std::clamp(*Factor, 0.5f, 2.0f);
+#ifdef ASI_OVERLAY
+                mainView = true;
+#endif
+            }
             auto corrected = view.native;
             if (corrected[0] > 0.0f && corrected[1] > 0.0f &&
                 std::isfinite(corrected[0]) && std::isfinite(corrected[1]))
@@ -62,6 +73,10 @@ export namespace THPS3Camera
                     corrected[0] *= scale;
                     corrected[1] *= scale;
                 }
+#ifdef ASI_OVERLAY
+                if (mainView)
+                    THPS3Debug::View(camera, owner, corrected[0], corrected[1]);
+#endif
                 // The native setter refreshes projection reciprocals and marks the frustum dirty.
                 ViewHook.ccall<uintptr_t>(camera, corrected.data());
             }
@@ -71,6 +86,9 @@ export namespace THPS3Camera
 
     inline void Install(float aspectScale, const float* factor, HMODULE module = GetModuleHandleW(nullptr))
     {
+#ifdef ASI_OVERLAY
+        THPS3Debug::Install();
+#endif
         AspectScale = aspectScale;
         Factor = factor;
         auto view = hook::module_pattern(module, "8B 44 24 08 56 8B 74 24 08 8B 08 D9 05 ? ? ? ? 89 4E 68");

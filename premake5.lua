@@ -959,6 +959,7 @@ project "TonyHawksProSkater2.FusionFix"
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/TonyHawksProSkater2/en.json') }
    setpaths("THPS2_DIR", "THawk2.exe")
 project "TonyHawksProSkater3.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/TonyHawksProSkater3/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/TonyHawksProSkater3/en.json') }
