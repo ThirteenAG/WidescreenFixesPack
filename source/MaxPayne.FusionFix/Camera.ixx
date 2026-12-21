@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "overlay/Debug.hpp"
 
 export module Camera;
 
@@ -90,6 +91,70 @@ namespace X_LevelRuntimeCamera
     }
 }
 
+// Free camera (Ctrl+B, developer builds). MaxPayne_PlayerCamera::update places the level camera object: rotation
+// rows (right, up, forward) at +0x30, position at +0x54, Y up. While flying the player camera's update is skipped and
+// the object is turned and moved through the rooms the way the game's own fly camera does, so portal culling follows.
+namespace FreeFlight
+{
+    constexpr uint32_t Rotation = 0x30;
+    constexpr uint32_t Position = 0x54;
+
+    SafetyHookInline UpdateHook;
+    void(__fastcall* SetRotation)(uint8_t* object, void* edx, const float* matrix) = nullptr;
+    void*(__fastcall* InitMoveResult)(void* result, void* edx) = nullptr;
+    bool(__fastcall* MoveTo)(uint8_t* object, void* edx, const float* position, void* result, int responses) = nullptr;
+
+    void __fastcall Update(uint8_t* camera, void* edx, void* target, void* time)
+    {
+        if (!asi_debug::FreeCamera::Active())
+            UpdateHook.unsafe_fastcall(camera, edx, target, time);
+
+        static LARGE_INTEGER frequency{}, last{};
+        LARGE_INTEGER now{};
+        if (!frequency.QuadPart)
+            QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&now);
+        const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+        last = now;
+
+        auto matrix = reinterpret_cast<float*>(camera + Rotation);
+        auto position = *reinterpret_cast<asi_debug::Vector*>(camera + Position);
+        asi_debug::Vector forward{ matrix[6], matrix[7], matrix[8] };
+        asi_debug::Vector up{ 0.0f, 1.0f, 0.0f };
+        if (!asi_debug::FreeCamera::Update(dt, position, forward, up))
+            return;
+
+        auto right = up.Cross(forward).Normalized();
+        const float rotation[9] = { right.x, right.y, right.z, up.x, up.y, up.z, forward.x, forward.y, forward.z };
+        SetRotation(camera, nullptr, rotation);
+        alignas(16) uint8_t result[256]{};
+        InitMoveResult(result, nullptr);
+        MoveTo(camera, nullptr, &position.x, result, 0);
+    }
+
+    // Game speed: MaxPayne_GameMode::update(frame time) runs the level, bullet time scales inside it
+    std::atomic<float> Speed{ 1.0f };
+    SafetyHookInline GameModeUpdateHook;
+    void __fastcall GameModeUpdate(void* mode, void* edx, float frameTime)
+    {
+        GameModeUpdateHook.unsafe_fastcall(mode, edx, frameTime * Speed.load());
+    }
+
+    void Init()
+    {
+        GameModeUpdateHook = safetyhook::create_inline(hook::get_pattern("55 8B EC 6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC 5C 01 00 00 53 8B D9 8A 83"), GameModeUpdate);
+        asi_debug::Menu::SetSpeed({ [] { return Speed.load(); }, [](float speed) { Speed = speed; } });
+
+        // MaxPayne_PlayerCamera::update
+        UpdateHook = safetyhook::create_inline(hook::get_pattern("55 8B EC 6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC 40 01 00 00 8B 45 08"), Update);
+        // X_LevelRuntimeObject: set rotation, move-result constructor, move through rooms
+        SetRotation = hook::get_pattern<std::remove_pointer_t<decltype(SetRotation)>>("55 8B EC 83 EC 08 53 89 4D F8 56 83 C1 30 57 89 4D FC 8B 75 08");
+        InitMoveResult = hook::get_pattern<std::remove_pointer_t<decltype(InitMoveResult)>>("55 8B EC 6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 83 EC 14 33 C0");
+        MoveTo = hook::get_pattern<std::remove_pointer_t<decltype(MoveTo)>>("8B 44 24 0C 56 57 8B 7C 24 10 50 8B F1 8B 4C 24 10 57 51 8B CE E8");
+        asi_debug::FreeCamera::rightHanded = false;
+    }
+}
+
 class Camera
 {
 public:
@@ -108,6 +173,9 @@ public:
 
             pattern = hook::pattern("D9 86 FA 02 00 00 D8 A6 F6 02 00 00 DE F9 74");
             static auto getSceneToRenderHook = safetyhook::create_mid(pattern.get_first(), X_LevelRuntimeCamera::getSceneToRenderHook);
+
+            if constexpr (WFP::DeveloperOverlay)
+                FreeFlight::Init();
         };
     }
 } Camera;

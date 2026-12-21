@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "DeveloperOverlay.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 #include <commctrl.h>
 
 #pragma comment(lib, "comctl32.lib")
@@ -53,6 +54,8 @@ namespace MaxPayneOverlay
             LRESULT result = 0;
             if (Overlay.Message(window, message, wParam, lParam, result))
                 return result;
+            if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+                return 0;
             if (message == WM_NCDESTROY)
             {
                 RemoveWindowSubclass(window, WindowProc, SubclassId);
@@ -77,6 +80,7 @@ namespace MaxPayneOverlay
                                               auto resolution = std::to_string(Width) + " x " + std::to_string(Height);
                                               ui.Value("Resolution", resolution.c_str());
                                           });
+            asi_debug::AddMenuPage();
         }
 
         bool HasRawMouse(HWND window)
@@ -98,7 +102,7 @@ namespace MaxPayneOverlay
 
     bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     void Gamepad(uint16_t buttons, int8_t x, int8_t y)
@@ -137,6 +141,7 @@ namespace MaxPayneOverlay
         if (Window && Window != window)
             Release();
         RawMouse = HasRawMouse(window);
+        asi_debug::FreeCamera::window = window;
         if (Overlay.IsOpen())
         {
             IDirect3DSurface9* surface = nullptr;
