@@ -16,6 +16,7 @@ import Cinematics;
 import GUI;
 import WidescreenHUD;
 import GameplayCamera;
+import DeveloperOverlay;
 
 namespace UInput
 {
@@ -35,6 +36,8 @@ namespace UGameEngine
     SafetyHookInline shTick = {};
     void __fastcall Tick(void* UGameEngine, void* edx, float deltaTime)
     {
+        if constexpr (WFP::DeveloperOverlay)
+            deltaTime *= DeveloperOverlay::GameSpeed();
         RefreshHudConstraint();
         Focus::Update(UGameEngine);
         WFP::onGameProcessEvent().executeAll();
@@ -310,6 +313,8 @@ export void InitEngine()
         auto caller = hook::module_pattern(GetModuleHandle(L"Engine"), cameraCallers[i].first);
         DAGameplayCamera::callers[i] = reinterpret_cast<uintptr_t>(caller.get_first(cameraCallers[i].second)) + 5;
     }
+    if constexpr (WFP::DeveloperOverlay)
+        DeveloperOverlay::InitDebug();
 
     pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "F3 0F 10 05 ? ? ? ? F3 0F 11 83 ? ? ? ? E8");
     static auto FCameraSceneNodeCtorHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)

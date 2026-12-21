@@ -70,7 +70,9 @@ namespace UWindowsViewport
                     feedViewport = UWindowsViewport;
                     RawMouseFeed = [UWindowsViewport](int dx, int dy)
                     {
-                        if (hGameWindow != GetForegroundWindow() || DeveloperOverlay::BlocksInput())
+                        if (hGameWindow != GetForegroundWindow())
+                            return;
+                        if (DeveloperOverlay::FlyMouse(dx, dy) || DeveloperOverlay::BlocksInput())
                             return;
                         if (dx)
                             shCauseInputEvent.unsafe_fastcall(UWindowsViewport, 0, 228, 4, static_cast<float>(dx));
