@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/D3D9Options.hpp"
 #include "Shared/WindowCursor.hpp"
+#include "overlay/Debug.hpp"
 
 export module Runtime;
 
@@ -29,11 +30,12 @@ namespace
         RE6Icons::Frame(device);
         RE6Input::window.store(parameters.hFocusWindow);
         RE6Overlay::AttachWindow(parameters.hFocusWindow);
+        asi_debug::FreeCamera::window = parameters.hFocusWindow;
         if (GetWindowThreadProcessId(parameters.hFocusWindow, nullptr) == GetCurrentThreadId())
             WindowCursor::Attach(parameters.hFocusWindow);
         else if (WindowCursor::Window != parameters.hFocusWindow)
             PostMessageW(parameters.hFocusWindow, WM_NULL, 0, 0);
-        CursorConfinement::Suspend(RE6Overlay::BlocksInput());
+        CursorConfinement::Suspend(RE6Overlay::OverlayOpen());
         if (WindowCursor::Window == parameters.hFocusWindow)
             CursorConfinement::Frame(parameters.hFocusWindow);
         RE6Overlay::Keyboard(parameters.hFocusWindow);
@@ -50,6 +52,7 @@ public:
         {
             WindowCursor::Initialize(FixSettings());
             RE6Input::overlayBlocksInput = []() { return RE6Overlay::BlocksInput(); };
+            RE6Input::overlayShowsCursor = []() { return RE6Overlay::OverlayOpen(); };
             D3D9Options::frame = Frame;
             D3D9Options::beforeReset = [](IDirect3DDevice9* device)
             {
@@ -62,6 +65,7 @@ public:
             D3D9Options::HookCreation();
             IATHook::Replace(GetModuleHandleW(nullptr), "USER32.dll", std::forward_as_tuple("ClipCursor", NativeClip));
             if (auto device = GetD3DDevice()) D3D9Options::HookDevice(device);
+            RE6Overlay::InstallDebug();
         };
         WFP::onShutdownEvent() += []() { RE6Icons::Disable(); WindowCursor::Shutdown(); };
     }

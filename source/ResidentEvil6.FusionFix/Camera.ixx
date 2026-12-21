@@ -145,7 +145,7 @@ public:
         {
             pFOVFactor = &FixSettings().Float("MAIN.FOVFactor");
             gameplayLayoutReady = BindGameplayLayout();
-            activeCameraOffset = *hook::pattern("8B 8E ? ? ? ? 8B 01 8B 50 10 FF D2 8B 40 1C 3B 05").get_first<uint32_t>(2);
+            activeCameraOffset = *hook::pattern("74 18 8B 8E ? ? ? ? 8B 01 8B 50 10 FF D2 8B 40 1C 3B 05").get_first<uint32_t>(4);
             if (!gameplayLayoutReady)
                 OutputDebugStringA("ResidentEvil6.FusionFix: gameplay camera state layout unavailable or ambiguous.\n");
 

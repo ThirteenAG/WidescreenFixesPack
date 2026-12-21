@@ -45,6 +45,7 @@ export namespace InputFilter
 export namespace RE6Input
 {
     inline std::function<bool()> overlayBlocksInput;
+    inline std::function<bool()> overlayShowsCursor;
     inline std::atomic<HWND> window{ nullptr };
     inline std::atomic<uint32_t> focusGeneration{ 0 };
     inline std::atomic<bool> keyboardBlocked{ false };
@@ -164,7 +165,7 @@ export namespace RE6Input
     inline int __fastcall Mouse(void* object, void*)
     {
         const auto visible = Read<uint8_t>(object, 56);
-        const bool overlay = overlayBlocksInput && overlayBlocksInput();
+        const bool overlay = overlayShowsCursor && overlayShowsCursor();
         if (overlay) Write(object, 56, uint8_t{ 1 });
         const auto result = mouseHook.unsafe_thiscall<int>(object);
         if (overlay) Write(object, 56, visible);
