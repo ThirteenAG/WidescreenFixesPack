@@ -1094,6 +1094,8 @@ project "MafiaDefinitiveEdition.FusionFix"
    setpaths("MAFIA_DEFINITIVE_EDITION_DIR", "mafiadefinitiveedition.exe", "plugins/")
 
 project "Mafia2DefinitiveEdition.FusionFix"
+   add_overlay_imgui()
+   files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/Mafia2DefinitiveEdition/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/Mafia2DefinitiveEdition/en.json') }

@@ -4,6 +4,10 @@
 import Mouse;
 import NativeMenu;
 
+#ifdef ASI_OVERLAY
+import DevOverlay;
+#endif
+
 ASI_SETTINGS_EXPORT(FixSettings())
 
 namespace SkipIntro
@@ -77,6 +81,9 @@ namespace SkipIntro
 
 void Init(bool skipIntro)
 {
+#ifdef ASI_OVERLAY
+    InitDeveloperOverlay();
+#endif
     if (skipIntro)
         SkipIntro::Init();
     InitMouse();
@@ -108,5 +115,9 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
     {
         if (!IsUALPresent()) { InitializeASI(); }
     }
+#ifdef ASI_OVERLAY
+    if (reason == DLL_PROCESS_DETACH && !lpReserved)
+        WFP::onShutdownEvent().executeAll();
+#endif
     return TRUE;
 }
