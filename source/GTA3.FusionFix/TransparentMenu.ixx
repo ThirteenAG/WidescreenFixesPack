@@ -14,6 +14,7 @@ import TransparentMenuDX9;
 
 export bool gTransparentMenuCanRender = false;
 export bool gTransparentMenuWaitForGameplay = false;
+static bool gTransparentMenuRestorePending = false;
 
 class TransparentMenu
 {
@@ -45,6 +46,24 @@ public:
                 {
                     if (isMenuActive)
                     {
+                        // A reset while the menu was open (window size, mode or resolution change):
+                        // bring back the picture captured when the menu opened.
+                        if (gTransparentMenuRestorePending)
+                        {
+                            gTransparentMenuCanRender = pD3D9Device ? TransparentMenuDX9::RestoreFrame() : TransparentMenuDX8::RestoreFrame();
+                            if (gTransparentMenuCanRender)
+                            {
+                                gTransparentMenuRestorePending = false;
+                                gTransparentMenuWaitForGameplay = false;
+                                wasMenuActive = true;
+                                if (pD3D9Device)
+                                    TransparentMenuDX9::RenderBlur();
+                                else
+                                    TransparentMenuDX8::RenderBlur();
+                                return;
+                            }
+                        }
+
                         gTransparentMenuCanRender = false;
                         wasMenuActive = true; // keep transition stable
                         return;
@@ -52,6 +71,7 @@ public:
 
                     // First gameplay frame after reset
                     gTransparentMenuCanRender = false;
+                    gTransparentMenuRestorePending = false;
                     wasMenuActive = false;
                     gTransparentMenuWaitForGameplay = false;
                     return;
@@ -85,6 +105,8 @@ public:
 
             WFP::onBeforeReset() += []()
             {
+                // Several reset paths can fire for one reset; remember a picture from the first
+                gTransparentMenuRestorePending = gTransparentMenuRestorePending || gTransparentMenuCanRender;
                 gTransparentMenuCanRender = false;
                 gTransparentMenuWaitForGameplay = true;
 
