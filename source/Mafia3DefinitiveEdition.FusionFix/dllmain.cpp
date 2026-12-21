@@ -5,6 +5,10 @@
 
 import NativeMenu;
 
+#ifdef ASI_OVERLAY
+import DevOverlay;
+#endif
+
 ASI_SETTINGS_EXPORT(FixSettings())
 
 namespace BorderlessWindow
@@ -256,6 +260,10 @@ namespace HighRateMouse
             for (int i = 0; i < 8; i++)
                 state->buttons[i] = (i < 5 && ((totals.down | totals.pressed) & (1 << i))) ? 0x80 : 0;
         }
+#ifdef ASI_OVERLAY
+        if (ok && DebugBlocksMouse())
+            *reinterpret_cast<MouseState*>(device + StateOffset) = {};
+#endif
         return ok;
     }
 
@@ -373,6 +381,9 @@ namespace CleanExit
 
 void Init()
 {
+#ifdef ASI_OVERLAY
+    InitDeveloperOverlay();
+#endif
     CleanExit::Init();
     BorderlessWindow::Init();
     HighRateMouse::Init();
@@ -396,5 +407,9 @@ BOOL APIENTRY DllMain(HMODULE hModule, DWORD reason, LPVOID lpReserved)
     {
         if (!IsUALPresent()) { InitializeASI(); }
     }
+#ifdef ASI_OVERLAY
+    if (reason == DLL_PROCESS_DETACH && !lpReserved)
+        WFP::onShutdownEvent().executeAll();
+#endif
     return TRUE;
 }
