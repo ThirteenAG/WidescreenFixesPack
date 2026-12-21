@@ -38,9 +38,14 @@ namespace StartMenuPage
 namespace MainMenuPage
 {
     // CDriverMainMenuPage
+    constexpr ptrdiff_t pageState = 8;
+    constexpr ptrdiff_t bLoaded = 53;
     constexpr ptrdiff_t pSaveInfo = 24;     // what the profile has
     constexpr ptrdiff_t bHasSave = 248;     // ... a campaign save to continue
+    constexpr ptrdiff_t bMovieReady = 256;
     constexpr ptrdiff_t bListingSaves = 259;
+
+    uint8_t** ppMenu = nullptr;
 
     // CDriverMainMenuPage::OnSelectButton, 0 = Continue
     void (*OnSelectButton)(void* page, int32_t button) = nullptr;
@@ -50,19 +55,31 @@ namespace MainMenuPage
     {
         Update(page);
 
-        // Only the main menu shown at start: once the saves are listed, the last one is continued
+        // Save listing can finish while the page is still switching states.
+        // Wait for the movie to be ready and the main menu to be idle.
         static bool bDone = false;
         static bool bListing = false;
         if (bDone)
             return;
-
         if (page[bListingSaves])
         {
             bListing = true;
             return;
         }
 
-        if (bListing)
+        // The movie accepts input after its opening transition. Respect the same
+        // pending dialog check as the game's button handler.
+        static ULONGLONG readyAt = 0;
+        if (!bListing || !page[bLoaded] || !page[bMovieReady] || *reinterpret_cast<int*>(page + pageState) != 0 ||
+            !*ppMenu || *reinterpret_cast<void**>(*ppMenu + 32))
+        {
+            readyAt = 0;
+            return;
+        }
+
+        if (!readyAt)
+            readyAt = GetTickCount64() + 1000;
+        if (GetTickCount64() >= readyAt)
         {
             bDone = true;
             if ((*reinterpret_cast<uint8_t**>(page + pSaveInfo))[bHasSave])
@@ -86,6 +103,9 @@ public:
 
             pattern = Engine::Pattern("83 FA 07 0F 87 ? ? ? ? 48 8B C4 55 57 48 8D 68 D8 48 81 EC 18 01 00 00");
             MainMenuPage::OnSelectButton = pattern.get_first<void(void*, int32_t)>();
+
+            pattern = Engine::Pattern("40 53 48 83 EC 30 48 8B 05 ? ? ? ? 48 8B D9 48 83 78 20 00 75 ? 66 41 83 F8 03");
+            MainMenuPage::ppMenu = reinterpret_cast<uint8_t**>(pattern.get_first<uint8_t>(13) + *pattern.get_first<int32_t>(9));
 
             // CDriverStartMenuPage::Update
             Engine::Virtual start[] =
