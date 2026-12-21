@@ -168,6 +168,7 @@ export void Init()
     });
     FarCryLive::Init();
     FarCryRuntime::Init();
+    FarCryDebug::Init();
     FarCryUpdates::Init();
     const auto windowMode = std::clamp(FarCryLive::Integer("MAIN.WindowMode", 0), 0, 2);
     FarCryWindow::Mode.store(windowMode);

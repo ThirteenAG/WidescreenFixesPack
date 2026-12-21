@@ -11,6 +11,7 @@ module;
 #include "Shared/D3D9Options.hpp"
 #include "Shared/PadInput.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 
 export module Runtime;
 
@@ -64,11 +65,18 @@ export namespace FarCryRuntime
     inline SafetyHookInline InputCreateHook, InputEnumHook, InputStateHook, InputDataHook;
     inline HRESULT(WINAPI* NativeInput)(HINSTANCE, DWORD, REFIID, void**, IUnknown*) = nullptr;
 
+    // The overlay or the free camera has the keyboard, mouse and pad
     inline bool BlocksInput()
     {
         if constexpr (WFP::DeveloperOverlay)
-            return Overlay.BlocksInput();
+            return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
         return false;
+    }
+
+    // Mouse movement for the free camera while it flies and the overlay is closed
+    inline bool FlyMouse()
+    {
+        return asi_debug::FreeCamera::Active() && !Overlay.BlocksInput();
     }
 
     inline HRESULT WINAPI InputState(void* device, DWORD size, void* data)
@@ -77,7 +85,13 @@ export namespace FarCryRuntime
         const auto mouse = device == MouseDevice.load();
         const auto keyboard = device == KeyboardDevice.load();
         const auto blocked = BlocksInput();
-        if (SUCCEEDED(result) && mouse && blocked)
+        if (SUCCEEDED(result) && data && mouse && size >= 8 && FlyMouse())
+        {
+            int32_t move[2]{};
+            std::memcpy(move, data, sizeof(move));
+            asi_debug::FreeCamera::AddMouse(move[0], move[1]);
+        }
+        if (SUCCEEDED(result) && mouse && Overlay.BlocksInput())
             FarCryOverlayMouse::State(data, size,
                 [](int button, bool down) { Overlay.MouseButton(button, down); },
                 [](float steps) { Overlay.MouseWheel(steps); });
@@ -97,7 +111,23 @@ export namespace FarCryRuntime
         const auto mouse = device == MouseDevice.load();
         const auto keyboard = device == KeyboardDevice.load();
         const auto blocked = BlocksInput();
-        if (SUCCEEDED(result) && count && *count <= capacity && mouse && blocked)
+        if (SUCCEEDED(result) && data && count && *count <= capacity && mouse && !(flags & DIGDD_PEEK) &&
+            (size == 16 || size == 16 + sizeof(uintptr_t)) && FlyMouse())
+        {
+            auto bytes = static_cast<const uint8_t*>(data);
+            for (DWORD i = 0; i < *count; ++i, bytes += size)
+            {
+                uint32_t offset = 0;
+                int32_t value = 0;
+                std::memcpy(&offset, bytes, sizeof(offset));
+                std::memcpy(&value, bytes + 4, sizeof(value));
+                if (offset == 0)
+                    asi_debug::FreeCamera::AddMouse(value, 0);
+                else if (offset == 4)
+                    asi_debug::FreeCamera::AddMouse(0, value);
+            }
+        }
+        if (SUCCEEDED(result) && count && *count <= capacity && mouse && Overlay.BlocksInput())
             FarCryOverlayMouse::Buffered(data, size, *count, (flags & DIGDD_PEEK) != 0,
                 [](int button, bool down) { Overlay.MouseButton(button, down); },
                 [](float steps) { Overlay.MouseWheel(steps); });
@@ -242,7 +272,13 @@ export namespace FarCryRuntime
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        asi_debug::FreeCamera::window = window;
+        if (!asi_debug::FreeCamera::Message(message, wParam, lParam))
+            return false;
+        result = 0;
+        return true;
     }
 
     inline void Bind(IDirect3DDevice9* device)
@@ -293,6 +329,7 @@ export namespace FarCryRuntime
             };
             FarCryWindow::OnMessage = Message;
             FarCryPad::SetOverlayInput(BlocksInput, [](const XINPUT_GAMEPAD& pad) { PadInput::ToOverlay(Overlay, pad); });
+            asi_debug::AddMenuPage();
         }
     }
 }

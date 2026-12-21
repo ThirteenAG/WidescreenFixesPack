@@ -9,6 +9,10 @@ module;
 #include <cstdint>
 #include <atomic>
 #include <array>
+#include <mutex>
+#include <optional>
+#include <string>
+#include "overlay/Debug.hpp"
 
 export module Camera;
 
@@ -259,6 +263,158 @@ export namespace FarCryCinematics
     }
 }
 
+// Debug builds: free camera and teleport. The client's view camera (a CCamera copy) is changed just before it is
+// handed to the system: position +0, angles in degrees +0x18 (pitch, roll, yaw) and radians +0x24 (yaw stored as
+// 180 - yaw), FOV in radians +0x30. Its matrix and frustum are rebuilt with the entity system's CCamera::Update.
+// The player moves with the game's own script call (_localplayer:SetPos), on the game's thread. Z is up.
+export namespace FarCryDebug
+{
+#ifdef ASI_OVERLAY
+#ifdef _WIN64
+    constexpr size_t ClientScript = 0x90;
+    using UpdateFunction = void(__fastcall*)(float*, int, int);
+#else
+    constexpr size_t ClientScript = 0x50;
+    using UpdateFunction = void(__thiscall*)(float*, int, int);
+#endif
+    constexpr float Radians = std::numbers::pi_v<float> / 180.0f;
+    inline UpdateFunction UpdateCamera = nullptr;
+    inline std::mutex Mutex;
+    inline std::optional<asi_debug::Vector> PendingMove;
+    inline asi_debug::Vector PlayerPosition;
+    inline bool HavePlayer = false;
+    inline std::atomic<ULONGLONG> Asked{ 0 };
+
+    template<typename R, typename... A>
+    inline R Virtual(void* object, size_t slot, A... arguments)
+    {
+#ifdef _WIN64
+        using Function = R(__fastcall*)(void*, A...);
+#else
+        using Function = R(__thiscall*)(void*, A...);
+#endif
+        return reinterpret_cast<Function>((*static_cast<uintptr_t**>(object))[slot])(object, arguments...);
+    }
+
+    // IScriptSystem: ExecuteBuffer is slot 3, GetGlobalValue (string) slot 35
+    inline void Execute(void* script, const std::string& code)
+    {
+        Virtual<bool>(script, 3, code.c_str(), code.size());
+    }
+
+    inline bool Global(void* script, const char* key, std::string& value)
+    {
+        const char* text = nullptr;
+        if (!Virtual<bool>(script, 35, key, &text) || !text)
+            return false;
+        value.assign(text, strnlen(text, 128));
+        return true;
+    }
+
+    inline void Player(void* script)
+    {
+        std::lock_guard lock(Mutex);
+        if (PendingMove)
+        {
+            char code[192];
+            std::snprintf(code, sizeof(code), "if _localplayer then _localplayer:SetPos({x=%.3f,y=%.3f,z=%.3f}) end",
+                PendingMove->x, PendingMove->y, PendingMove->z);
+            Execute(script, code);
+            PendingMove.reset();
+        }
+        // Read only while the menu shows the player
+        if (GetTickCount64() - Asked.load() > 1000)
+            return;
+        Execute(script, "local p=_localplayer and _localplayer:GetPos(); "
+            "g_WFPDebugPlayer=p and format(\"%.3f %.3f %.3f\",p.x,p.y,p.z) or \"\"");
+        std::string text;
+        asi_debug::Vector position;
+        HavePlayer = Global(script, "g_WFPDebugPlayer", text) &&
+            sscanf_s(text.c_str(), "%f %f %f", &position.x, &position.y, &position.z) == 3;
+        if (HavePlayer)
+            PlayerPosition = position;
+    }
+#endif
+
+    // On the game's thread, with the client, its player and its view camera just before the system gets it
+    inline void View(uintptr_t client, const void* player, float* camera)
+    {
+#ifdef ASI_OVERLAY
+        // A loaded level has a new player: start over from the game's view
+        static const void* lastPlayer = nullptr;
+        if (player != lastPlayer)
+        {
+            lastPlayer = player;
+            asi_debug::FreeCamera::Set(false);
+        }
+
+        if (auto script = *reinterpret_cast<void**>(client + ClientScript))
+            Player(script);
+
+        static LARGE_INTEGER frequency{}, last{};
+        LARGE_INTEGER now{};
+        if (!frequency.QuadPart)
+            QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&now);
+        const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+        last = now;
+
+        const float pitch = camera[6] * Radians, yaw = camera[8] * Radians;
+        asi_debug::Vector eye{ camera[0], camera[1], camera[2] };
+        asi_debug::Vector forward{ std::sin(yaw) * std::cos(pitch), std::cos(yaw) * std::cos(pitch), std::sin(pitch) };
+        asi_debug::Vector up{ 0.0f, 0.0f, 1.0f };
+        float fov = camera[12] / Radians;
+        if (!asi_debug::FreeCamera::Update(dt, eye, forward, up, &fov))
+            return;
+        if (!UpdateCamera)
+        {
+#ifdef _WIN64
+            auto update = hook::module_pattern(GetModuleHandleW(L"CryEntitySystem.dll"), "BA FF FF FF FF 48 83 C1 10 44 8B C2 E9");
+            UpdateCamera = reinterpret_cast<UpdateFunction>(injector::GetBranchDestination(update.get_first(12)).as_int());
+#else
+            auto update = hook::module_pattern(GetModuleHandleW(L"CryEntitySystem.dll"), "6A FF 6A FF 83 C1 08 E8");
+            UpdateCamera = reinterpret_cast<UpdateFunction>(injector::GetBranchDestination(update.get_first(7)).as_int());
+#endif
+        }
+        const float newPitch = std::asin(std::clamp(forward.z, -1.0f, 1.0f)) / Radians;
+        const float newYaw = std::atan2(forward.x, forward.y) / Radians;
+        camera[0] = eye.x;
+        camera[1] = eye.y;
+        camera[2] = eye.z;
+        camera[6] = newPitch;
+        camera[7] = 0.0f;
+        camera[8] = newYaw;
+        camera[9] = newPitch * Radians;
+        camera[10] = 0.0f;
+        camera[11] = (180.0f - newYaw) * Radians;
+        camera[12] = fov * Radians;
+        UpdateCamera(camera, -1, -1);
+#endif
+    }
+
+    inline void Init()
+    {
+#ifdef ASI_OVERLAY
+        asi_debug::FreeCamera::speed = 8.0f;
+        asi_debug::FreeCamera::maxSpeed = 200.0f;
+        asi_debug::FreeCamera::rightHanded = true;
+        asi_debug::Menu::SetTeleport({
+            [](asi_debug::Vector& position)
+            {
+                Asked = GetTickCount64();
+                std::lock_guard lock(Mutex);
+                position = PlayerPosition;
+                return HavePlayer;
+            },
+            [](const asi_debug::Vector& position)
+            {
+                std::lock_guard lock(Mutex);
+                PendingMove = position;
+            } });
+#endif
+    }
+}
+
 export namespace FarCryCamera
 {
     inline SafetyHookInline ViewHook;
@@ -292,9 +448,11 @@ export namespace FarCryCamera
 #ifdef _WIN64
         ExpectedView = reinterpret_cast<const void*>(regs.rsp + 0x500);
         ExpectedGameplay = PlayerCamera(reinterpret_cast<const void*>(regs.rbp), *reinterpret_cast<const void* const*>(regs.rsp + 0x38));
+        FarCryDebug::View(regs.rbp, *reinterpret_cast<const void* const*>(regs.rsp + 0x38), reinterpret_cast<float*>(regs.rsp + 0x500));
 #else
         ExpectedView = reinterpret_cast<const void*>(regs.ebp - 0x240);
         ExpectedGameplay = PlayerCamera(reinterpret_cast<const void*>(regs.esi), *reinterpret_cast<const void* const*>(regs.ebp - 0x30));
+        FarCryDebug::View(regs.esi, *reinterpret_cast<const void* const*>(regs.ebp - 0x30), reinterpret_cast<float*>(regs.ebp - 0x240));
 #endif
     }
 
