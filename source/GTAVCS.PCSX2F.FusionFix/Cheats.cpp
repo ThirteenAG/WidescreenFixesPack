@@ -1,4 +1,7 @@
 #include "Controls.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Shared/Console/Ps2TypedCheats.hpp"
 
 extern "C" console::CheatEvents CheatStringV2;
@@ -103,6 +106,20 @@ constexpr char sequences[][9] = {
 };
 console::TypedCheats typedCheats;
 }
+#ifdef WFP_CONSOLE_DEBUG
+void debug::resetCheats()
+{
+    typedCheats.tick(false, CheatString, CheatStringV2, [](const char*) { return false; });
+}
+
+bool debug::cheat(unsigned id)
+{
+    if (!playerPad || playerPad->disabled || id > 20) return false;
+    const auto add = reinterpret_cast<void (*)(Pad*, char)>(0x283C60);
+    for (unsigned i = 0; i < 8; ++i) add(playerPad, sequences[id][i]);
+    return true;
+}
+#endif
 void UpdateCheats()
 {
     const bool gameplay = settings.pcControls && playerPad && !playerPad->disabled && !MenuActive();

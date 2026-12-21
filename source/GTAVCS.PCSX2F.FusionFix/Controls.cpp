@@ -4,6 +4,9 @@
 #include <cstdlib>
 #include <cstdio>
 #include "Settings.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 extern "C" {
 #include "ps2/plugin_settings.h"
 }
@@ -351,6 +354,20 @@ void Update(Pad* pad, int16_t number) {
         updatePad.call(pad, number);
         playerPad = pad;
         Sample();
+#ifdef WFP_CONSOLE_DEBUG
+        if (debug::sample(pad))
+        {
+            pad->lastTouched = saved.lastTouched;
+            pad->confirmTime = saved.confirmTime;
+            pad->hornIndex = saved.hornIndex;
+            pad->frontendFrames = saved.frontendFrames;
+            mouseMotion.sample(0, 0);
+            keyboardController = previousPhysicalController = {};
+            std::memset(pad->pad98, 0, sizeof(pad->pad98));
+            reloadWeapon = 0;
+            return;
+        }
+#endif
         UpdateCheats();
         const bool swapped = *reinterpret_cast<const int32_t*>(directionalSwap) != 0;
         const bool padTouched = PadTouched(pad->current, previousPhysicalController, swapped);
@@ -379,6 +396,16 @@ void Update(Pad* pad, int16_t number) {
         previousPhysicalController = pad->current;
         // The keyboard still drives a rebinding capture on the bindings page.
         Sample();
+#ifdef WFP_CONSOLE_DEBUG
+        if (debug::sample(pad))
+        {
+            mouseMotion.sample(0, 0);
+            keyboardController = previousPhysicalController = {};
+            std::memset(pad->pad98, 0, sizeof(pad->pad98));
+            reloadWeapon = 0;
+            return;
+        }
+#endif
         UpdateCheats();
         if (capture.active()) { pad->previous = pad->current; pad->current = {}; }
         // The keyboard can always navigate the menus, so switching the PC
@@ -413,6 +440,9 @@ const char* ModernTextKey(const char* key) {
     return nullptr;
 }
 void InstallControls() {
+#ifdef WFP_CONSOLE_DEBUG
+    debug::install();
+#endif
     updatePad = safetymips::create_inline_game(0x2843D8, Update);
     // Every query is installed; each one reads the current scheme at runtime,
     // so the PC controls toggle in the menu applies without a restart.

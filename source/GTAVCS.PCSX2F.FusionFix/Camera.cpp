@@ -1,3 +1,6 @@
+#ifdef WFP_CONSOLE_DEBUG
+#include "Shared/Console/Debug/Stories.hpp"
+#endif
 #include "Game.hpp"
 #include "Shared/Console/Cutscene.hpp"
 #include "Shared/Console/ScriptSlotZero.hpp"
@@ -41,6 +44,10 @@ void SetFOV(float value) {
     const float fov = value * (adjusted / defaultFov);
     *reinterpret_cast<float*>(address::fov) = console::bounded(fov * settings.fovFactor,
         1.0f, fov > 150.0f ? fov : 150.0f, value);
+#ifdef WFP_CONSOLE_DEBUG
+    auto& angle = *reinterpret_cast<float*>(address::fov);
+    angle = emu_debug::lens(angle);
+#endif
 }
 float CalculateAspectRatio() {
     *reinterpret_cast<float*>(address::aspect) = settings.aspect;
