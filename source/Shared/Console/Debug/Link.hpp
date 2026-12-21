@@ -11,7 +11,7 @@ using Word = uint32_t;
 constexpr Word signature = 0x47424457, version = 2, capacity = 24, depth = 8;
 enum Capability : Word { Camera = 1, Teleport = 2, Time = 4, Weather = 8, Speed = 16, Lens = 32 };
 enum Flag : Word { Menu = 1, Flying = 2, Block = 4 };
-enum Kind : Word { Button, Toggle, Slider, Choice, Value };
+enum Kind : Word { Button, Toggle, Slider, Choice, Value }; // a slider is a factor, shown in percent
 enum Action : Word { Move = 1000, SetTime, SetWeather, SetSpeed };
 struct Vector { float x, y, z; };
 struct Pose { Vector position, forward, up, right; float fov; };

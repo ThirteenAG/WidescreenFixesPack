@@ -1031,9 +1031,11 @@ project "Emulator.DebugOverlay"
    targetdir "build/Emulator.DebugOverlay/%{cfg.buildcfg}"
    removefiles { "Resources/*.rc", "includes/stdafx.cpp", "external/hooking/Hooking.Patterns.cpp", "external/injector/minhook/**", "external/injector/utility/FunctionHookMinHook.cpp", "external/FusionFixUtils/imgui/backends/imgui_impl_dx9.cpp" }
    filter "configurations:Debug"
-      defines { "NOMINMAX", "WIN32_LEAN_AND_MEAN" }
+      defines { "NOMINMAX", "WIN32_LEAN_AND_MEAN", "IMGUI_IMPL_VULKAN_NO_PROTOTYPES", "VK_USE_PLATFORM_WIN32_KHR" }
+      includedirs { "external/FusionFixUtils/overlay/vulkan-headers" }
+      files { "external/FusionFixUtils/overlay/OverlayOpenGL.cpp", "external/FusionFixUtils/imgui/backends/imgui_impl_vulkan.cpp" }
       files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp", "external/FusionFixUtils/imgui/backends/imgui_impl_dx12.cpp" }
-      links { "d3d11", "d3d12", "dxgi", "d3dcompiler", "bcrypt", "imm32", "dwmapi" }
+      links { "opengl32", "d3d11", "d3d12", "dxgi", "d3dcompiler", "bcrypt", "imm32", "dwmapi" }
    filter "configurations:Release"
       kind "Utility"
    filter {}

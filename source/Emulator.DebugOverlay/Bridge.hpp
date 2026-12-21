@@ -1,5 +1,6 @@
 #pragma once
 #include "Memory.hpp"
+#include <format>
 #include <overlay/DebugPage.hpp>
 
 namespace emulator
@@ -89,7 +90,7 @@ struct Bridge
                     break;
                 }
                 case Slider:
-                    if (ui.Slider(row.name, value, row.minimum, row.maximum, "%.2f", row.help))
+                    if (ui.Percent(row.name, value, row.minimum, row.maximum, row.help))
                         send(row.id, row.step > 0 ? std::round(value / row.step) * row.step : value);
                     break;
                 case Choice:
@@ -101,7 +102,7 @@ struct Bridge
                     break;
                 }
                 case Value:
-                    ui.Value(row.name, std::to_string(value), row.help);
+                    ui.Value(row.name, std::format("{:g}", value), row.help);
                     break;
             }
         }

@@ -14,6 +14,8 @@
 #include <safetyhook.hpp>
 #include <overlay/OverlayD3D11.hpp>
 #include <overlay/OverlayD3D12.hpp>
+#include <overlay/OverlayOpenGL.hpp>
+#include <overlay/OverlayVulkan.hpp>
 #include "Bridge.hpp"
 
 namespace emulator
@@ -35,13 +37,7 @@ void log(const char* message)
     file << message << '\n';
 }
 
-void CALLBACK checkRenderer(void*, BOOLEAN)
-{
-    if (!lastPresent && (GetModuleHandleW(L"vulkan-1.dll") || GetModuleHandleW(L"opengl32.dll")))
-        log("No DXGI presentation. The Vulkan and OpenGL overlay renderers are unavailable.");
-}
-
-// The window and the DXGI presenter run on different threads. MessageGate
+// The window and the presenter run on different threads. MessageGate
 // cannot wait on a drawing frame. Keep value-only events until the next one.
 struct Event { UINT message; WPARAM key; LPARAM data; };
 struct Pending
@@ -143,6 +139,16 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l)
         }
         else if ((msg >= WM_KEYFIRST && msg <= WM_KEYLAST) || (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST))
         {
+            // The Qt frame includes a menu bar above the render child.
+            if (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST && msg != WM_MOUSEWHEEL &&
+                msg != WM_MOUSEHWHEEL && window != renderWindow.load())
+            {
+                POINT point{short(LOWORD(l)), short(HIWORD(l))};
+                MapWindowPoints(window, renderWindow.load(), &point, 1);
+                const auto local = MAKELPARAM(point.x, point.y);
+                if (pending.submit(msg, w, local, ui->IsOpen() || CameraControl::BlocksGameInput())) return 0;
+                return CallWindowProcW(original, window, msg, w, l);
+            }
             const bool swallow = pending.submit(msg, w, l, ui->IsOpen() || CameraControl::BlocksGameInput());
             const bool ctrlUp = (msg == WM_KEYUP || msg == WM_SYSKEYUP) &&
                 (w == VK_CONTROL || w == VK_LCONTROL || w == VK_RCONTROL);
@@ -202,7 +208,7 @@ template<class Renderer> struct Adapter
             break;
         }
     }
-    void present(IDXGISwapChain* chain, HWND window)
+    template<class Draw> void present(HWND window, Draw draw)
     {
         if (active.load() == &ui) pending.pump(ui);
         if (!bridge.update(ui))
@@ -211,7 +217,7 @@ template<class Renderer> struct Adapter
             return;
         }
         attach(window);
-        ui.Present(chain, module);
+        draw(ui);
         if (active.load() != &ui)
         {
             log(bridge.game.game);
@@ -223,8 +229,12 @@ template<class Renderer> struct Adapter
     void resize() { ui.ShutdownRenderer(); }
     void detach()
     {
-        active = nullptr;
-        bridge.stop(ui);
+        if (active.load() == &ui)
+        {
+            active = nullptr;
+            bridge.stop(ui);
+        }
+        attached = nullptr;
         ui.ShutdownRenderer();
     }
 };
@@ -232,10 +242,14 @@ Adapter<asi_overlay::D3D11Overlay> dx11;
 Adapter<asi_overlay::D3D12Overlay> dx12;
 SafetyHookInline present, present1, create, createForWindow;
 thread_local bool drawing;
+// A driver can present OpenGL or Vulkan through DXGI on another thread.
+std::atomic<ULONGLONG> nativePresent{};
+
+#include "Present.hpp"
 
 void draw(IDXGISwapChain* chain)
 {
-    if (drawing) return;
+    if (drawing || GetTickCount64() - nativePresent.load() < 500) return;
     std::unique_lock lock(drawMutex, std::try_to_lock);
     if (!lock) return;
     DXGI_SWAP_CHAIN_DESC desc{};
@@ -243,8 +257,9 @@ void draw(IDXGISwapChain* chain)
     lastPresent = GetTickCount64();
     drawing = true;
     ComPtr<ID3D11Device> device;
-    if (SUCCEEDED(chain->GetDevice(IID_PPV_ARGS(&device)))) dx11.present(chain, desc.OutputWindow);
-    else dx12.present(chain, desc.OutputWindow);
+    auto submit = [&](auto& ui) { ui.Present(chain, module); };
+    if (SUCCEEDED(chain->GetDevice(IID_PPV_ARGS(&device)))) dx11.present(desc.OutputWindow, submit);
+    else dx12.present(desc.OutputWindow, submit);
     drawing = false;
 }
 
@@ -275,6 +290,9 @@ HRESULT WINAPI onCreateForWindow(IDXGIFactory2* factory, IUnknown* device, HWND 
 
 void install()
 {
+    debugPage = asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui) { bridge.rows(ui); }, -100);
+    CameraControl::UseOwnMouse();
+    installPresenters();
     const auto window = CreateWindowExW(0, L"STATIC", L"", WS_POPUP, 0, 0, 8, 8, nullptr, nullptr, module, nullptr);
     if (!window) return;
     DXGI_SWAP_CHAIN_DESC desc{};
@@ -290,8 +308,6 @@ void install()
         D3D11_SDK_VERSION, &desc, &chain, &device, nullptr, nullptr);
     if (SUCCEEDED(hr))
     {
-        debugPage = asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui) { bridge.rows(ui); }, -100);
-        CameraControl::UseOwnMouse();
         const auto methods = [](auto* p) { return *reinterpret_cast<void***>(p); };
         ComPtr<IDXGIFactory2> factory;
         if (SUCCEEDED(chain->GetParent(IID_PPV_ARGS(&factory))))
@@ -306,8 +322,6 @@ void install()
     }
     DestroyWindow(window);
     log(present ? "DXGI presentation hooks installed." : "DXGI presentation hook failed.");
-    HANDLE timer{};
-    CreateTimerQueueTimer(&timer, nullptr, checkRenderer, nullptr, 15000, 0, WT_EXECUTEONLYONCE);
 }
 }
 
