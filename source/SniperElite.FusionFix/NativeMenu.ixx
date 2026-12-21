@@ -115,7 +115,7 @@ export namespace SniperMenu
         std::vector<void*> menuTable, gadgetTable, labelTable;
         void* backTable[2]{};
         void* backFunctor = nullptr;
-    } inline state;
+    } state;    // not inline: Debug builds fail to link an inline variable of a type the module declares
 
     inline RWGTAMenu::Model model;
     inline const int Choices[3]{ 0x178, 0x178, 0x178 };  // any text: the gadgets show the page's own
