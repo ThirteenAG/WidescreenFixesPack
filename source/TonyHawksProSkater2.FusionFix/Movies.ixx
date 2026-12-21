@@ -91,7 +91,11 @@ namespace THPS2DirectVideo
         std::vector<uint8_t> source, line;
         std::vector<unsigned> columns;
     };
+#ifdef ASI_OVERLAY
+    FrameCache Frame;
+#else
     inline FrameCache Frame;
+#endif
 
     inline void Fit(uint8_t* pixels, int pitch, unsigned width, unsigned height, unsigned bytes,
         unsigned sourceWidth, unsigned sourceHeight, size_t sourcePitch)

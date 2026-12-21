@@ -2,6 +2,13 @@ module;
 
 #include <stdafx.h>
 #include "FixSettings.hpp"
+#ifdef ASI_OVERLAY
+#include "overlay/OverlayD3D7.hpp"
+#include "overlay/DebugPage.hpp"
+#include <optional>
+#include <dinput.h>
+#pragma comment(lib, "dinput8.lib")
+#endif
 
 export module Camera;
 
@@ -38,10 +45,202 @@ export namespace THPS2Camera
         return static_cast<uint32_t>(std::clamp(std::round(corrected * aspectFov), 1.0f, 65535.0f)) << 12;
     }
 
+#ifdef ASI_OVERLAY
+    using Flight = asi_debug::FreeCamera;
+    using Vec = asi_debug::Vector;
+    struct Scene
+    {
+        int32_t flags;
+        int32_t eye[3];
+        uint8_t reserved[36];
+        int16_t basis[3][3];
+        int16_t pad;
+        int32_t translation[3];
+        uint8_t derived[80];
+    };
+    static_assert(sizeof(Scene) == 164 && offsetof(Scene, basis) == 52);
+    inline Scene* scene{};
+    inline asi_overlay::D3D7Overlay Overlay;
+    inline bool nativeDrawn = false;
+    inline uintptr_t skater = 0;
+    inline std::optional<Vec> pending, playerPosition;
+
+    // The restart path stores the current and previous Q12 positions and a contact probe 30 units below.
+    struct Point { int32_t x, y, z; };
+
+    inline Point& Position(size_t offset)
+    {
+        return *reinterpret_cast<Point*>(skater + offset);
+    }
+
+    inline void Move()
+    {
+        if (!pending || !skater)
+            return;
+        auto fixed = [](float x) { return int32_t(std::lround(std::clamp(x, -524200.0f, 524200.0f) * 4096.0f)); };
+        const Point to{ fixed(pending->x), fixed(pending->y), fixed(pending->z) };
+        pending.reset();
+        Position(8) = Position(188) = Position(144) = to;
+        Position(144).y += 30 * 4096;
+    }
+
+    // The game can start with just a keyboard. Acquire a relative mouse only while flying.
+    inline void Mouse()
+    {
+        static Microsoft::WRL::ComPtr<IDirectInput8W> input;
+        static Microsoft::WRL::ComPtr<IDirectInputDevice8W> mouse;
+        static bool tried = false;
+        if (!Flight::Active() || Overlay.BlocksInput() || !Flight::window)
+        {
+            if (mouse)
+                mouse->Unacquire();
+            mouse.Reset();
+            tried = false;
+            return;
+        }
+        if (!tried)
+        {
+            tried = true;
+            if (!input && FAILED(DirectInput8Create(GetModuleHandleW(nullptr), DIRECTINPUT_VERSION,
+                IID_IDirectInput8W, reinterpret_cast<void**>(input.GetAddressOf()), nullptr)))
+                return;
+            if (FAILED(input->CreateDevice(GUID_SysMouse, &mouse, nullptr)) ||
+                FAILED(mouse->SetDataFormat(&c_dfDIMouse)) ||
+                FAILED(mouse->SetCooperativeLevel(Flight::window, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE)))
+                mouse.Reset();
+        }
+        if (!mouse)
+            return;
+        DIMOUSESTATE state{};
+        if (FAILED(mouse->GetDeviceState(sizeof(state), &state)))
+            mouse->Acquire();
+        else
+            Flight::AddMouse(state.lX, state.lY);
+    }
+
+    inline void InstallMenu(HMODULE module)
+    {
+        asi_debug::Menu::SetTeleport({
+            [](Vec& out)
+            {
+                if (!playerPosition)
+                    return false;
+                out = *playerPosition;
+                return true;
+            },
+            [](const Vec& to)
+            {
+                if (skater && std::isfinite(to.x) && std::isfinite(to.y) && std::isfinite(to.z))
+                    pending = to;
+            } });
+        asi_debug::AddMenuPage();
+        // The game's message pump drops system keys before DispatchMessage.
+        auto pump = hook::module_pattern(module, "8B 44 24 14 3D 04 01 00 00 74 15 3D 05 01 00 00 74 0E");
+        static auto systemKeys = safetyhook::create_mid(pump.get_first(), [](SafetyHookContext& regs)
+        {
+            const auto& msg = *reinterpret_cast<const MSG*>(regs.esp + 0x10);
+            if ((msg.message == WM_SYSKEYDOWN || msg.message == WM_SYSKEYUP) && msg.wParam == VK_F10)
+            {
+                LRESULT result{};
+                Overlay.Message(msg.hwnd, msg.message, msg.wParam, msg.lParam, result);
+            }
+        });
+
+        // Both the game and the loading screen finish their scene immediately before flipping.
+        auto end = hook::module_pattern(module, "A1 ? ? ? ? 50 8B 10 FF 52 18 8B F0 81 FE C2 01 76 88 75");
+        auto loadingEnd = hook::module_pattern(module, "A1 ? ? ? ? 50 8B 10 FF 52 18 8B F0 85 F6 74 ? 68 23 02 00 00");
+        auto flip = hook::module_pattern(module, "A1 ? ? ? ? 6A 01 6A 00 50 8B 08 FF 51 2C 8B F0 81 FE C2 01 76 88");
+        auto loadingFlip = hook::module_pattern(module, "A1 ? ? ? ? 6A 01 6A 00 50 8B 08 FF 51 2C 8B F0 85 F6 74 ? 68 27 02 00 00");
+        auto unlock = hook::module_pattern(module, "A1 ? ? ? ? 85 C0 74 ? A1 ? ? ? ? 6A 00 50 8B 08 FF 91 80 00 00 00 8B F0");
+        auto release = hook::module_pattern(module, "8A 44 24 04 83 EC 64 53 33 DB 3A C3 56 74 ? E8");
+        static auto device = *end.get_first<IDirect3DDevice7**>(1);
+        static auto back = *unlock.get_first<IDirectDrawSurface7**>(10);
+        static HMODULE owner = nullptr;
+        GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+            reinterpret_cast<LPCWSTR>(&Overlay), &owner);
+        auto draw = [](SafetyHookContext&)
+        {
+            Mouse();
+            nativeDrawn = Flight::window && Overlay.Present(Flight::window, owner, *device);
+        };
+        auto surface = [](SafetyHookContext&)
+        {
+            if (!std::exchange(nativeDrawn, false) && Flight::window)
+                Overlay.Surface(Flight::window, owner, *back);
+        };
+        static auto sceneHook = safetyhook::create_mid(end.get_first(), draw);
+        static auto loadingHook = safetyhook::create_mid(loadingEnd.get_first(), draw);
+        static auto flipHook = safetyhook::create_mid(flip.get_first(), surface);
+        static auto loadingFlipHook = safetyhook::create_mid(loadingFlip.get_first(), surface);
+        static auto resetHook = safetyhook::create_mid(release.get_first(), [](SafetyHookContext&)
+        {
+            nativeDrawn = false;
+            Overlay.BeforeReset();
+        });
+    }
+
+    inline bool Message(HWND hwnd, UINT msg, WPARAM w, LPARAM l)
+    {
+        Flight::window = hwnd;
+        LRESULT result{};
+        if (Overlay.Message(hwnd, msg, w, l, result))
+        {
+            if (msg == WM_KEYUP || msg == WM_SYSKEYUP || msg == WM_KILLFOCUS)
+                Flight::Message(msg, w, l);
+            return true;
+        }
+        return Flight::Message(msg, w, l);
+    }
+
+    inline bool Fly()
+    {
+        if (!Gameplay[0] || Inset || ReplayPlayers > 0 || Demo)
+        {
+            Flight::Set(false);
+            return false;
+        }
+        // The viewport transposes the camera's Q12 basis. Its second column points down.
+        auto& m = scene->basis;
+        Vec eye{ float(scene->eye[0]), float(scene->eye[1]), float(scene->eye[2]) };
+        Vec forward{ m[0][2] / 4096.0f, m[1][2] / 4096.0f, m[2][2] / 4096.0f };
+        Vec up{ 0, -1, 0 };
+        using Clock = std::chrono::steady_clock;
+        static auto last = Clock::now();
+        auto now = Clock::now();
+        const float dt = std::chrono::duration<float>(now - std::exchange(last, now)).count();
+        if (!Flight::Update(Overlay.BlocksInput() ? 0.0f : dt, eye, forward, up))
+            return false;
+
+        auto right = forward.Cross(up).Normalized();
+        const auto pack = [](float v) { return static_cast<int16_t>(std::lround(v * 4096.0f)); };
+        const auto row = [&](int i, float r, float u, float f, float p)
+        {
+            m[i][0] = pack(r);
+            m[i][1] = pack(-u);
+            m[i][2] = pack(f);
+            scene->eye[i] = scene->translation[i] = std::lround(p);
+        };
+        row(0, right.x, up.x, forward.x, eye.x);
+        row(1, right.y, up.y, forward.y, eye.y);
+        row(2, right.z, up.z, forward.z, eye.z);
+        return true;
+    }
+#endif
+
     inline int __cdecl DrawWorld(uint16_t* viewport, int player)
     {
         const auto previous = std::exchange(DrawingPlayer, player);
+#ifdef ASI_OVERLAY
+        Scene original{};
+        if (player == 0)
+            original = *scene;
+        const bool changed = player == 0 && Fly();
+#endif
         const auto result = WorldHook.ccall<int>(viewport, player);
+#ifdef ASI_OVERLAY
+        if (changed)
+            *scene = original;
+#endif
         DrawingPlayer = previous;
         return result;
     }
@@ -55,6 +254,19 @@ export namespace THPS2Camera
             return factor;
         });
         AspectFov = aspectFov;
+#ifdef ASI_OVERLAY
+        Flight::UseOwnMouse();
+        InstallMenu(module);
+        Flight::maxSpeed = 10000.0f;
+        Flight::speed = 1000.0f;
+        scene = *hook::module_pattern(module, "8D 04 95 ? ? ? ? 50 E8 ? ? ? ? 8B 0C BD ? ? ? ? A1 ? ? ? ? 83 C4 0C 8B 51 0C").get_first<Scene*>(3);
+        static auto actions = *hook::module_pattern(module, "A1 ? ? ? ? 83 EC 08 B9 ? ? ? ? 53 56 33 DB 50 33 F6 66 89 1D ? ? ? ? 66 89 1D").get_first<uint16_t*>(23);
+        static auto mapped = safetyhook::create_mid(hook::module_pattern(module, "A0 ? ? ? ? B3 80 84 C3 74 05 E8 ? ? ? ? 84 1D ? ? ? ? 75 08").get_first(), [](SafetyHookContext&)
+        {
+            if (Overlay.BlocksInput() || Flight::BlocksGameInput())
+                actions[0] = 0;
+        });
+#endif
         auto copy = hook::module_pattern(module, "8B 81 A4 03 00 00 56 85 C0 57 0F 84 ? ? ? ? 83 B8 B8 30 00 00 05 75 ? A1");
         auto world = hook::module_pattern(module, "83 EC 54 53 55 6A 09 E8 ? ? ? ? 83 C4 04 BD 01 00 00 00 84 C0");
         auto replay = hook::module_pattern(module, "66 83 3D ? ? ? ? 00 7E 0F A0 ? ? ? ? 84 C0 75 06 B8 01 00 00 00 C3 33 C0 C3");
@@ -72,6 +284,22 @@ export namespace THPS2Camera
                 const auto mode = *reinterpret_cast<int*>(camera + 1284);
                 Gameplay[player] = (mode == 1 || mode == 2) && *reinterpret_cast<uintptr_t*>(camera + 932) &&
                     *reinterpret_cast<int*>(camera + 1036) == 12 && !*reinterpret_cast<uint16_t*>(camera + 1040);
+#ifdef ASI_OVERLAY
+                if (!player)
+                {
+                    const auto current = Gameplay[0] && ReplayPlayers <= 0 && !Demo ? *reinterpret_cast<uintptr_t*>(camera + 932) : 0;
+                    if (current != skater)
+                        pending.reset();
+                    skater = current;
+                    Move();
+                    playerPosition.reset();
+                    if (skater)
+                    {
+                        const auto p = Position(8);
+                        playerPosition = Vec{ p.x / 4096.0f, p.y / 4096.0f, p.z / 4096.0f };
+                    }
+                }
+#endif
             }
         });
         ProjectionHook = safetyhook::create_mid(projection.get_first(), [](SafetyHookContext& regs)
@@ -92,6 +320,12 @@ export namespace THPS2Camera
         DestroyHook = safetyhook::create_mid(destroy.get_first(), [](SafetyHookContext&)
         {
             Gameplay.fill(false);
+#ifdef ASI_OVERLAY
+            skater = 0;
+            playerPosition.reset();
+            pending.reset();
+            Flight::Set(false);
+#endif
         });
         WorldHook = safetyhook::create_inline(world.get_first(), DrawWorld);
     }

@@ -2178,6 +2178,10 @@ namespace THPS2DeferredClose
 
     inline LRESULT __stdcall WndProc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp)
     {
+#ifdef ASI_OVERLAY
+        if (THPS2Camera::Message(hwnd, msg, wp, lp))
+            return msg == WM_INPUT ? DefWindowProcA(hwnd, msg, wp, lp) : 0;
+#endif
         THPS2Pad::Input(msg);
         if (msg == WM_CLOSE && (launchDepth || pending))
         {
