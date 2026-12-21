@@ -249,6 +249,9 @@ export namespace FarCryWindow
         LRESULT result = 0;
         if (message != WM_NCDESTROY && OnMessage && OnMessage(window, message, wParam, lParam, result))
             return result;
+        // The game's procedure passes these to its system, which doesn't exist yet while the first device is made
+        if (Initializing && (message == WM_KEYDOWN || message == WM_MOUSEWHEEL))
+            return DefWindowProcW(window, message, wParam, lParam);
         if ((message == WM_SYSKEYDOWN || message == WM_SYSKEYUP) && wParam == VK_RETURN)
         {
             if (message == WM_SYSKEYDOWN && (lParam & (1u << 29)) && !(lParam & (1u << 30)))
