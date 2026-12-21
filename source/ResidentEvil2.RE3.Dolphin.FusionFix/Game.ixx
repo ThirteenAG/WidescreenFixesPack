@@ -53,6 +53,34 @@ namespace
         return (ptr[1] << 24) | (ptr[0] << 16) | 0 | 0;
     };
 
+    // Big-endian words in the emulated memory
+    uint32_t Word(const uint32_t* p)
+    {
+        return powerpc::swap32(*p);
+    }
+
+    void SetWord(uint32_t* p, uint32_t word)
+    {
+        *p = powerpc::swap32(word);
+    }
+
+    void SetCode(uint32_t* p, uint32_t instruction)
+    {
+        SetWord(p, instruction);
+        Dolphin::CodeChanged(p);
+    }
+
+    // The patched instruction of the door skip: when the original code is back (reset, loaded state) it is patched again
+    uint32_t* pDoorCheck = nullptr;
+    uint32_t nDoorValue = 0;
+
+    void SkipDoors(uint32_t* p, uint32_t instruction)
+    {
+        SetCode(p, instruction);
+        pDoorCheck = p;
+        nDoorValue = instruction;
+    }
+
     void FindGame(GameVersion gameVersion, uint32_t*& data, uint32_t*& memcheck, uint32_t& bytes)
     {
         using namespace powerpc;
@@ -107,33 +135,18 @@ namespace
             {
                 auto pattern = hook::pattern(Dolphin::GameMemoryStart, Dolphin::GameMemoryEnd, "94 21 ff f0 7c 08 02 a6 ? ? ? ? ? ? ? ? 38 60 00 01 ? ? ? ? 3c 60 ? ? 38 63 ? ? 80 ? ? ? 54 ? ? ? 28 ? 00 00");
                 if (!pattern.empty())
-                {
-                    injector::WriteMemory<uint32_t>(pattern.get(0).get<uint32_t>(0), blr(), true);
-                    Dolphin::MenuBarClearCache();
-                }
+                    SkipDoors(pattern.get(0).get<uint32_t>(0), 0x4E800020); // blr
             }
             else if (gameVersion == RE2)
             {
                 auto pattern = hook::pattern(Dolphin::GameMemoryStart, Dolphin::GameMemoryEnd, "28 00 00 00 ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? 54 00 03 9c 28 00 00 00 ? ? ? ? 38 00 ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? 48 00 ? ? 48 00");
                 if (pattern.size() >= 1)
                 {
-                    injector::WriteMemory<uint16_t>(pattern.get(0).get<uint16_t>(4), 0x0048, true); // beq -> b
-                    Dolphin::MenuBarClearCache();
+                    auto branch = pattern.get(0).get<uint32_t>(4);
+                    SkipDoors(branch, 0x48000000 | (Word(branch) & 0xFFFF)); // beq -> b
                 }
             }
         }
-    }
-
-
-    // Big-endian instruction words in the emulated memory
-    uint32_t Word(const uint32_t* p)
-    {
-        return powerpc::swap32(*p);
-    }
-
-    void SetWord(uint32_t* p, uint32_t word)
-    {
-        injector::WriteMemory<uint32_t>(p, powerpc::swap32(word), true);
     }
 
     // Sets the immediate of an addi/li when the instruction is the expected one (any target register with anyRegister)
@@ -142,7 +155,7 @@ namespace
         const uint32_t mask = anyRegister ? 0xFC1FFFFF : 0xFFFFFFFF;
         if ((Word(p) & mask) != (expected & mask))
             return false;
-        SetWord(p, (Word(p) & 0xFFFF0000) | uint16_t(value));
+        SetCode(p, (Word(p) & 0xFFFF0000) | uint16_t(value));
         return true;
     }
 
@@ -196,15 +209,13 @@ namespace
                 const uint16_t hi = swap16(*warning.get_first<uint16_t>(6));
                 const uint16_t lo = swap16(*warning.get_first<uint16_t>(10));
                 pStartupScreens = (uint32_t*)(((uint32_t(hi) << 16) + int32_t(int16_t(lo))) - Dolphin::ImageBase + Dolphin::GameMemoryStart);
-                Dolphin::MenuBarClearCache();
             }
             EndStartupScreen();
             if (!pStartupScreens || movie.empty())
                 return false;
             pIntroCheck = movie.get_first<uint32_t>(8);
-            SetWord(pIntroCheck, 0x60000000);
+            SetCode(pIntroCheck, 0x60000000);
             nIntroValue = Word(pIntroCheck);
-            Dolphin::MenuBarClearCache();
             return true;
         }
 
@@ -226,7 +237,7 @@ namespace
             if (!logoTime)
                 logoTime = SetImmediate(t + i, 0x3bc00078, 1, true);
             if (Word(t + i) == 0x54000630 && Word(t + i + 1) == 0x28000000 && Word(t + i + 2) == 0x40820030)
-                SetWord(t + i + 2, 0x48000030);
+                SetCode(t + i + 2, 0x48000030);
         }
         auto w = wait.get_first<uint32_t>(0);
         SetImmediate(w, 0x3860003c, 1);
@@ -242,7 +253,6 @@ namespace
             if (SetImmediate(w + i, 0x3920001e, 1))     // fade to black (li r9 only)
                 break;
         }
-        Dolphin::MenuBarClearCache();
         return true;
     }
 
@@ -265,6 +275,7 @@ namespace
             watch.introPatched = false;
             watch.previousDisc.fill(0);
             pStartupScreens = nullptr;
+            pDoorCheck = nullptr;
             Game::sPlayerHealth = nullptr;
             return;
         }
@@ -279,6 +290,7 @@ namespace
             watch.introPatched = false;
             watch.searchDelay = 0;
             pStartupScreens = nullptr;
+            pDoorCheck = nullptr;
             Game::sPlayerHealth = nullptr;
             if (!gameVersion)
             {
@@ -303,6 +315,11 @@ namespace
         // only when a game starts: until it is there, look for it once a second
         if (!bEnableDoorSkip && !bUnthrottleEmuDuringDoorSkip && !bLightSyncRGB)
             return;
+        if (pDoorCheck && Word(pDoorCheck) != nDoorValue)
+        {
+            pDoorCheck = nullptr;
+            watch.data = nullptr;
+        }
         if (watch.data == nullptr || !Dolphin::MemoryAddrValid(watch.data) || !Dolphin::MemoryAddrValid(watch.memcheck) || *watch.memcheck != watch.bytes)
         {
             watch.data = nullptr;
@@ -319,11 +336,14 @@ namespace
         {
             // The flag is a word in RE3 and the first byte of a word in RE2
             const uint32_t doorPhase = gameVersion == RE3 ? 1 : 0x01000000;
+            if (watch.data[0] != doorPhase)
+                return;
             while (Dolphin::MemoryAddrValid(watch.data) && watch.data[0] == doorPhase)
             {
-                Dolphin::SetIsThrottlerTempDisabled(true);
+                Dolphin::SetSpeedLimitDisabled(true);
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
+            Dolphin::SetSpeedLimitDisabled(false);
         }
     }
 
@@ -334,6 +354,7 @@ namespace
         __try
         {
             Update(watch);
+            Dolphin::UpdateChangedCode();
         }
         __except ((GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION) ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH)
         {
