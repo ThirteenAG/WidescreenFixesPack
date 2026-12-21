@@ -6,6 +6,7 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/WindowCursor.hpp"
 #include "overlay/Overlay.hpp"
+#include "overlay/DebugPage.hpp"
 
 export module DeveloperOverlay;
 import ComVars;
@@ -14,9 +15,111 @@ import Display;
 import Camera;
 import Hud;
 import NativeMenu;
+import FrameRate;
 
 #pragma comment(lib, "comctl32.lib")
 #pragma comment(lib, "version.lib")
+
+// Debug tools: the free camera and the debug menu. The mission camera keeps its position, view direction and the
+// view, frustum and culling data built from them in one block of the renderer. The scene is drawn from that block,
+// and its view is handed to Direct3D at the end of the scene. While the camera flies, the flown camera is built into
+// the block with the game's own camera setter when the scene starts, and the game's block comes back when the scene
+// ends, so the game's logic and its mouse picking never see the flown camera.
+namespace ParadiseDebug
+{
+    using asi_debug::Vector;
+
+    constexpr size_t CameraOffset = 60;         // the camera in the renderer
+    constexpr size_t CameraSize = 472;
+    constexpr size_t ListStart = 236, ListEnd = 264; // a container the camera owns: never copied
+
+    SafetyHookMid ApplyHook, RestoreHook;
+    uint8_t** Renderer = nullptr;
+    uint8_t* Mission = nullptr;                 // nonzero while a mission scene is drawn
+    void(__thiscall* LookFrom)(uint8_t*, const float*, const float*) = nullptr;
+    uint8_t Saved[CameraSize]{};
+    uint8_t* SavedCamera = nullptr;
+    bool Drawn = false;                         // a mission scene was drawn since the last frame was shown
+
+    uint8_t* Camera()
+    {
+        const auto renderer = *Renderer;
+        return renderer ? renderer + CameraOffset : nullptr;
+    }
+
+    void Copy(uint8_t* to, const uint8_t* from)
+    {
+        std::memcpy(to, from, ListStart);
+        std::memcpy(to + ListEnd, from + ListEnd, CameraSize - ListEnd);
+    }
+
+    // The scene starts: the flown camera into the block
+    void Apply()
+    {
+        static LARGE_INTEGER frequency{}, last{};
+        LARGE_INTEGER now{};
+        if (!frequency.QuadPart)
+            QueryPerformanceFrequency(&frequency);
+        QueryPerformanceCounter(&now);
+        const float dt = last.QuadPart ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+        last = now;
+
+        const auto camera = Camera();
+        if (!camera || !*Mission)
+            return;
+        Drawn = true;
+        const auto* position = reinterpret_cast<const float*>(camera);
+        const auto* forward = reinterpret_cast<const float*>(camera + 12);
+        Vector eye{ position[0], position[1], position[2] };
+        Vector f{ forward[0], forward[1], forward[2] };
+        Vector up{ 0, 0, 1 };
+        if (!asi_debug::FreeCamera::Update(dt, eye, f, up))
+            return;
+
+        Copy(Saved, camera);
+        SavedCamera = camera;
+        const float at[3]{ eye.x, eye.y, eye.z };
+        const auto n = f.Normalized();
+        const float direction[3]{ n.x, n.y, n.z };
+        LookFrom(camera, at, direction);
+    }
+
+    // The scene ends, after the view went to Direct3D: the game's block back, its view to be handed over again
+    void Restore()
+    {
+        const auto camera = SavedCamera;
+        SavedCamera = nullptr;
+        if (!camera || camera != Camera())
+            return;
+        Copy(camera, Saved);
+        camera[208] = 1;
+    }
+
+    // A frame is shown: without a mission scene (menus, loading) the camera stops flying and the game gets its input
+    void Frame()
+    {
+        if (!Drawn && asi_debug::FreeCamera::Active())
+            asi_debug::FreeCamera::Set(false);
+        Drawn = false;
+    }
+
+    void Install()
+    {
+        auto apply = hook::pattern("8B 0D ? ? ? ? E8 ? ? ? ? 38 1D ? ? ? ? 0F 84");
+        Renderer = *apply.get_first<uint8_t**>(2);
+        Mission = *apply.get_first<uint8_t*>(13);
+        ApplyHook = safetyhook::create_mid(apply.get_first(), [](SafetyHookContext&) { Apply(); });
+        auto restore = hook::pattern("8B 0D ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? 8B 08 50 FF 51 18");
+        RestoreHook = safetyhook::create_mid(restore.get_first(11), [](SafetyHookContext&) { Restore(); });
+        LookFrom = reinterpret_cast<decltype(LookFrom)>(hook::get_pattern("55 8B EC 83 EC 0C 8B 45 08 56 8B F1 C7 86 E4 00 00 00 01 00 00 00 8B 08 89 0E"));
+
+        asi_debug::Menu::SetSpeed({ []() { return ParadiseFrameRate::Speed.load(); },
+            [](float speed) { ParadiseFrameRate::Speed = std::clamp(speed, 0.1f, 4.0f); } });
+        asi_debug::FreeCamera::speed = 10.0f;
+        asi_debug::FreeCamera::maxSpeed = 100.0f;
+        asi_debug::AddMenuPage();
+    }
+}
 
 export namespace ParadiseOverlay
 {
@@ -125,6 +228,11 @@ export namespace ParadiseOverlay
         LRESULT result = 0;
         if (Overlay.Message(window, message, wParam, lParam, result))
             return result;
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+                return 0;
+        }
         return DefSubclassProc(window, message, wParam, lParam);
     }
 
@@ -153,8 +261,17 @@ export namespace ParadiseOverlay
             if (down && !HotkeyDown && Overlay.Available())
                 Overlay.SetOpen(!Overlay.IsOpen());
             HotkeyDown = down;
+
+            // Ctrl+B from the game's keyboard, when its exclusive keyboard keeps the key from Windows
+            static bool cameraKey = false;
+            const bool b = window && GetForegroundWindow() == window && ctrl && GameKey(0x30) && !(GetAsyncKeyState('B') & 0x8000);
+            if (b && !cameraKey && !Overlay.IsOpen())
+                asi_debug::FreeCamera::Toggle();
+            cameraKey = b;
+            asi_debug::FreeCamera::window = window;
+            ParadiseDebug::Frame();
         }
-        Suspend(Overlay.BlocksInput());
+        Suspend(Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput());
         CursorConfinement::Suspend(Overlay.BlocksInput());
     }
 
@@ -261,5 +378,7 @@ export namespace ParadiseOverlay
 
         ParadiseDisplay::OnFrame = Frame;
         ParadiseDisplay::OnWindow = Attach;
+        if constexpr (WFP::DeveloperOverlay)
+            ParadiseDebug::Install();
     }
 }

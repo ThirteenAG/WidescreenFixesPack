@@ -20,6 +20,7 @@ export namespace ParadiseFrameRate
     inline int64_t lastTick = 0;
     inline double time = 0.0;
     inline std::atomic<int> limit{ 60 };
+    inline std::atomic<float> Speed{ 1.0f };  // game speed from the debug menu
     inline HWND window = nullptr;
 
     inline void __cdecl Clock()
@@ -30,7 +31,10 @@ export namespace ParadiseFrameRate
             // The game sets its clock back to 0 when it calibrates; keep counting from there
             if (*game_time == 0.0f)
                 time = 0.0;
-            time += double(now - lastTick) / double(FrameLimit::Frequency());
+            double step = double(now - lastTick) / double(FrameLimit::Frequency());
+            if constexpr (WFP::DeveloperOverlay)
+                step *= Speed.load(std::memory_order_relaxed);
+            time += step;
             *game_time = float(time);
         }
         lastTick = now;
