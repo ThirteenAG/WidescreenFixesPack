@@ -5,6 +5,10 @@
 #include <cstdio>
 #include <psputility_sysparam.h>
 #include "../Shared/Console/PortableCfg.hpp"
+#include "../Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "../Shared/Console/Debug/PortableView.hpp"
+#endif
 extern "C" { PSP_MODULE_INFO("TheWarriors.FusionFix", PSP_MODULE_USER, 2, 0); }
 namespace {
 using namespace console::portable;
@@ -14,6 +18,9 @@ inline uintptr_t Required(const char* signature, int offset = 0)
     return address;
 }
 #include "Display.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Hud.hpp"
 #include "Movie.hpp"
 struct Options { bool skipIntro, dualAnalog, fps60, unthrottle; } options;
@@ -72,6 +79,10 @@ bool HostRightStick(uint8_t& x, uint8_t& y)
 }
 int Input(uintptr_t object, int controller) {
     const int result = input.call<int>(object, controller);
+#ifdef WFP_CONSOLE_DEBUG
+    if (Debug::sample(object, controller)) return 128;
+    if (!options.dualAnalog) return result;
+#endif
     SceCtrlData pad{};
     uint8_t x = 128, y = 128;
     if (sceCtrlPeekBufferPositive(&pad, 1) > 0) {
@@ -158,6 +169,15 @@ int Install() {
             return -1;
         }
     }
+#ifdef WFP_CONSOLE_DEBUG
+    if (!Debug::install())
+    {
+        PatchNotice(unsupported[textLanguage]);
+        return -1;
+    }
+    if (!options.dualAnalog)
+        input = safetymips::create_inline(Required("21 10 51 00 ? ? ? ? 1C 00 50 A4", -0x30C), Input);
+#endif
     if (options.skipIntro) {
         const auto intro = Required("10 00 A5 27 ? ? ? ? ? ? ? ? ? ? ? ? 21 28 00 00");
         for (unsigned offset : {12u, 28u, 44u}) injector::MakeNOP(intro + offset);
