@@ -20,6 +20,58 @@ namespace
     asi_overlay::D3D9Overlay Overlay;
 #ifdef ASI_OVERLAY
     std::atomic<unsigned> RenderFrame{ 1 };
+
+    std::atomic<int> DriveRequest{ 0 };
+    std::atomic<int> DriveMode{ 0 };
+
+    void ResumeDriving(void* player, uintptr_t stop, uintptr_t setMode)
+    {
+        // Autopilot takes the player in edi. Input mode takes it in eax.
+        __asm
+        {
+            mov edi, player
+            call stop
+            mov eax, player
+            push 2
+            call setMode
+        }
+    }
+
+    void InitAutoDrive()
+    {
+        static auto players = *hook::pattern("8B 04 B5 ? ? ? ? 8B 80 34 05 00 00 85 C0 74 14").get_first<uint8_t**>(3);
+        static auto start = reinterpret_cast<void(__stdcall*)(void*)>(injector::GetBranchDestination(
+            hook::pattern("83 C4 24 56 E8 ? ? ? ? 6A 00 6A 12 56 E8").get_first(4)).as_int());
+        static auto stop = injector::GetBranchDestination(
+            hook::pattern("8B FE E8 ? ? ? ? EB 38 8B FE E8 ? ? ? ? EB 2F").get_first(2)).as_int();
+        static auto setMode = injector::GetBranchDestination(
+            hook::pattern("53 8B C6 E8 ? ? ? ? 8B 46 04 89 58 18 8B BE 90 01 00 00").get_first(3)).as_int();
+
+        WFP::onGameProcessEvent() += []()
+        {
+            auto requested = DriveRequest.exchange(0);
+            auto player = nGameState == GameStateRacing ? *players : nullptr;
+            if (!player || GameFlowManager::IsPaused())
+            {
+                DriveMode = 0;
+                return;
+            }
+
+            auto car = reinterpret_cast<uint8_t**>(player)[1];
+            if (!car || *reinterpret_cast<int*>(player + 0x278) != 2)
+            {
+                DriveMode = 0;
+                return;
+            }
+
+            auto mode = reinterpret_cast<int*>(car + 0x24);
+            if (requested == 3 && *mode == 1)
+                start(player);
+            else if (requested == 1 && *mode == 3)
+                ResumeDriving(player, stop, setMode);
+            DriveMode = *mode;
+        };
+    }
 #endif
 
     HMODULE ThisModule()
@@ -131,8 +183,16 @@ public:
         WFP::onInitEvent() += []()
         {
 #ifdef ASI_OVERLAY
+            InitAutoDrive();
             asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui)
             {
+                int mode = DriveMode.load();
+                if ((mode == 1 || mode == 3) && ui.Section("Driving"))
+                {
+                    bool automatic = mode == 3;
+                    if (ui.Toggle("Auto drive", automatic, "Hand the car to the game or resume manual control."))
+                        DriveRequest = automatic ? 3 : 1;
+                }
                 asi_debug::DrawMenu(ui);
                 if (ui.Section("Vehicle") && ui.Button("Reset car to road", "Uses the game's reset action while driving.", "Reset"))
                     DeveloperOverlay::ResetRequested = true;
