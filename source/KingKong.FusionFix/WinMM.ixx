@@ -8,6 +8,7 @@ export module WinMM;
 import ComVars;
 import Xidi;
 import Pad;
+import DeveloperOverlay;
 
 decltype(&joyGetNumDevs) joyGetNumDevsOriginal = nullptr;
 UINT WINAPI joyGetNumDevsHook()
@@ -29,6 +30,14 @@ decltype(&joyGetPosEx) joyGetPosExOriginal = nullptr;
 MMRESULT WINAPI joyGetPosExHook(UINT uJoyID, LPJOYINFOEX pji)
 {
     auto ret = joyGetPosExOriginal(uJoyID, pji);
+    // Debug builds: a centred pad while the overlay or the free camera has the input
+    if (ret == JOYERR_NOERROR && pji && KongOverlay::BlocksGameInput())
+    {
+        pji->dwXpos = pji->dwYpos = pji->dwZpos = pji->dwRpos = pji->dwUpos = pji->dwVpos = 0x8000;
+        pji->dwButtons = 0;
+        pji->dwButtonNumber = 0;
+        pji->dwPOV = JOY_POVCENTERED;
+    }
     constexpr DWORD GAMEPAD_DEADZONE = 10;
     constexpr DWORD centerX = 0x8000;
     constexpr DWORD centerY = 0x8000;
