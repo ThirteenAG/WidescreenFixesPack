@@ -6,6 +6,7 @@ module;
 #include "Shared/Overlay/D3D9UpdateNotice.hpp"
 #include "FixSettings.hpp"
 #include "Shared/D3D9Options.hpp"
+#include "overlay/Debug.hpp"
 
 export module Window;
 import ComVars;
@@ -94,6 +95,12 @@ export namespace LARushWindow
         LRESULT result = 0;
         if (LARushOverlay::Message(window, message, wParam, lParam, result))
             return result;
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            asi_debug::FreeCamera::window = window;
+            if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+                return 0;
+        }
         return DefSubclassProc(window, message, wParam, lParam);
     }
 

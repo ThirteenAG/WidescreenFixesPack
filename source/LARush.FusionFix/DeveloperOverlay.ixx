@@ -3,6 +3,7 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/PadInput.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 
 export module DeveloperOverlay;
 import ComVars;
@@ -23,7 +24,7 @@ export namespace LARushOverlay
     inline int __cdecl Input(int player, uint8_t* state)
     {
         const int result = InputHook.ccall<int>(player, state);
-        if (state && Overlay.BlocksInput())
+        if (state && (Overlay.BlocksInput() || (WFP::DeveloperOverlay && asi_debug::FreeCamera::BlocksGameInput())))
             std::memset(state, 0, 36); // Preserve the native device-present byte.
         return result;
     }
@@ -76,6 +77,27 @@ export namespace LARushOverlay
         return asi_settings::text::Narrow(value);
     }
 
+    // The game runs with the FPU and SSE rounding toward zero; the C runtime's number parsing in the overlay expects
+    // round to nearest (Debug builds assert on anything else)
+    struct NearestRounding
+    {
+        unsigned int csr = _mm_getcsr();
+        unsigned int control = 0;
+        NearestRounding()
+        {
+            _controlfp_s(&control, 0, 0);
+            unsigned int ignored = 0;
+            _controlfp_s(&ignored, _RC_NEAR, _MCW_RC);
+            _mm_setcsr(csr & ~0x6000u);
+        }
+        ~NearestRounding()
+        {
+            unsigned int ignored = 0;
+            _controlfp_s(&ignored, control & _MCW_RC, _MCW_RC);
+            _mm_setcsr(csr);
+        }
+    };
+
     inline bool Message(HWND window, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& result)
     {
         if constexpr (!WFP::DeveloperOverlay)
@@ -87,6 +109,7 @@ export namespace LARushOverlay
             result = 0;
             return true;
         }
+        NearestRounding rounding;
         return Overlay.Message(window, message, wParam, lParam, result);
     }
 
@@ -138,7 +161,10 @@ export namespace LARushOverlay
         Keyboard(window);
         CurrentDevice = device;
         if constexpr (WFP::DeveloperOverlay)
+        {
+            NearestRounding rounding;
             Overlay.Present(device, ThisModule());
+        }
         XINPUT_STATE state{};
         DWORD slot = 0;
         const bool present = PadInput::Read(state, slot);
