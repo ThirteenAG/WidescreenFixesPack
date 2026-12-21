@@ -1,6 +1,10 @@
 #include "../Shared/Console/PatchNotice.hpp"
 #include "../Shared/Console/PSP.hpp"
 #include "Sites.hpp"
+#include "../Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "../Shared/Console/Debug/PortableMatrix.hpp"
+#endif
 #include "../Shared/Console/PortableCfg.hpp"
 #include "../Shared/Console/Text.hpp"
 #include "../Shared/Console/PadButtonArtwork.hpp"
@@ -86,6 +90,16 @@ console::Point RightInput(const SceCtrlData& pad)
 }
 int Sample(SceCtrlData* samples, int count) {
     const int result = sceCtrlPeekBufferPositive(samples, count);
+#ifdef WFP_CONSOLE_DEBUG
+    if (portable_view::sample()) {
+        for (int i = 0; samples && i < std::min(result, count); ++i) {
+            samples[i].Buttons = 0;
+            samples[i].Lx = samples[i].Ly = samples[i].Rsrv[0] = samples[i].Rsrv[1] = 128;
+        }
+        rightStick = leftStick = {};
+        return result;
+    }
+#endif
     if (result > 0 && samples) {
         NativeMenu::Input(samples, std::min(result, count));
         const auto& pad = samples[0];
@@ -148,6 +162,9 @@ int ClearEvent(SceUID event, u32 bits) { Unthrottle(false); return sceKernelClea
 #include "Hud.hpp"
 #include "HudInstall.hpp"
 #include "Cinematics.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "PadIcons.hpp"
 #include "FrameRate.hpp"
 // Read on the plugin's own thread, before Install (which can also run inside the
@@ -305,11 +322,21 @@ int Install() {
     projection = safetymips::create_mid(sites::Projection(), [](SafetyMipsContext& regs)
     {
         Cinematics::Camera(regs);
+#ifdef WFP_CONSOLE_DEBUG
+        if (portable_view::pointer(regs.s0, 204) == Cinematics::multiplexor) {
+            BravoDebug::lens = 2 * float(regs.f12);
+            const auto pose = portable_view::flight();
+            if (pose && pose->fov >= 1 && pose->fov <= 120) regs.f12 = pose->fov * 0.5f;
+        }
+#endif
     }, projectionOptions);
     movie.fun = injector::MakeCALL(sites::Movie(), Movie).get();
     ColorGrading::Install();
     Hud::Install();
     Cinematics::Install();
+#ifdef WFP_CONSOLE_DEBUG
+    if (!BravoDebug::install()) PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
+#endif
     NativeMenu::Install();
     PadIcons::Install();
     Startup::Install();
@@ -410,3 +437,4 @@ extern "C" int module_start(SceSize, void*) {
     injector::MakeCALL(sites::ptr_880438C(), StartModule);
     return Finish();
 }
+
