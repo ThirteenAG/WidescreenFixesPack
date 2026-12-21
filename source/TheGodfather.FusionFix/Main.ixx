@@ -31,6 +31,7 @@ import Overlay;
 import ControllerIcons;
 import VideoModes;
 import Paths;
+import DebugMenu;
 
 class Main
 {
@@ -56,6 +57,8 @@ public:
             GodfatherMovies::Init();
             GodfatherOverlay::Install();
             GodfatherCamera::Init();
+            if constexpr (WFP::DeveloperOverlay)
+                GodfatherDebug::Init();
             GodfatherIcons::Init();
             GodfatherControllerCamera::Init();
             GodfatherVibration::Init();

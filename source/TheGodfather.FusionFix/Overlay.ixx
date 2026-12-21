@@ -5,6 +5,7 @@ module;
 #include "FixSettings.hpp"
 #include <atomic>
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -71,7 +72,14 @@ export namespace GodfatherOverlay
             result = message == WM_INPUT ? DefWindowProcA(window, message, wParam, lParam) : 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     void Keyboard(HWND window)
@@ -97,7 +105,7 @@ export namespace GodfatherOverlay
 
     bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     void Draw(IDirect3DDevice9* device)
@@ -189,7 +197,8 @@ export namespace GodfatherOverlay
             return;
         if (Read<int>(event, 8) >= 2)
         {
-            MouseEvent(event);
+            if (Overlay.BlocksInput())
+                MouseEvent(event);
             context.eip = reinterpret_cast<uintptr_t>(nextEvent);
         }
     }
@@ -222,6 +231,7 @@ export namespace GodfatherOverlay
             (void)inputHook.enable();
             (void)eventsHook.enable();
             (void)pcHook.enable();
+            asi_debug::AddMenuPage();
         }
         GodfatherInput::blocked = BlocksInput;
         GodfatherWindow::blocksInput = BlocksInput;
@@ -245,6 +255,7 @@ export namespace GodfatherOverlay
             if (frame)
                 frame(device);
             Keyboard(GodfatherWindow::window);
+            asi_debug::FreeCamera::window = GodfatherWindow::window;
             Draw(device);
             CursorConfinement::SetEnabled(GodfatherWindow::confineCursor.load(std::memory_order_relaxed) && !BlocksInput());
         };
