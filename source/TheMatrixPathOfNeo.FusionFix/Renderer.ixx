@@ -11,11 +11,16 @@ module;
 #include "Shared/PadInput.hpp"
 #include "Shared/WindowCursor.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 #include "rawinput.hpp"
 
 #pragma comment(lib, "version.lib")
 
 // Cursor confinement and the developer overlay on the game's device.
+//
+// Free camera (Ctrl+B, Debug builds): every frame the render camera (the global current camera) gets its view matrix
+// (+568, world to view, row vectors, translation in row 3) and its position (+636) before the frustum is built from
+// them. While flying both are replaced there, so the frustum, the projection and the draws all use the free camera.
 
 export module Renderer;
 
@@ -69,7 +74,107 @@ export namespace NeoRenderer
 
     inline bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
+    }
+
+    namespace Debug
+    {
+        using asi_debug::Vector;
+
+        inline SafetyHookInline FrustumHook;
+        inline uintptr_t* RenderCamera = nullptr;
+        constexpr uint32_t CameraView = 568;
+        constexpr uint32_t CameraPosition = 636;
+
+        // The game's own pose, put back after the frame so its camera code never sees the free camera
+        struct Saved
+        {
+            uintptr_t camera = 0;
+            float view[16]{};
+            Vector position;
+        };
+        inline Saved Game;
+
+        inline int __cdecl BuildFrustum(uintptr_t camera)
+        {
+            if (camera && camera == *RenderCamera)
+            {
+                static LARGE_INTEGER frequency{}, last{};
+                LARGE_INTEGER now{};
+                if (!frequency.QuadPart)
+                    QueryPerformanceFrequency(&frequency);
+                QueryPerformanceCounter(&now);
+                const float dt = last.QuadPart && !Overlay.BlocksInput() ? float(double(now.QuadPart - last.QuadPart) / double(frequency.QuadPart)) : 0.0f;
+                last = now;
+
+                // The view's axes are the columns of the rotation; the camera looks down -z
+                auto m = reinterpret_cast<float*>(camera + CameraView);
+                auto& eye = *reinterpret_cast<Vector*>(camera + CameraPosition);
+                if (Game.camera == camera)
+                {
+                    std::copy(std::begin(Game.view), std::end(Game.view), m);
+                    eye = Game.position;
+                }
+                Vector position = eye;
+                Vector forward{ -m[2], -m[6], -m[10] };
+                Vector up{ 0, 1, 0 };
+                if (asi_debug::FreeCamera::Update(dt, position, forward, up))
+                {
+                    if (Game.camera != camera)
+                    {
+                        std::copy(m, m + 16, Game.view);
+                        Game.position = eye;
+                        Game.camera = camera;
+                    }
+                    const auto right = forward.Cross(up).Normalized();
+                    const float view[16]{ right.x, up.x, -forward.x, 0, right.y, up.y, -forward.y, 0, right.z, up.z, -forward.z, 0,
+                        -right.Dot(position), -up.Dot(position), forward.Dot(position), 1 };
+                    std::copy(std::begin(view), std::end(view), m);
+                    eye = position;
+                }
+                else
+                    Game.camera = 0;
+            }
+            return FrustumHook.ccall<int>(camera);
+        }
+
+        // Game speed scales the clock the frame pacing measures with: the game runs fixed steps and waits for each in
+        // real time, so a slower game also draws fewer frames
+        inline double* ClockFrequency = nullptr;
+        inline float Speed = 1.0f;
+
+        inline void SetSpeed(float speed)
+        {
+            LARGE_INTEGER frequency{};
+            QueryPerformanceFrequency(&frequency);
+            Speed = std::clamp(speed, 0.25f, 4.0f);
+            *ClockFrequency = double(frequency.QuadPart) / Speed;
+        }
+
+        // After the frame's draws
+        inline void Restore()
+        {
+            if (!Game.camera)
+                return;
+            if (Game.camera == *RenderCamera)
+            {
+                std::copy(std::begin(Game.view), std::end(Game.view), reinterpret_cast<float*>(Game.camera + CameraView));
+                *reinterpret_cast<Vector*>(Game.camera + CameraPosition) = Game.position;
+            }
+            Game.camera = 0;
+        }
+
+        inline void Install()
+        {
+            ClockFrequency = *hook::get_pattern<double*>("FF 15 ? ? ? ? DF 6C 24 04 56 DD 1D ? ? ? ? FF 15", 13);
+            asi_debug::Menu::SetSpeed({ []() { return Speed; }, SetSpeed });
+            RenderCamera = *hook::get_pattern<uintptr_t*>("8B 0D ? ? ? ? 51 E8 ? ? ? ? A1 ? ? ? ? D9 80 8C 00 00 00", 2);
+            FrustumHook = safetyhook::create_inline(hook::get_pattern("83 EC 40 53 55 56 8B 74 24 50 D9 86 84 00 00 00 33 C9 D8 0D ? ? ? ? 8D 86 A4 01 00 00"), BuildFrustum);
+            asi_debug::FreeCamera::rightHanded = true;
+            asi_debug::FreeCamera::speed = 200.0f;
+            asi_debug::FreeCamera::maxSpeed = 3000.0f;
+            asi_debug::AddMenuPage();
+        }
     }
 
     // Window messages reach the overlay first; the hotkey itself is read at the frame boundary because the game's
@@ -89,7 +194,14 @@ export namespace NeoRenderer
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     inline void Keyboard(HWND window)
@@ -259,7 +371,9 @@ export namespace NeoRenderer
             });
             return true;
         }();
+        Debug::Restore();
         Keyboard(window);
+        asi_debug::FreeCamera::window = window;
         CurrentDevice = device;
         Overlay.Present(device, ThisModule());
         UpdateOverlayPad();
@@ -345,6 +459,9 @@ export namespace NeoRenderer
         }
         if constexpr (WFP::DeveloperOverlay)
         {
+            // The free camera turns with the game's own mouse sample
+            if (focused && asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+                asi_debug::FreeCamera::AddMouse(mouse.lX, mouse.lY);
             if (BlocksInput())
                 mouse = {};
         }
@@ -454,5 +571,6 @@ export namespace NeoRenderer
             return;
         auto controller = hook::pattern("53 55 8B D9 8B 43 08 56 33 ED 85 C0 57 0F 84 ? ? ? ? 8B 08 50 FF 51 64");
         ControllerStateHook = safetyhook::create_inline(controller.get_first(), ControllerState);
+        Debug::Install();
     }
 }
