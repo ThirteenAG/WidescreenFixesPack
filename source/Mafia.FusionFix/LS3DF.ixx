@@ -90,6 +90,10 @@ double CameraHalfAngle(uintptr_t camera, double angle)
         }
         corrected = std::clamp(corrected * gameplayFovFactor, 0.005, std::numbers::pi * (75.0 / 180.0));
     }
+#ifdef ASI_OVERLAY
+    if (camera == GameplayCamera)
+        MafiaOverlay::Debug::GameDegrees = float(std::atan(std::tan(corrected) / GetCameraFovScale()) * (360.0 / std::numbers::pi));
+#endif
     return corrected;
 }
 

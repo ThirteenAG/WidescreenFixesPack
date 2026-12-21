@@ -1,12 +1,12 @@
 module;
 
 #include <stdafx.h>
-#include <d3d9.h>
+#include <minidx8/d3d8.h>
 #include "FixSettings.hpp"
 #include <mutex>
 #include <numbers>
 #include <optional>
-#include "overlay/OverlayD3D9.hpp"
+#include "overlay/OverlayD3D8.hpp"
 #include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
@@ -16,14 +16,14 @@ export module DeveloperOverlay;
 import ComVars;
 import FrameRate;
 
-// Ctrl+F10 overlay on the Direct3D 9 device (d3d8to9)
+// Ctrl+F10 overlay on the game's Direct3D 8 device
 export namespace MafiaOverlay
 {
-    asi_overlay::D3D9Overlay Overlay;
-    IDirect3DDevice9* CurrentDevice = nullptr;
-    SafetyHookInline ResetHook, PresentHook, SwapChainHook;
-    thread_local bool Presenting = false;
-    LONG HotkeyDown = 0, HotkeyRequested = 0;
+    asi_overlay::D3D8Overlay Overlay;
+    IDirect3DDevice8* CurrentDevice = nullptr;
+#ifdef ASI_OVERLAY
+    SafetyHookInline PresentHook;
+#endif
 
     HMODULE ThisModule()
     {
@@ -49,28 +49,10 @@ export namespace MafiaOverlay
         return asi_settings::text::Narrow(value);
     }
 
-    HRESULT WINAPI Reset(IDirect3DDevice9* device, D3DPRESENT_PARAMETERS* parameters)
-    {
-        if (device == CurrentDevice)
-            Overlay.BeforeReset();
-        return ResetHook.unsafe_stdcall<HRESULT>(device, parameters);
-    }
-
     bool Message(HWND window, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& result)
     {
         if constexpr (!WFP::DeveloperOverlay)
             return false;
-        if ((message == WM_KEYDOWN || message == WM_SYSKEYDOWN || message == WM_KEYUP || message == WM_SYSKEYUP) &&
-            wParam == VK_F10 && ((GetAsyncKeyState(VK_CONTROL) & 0x8000) || HotkeyDown))
-        {
-            if (message == WM_KEYUP || message == WM_SYSKEYUP)
-                InterlockedExchange(&HotkeyDown, 0);
-            else if (!(lParam & (1u << 30)) && GetForegroundWindow() == window &&
-                !InterlockedCompareExchange(&HotkeyDown, 1, 0))
-                InterlockedExchange(&HotkeyRequested, 1);
-            result = 0;
-            return true;
-        }
 #ifdef ASI_OVERLAY
         if (Overlay.Message(window, message, wParam, lParam, result))
             return true;
@@ -83,29 +65,14 @@ export namespace MafiaOverlay
 #endif
     }
 
-    void Keyboard(HWND window)
-    {
-        const bool down = window && GetForegroundWindow() == window &&
-            (GetAsyncKeyState(VK_CONTROL) & 0x8000) && (GetAsyncKeyState(VK_F10) & 0x8000);
-        if (down)
-        {
-            if (!InterlockedCompareExchange(&HotkeyDown, 1, 0))
-                InterlockedExchange(&HotkeyRequested, 1);
-        }
-        else
-            InterlockedExchange(&HotkeyDown, 0);
-        if (InterlockedExchange(&HotkeyRequested, 0) && window && GetForegroundWindow() == window)
-            Overlay.SetOpen(!Overlay.IsOpen());
-        asi_debug::FreeCamera::window = window;
-    }
-
     // The overlay or the free camera has the keyboard, mouse and pad
     bool BlocksInput()
     {
         return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
-    void Draw(IDirect3DDevice9* device)
+#ifdef ASI_OVERLAY
+    void Draw(IDirect3DDevice8* device, const RECT* source)
     {
         if (!device)
             return;
@@ -116,10 +83,10 @@ export namespace MafiaOverlay
                 static const auto buildTime = BuildTime();
                 ui.Value("Version", rsc_ProductVersion);
                 ui.Value("BuildTimeUtc", buildTime.c_str());
-                ui.Value("Graphics API", "Direct3D 8 / 9");
-                ui.Value("Frame rate", std::to_string(static_cast<int>(std::lround(GetFrameRate()))));
-                IDirect3DSurface9* surface = nullptr;
-                if (CurrentDevice && SUCCEEDED(CurrentDevice->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &surface)))
+                ui.Value("Graphics API", "Direct3D 8");
+                ui.Value("Frame rate", std::to_string(static_cast<int>(std::lround(GetFrameRate()))) + " fps");
+                IDirect3DSurface8* surface = nullptr;
+                if (CurrentDevice && SUCCEEDED(CurrentDevice->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &surface)))
                 {
                     D3DSURFACE_DESC desc{};
                     surface->GetDesc(&desc);
@@ -131,51 +98,28 @@ export namespace MafiaOverlay
         }();
         CurrentDevice = device;
         if constexpr (WFP::DeveloperOverlay)
-            Overlay.Present(device, ThisModule());
+            Overlay.Present(device, ThisModule(), source);
     }
 
-    HRESULT WINAPI Present(IDirect3DDevice9* device, const RECT* source, const RECT* destination, HWND window, const RGNDATA* dirty)
+    HRESULT WINAPI Present(IDirect3DDevice8* device, const RECT* source, const RECT* destination, HWND window, const RGNDATA* dirty)
     {
         if (device == CurrentDevice)
-            Draw(device);
-        const bool previous = std::exchange(Presenting, true);
-        const auto result = PresentHook.unsafe_stdcall<HRESULT>(device, source, destination, window, dirty);
-        Presenting = previous;
-        return result;
+            Draw(device, source);
+        return PresentHook.unsafe_stdcall<HRESULT>(device, source, destination, window, dirty);
     }
+#endif
 
-    HRESULT WINAPI SwapChainPresent(IDirect3DSwapChain9* chain, const RECT* source, const RECT* destination,
-        HWND window, const RGNDATA* dirty, DWORD flags)
+    void Attach(void* graphics, HWND window)
     {
-        IDirect3DDevice9* device = nullptr;
-        if (!Presenting && SUCCEEDED(chain->GetDevice(&device)))
+#ifdef ASI_OVERLAY
+        asi_debug::FreeCamera::window = window;
+        CurrentDevice = static_cast<IDirect3DDevice8*>(graphics);
+        if (CurrentDevice && !PresentHook)
         {
-            if (device == CurrentDevice)
-                Draw(device);
-            device->Release();
+            auto table = *reinterpret_cast<void***>(CurrentDevice);
+            PresentHook = safetyhook::create_inline(table[15], Present);
         }
-        return SwapChainHook.unsafe_stdcall<HRESULT>(chain, source, destination, window, dirty, flags);
-    }
-
-    void Attach(IDirect3DDevice9* device)
-    {
-        if (!device)
-            return;
-        if (PresentHook)
-        {
-            CurrentDevice = device;
-            return;
-        }
-        auto table = *reinterpret_cast<void***>(device);
-        IDirect3DSwapChain9* chain = nullptr;
-        if (FAILED(device->GetSwapChain(0, &chain)))
-            return;
-        auto chainTable = *reinterpret_cast<void***>(chain);
-        ResetHook = safetyhook::create_inline(table[16], Reset);
-        PresentHook = safetyhook::create_inline(table[17], Present);
-        SwapChainHook = safetyhook::create_inline(chainTable[3], SwapChainPresent);
-        chain->Release();
-        CurrentDevice = device;
+#endif
     }
 
     // Free camera and debug menu (Debug builds). The game's camera (C_game +0x4C) places its I3D camera frame (+4) once
@@ -201,6 +145,7 @@ export namespace MafiaOverlay
         bool HavePlayer = false;
         std::atomic<float> Speed{ 1.0f };
         float SpeedRest = 0.0f;
+        std::atomic<float> GameDegrees{ 0.0f };
         std::atomic<float> FovRadians{ 0.0f };
 
         const float* WorldMatrix(uintptr_t frame)
@@ -283,9 +228,12 @@ export namespace MafiaOverlay
             // On foot only: a moved car keeps its motion and its physics state breaks
             const bool driving = Field<uintptr_t>(camera, CameraCar) && !Field<uint8_t>(camera, CameraOnFoot);
             const auto actor = driving ? 0 : player;
+            static uintptr_t lastPlayer = 0;
+            const bool changed = player != lastPlayer;
+            lastPlayer = player;
             {
                 std::lock_guard lock(Mutex);
-                if (PendingMove && actor)
+                if (PendingMove && actor && !changed && HavePlayer)
                     MoveActor(actor, *PendingMove);
                 PendingMove.reset();
                 HavePlayer = actor && Field<uintptr_t>(actor, ActorFrame);
@@ -300,12 +248,8 @@ export namespace MafiaOverlay
             if (!frame)
                 return;
             // A loaded mission has a new player: start over from the game's view
-            static uintptr_t lastPlayer = 0;
-            if (player != lastPlayer)
-            {
-                lastPlayer = player;
+            if (changed)
                 asi_debug::FreeCamera::Set(false);
-            }
             static LARGE_INTEGER frequency{}, last{};
             LARGE_INTEGER now{};
             if (!frequency.QuadPart)
@@ -318,7 +262,8 @@ export namespace MafiaOverlay
             asi_debug::Vector eye{ world[12], world[13], world[14] };
             asi_debug::Vector forward{ world[8], world[9], world[10] };
             asi_debug::Vector up{ 0.0f, 1.0f, 0.0f };
-            if (!asi_debug::FreeCamera::Update(dt, eye, forward, up))
+            float degrees = GameDegrees.load();
+            if (!asi_debug::FreeCamera::Update(Overlay.BlocksInput() ? 0.0f : dt, eye, forward, up, degrees > 0.0f ? &degrees : nullptr))
             {
                 FovRadians = 0.0f;
                 return;
@@ -359,6 +304,7 @@ export namespace MafiaOverlay
             World = *tick.get_first<uintptr_t*>(2);
             WorldTickHook = safetyhook::create_inline(injector::GetBranchDestination(tick.get_first(6)).as_int(), WorldTick);
 
+            asi_debug::FreeCamera::UseOwnMouse();
             asi_debug::FreeCamera::speed = 10.0f;
             asi_debug::FreeCamera::maxSpeed = 200.0f;
             asi_debug::FreeCamera::rightHanded = false;

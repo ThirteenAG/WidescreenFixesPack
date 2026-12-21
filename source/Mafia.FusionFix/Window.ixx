@@ -318,8 +318,7 @@ namespace MafiaWindow
             InitializePresentation(nWindowWidth, nWindowHeight);
         if constexpr (WFP::DeveloperOverlay)
         {
-            MafiaOverlay::Attach(graphics);
-            MafiaOverlay::Keyboard(WindowedModeWrapper::GameHWND);
+            MafiaOverlay::Attach(pEngineDevice, WindowedModeWrapper::GameHWND);
         }
         WFP::onGameProcessEvent().executeAll();
         if constexpr (WFP::DeveloperOverlay)
