@@ -34,6 +34,12 @@ inline bool Gameplay()
 }
 inline float Factor()
 {
+#ifdef WFP_CONSOLE_DEBUG
+    if (const auto* pose = portable_view::flight(); pose && Gameplay() && *sceneCamera) {
+        const float base = *reinterpret_cast<const float*>(*sceneCamera + 416) * 114.59156f;
+        if (base > 1 && pose->fov >= 1 && pose->fov <= 120) return pose->fov / base;
+    }
+#endif
     return Gameplay() ? fovFactor : 1.0f;
 }
 inline bool Cinematic()

@@ -30,7 +30,7 @@ bool dualAnalog;
 #include "Stick.hpp"
 #include "Geometry.hpp"
 #ifdef WFP_CONSOLE_DEBUG
-#include "Debug.hpp"
+#include "Shared/Console/Debug/Bravo.hpp"
 #endif
 #include "Hud.hpp"
 #include "HudText.hpp"

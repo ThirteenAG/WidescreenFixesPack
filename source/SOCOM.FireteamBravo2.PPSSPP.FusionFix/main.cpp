@@ -14,6 +14,10 @@ extern "C"
 #include "Shared/Console/PortableSettings.hpp"
 #include "Shared/Console/PspRightStick.hpp"
 #include "Shared/Console/SocomInput.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Shared/Console/Debug/PortableMatrix.hpp"
+#endif
 #include "Shared/Console/Text.hpp"
 #include "Shared/Console/Viewport.hpp"
 #include "Sites.hpp"
@@ -25,6 +29,9 @@ namespace {
 using console::socom::Input;
 using namespace console::portable;
 #include "Geometry.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Shared/Console/Debug/Bravo.hpp"
+#endif
 #include "Hud.hpp"
 #include "Graphics.hpp"
 struct Options { bool skipIntro, dualAnalog, unthrottle; } options;
@@ -44,6 +51,9 @@ void MovieComplete(uint32_t hash, uintptr_t movie)
 template<unsigned Index> int Update(Input* input, float delta)
 {
     const int result = update[Index].fun(input, delta);
+#ifdef WFP_CONSOLE_DEBUG
+    if (BravoDebug::sample(input)) return result;
+#endif
     NativeMenu::PollOptions();
     NativeMenu::Input(input);
     if (!options.dualAnalog)
@@ -137,6 +147,10 @@ int Install() {
         }
     }
     Geometry::Install();
+#ifdef WFP_CONSOLE_DEBUG
+    if (!BravoDebug::install("SOCOM Fireteam Bravo 2"))
+        PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
+#endif
     Hud::Install();
     Graphics::Install();
     NativeMenu::Install();
