@@ -1114,6 +1114,8 @@ project "RedDeadRedemption.FusionFix"
    setpaths("RED_DEAD_REDEMPTION_DIR", "RDR.exe", "plugins/")
 
 project "WatchDogs.FusionFix"
+   add_overlay_imgui()
+   files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp" }
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/WatchDogs/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/WatchDogs/en.json') }

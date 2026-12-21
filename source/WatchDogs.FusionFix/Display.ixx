@@ -8,6 +8,9 @@ module;
 export module Display;
 
 import Engine;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 
 // Loading screens: the game loads a little on each frame while a loading screen is up, so a loading screen takes about as many frames
 // whatever the frame rate: capped at 30 FPS (by vertical sync or a frame limiter) it lasts two to three times longer
@@ -29,10 +32,17 @@ namespace LoadingScreen
     constexpr ptrdiff_t pScreen = 8;
     constexpr size_t IsShownIndex = 8;
 
+#ifdef ASI_OVERLAY
+    std::atomic<bool> ready = false;
+#endif
     uint8_t** ppApplication = nullptr;
 
     bool IsShown()
     {
+#ifdef ASI_OVERLAY
+        if (!ready)
+            return false;
+#endif
         auto application = *ppApplication;
         auto screen = application ? *reinterpret_cast<void**>(application + pScreen) : nullptr;
         return screen && (*reinterpret_cast<bool (***)(void*)>(screen))[IsShownIndex](screen);
@@ -176,6 +186,15 @@ namespace SwapChain
             fShownAt = now;
             syncInterval = 0;
         }
+#ifdef ASI_OVERLAY
+        bool gameChain;
+        {
+            std::scoped_lock lock(mutex);
+            gameChain = swapChain == pGameSwapChain;
+        }
+        if (!(flags & DXGI_PRESENT_TEST) && gameChain)
+            DeveloperOverlay::Present(swapChain);
+#endif
         return Present(swapChain, syncInterval, flags);
     }
 
@@ -220,6 +239,9 @@ namespace Factory
         auto result = CreateSwapChain(factory, device, desc, swapChain);
         if (SUCCEEDED(result))
         {
+#ifdef ASI_OVERLAY
+            DeveloperOverlay::Attach(*swapChain);
+#endif
             SwapChain::Hook(*swapChain);
             std::scoped_lock lock(SwapChain::mutex);
             SwapChain::pGameSwapChain = *swapChain;
@@ -234,15 +256,8 @@ public:
     Display()
     {
         // The game makes its swap chain well after the start, once its own start-up has run
-        WFP::onInitEventAsync() += []()
+        auto hookFactory = []()
         {
-            // CDriverLegalPrepareLoadingScreenOperation::Update asks the application whether its loading screen is up
-            auto pattern = Engine::Pattern("40 53 48 83 EC 20 48 8B D9 E8 ? ? ? ? 48 8B 48 08 48 8B 01 FF 50 40 84 C0 0F 84 ? ? ? ? F3 0F 10 4B 68 0F 2F 0D");
-            // The application's getter: mov rax, [rip + application]
-            auto getter = reinterpret_cast<uint8_t*>(injector::GetBranchDestination(pattern.get_first(9)).as_int());
-            LoadingScreen::ppApplication = reinterpret_cast<uint8_t**>(getter + 7 + *reinterpret_cast<int32_t*>(getter + 3));
-            LoadingMask::Hook();
-
             // A factory made here leads to the table of functions of the game's factory. The engine's own memory isn't
             // changed: each change of its protection holds up the start.
             IDXGIFactory1* factory = nullptr;
@@ -252,6 +267,25 @@ public:
             Factory::CreateSwapChain = reinterpret_cast<Factory::CreateSwapChainFn>(table[Factory::CreateSwapChainIndex]);
             injector::WriteMemory(&table[Factory::CreateSwapChainIndex], reinterpret_cast<void*>(Factory::OnCreateSwapChain), true);
             factory->Release();
+        };
+#ifdef ASI_OVERLAY
+        WFP::onInitEvent() += hookFactory;
+#endif
+        WFP::onInitEventAsync() += [hookFactory]()
+        {
+            // CDriverLegalPrepareLoadingScreenOperation::Update asks the application whether its loading screen is up
+            auto pattern = Engine::Pattern("40 53 48 83 EC 20 48 8B D9 E8 ? ? ? ? 48 8B 48 08 48 8B 01 FF 50 40 84 C0 0F 84 ? ? ? ? F3 0F 10 4B 68 0F 2F 0D");
+            // The application's getter: mov rax, [rip + application]
+            auto getter = reinterpret_cast<uint8_t*>(injector::GetBranchDestination(pattern.get_first(9)).as_int());
+            LoadingScreen::ppApplication = reinterpret_cast<uint8_t**>(getter + 7 + *reinterpret_cast<int32_t*>(getter + 3));
+            LoadingMask::Hook();
+
+#ifndef ASI_OVERLAY
+            hookFactory();
+#else
+            LoadingScreen::ready = true;
+            DeveloperOverlay::Init();
+#endif
         };
     }
 } Display;

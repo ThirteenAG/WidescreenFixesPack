@@ -5,6 +5,9 @@ module;
 export module Simulation;
 
 import Engine;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 
 // Physics and cloth were tuned for 30 frames per second.
 //
@@ -313,6 +316,9 @@ namespace Physics
         }
 
         Update(system, timeStep);
+#ifdef ASI_OVERLAY
+        DeveloperOverlay::Tick(timeStep);
+#endif
     }
 }
 

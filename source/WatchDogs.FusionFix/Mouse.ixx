@@ -9,6 +9,9 @@ module;
 export module Mouse;
 
 import Engine;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 
 // The game turns the mouse into a stick: each frame the movement becomes a speed (counts per second), that speed is
 // squared and then drives the camera as a stick would, at the stick's turn speed. Fast moves turn much further than slow
@@ -34,6 +37,20 @@ namespace DirectInputMouse
     GetDeviceDataFn GetDeviceDataW = nullptr;
     GetDeviceDataFn GetDeviceDataA = nullptr;
 
+#ifdef ASI_OVERLAY
+    using StateFn = HRESULT(__stdcall*)(void*, DWORD, void*);
+    StateFn state[2]{};
+
+    template<int Index>
+    HRESULT __stdcall ReadState(void* device, DWORD size, void* data)
+    {
+        auto result = state[Index](device, size, data);
+        if (SUCCEEDED(result) && data && DeveloperOverlay::BlockInput())
+            std::memset(data, 0, size);
+        return result;
+    }
+#endif
+
     bool IsMouse(void* device)
     {
         DIDEVCAPS caps{ sizeof(DIDEVCAPS) };
@@ -55,6 +72,11 @@ namespace DirectInputMouse
             else if (data[i].dwOfs == DIMOFS_Y)
                 y += int32_t(data[i].dwData);
         }
+#ifdef ASI_OVERLAY
+        DeveloperOverlay::Mouse(x, y);
+        if (DeveloperOverlay::BlockInput())
+            return;
+#endif
         if (x || y)
         {
             uint64_t none = 0;
@@ -68,6 +90,10 @@ namespace DirectInputMouse
     {
         auto result = GetDeviceDataW(device, objectDataSize, data, inOut, flags);
         Count(device, result, objectDataSize, data, inOut, flags);
+#ifdef ASI_OVERLAY
+        if (SUCCEEDED(result) && inOut && DeveloperOverlay::BlockInput())
+            *inOut = 0;
+#endif
         return result;
     }
 
@@ -75,6 +101,10 @@ namespace DirectInputMouse
     {
         auto result = GetDeviceDataA(device, objectDataSize, data, inOut, flags);
         Count(device, result, objectDataSize, data, inOut, flags);
+#ifdef ASI_OVERLAY
+        if (SUCCEEDED(result) && inOut && DeveloperOverlay::BlockInput())
+            *inOut = 0;
+#endif
         return result;
     }
 
@@ -94,6 +124,11 @@ namespace DirectInputMouse
             IDirectInputDevice8W* device = nullptr;
             input->CreateDevice(GUID_SysMouse, &device, nullptr);
             auto entry = &(*reinterpret_cast<void***>(device))[10];
+#ifdef ASI_OVERLAY
+            auto index = iid == IID_IDirectInput8W ? 0 : 1;
+            state[index] = reinterpret_cast<StateFn>(entry[-1]);
+            injector::WriteMemory(entry - 1, reinterpret_cast<void*>(index ? ReadState<1> : ReadState<0>), true);
+#endif
             auto original = reinterpret_cast<GetDeviceDataFn>(*entry);
             injector::WriteMemory(entry, reinterpret_cast<void*>(replacement), true);
             device->Release();
