@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -50,12 +51,26 @@ export namespace SufferingOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        asi_debug::FreeCamera::window = window;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     inline bool BlocksInput()
     {
         return Overlay.BlocksInput();
+    }
+
+    // Debug builds: the game's keyboard and mouse see nothing while the overlay is open or the free camera flies
+    inline bool BlocksGameInput()
+    {
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     inline void Keyboard(HWND window)
