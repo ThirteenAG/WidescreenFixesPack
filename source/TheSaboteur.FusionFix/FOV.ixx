@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include "CameraMath.hpp"
 #include "RuntimeBridge.hpp"
+#include "overlay/Debug.hpp"
 #include <atomic>
 
 export module FOV;
@@ -74,6 +75,18 @@ struct OdinCamera
         if (camera != mainCamera)
         {
             SetFOVHook.unsafe_fastcall(camera, edx, a_FovX, a_AspectRatio);
+            return;
+        }
+        if (asi_debug::FreeCamera::Active() && asi_debug::FreeCamera::fov > 0.0f)
+        {
+            // The free camera's vertical angle as the game's 4:3 horizontal one
+            constexpr float radians = 3.14159265f / 180.0f;
+            a_FovX = 2.0f * std::atan(std::tan(asi_debug::FreeCamera::fov * radians * 0.5f) * 4.0f / 3.0f);
+            const auto projection = SaboteurCamera::Widescreen(a_FovX, a_AspectRatio);
+            camera->m_Dirty |= 3u;
+            camera->m_bOrthographic = false;
+            camera->m_TanHalfFOVWidth = projection.Width;
+            camera->m_TanHalfFOVHeight = projection.Height;
             return;
         }
         const bool cinematic = SaboteurRuntime::Cinematic();
