@@ -3,8 +3,10 @@ module;
 #include "stdafx.h"
 #ifdef ASI_OVERLAY
 #include <dxgi1_2.h>
+#include <chrono>
 #include <overlay/OverlayD3D11.hpp>
 #include <overlay/shaders/Device11.hpp>
+#include <overlay/DebugPage.hpp>
 #pragma comment(lib, "dxgi.lib")
 #endif
 
@@ -21,6 +23,199 @@ namespace
     thread_local bool drawing{};
     thread_local DXGI_SWAP_CHAIN_DESC display{};
     thread_local UINT syncInterval{};
+
+    using Camera = asi_debug::FreeCamera;
+    using Vector = asi_debug::Vector;
+    using Clock = std::chrono::steady_clock;
+
+    struct alignas(16) Frame
+    {
+        uint8_t header[16];
+        Vector right;
+        float rightW;
+        Vector forward;
+        float forwardW;
+        Vector up;
+        float upW;
+        Vector position;
+        float positionW;
+        uint8_t lens[32];
+        float fov;
+        uint8_t tail[108];
+    };
+    static_assert(sizeof(Frame) == 0xE0 && offsetof(Frame, fov) == 0x70);
+
+    SafetyHookInline propagate;
+    uintptr_t* factory{};
+    float (*ground)(void*, const Vector*, bool*, void*, void*, int){};
+    std::mutex playerMutex;
+    uintptr_t currentPed{}, currentEntity{};
+    Vector playerPosition;
+    std::optional<Vector> destination;
+    Clock::time_point deadline;
+    const char* moveStatus{};
+
+    void (*setHealth)(uintptr_t, float, bool, bool){};
+    void (*setWanted)(uintptr_t, int){};
+    int wanted{}, wantedRequest{ -1 };
+    bool heal{}, protect{}, repair{};
+    int healthPercent{}, armourPercent{};
+
+    void UpdatePlayer()
+    {
+        auto ped = *factory ? *reinterpret_cast<uintptr_t*>(*factory + 8) : 0;
+        auto entity = ped;
+        if (ped && (*reinterpret_cast<uint32_t*>(ped + 0x1448) & (1u << 30)))
+            entity = *reinterpret_cast<uintptr_t*>(ped + 0x1530);
+
+        std::unique_lock lock(playerMutex);
+        if (ped != currentPed || entity != currentEntity)
+        {
+            if (currentPed != ped)
+                Camera::Set(false);
+            wantedRequest = -1;
+            heal = protect = repair = false;
+            currentPed = ped;
+            currentEntity = entity;
+            destination.reset();
+            moveStatus = nullptr;
+        }
+        if (!entity)
+            return;
+        auto info = *reinterpret_cast<uintptr_t*>(ped + 0x10A8);
+        if (info)
+        {
+            auto level = info + 0x830;
+            if (wantedRequest >= 0 && wantedRequest <= 5)
+                setWanted(level, wantedRequest);
+            wanted = *reinterpret_cast<int*>(level + 0xB8);
+            float maxHealth = *reinterpret_cast<uint16_t*>(info + 0x1EC);
+            float maxArmour = *reinterpret_cast<uint16_t*>(info + 0x1EE);
+            float health = *reinterpret_cast<float*>(ped + 0x280);
+            auto& armour = *reinterpret_cast<float*>(ped + 0x150C);
+            if (health >= *reinterpret_cast<float*>(ped + 0x1518))
+            {
+                if (heal && maxHealth > health)
+                    setHealth(ped, maxHealth, false, true);
+                if (protect && maxArmour > armour)
+                {
+                    auto& lost = *reinterpret_cast<float*>(ped + 0x1510);
+                    lost = (std::max)(0.0f, lost + armour - maxArmour);
+                    armour = maxArmour;
+                }
+                if (repair && entity != ped && (*reinterpret_cast<uint8_t*>(entity + 0xD8) & 7) != 3)
+                {
+                    setHealth(entity, 1000.0f, false, true);
+                    using Fix = void(*)(uintptr_t, bool, bool);
+                    (*reinterpret_cast<Fix**>(entity))[0x5F8 / sizeof(void*)](entity, true, false);
+                }
+            }
+            healthPercent = maxHealth > 0 ? std::lround(100 * health / maxHealth) : 0;
+            armourPercent = maxArmour > 0 ? std::lround(100 * armour / maxArmour) : 0;
+        }
+        heal = protect = repair = false;
+        wantedRequest = -1;
+        playerPosition = *reinterpret_cast<const Vector*>(entity + 0x90);
+        if (!destination)
+            return;
+        alignas(16) Vector target = *destination;
+        if (Clock::now() > deadline || !(std::abs(target.x) < 10000 && std::abs(target.y) < 10000 && std::abs(target.z) < 2000))
+        {
+            destination.reset();
+            moveStatus = "Destination unavailable";
+            return;
+        }
+        bool hit{};
+        float z = ground(nullptr, &target, &hit, nullptr, nullptr, 4);
+        if (!hit || !std::isfinite(z))
+            return;
+        target.z = (std::max)(target.z, z + (entity == ped ? 1.0f : 1.25f));
+        destination.reset();
+        moveStatus = nullptr;
+        lock.unlock();
+        using Teleport = void(*)(uintptr_t, const Vector*, float, bool, bool, bool, bool, bool, bool);
+        auto table = *reinterpret_cast<Teleport**>(entity);
+        table[0x1F8 / sizeof(void*)](entity, &target, -10.0f, false, true, false, true, false, true);
+    }
+
+    void Propagate(uintptr_t viewport, const Frame* source)
+    {
+        static thread_local auto previousFrame = Clock::now();
+        auto now = Clock::now();
+        float dt = std::chrono::duration<float>(now - previousFrame).count();
+        previousFrame = now;
+        Frame frame = *source;
+        Vector up{ 0, 0, 1 };
+        if (Camera::Update(dt, frame.position, frame.forward, up, &frame.fov))
+        {
+            frame.up = up;
+            frame.right = frame.forward.Cross(up).Normalized();
+            propagate.unsafe_call<void>(viewport, &frame);
+        }
+        else
+            propagate.unsafe_call<void>(viewport, source);
+    }
+
+    void InstallCamera()
+    {
+        setWanted = hook::pattern("83 FA 05 0F 8F ? ? ? ? 48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 50 33 FF 8B DA 48 8B F1 85 D2").get_first<void(uintptr_t, int)>();
+        setHealth = hook::pattern("48 89 5C 24 08 48 89 74 24 10 57 48 83 EC 70 0F 29 74 24 60 0F 28 F1 48 8B F1 0F 2F B1 80 02 00 00").get_first<void(uintptr_t, float, bool, bool)>();
+        Camera::UseOwnMouse();
+        auto player = hook::pattern("48 8B 05 ? ? ? ? 48 8B 48 08 48 85 C9 74 38 8B 81 48 14 00 00 C1 E8 1E 41 22 C6 74 13 48 39 B1 30 15 00 00").get_first<uint8_t>();
+        factory = reinterpret_cast<uintptr_t*>(player + 7 + *reinterpret_cast<int32_t*>(player + 3));
+        ground = hook::pattern("48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 4C 89 70 20 55 48 8D A8 F8 F7 FF FF 48 81 EC 00 09 00 00 F3 0F 10 42 08").get_first<float(void*, const Vector*, bool*, void*, void*, int)>();
+        propagate = safetyhook::create_inline(hook::pattern("48 8B C4 48 89 58 08 48 89 70 10 48 89 78 18 55 48 8D 68 A1 48 81 EC 90 00 00 00 48 8B F9 48 8D 0D").get_first(), Propagate);
+
+        // Only filter the game's private copies, after polling and before mapping.
+        static auto keys = safetyhook::create_mid(hook::pattern("B9 14 00 00 00 FF 15 ? ? ? ? 24 01 83 35").get_first(), [](SafetyHookContext& ctx)
+        {
+            if (Camera::BlocksGameInput() || overlay.BlocksInput())
+                memset(reinterpret_cast<void*>(ctx.r15), 0, 256);
+        });
+        static auto buffered = safetyhook::create_mid(hook::pattern("8B 84 24 50 03 00 00 85 C0 74 54 3B C5 0F 47 C5").get_first(), [](SafetyHookContext& ctx)
+        {
+            if (Camera::BlocksGameInput() || overlay.BlocksInput())
+                *reinterpret_cast<uint32_t*>(ctx.rsp + 0x350) = 0;
+        });
+        // Use the pad update's intercepted path. It clears controls and still checks connection.
+        static auto pad = safetyhook::create_mid(hook::pattern("48 89 5C 24 08 48 89 74 24 18 48 89 7C 24 20 55 41 54 41 57 48 8B EC 48 83 EC 30 8B 41 0C").get_first(), [](SafetyHookContext& ctx)
+        {
+            if (Camera::BlocksGameInput() || overlay.BlocksInput())
+                ctx.rdx = 1;
+        });
+        static auto raw = safetyhook::create_mid(hook::pattern("44 39 2E 75 58 B8 FF 00 00 00 66 39 46 1E").get_first(), [](SafetyHookContext& ctx)
+        {
+            if (!Camera::Active() && !overlay.BlocksInput())
+                return;
+            auto& input = *reinterpret_cast<RAWINPUT*>(ctx.rsi);
+            if (input.header.dwType == RIM_TYPEMOUSE)
+            {
+                auto& mouse = input.data.mouse;
+                if (Camera::Active() && !overlay.BlocksInput() && !(mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
+                    Camera::AddMouse(mouse.lLastX, mouse.lLastY);
+                if (Camera::BlocksGameInput() || overlay.BlocksInput())
+                    mouse = {};
+            }
+            else if (input.header.dwType == RIM_TYPEKEYBOARD && (Camera::BlocksGameInput() || overlay.BlocksInput()))
+                input.data.keyboard.Flags |= RI_KEY_BREAK;
+        });
+        asi_debug::Menu::SetTeleport({
+            [](Vector& position)
+            {
+                std::lock_guard lock(playerMutex);
+                position = playerPosition;
+                return currentEntity != 0;
+            },
+            [](const Vector& position)
+            {
+                std::lock_guard lock(playerMutex);
+                destination = position;
+                deadline = Clock::now() + std::chrono::seconds(8);
+                moveStatus = "Waiting for ground collision";
+            }
+        });
+    }
+
 
     struct WeatherType
     {
@@ -83,6 +278,7 @@ namespace
 
     void UpdateClock(SafetyHookContext& ctx)
     {
+        UpdatePlayer();
         int change = requestedMinutes.exchange(-1);
         if (change >= 0 && change < 1440)
             setClock(change / 60, change % 60, 0);
@@ -133,6 +329,8 @@ namespace
         LRESULT result{};
         if (hwnd == window && overlay.Message(hwnd, msg, w, l, result))
             return result;
+        if (hwnd == window && msg != WM_INPUT && Camera::Message(msg, w, l))
+            return 0;
         if (msg == WM_NCDESTROY)
             RemovePropW(hwnd, previous);
         return CallWindowProcW(proc, hwnd, msg, w, l);
@@ -177,6 +375,9 @@ namespace
         if (!chain || FAILED(chain->GetDesc(&desc)))
             return;
         HWND hwnd = desc.OutputWindow;
+        wchar_t name[64]{};
+        if (!GetClassNameW(hwnd, name, static_cast<int>(std::size(name))) || wcscmp(name, L"grcWindow") != 0)
+            return;
         DWORD pid{};
         GetWindowThreadProcessId(hwnd, &pid);
         if (!hwnd || pid != GetCurrentProcessId() || GetAncestor(hwnd, GA_ROOT) != hwnd)
@@ -208,6 +409,7 @@ namespace
                 newer->Release();
             }
         });
+        Camera::window = hwnd;
         window = hwnd;
         primary = chain;
     }
@@ -232,11 +434,31 @@ namespace
 
 export void InitDeveloperOverlay()
 {
+    InstallCamera();
     InstallSpeed();
     InstallClock();
     InstallWeather();
     asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui)
     {
+        asi_debug::DrawMenu(ui);
+        {
+            std::lock_guard lock(playerMutex);
+            if (currentPed && ui.Section("Player"))
+            {
+                if (ui.Button("Restore health", nullptr, (std::to_string(healthPercent) + "%").c_str()))
+                    heal = true;
+                if (ui.Button("Restore armour", nullptr, (std::to_string(armourPercent) + "%").c_str()))
+                    protect = true;
+                static const std::vector<std::string> stars{ "Clear", "One star", "Two stars", "Three stars", "Four stars", "Five stars" };
+                int choice = wanted;
+                if (ui.Combo("Wanted level", choice, stars, nullptr, "Other"))
+                    wantedRequest = choice;
+                if (currentEntity && currentEntity != currentPed && ui.Button("Repair vehicle", nullptr, "Repair"))
+                    repair = true;
+            }
+            if (moveStatus)
+                ui.Value("Teleport", moveStatus);
+        }
         if (ui.Section("World"))
         {
             float speed = gameSpeed;
