@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "DebugOverlay.hpp"
 #include "FixSettings.hpp"
 #include "Shared/WidescreenFixConflict.hpp"
 #include "Shared/CursorConfinement.hpp"
@@ -20,12 +21,18 @@ import PauseMenu;
 import Updates;
 import Movies;
 import Quicksave;
+#ifdef ASI_OVERLAY
+namespace GTA2Debug { void AttachDevice(); }
+#endif
 
 // The settings' runtime interface for menu hosts and editors (AsiSettings_GetApi)
 ASI_SETTINGS_EXPORT(FixSettings())
 
 void Init()
 {
+#ifdef ASI_OVERLAY
+    GTA2Debug::Install();
+#endif
     // Per-monitor DPI awareness: the window and the resolution are in real pixels at any scaling
     using SetContext = BOOL(WINAPI*)(HANDLE);
     auto setContext = reinterpret_cast<SetContext>(GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext"));
@@ -120,7 +127,15 @@ CEXP void InitializeASI()
         CallbackHandler::RegisterCallbackAtGetSystemTimeAsFileTime(Init, hook::pattern("83 EC 68 55 56 8B 74 24 74"));
         CallbackHandler::RegisterCallback(L"d3dim.dll", GTA2Misc::InitD3DDim);       // crash fix for
         CallbackHandler::RegisterCallback(L"d3dim700.dll", GTA2Misc::InitD3DDim700); // resolutions > 2048
+#ifdef ASI_OVERLAY
+        CallbackHandler::RegisterCallback(L"d3ddll.dll", []()
+        {
+            InitD3DDLL();
+            GTA2Debug::AttachDevice();
+        });
+#else
         CallbackHandler::RegisterCallback(L"d3ddll.dll", InitD3DDLL); // frontend background scale
+#endif
     });
 }
 

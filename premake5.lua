@@ -441,6 +441,7 @@ project "GTA1.FusionFix"
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTAClassic/en.json') }
    setpaths("GRAND_THEFT_AUTO_1_LONDON_1969_1961_DIR", "WINO/Grand Theft Auto.exe", "WINO/scripts/")
 project "GTA2.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "text/GTA2/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTA2/en.json') }

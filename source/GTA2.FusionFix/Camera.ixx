@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "DebugOverlay.hpp"
 #include "FixSettings.hpp"
 #include "Shared/RWGTA/GameThread.hpp"
 
@@ -278,6 +279,21 @@ export namespace GTA2Camera
     int* __fastcall UpdateProjection(char* camera, int)
     {
         if (SmoothFollow) Follow(camera);
+#ifdef ASI_OVERLAY
+        // The game projects the follow camera first, then copies its 188 bytes to the view.
+        if (ViewCamera && camera + 188 == ViewCamera && *reinterpret_cast<int*>(camera + 0x3C) == 1)
+        {
+            auto& spring = Springs[camera];
+            auto position = reinterpret_cast<int*>(camera + 0x98);
+            if (!SmoothFollow && spring.smoothed)
+            {
+                memcpy(position, spring.native, sizeof(spring.native));
+                spring.smoothed = false;
+            }
+            if (!spring.smoothed) memcpy(spring.native, position, sizeof(spring.native));
+            if (GTA2Debug::View(position)) spring.smoothed = true;
+        }
+#endif
         auto& zoom = *reinterpret_cast<int*>(camera + 0xA4);
         auto width = *reinterpret_cast<int*>(camera + 0x68), height = *reinterpret_cast<int*>(camera + 0x6C);
         auto original = zoom;

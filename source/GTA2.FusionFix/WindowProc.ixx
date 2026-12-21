@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "DebugOverlay.hpp"
 #include "FixSettings.hpp"
 #include "Shared/CursorConfinement.hpp"
 #include "Shared/GTAClassic/InputDevices.hpp"
@@ -21,6 +22,10 @@ export namespace GTA2WindowProc
 
     LRESULT APIENTRY WndProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
     {
+#ifdef ASI_OVERLAY
+        LRESULT result{};
+        if (GTA2Debug::Message(hwnd, uMsg, wParam, lParam, result)) return result;
+#endif
         InputDevices::KeyboardMessage(uMsg, wParam, lParam);
         // Rebinding a key in the options page.
         int pressed = uMsg == WM_KEYDOWN || uMsg == WM_SYSKEYDOWN ? int(wParam) : uMsg == WM_LBUTTONDOWN ? VK_LBUTTON :

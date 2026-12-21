@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "DebugOverlay.hpp"
 #include "FixSettings.hpp"
 #include "Shared/CursorConfinement.hpp"
 #include "Shared/GTAClassic/InputDevices.hpp"
@@ -130,6 +131,16 @@ export namespace GTA2Input
         auto ped = GetPed(player, 0);
         bool replay = IsReplay(Replay, 0) || Field<int>(Replay, 0x38) == 2;
         bool quitPrompt = Field<uint8_t>(player, 1930) != 0;
+#ifdef ASI_OVERLAY
+        if (!replay) GTA2Debug::Player(player);
+        if (GTA2Debug::Block())
+        {
+            Field<uint32_t>(player, 4) = CachedNativeButtons = 0;
+            auto decoded = PlayerInputHook.thiscall<int>(player);
+            Field<uint32_t>(player, 4) = nativeButtons;
+            return decoded;
+        }
+#endif
         const bool focused = Focused();
         const bool focusLost = FocusLost.exchange(false);
         static PadShortcuts shortcuts;
@@ -268,6 +279,13 @@ export namespace GTA2Input
         CursorConfinement::Frame(Window);
         auto queued = MenuKeys.exchange(0);
         auto textKey = TextKey.exchange(0);
+#ifdef ASI_OVERLAY
+        if (GTA2Debug::Block())
+        {
+            memset(static_cast<char*>(menu) + 8, 0, 256);
+            return;
+        }
+#endif
         auto page = Field<uint16_t>(menu, 286);
         // Modes 2/3 are native text editing; leave its raw scancodes alone.
         if (Field<int>(menu, 272) != 1)
