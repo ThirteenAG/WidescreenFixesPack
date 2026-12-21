@@ -102,10 +102,7 @@ function setbuildpaths_psp(key, exepath, scriptspath, pspsdkpath, sourcepath, pr
 end
 
 function setbuildpaths_ps2(key, exepath, scriptspath, ps2sdkpath, sourcepath, prj_name, settingsText)
-   local command = 'powershell -NoProfile -ExecutionPolicy Bypass -File "%{wks.location}/../external/ps2sdk/plugins/build-module.ps1" -Project "' .. sourcepath .. 'module.json"'
-   if prj_name == "GTALCS.PCSX2F.FusionFix" or prj_name == "GTAVCS.PCSX2F.FusionFix" then
-      command = 'powershell -NoProfile -ExecutionPolicy Bypass -File "%{wks.location}/../source/Shared/Console/BuildEE.ps1" -Project "' .. sourcepath .. 'module.json" -Configuration "%{cfg.buildcfg}"'
-   end
+   local command = 'powershell -NoProfile -ExecutionPolicy Bypass -File "%{wks.location}/../source/Shared/Console/BuildEE.ps1" -Project "' .. sourcepath .. 'module.json" -Configuration "%{cfg.buildcfg}"'
    local validate = {}
    local embed = {}
    if settingsText then

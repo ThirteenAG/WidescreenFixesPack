@@ -7,6 +7,9 @@
 #include "../Shared/Console/Ps2PluginConflict.hpp"
 #include "MovieFrame.hpp"
 #include "CameraLook.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "../Shared/Console/Debug/EEView.hpp"
+#endif
 #include "NativeMenu.hpp"
 #include <algorithm>
 #include <array>
@@ -106,7 +109,11 @@ struct Layout
     int players = 0;
     bool sideSplit = false;
 } layout;
+#ifdef WFP_CONSOLE_DEBUG
+std::array<SafetyMipsMid, 48> hooks;
+#else
 std::array<SafetyMipsMid, 47> hooks;
+#endif
 size_t hookCount;
 pcsx2::GameCallback<void()> hudReset1, hudReset2;
 pcsx2::GameFunction<void(float*, float*, int)> hudAnchor;
@@ -769,6 +776,15 @@ extern "C" void init()
     hudReset2.bind(HudReset2);
     injector::WriteMemory<uint32_t>(0x4DD840, hudReset1.address());
     injector::WriteMemory<uint32_t>(0x4DD9E4, hudReset2.address());
+#ifdef WFP_CONSOLE_DEBUG
+    // The pad library just copied the packet into the game's buffer.
+    Mid(0x2158F0, [](SafetyMipsContext& regs)
+    {
+        if (regs.s1 == 0)
+            ee_view::neutral(reinterpret_cast<uint8_t*>(uintptr_t(regs.s2)),
+                *reinterpret_cast<const uint8_t*>(uintptr_t(regs.s0) + 2));
+    });
+#endif
     // Refresh CFG from the main update, outside the camera/render callbacks.
     Mid(0x132600, [](SafetyMipsContext& regs)
     {
@@ -778,6 +794,14 @@ extern "C" void init()
         FrameLimitUnthrottle = game == 0x4EE040 && *reinterpret_cast<const uint32_t*>(game + 187024) == 4;
         PollSettings();
         PollMouse(game);
+#ifdef WFP_CONSOLE_DEBUG
+        ee_view::sample(PCSX2FStateLoadGeneration, 17);
+        if (ee_view::blocked())
+        {
+            padOrbit[0] = {};
+            mouseYaw = mousePitch = 0;
+        }
+#endif
         SkipStartupMovies();
     });
     // The loading state can enter gameplay in the same native update.
@@ -853,6 +877,21 @@ extern "C" void init()
         const bool mouseActive = player == 0 && (mouseYaw != 0.0f || mousePitch != 0.0f);
         burnout::RotateCameraBasis(reinterpret_cast<float*>(frame + 16),
             mouseActive ? mouseYaw : padOrbit[player].yaw, mouseActive ? mousePitch : padOrbit[player].pitch);
+#ifdef WFP_CONSOLE_DEBUG
+        if (!player)
+        {
+            using namespace ee_view;
+            auto* m = reinterpret_cast<float*>(frame + 16);
+            Pose pose{ yUp(m + 12), yUp(m + 8), yUp(m + 4), yUp(m), 0 };
+            if (publish("Burnout 3: Takedown", pose, fovFactor))
+            {
+                yUp(m, pose.right);
+                yUp(m + 4, pose.up);
+                yUp(m + 8, pose.forward);
+                yUp(m + 12, pose.position);
+            }
+        }
+#endif
     });
     // The source belongs to the player camera only when its native vtable
     // matches. The native active-mode bitset is authoritative: the last mode
@@ -876,6 +915,9 @@ extern "C" void init()
             Store(camera + 112, aspect * 0.75f);
             Store(camera + 116, aspect);
         }
+#ifdef WFP_CONSOLE_DEBUG
+        const float fovFactor = camera == 0x665F50 && ee_view::factor ? ee_view::factor : ::fovFactor;
+#endif
         if (fovFactor == 1.0f) return;
         const uintptr_t source = *reinterpret_cast<const uint32_t*>(camera + 104);
         if (!source || *reinterpret_cast<const uint32_t*>(source) != 0x4DE010) return;

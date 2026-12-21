@@ -35,21 +35,12 @@ function writemakefile_ps2(prj_name, scripts_addr, libs, ...)
    if not os.isfile(project .. "module.json") then
       io.writefile(project .. "module.json", '{\n  "sources": [' .. table.concat(quoted, ", ") .. '],\n  "output": "../../data/' .. prj_name .. '/' .. scripts_addr .. prj_name .. '.elf"\n}\n')
    end
-   if prj_name == "GTALCS.PCSX2F.FusionFix" or prj_name == "GTAVCS.PCSX2F.FusionFix" then
-      io.writefile(project .. "makefile", [[CONFIGURATION ?= Release
+   io.writefile(project .. "makefile", [[CONFIGURATION ?= Release
 .PHONY: all clean
 all:
 	powershell -NoProfile -ExecutionPolicy Bypass -File "../Shared/Console/BuildEE.ps1" -Project module.json -Configuration "$(CONFIGURATION)"
 clean:
 	powershell -NoProfile -ExecutionPolicy Bypass -File "../Shared/Console/BuildEE.ps1" -Project module.json -Configuration "$(CONFIGURATION)" -Clean
-]])
-      return
-   end
-   io.writefile(project .. "makefile", [[.PHONY: all clean
-all:
-	powershell -NoProfile -ExecutionPolicy Bypass -File "../../external/ps2sdk/plugins/build-module.ps1" -Project module.json
-clean:
-	powershell -NoProfile -ExecutionPolicy Bypass -File "../../external/ps2sdk/plugins/build-module.ps1" -Project module.json -Clean
 ]])
 end
 
