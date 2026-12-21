@@ -164,5 +164,8 @@ export namespace CoCFrame
 
         auto procedure = hook::pattern("83 EC 14 55 8B 6C 24 28 56 8B 74 24 28 57 8B 7C 24 28 83 FF 20 0F 87");
         windowProcedureHook = safetyhook::create_inline(procedure.get_first(), WindowProcedure);
+
+        if constexpr (WFP::DeveloperOverlay)
+            CoCOverlay::Debug::Install();
     }
 }
