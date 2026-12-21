@@ -551,6 +551,7 @@ project "Mafia.FusionFix"
    setpaths("MAFIA_DIR", "Game.exe")
 
 project "Manhunt.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/RWGTA/GameThread.hpp", "text/Manhunt/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }

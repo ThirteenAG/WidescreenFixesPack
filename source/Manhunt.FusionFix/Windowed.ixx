@@ -12,6 +12,10 @@ module;
 
 export module Windowed;
 
+#ifdef ASI_OVERLAY
+import Overlay;
+#endif
+
 import Skeleton;
 
 namespace
@@ -119,6 +123,9 @@ namespace
             rawX = rawY = 0;
             rawSeen = false;
         }
+#ifdef ASI_OVERLAY
+        MHDebug::Mouse(int(x), int(y));
+#endif
         rawX += x;
         rawY += y;
         rawSeen |= moved;
@@ -366,6 +373,11 @@ namespace
     {
         gameWindow = window;
         RawMouseMessage(window, message, wParam);
+#ifdef ASI_OVERLAY
+        LRESULT reply{};
+        if (MHDebug::Message(window, message, wParam, lParam, reply))
+            return reply;
+#endif
         if (focusMessage && message == focusMessage)
         {
             UpdateFocus(window);

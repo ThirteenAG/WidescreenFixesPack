@@ -8,6 +8,10 @@ module;
 
 export module Controller;
 
+#ifdef ASI_OVERLAY
+import Overlay;
+#endif
+
 import NativeMenuView;
 
 
@@ -124,6 +128,11 @@ export namespace MHPad
     inline void __cdecl Input(int event, void* data)
     {
         const auto current = settings.load();
+#ifdef ASI_OVERLAY
+        // Keep frame resets and releases so held controls clear.
+        if (MHDebug::Blocked() && event != 18 && event != 17 && !(event >= 4 && event <= 12 && !(event & 1)))
+            return;
+#endif
         if (event == 18)
         {
             previous = buttons;
@@ -176,6 +185,10 @@ export namespace MHPad
 
     inline int __cdecl Action(int action, int continuous)
     {
+#ifdef ASI_OVERLAY
+        if (MHDebug::Blocked())
+            return 0;
+#endif
         const int native = actionHook.unsafe_ccall<int>(action, continuous);
         if (native || !Active())
             return native;
@@ -306,6 +319,10 @@ export namespace MHPad
         auto analog = hook::pattern("81 0D ? ? ? ? 00 00 00 40 D9 05 ? ? ? ? D8 1D");
         if (!MHMenu::Storage() || !MHMenu::Storage()->enabled)
         {
+#ifdef ASI_OVERLAY
+            inputHook = safetyhook::create_inline(input.get_first(), Input);
+            actionHook = safetyhook::create_inline(action.get_first(), Action);
+#endif
             FixSettings().Availability("MAIN.ControllerLayout", [](std::string_view value) { return value == "0"; });
             return;
         }

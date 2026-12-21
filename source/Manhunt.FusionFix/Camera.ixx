@@ -6,6 +6,10 @@ module;
 
 export module Camera;
 
+#ifdef ASI_OVERLAY
+import Overlay;
+#endif
+
 import Skeleton;
 
 namespace
@@ -84,6 +88,9 @@ public:
                     }
                 }
 
+#ifdef ASI_OVERLAY
+                MHDebug::View(camera, gameplay, x, y);
+#endif
                 auto viewWindow = reinterpret_cast<float*>(regs.esp);
                 viewWindow[0] = x;
                 viewWindow[1] = y;
