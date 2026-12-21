@@ -68,10 +68,150 @@ namespace
     bool pending = false;
     ULONGLONG updated = 0;
 
+    namespace CaseOptions
+    {
+        struct TimeAction
+        {
+            uint32_t base[3]{};
+            uint32_t seconds;
+        };
+        uint8_t** cases{};
+        uint8_t** weather{};
+        void(__thiscall* setTime)(TimeAction*){};
+        void(__stdcall* setGod)(bool){};
+        float(__cdecl* getSpeed)(){};
+        void(__stdcall* setSpeed)(float){};
+        void* setWeather{};
+
+        // Retail SetCurrentWeatherSettings takes the manager in ESI, settings in ECX and blend seconds on the stack.
+        void ChangeWeather(uint8_t* manager, uint8_t* settings)
+        {
+            __asm
+            {
+                mov esi, manager
+                mov ecx, settings
+                push 0
+                call dword ptr [setWeather]
+            }
+        }
+
+        std::mutex mutex;
+        uint8_t* lastCase{};
+        uint8_t* lastActor{};
+        uint8_t* lastWeather{};
+        uint8_t** lastList{};
+        std::vector<std::string> names;
+        float hours{}, speed{ 1.0f };
+        int index = -1;
+        bool god{}, havePlayer{};
+        bool changeTime{}, changeSpeed{}, changeGod{}, changeWeather{};
+        ULONGLONG stamp{};
+
+        void Update(uint8_t* actor)
+        {
+            std::lock_guard lock(mutex);
+            auto game = *cases;
+            auto manager = *weather;
+            auto now = GetTickCount64();
+            bool valid = game && game == lastCase && now - stamp < 500;
+            stamp = now;
+            if (valid && changeSpeed)
+                setSpeed(speed);
+            speed = getSpeed();
+            auto player = actor ? *reinterpret_cast<uint8_t**>(actor + 0xC8) : nullptr;
+            havePlayer = player != nullptr;
+            if (valid && changeGod && player && actor == lastActor)
+                setGod(god);
+            god = player && player[0x1D9];
+            lastActor = actor;
+            if (game)
+            {
+                if (valid && changeTime)
+                {
+                    // The case action preserves the date and updates the sky, sun and street lights.
+                    TimeAction action{ {}, uint32_t(std::clamp(std::lround(hours * 60.0f), 0L, 1439L)) * 60 };
+                    setTime(&action);
+                }
+                hours = float(*reinterpret_cast<uint32_t*>(game + 0x288) % 86400 / 60) / 60.0f;
+            }
+
+            auto list = manager ? *reinterpret_cast<uint8_t***>(manager + 160) : nullptr;
+            auto end = list ? *reinterpret_cast<uint8_t***>(manager + 164) : nullptr;
+            const size_t count = list && end > list ? size_t(end - list) : 0;
+            if (!valid || manager != lastWeather || list != lastList || names.size() != count)
+            {
+                names.clear();
+                for (size_t i = 0; i < count; ++i)
+                {
+                    auto name = list[i] ? *reinterpret_cast<const char**>(list[i] + 12) : nullptr;
+                    std::string label = name && *name ? name : "Other";
+                    if (label.size() > 8 && label.ends_with("_weather"))
+                        label.resize(label.size() - 8);
+                    std::replace(label.begin(), label.end(), '_', ' ');
+                    if (label.front() >= 'a' && label.front() <= 'z')
+                        label.front() -= 'a' - 'A';
+                    names.push_back(std::move(label));
+                }
+            }
+            else if (changeWeather && size_t(index) < count && list[index])
+                ChangeWeather(manager, list[index]);
+
+            index = -1;
+            if (count)
+            {
+                auto selected = *reinterpret_cast<uint8_t**>(manager + 152);
+                if (!selected)
+                    selected = *reinterpret_cast<uint8_t**>(manager + 148);
+                auto it = std::find(list, end, selected);
+                if (it != end)
+                    index = int(it - list);
+            }
+            lastCase = game;
+            lastWeather = manager;
+            lastList = list;
+            changeTime = changeSpeed = changeGod = changeWeather = false;
+        }
+
+        void Draw(asi_overlay::OverlayUI& ui)
+        {
+            asi_debug::DrawMenu(ui);
+            std::lock_guard lock(mutex);
+            if (!lastCase || GetTickCount64() - stamp >= 500 || !ui.Section("Case"))
+                return;
+            if (ui.Slider("Time of day", hours, 0.0f, 23.0f + 59.0f / 60.0f, 1.0f / 60.0f, asi_debug::FormatTime(hours)))
+                changeTime = true;
+            if (!names.empty() && ui.Combo("Weather", index, names, nullptr, "Other"))
+                changeWeather = true;
+            if (ui.Percent("Game speed", speed, 0.05f, 1.0f, "100% is normal."))
+                changeSpeed = true;
+            if (ui.Button("Normal speed", nullptr, "Reset"))
+            {
+                speed = 1.0f;
+                changeSpeed = true;
+            }
+            if (havePlayer && ui.Toggle("Invincibility", god, "The player's own debug flag. Cases can also protect the player."))
+                changeGod = true;
+        }
+
+        void Install()
+        {
+            auto time = hook::pattern("83 EC 10 56 57 8B 3D ? ? ? ? 8B 87 88 02 00 00 8B F1 8D 4C 24 0C 89 44 24 08");
+            cases = *time.get_first<uint8_t**>(7);
+            setTime = reinterpret_cast<decltype(setTime)>(time.get_first());
+            weather = *hook::pattern("8B 35 ? ? ? ? 85 F6 74 62 80 79 0E 00 74 05 0F 57 C0 EB 1D").get_first<uint8_t**>(2);
+            setWeather = hook::pattern("8B 86 94 00 00 00 3B C1 75 09 83 BE 98 00 00 00 00 74 3D 85 C0").get_first();
+            setGod = reinterpret_cast<decltype(setGod)>(hook::pattern("A1 ? ? ? ? 85 C0 74 17 8B 40 10 85 C0 74 10 8B 80 C8 00 00 00 8A 4C 24 04 88 88 D9 01 00 00").get_first());
+            getSpeed = reinterpret_cast<decltype(getSpeed)>(hook::pattern("51 A1 ? ? ? ? F3 0F 10 05 ? ? ? ? F3 0F 11 04 24 85 C0 74 0A F3 0F 10 40 10").get_first());
+            setSpeed = reinterpret_cast<decltype(setSpeed)>(hook::pattern("A1 ? ? ? ? 85 C0 74 0B F3 0F 10 44 24 04 F3 0F 11 40 10 C2 04 00").get_first());
+            asi_overlay::Overlay::AddPage("Debug", "Debug menu", Draw, -100);
+        }
+    }
+
     // Run before CameraManager::Update. Only this thread touches the live actor.
     void UpdatePlayer(SafetyHookContext&)
     {
         auto actor = *actors ? *reinterpret_cast<uint8_t**>(*actors + 16) : nullptr;
+        CaseOptions::Update(*cinematics && !(*cinematics)[0x70] ? actor : nullptr);
         if (!*cinematics || (*cinematics)[0x70] || (actor && *reinterpret_cast<uint16_t*>(actor + 0x1CD4) != 0xFFFF))
             actor = nullptr;
 
@@ -158,7 +298,7 @@ namespace
                         pending = owner != nullptr;
                     }
                 });
-                asi_debug::AddMenuPage();
+                CaseOptions::Install();
                 Flight::UseOwnMouse();
                 auto window = hook::pattern("55 8B EC 83 E4 F8 51 8B 0D ? ? ? ? 80 79 1C 00 53 56 57 74 1F 8B 45 14");
                 procedure = safetyhook::create_inline(window.get_first(), WindowProc);
