@@ -531,6 +531,10 @@ project "LARush.FusionFix"
    setpaths("LA_RUSH_DIR", "LARush.exe", "plugins/")
 
 project "LANoire.FusionFix"
+   add_overlay_imgui()
+   filter "configurations:Debug*"
+      files { "external/FusionFixUtils/imgui/backends/imgui_impl_dx11.cpp" }
+   filter {}
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/LANoire/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/LANoire/en.json') }

@@ -6,6 +6,10 @@ module;
 
 export module Mouse;
 
+#ifdef ASI_OVERLAY
+import Overlay;
+#endif
+
 // The mouse is read through DirectInput, buffered, once a frame, up to 256 events at a time. A mouse that reports 8000
 // times a second sends more than that in a frame of 30 frames a second: the rest piled up and the camera trailed
 // further and further behind the mouse, and once the buffer of the device (256 events as well) was full, movement was
@@ -95,6 +99,18 @@ namespace PCMouse
         }
 
         flush();
+#ifdef ASI_OVERLAY
+        int x = 0, y = 0;
+        for (DWORD i = 0; i < count; ++i)
+        {
+            if (data[i].dwOfs == DIMOFS_X)
+                x += int32_t(data[i].dwData);
+            if (data[i].dwOfs == DIMOFS_Y)
+                y += int32_t(data[i].dwData);
+        }
+        if (LADebug::Mouse(x, y))
+            count = 0;
+#endif
         *inOut = count;
         return result;
     }
