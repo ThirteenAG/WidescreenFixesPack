@@ -814,6 +814,7 @@ project "SilentHill3.FusionFix"
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/SilentHill/en.json') }
    setpaths("SILENT_HILL_3_DIR", "sh3.exe")
 project "SilentHill4.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/SilentHill/*.hpp", "text/SilentHill/*.json" }
    -- A broken settings description fails the build
    dependson { "AsiSettingsValidator" }

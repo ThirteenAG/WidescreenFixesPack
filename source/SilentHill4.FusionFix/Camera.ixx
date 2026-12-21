@@ -2,10 +2,100 @@ module;
 
 #include <stdafx.h>
 #include "FixSettings.hpp"
+#ifdef ASI_OVERLAY
+#include "Shared/SilentHill/Display.hpp"
+#include "Shared/SilentHill/Gamepad.hpp"
+#include "overlay/OverlayD3D8.hpp"
+#include "overlay/DebugPage.hpp"
+#endif
 
 export module Camera;
 
 import ComVars;
+
+#ifdef ASI_OVERLAY
+namespace
+{
+    using Flight = asi_debug::FreeCamera;
+    asi_overlay::D3D8Overlay overlay;
+    SafetyHookInline stateHook, dataHook;
+
+    bool BlockControls()
+    {
+        return overlay.BlocksInput() || Flight::BlocksGameInput();
+    }
+
+    HRESULT WINAPI ReadState(IDirectInputDevice8A* device, DWORD size, void* data)
+    {
+        auto result = stateHook.unsafe_stdcall<HRESULT>(device, size, data);
+        if (SUCCEEDED(result) && data && BlockControls())
+        {
+            if (size == 256 || size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2))
+                memset(data, 0, size);
+            else if (size == sizeof(DIJOYSTATE) || size == sizeof(DIJOYSTATE2))
+            {
+                auto& joy = *static_cast<DIJOYSTATE*>(data);
+                auto& layout = SHPad::Detail::PadLayout;
+                for (int offset : { int(layout.leftX), int(layout.leftY), int(layout.rightX), int(layout.rightY), layout.ltAxis, layout.rtAxis })
+                {
+                    if (offset >= 0)
+                    {
+                        const float neutral = offset == layout.ltAxis || offset == layout.rtAxis ? -1.0f : 0.0f;
+                        *reinterpret_cast<LONG*>(static_cast<uint8_t*>(data) + offset) = SHPad::Detail::Denormalise(device, offset, neutral);
+                    }
+                }
+                memset(joy.rgbButtons, 0, sizeof(joy.rgbButtons));
+                memset(joy.rgdwPOV, 0xFF, sizeof(joy.rgdwPOV));
+            }
+        }
+        return result;
+    }
+
+    HRESULT WINAPI ReadEvents(IDirectInputDevice8A* device, DWORD size, DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags)
+    {
+        auto result = dataHook.unsafe_stdcall<HRESULT>(device, size, data, count, flags);
+        if (SUCCEEDED(result) && count && BlockControls())
+            *count = 0;
+        return result;
+    }
+
+    void InitOverlay()
+    {
+        Flight::UseOwnMouse();
+        Flight::speed = 1000.0f;
+        Flight::maxSpeed = 10000.0f;
+        asi_debug::AddMenuPage();
+        SHDisplay::OnWindowMessage().insert(SHDisplay::OnWindowMessage().begin(), [](HWND window, UINT msg, WPARAM wp, LPARAM lp, LRESULT& result)
+        {
+            Flight::window = window;
+            if (overlay.Message(window, msg, wp, lp, result))
+                return true;
+            return msg != WM_INPUT && Flight::Message(msg, wp, lp);
+        });
+        SHDisplay::OnPresent().push_back([]()
+        {
+            HMODULE module = nullptr;
+            GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                reinterpret_cast<LPCWSTR>(&InitOverlay), &module);
+            overlay.Present(SHDisplay::Get().device, module);
+        });
+        stateHook = safetyhook::create_inline(&SHPad::Detail::GetDeviceState, ReadState);
+        dataHook = safetyhook::create_inline(&SHPad::Detail::GetDeviceData, ReadEvents);
+    }
+}
+
+export void FlightMouse(int x, int y)
+{
+    if (Flight::Active() && !overlay.BlocksInput())
+        Flight::AddMouse(x, y);
+}
+
+export bool BlockGameControls()
+{
+    return BlockControls();
+}
+#endif
+
 
 // The modern camera: a free third-person camera over Henry's right shoulder outside the apartment, turned with the
 // right stick or the mouse, in the style of the Silent Hill 2 remake. Movement follows the camera (the game's own
@@ -235,10 +325,97 @@ namespace
         Active = true;
     }
 
+#ifdef ASI_OVERLAY
+
+    int (__cdecl* getPosition)(float*, int) = nullptr;
+    void* (__cdecl* setPosition)(const float*, int) = nullptr;
+    std::optional<asi_debug::Vector> playerPosition, pendingMove;
+    int(__cdecl* ApartmentTask)() = nullptr;
+
+    std::array<float, 16> gameView, flightView;
+    float gameAngle = 0, flightAngle = 0;
+    bool overridden = false;
+
+    void RestoreView()
+    {
+        if (!std::exchange(overridden, false))
+            return;
+        if (*aCameraMatrix == flightView)
+            *aCameraMatrix = gameView;
+        if (fCameraFov.get() == flightAngle)
+            fCameraFov = gameAngle;
+    }
+
+    void Fly()
+    {
+        playerPosition.reset();
+        if (!GameplayView())
+        {
+            pendingMove.reset();
+            if (Flight::Active() && nGameMode == 0)
+                Flight::Set(false);
+            return;
+        }
+        float position[4]{};
+        getPosition(position, 0);
+        if (auto target = std::exchange(pendingMove, std::nullopt))
+        {
+            position[0] = target->x;
+            position[1] = target->y;
+            position[2] = target->z;
+            setPosition(position, 0);
+        }
+        playerPosition = asi_debug::Vector{ position[0], position[1], position[2] };
+
+        using Clock = std::chrono::steady_clock;
+        static auto last = Clock::now();
+        const auto now = Clock::now();
+        const float dt = std::chrono::duration<float>(now - last).count();
+        last = now;
+        const auto m = *aCameraMatrix;
+        const float angle = fCameraFov;
+        float fov = angle * 180.0f / Pi;
+        asi_debug::Vector eye{ m[12], m[13], m[14] }, forward{ m[8], m[9], m[10] }, up{ 0, -1, 0 };
+        if (!Flight::Update(dt, eye, forward, up, &fov))
+            return;
+
+        const auto right = forward.Cross(up).Normalized();
+        *aCameraMatrix =
+        {
+            right.x, right.y, right.z, 0,
+            -up.x, -up.y, -up.z, 0,
+            forward.x, forward.y, forward.z, 0,
+            eye.x, eye.y, eye.z, 1
+        };
+        fCameraFov = fov * Pi / 180.0f;
+        // Room 302 reads the task result again before drawing the main view.
+        gameView = m;
+        gameAngle = angle;
+        flightView = *aCameraMatrix;
+        flightAngle = fCameraFov;
+        overridden = true;
+        ApplyCamera();
+    }
+
+    int __cdecl DebugApartmentTask()
+    {
+        RestoreView();
+        int result = ApartmentTask();
+        Fly();
+        return result;
+    }
+#endif
+
     int __cdecl ModernOutdoorTask()
     {
+#ifdef ASI_OVERLAY
+        RestoreView();
+#endif
         int result = OutdoorTask();
         Update();
+#ifdef ASI_OVERLAY
+        Fly();
+#endif
         return result;
     }
 
@@ -246,6 +423,10 @@ namespace
     float* __cdecl MoveIntent()
     {
         auto result = IntentHook.ccall<float*>();
+#ifdef ASI_OVERLAY
+        if (BlockControls())
+            return result;
+#endif
         if (Active && pCharacter)
         {
             bool ready = (*aMoveIntent)[0x50 / 4] != 0.0f;
@@ -288,6 +469,20 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+#ifdef ASI_OVERLAY
+            InitOverlay();
+            getPosition = reinterpret_cast<decltype(getPosition)>(Find("55 8B EC 8B 45 0C 8B 4D 08 69 C0 20 04 00 00 05 ? ? ? ? 8B 10 89 11 8B 50 04 89 51 04"));
+            setPosition = reinterpret_cast<decltype(setPosition)>(Find("55 8B EC 8B 45 0C 8B 4D 08 69 C0 20 04 00 00 8B 11 05 ? ? ? ? 89 50 40 8B 51 04 89 50 44"));
+            asi_debug::Menu::SetTeleport({
+                [](asi_debug::Vector& position)
+                {
+                    if (!playerPosition)
+                        return false;
+                    position = *playerPosition;
+                    return true;
+                },
+                [](const asi_debug::Vector& target) { pendingMove = target; } });
+#endif
             // The player status, move intent, camera matrix/field of view, ApplyCamera, game mode and scene flags are bound
             // in Init, before the widescreen code hooks the code they are read from
             pCharacter.SetAddress(Resolve<uint8_t**>("8B 45 08 83 F8 02 7C 02 33 C0 69 C0 20 04 00 00 05", 0x16));
@@ -311,6 +506,10 @@ public:
 
             // The outdoor camera task is called through a table: its entry is replaced
             auto table = *dispatch.get_first<void**>(0x1F);
+#ifdef ASI_OVERLAY
+            ApartmentTask = reinterpret_cast<decltype(ApartmentTask)>(table[0]);
+            injector::WriteMemory(&table[0], &DebugApartmentTask, true);
+#endif
             OutdoorTask = reinterpret_cast<decltype(OutdoorTask)>(table[1]);
             injector::WriteMemory(&table[1], &ModernOutdoorTask, true);
 

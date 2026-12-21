@@ -210,6 +210,16 @@ namespace
         RawMouse::Update(SHDisplay::Get().window);
         int x = nMouseX, y = nMouseY;
         RawMouse::Consume(x, y);
+#ifdef ASI_OVERLAY
+        FlightMouse(x, y);
+        if (BlockGameControls())
+        {
+            GameplayPad = {};
+            LookMouse = {};
+            nMouseX = nMouseY = 0;
+            return result;
+        }
+#endif
         if (IsModernCameraActive())
         {
             LookMouse[0] += x;
@@ -309,6 +319,13 @@ namespace
     void __cdecl AnalogWords(int16_t* turn, int16_t* move, int16_t* cameraX, int16_t* cameraY)
     {
         AnalogHook.ccall<void>(turn, move, cameraX, cameraY);
+#ifdef ASI_OVERLAY
+        if (BlockGameControls())
+        {
+            *turn = *move = *cameraX = *cameraY = 0;
+            return;
+        }
+#endif
 
         const auto pad = GameplayPad;
         if (pad.connected && aPadBindings.is_initialized())
