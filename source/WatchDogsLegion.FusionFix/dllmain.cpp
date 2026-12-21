@@ -4,6 +4,9 @@
 ASI_SETTINGS_EXPORT(FixSettings())
 
 import Engine;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 import Intro;
 import Menu;
 
@@ -11,6 +14,9 @@ import Menu;
 // nothing of this is needed before the first logo
 void Init()
 {
+#ifdef ASI_OVERLAY
+    DeveloperOverlay::Init();
+#endif
     static auto futures = WFP::onInitEventAsync().executeAllAsync();
 }
 
