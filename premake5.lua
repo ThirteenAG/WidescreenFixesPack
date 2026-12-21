@@ -831,6 +831,7 @@ project "SniperElite.FusionFix"
    add_overlay_imgui()
 
 project "SonicHeroes.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/SonicHeroes/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/SonicHeroes/en.json') }

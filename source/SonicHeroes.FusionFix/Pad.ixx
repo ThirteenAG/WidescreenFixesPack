@@ -9,6 +9,9 @@ module;
 export module Pad;
 
 import Windowed;
+#ifdef ASI_OVERLAY
+import Camera;
+#endif
 
 // Controller names in the hints. The hint files hold every hint for each console: the GameCube text, the PlayStation 2
 // text (its font draws the cross, circle, square and triangle) and the Xbox text, which the PC version shows. While a
@@ -61,6 +64,11 @@ export namespace SonicPad
 
     inline LRESULT CALLBACK InputProcedure(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
     {
+#ifdef ASI_OVERLAY
+        LRESULT result{};
+        if (DeveloperOverlay::Message(window, message, wParam, lParam, result))
+            return result;
+#endif
         switch (message)
         {
             case WM_KEYDOWN:
@@ -212,7 +220,11 @@ export namespace SonicPad
         wchar_t* original = nullptr;
         std::wstring nintendo, playstation;
     };
+#ifdef ASI_OVERLAY
+    Message Messages[] =
+#else
     inline Message Messages[] =
+#endif
     {
         { 0, 11 }, { 0, 19 }, { 0, 31 }, { 0, 56 }, { 0, 62 }, { 0, 73 }, { 6, 4 },
     };

@@ -12,6 +12,9 @@ module;
 export module Updates;
 
 import ComVars;
+#ifdef ASI_OVERLAY
+import Camera;
+#endif
 
 export
 {
@@ -211,6 +214,10 @@ namespace Updates
     {
         if (device == ActiveDevice)
             DrawNotice(device);
+#ifdef ASI_OVERLAY
+        if (device == ActiveDevice)
+            DeveloperOverlay::Present(device, source);
+#endif
         return PresentHook.unsafe_stdcall<HRESULT>(device, source, destination, window, dirty);
     }
 
@@ -223,16 +230,24 @@ namespace Updates
             if (ActiveDevice)
             {
                 Texture.Reset();
+#ifndef ASI_OVERLAY
                 PresentHook.reset();
                 ActiveDevice = nullptr;
+#endif
             }
         }
+#ifdef ASI_OVERLAY
+        if (enabled)
+            RWGTA::UpdateCheck::Tick();
+        if (!HudDevice.is_initialized())
+#else
         if (!enabled)
             return;
         RWGTA::UpdateCheck::Tick();
         if (Notice.empty() || !HudDevice.is_initialized())
+#endif
             return;
-        if (LanguageChanged.load(std::memory_order_relaxed) && LanguageChanged.exchange(false, std::memory_order_acquire))
+        if (!Notice.empty() && LanguageChanged.load(std::memory_order_relaxed) && LanguageChanged.exchange(false, std::memory_order_acquire))
         {
             Notice = RWGTA::UpdateCheck::ReplacePage(FormatNotice());
             Texture.Reset();

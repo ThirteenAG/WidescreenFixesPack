@@ -226,6 +226,9 @@ public:
             Resolution::Init(Windowed::CoversMonitor());
             Windowed::Init();
             Widescreen::Init();
+#ifdef ASI_OVERLAY
+            DeveloperOverlay::Init();
+#endif
             SonicMenu::Init();
             Canvas::Init();
             Shadows::Init();
