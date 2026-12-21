@@ -212,7 +212,7 @@ public:
                 if (ui.Section("Game speed"))
                 {
                     float speed = DeveloperOverlay::GameSpeed;
-                    if (ui.Slider("Game speed", speed, 0.1f, 2.0f, "%.2f x", "Scales simulation time in chase view."))
+                    if (ui.Percent("Game speed", speed, 0.1f, 2.0f, "Scales simulation time in chase view."))
                         DeveloperOverlay::GameSpeed = speed;
                     if (ui.Button("Normal speed", nullptr, "Reset"))
                         DeveloperOverlay::GameSpeed = 1.0f;
