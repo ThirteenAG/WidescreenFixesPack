@@ -158,6 +158,7 @@ export namespace SecondSightRenderer
     inline void Init()
     {
         InitGamepad();
+        SecondSightOverlay::InitDebug();
         GameActive.SetAddress(*hook::pattern("A0 ? ? ? ? 84 C0 75 ? 6A 32 FF D7").get_first<uint8_t*>(1));
         if (SecondSightWindow::Mode)
         {
