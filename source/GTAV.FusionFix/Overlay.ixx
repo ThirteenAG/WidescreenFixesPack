@@ -146,7 +146,7 @@ namespace
         previousFrame = now;
         Frame frame = *source;
         Vector up{ 0, 0, 1 };
-        if (Camera::Update(dt, frame.position, frame.forward, up, &frame.fov))
+        if (Camera::Update(overlay.IsOpen() ? 0.0f : dt, frame.position, frame.forward, up, &frame.fov))
         {
             frame.up = up;
             frame.right = frame.forward.Cross(up).Normalized();
@@ -327,10 +327,19 @@ namespace
     {
         auto proc = reinterpret_cast<WNDPROC>(GetPropW(hwnd, previous));
         LRESULT result{};
-        if (hwnd == window && overlay.Message(hwnd, msg, w, l, result))
-            return result;
-        if (hwnd == window && msg != WM_INPUT && Camera::Message(msg, w, l))
-            return 0;
+        if (hwnd == window)
+        {
+            // The camera also gets the key releases the menu uses, otherwise a held key stays pressed
+            bool release = msg == WM_KEYUP || msg == WM_SYSKEYUP || msg == WM_KILLFOCUS;
+            bool consumed = overlay.Message(hwnd, msg, w, l, result);
+            if (release || (!consumed && !overlay.IsOpen() && msg != WM_INPUT))
+            {
+                if (Camera::Message(msg, w, l) && !consumed)
+                    return 0;
+            }
+            if (consumed)
+                return result;
+        }
         if (msg == WM_NCDESTROY)
             RemovePropW(hwnd, previous);
         return CallWindowProcW(proc, hwnd, msg, w, l);
