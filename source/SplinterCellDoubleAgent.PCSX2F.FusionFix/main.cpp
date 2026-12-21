@@ -1,3 +1,6 @@
+#ifdef WFP_CONSOLE_DEBUG
+#include "../Shared/Console/Debug/EEView.hpp"
+#endif
 #include "Game.hpp"
 #include "Projection.hpp"
 #include "CinemaGeometry.hpp"
@@ -94,10 +97,68 @@ bool AimCamera(uint8_t mode)
         return false;
     }
 }
+#ifdef WFP_CONSOLE_DEBUG
+SafetyMipsMid debugPosition, debugRotation, debugPad;
+alignas(16) emu_debug::Vector eye;
+uintptr_t flyingView;
+int pitch, yaw;
+
+void Position(SafetyMipsContext& regs)
+{
+    using namespace scda;
+    using namespace ee_view;
+    flyingView = 0;
+    sample(PCSX2FStateLoadGeneration, 33);
+    const auto view = uintptr_t(regs.s2);
+    const auto scene = Read<uintptr_t>(view);
+    const auto controller = scene ? Read<uintptr_t>(scene + 52) : 0;
+    if (!controller || cinemaVisible < .999f || (Read<uint32_t>(controller + 988) & 0x200000)) return;
+    const auto mode = Read<uint32_t>(controller + 0x3D4);
+    const auto camera = Read<uintptr_t>(controller + 0x780);
+    if (!camera || (mode >= 13 && mode <= 15) || AimCamera(Read<uint8_t>(camera + 688))) return;
+
+    // The view builder negates the eye, then consumes a local Unreal rotator.
+    constexpr float radians = 6.283185307f / 65536;
+    const float p = Read<int16_t>(view + 0x480) * radians;
+    const float y = Read<int16_t>(view + 0x484) * radians;
+    const float r = Read<int16_t>(view + 0x488) * radians;
+    const float cp = std::cos(p), sp = std::sin(p), cy = std::cos(y), sy = std::sin(y);
+    const float cr = std::cos(r), sr = std::sin(r);
+    const auto pos = Read<Vector>(view + 0x1D0);
+    // Reflect Unreal Y for right-handed host movement.
+    Pose pose{
+        { pos.x / 100, -pos.y / 100, pos.z / 100 },
+        { cp * cy, -cp * sy, sp },
+        { -cr * sp * cy - sr * sy, cr * sp * sy - sr * cy, cr * cp },
+        { sr * sp * cy - cr * sy, -sr * sp * sy - cr * cy, -sr * cp },
+        Read<float>(view + 0x48C)
+    };
+    if (!publish("Splinter Cell Double Agent", pose, fovFactor)) return;
+    const auto f = pose.forward;
+    pitch = int(std::atan2(f.z, std::sqrt(f.x * f.x + f.y * f.y)) / radians);
+    yaw = int(std::atan2(-f.y, f.x) / radians);
+    eye = { pose.position.x * 100, -pose.position.y * 100, pose.position.z * 100 };
+    regs.a1 = uintptr_t(&eye);
+    flyingView = view;
+}
+
+void Rotation(SafetyMipsContext& regs)
+{
+    if (!flyingView || flyingView != uintptr_t(regs.s2)) return;
+    auto* angles = reinterpret_cast<int*>(uintptr_t(regs.sp) + 0xB10);
+    angles[0] = pitch;
+    angles[1] = yaw;
+    flyingView = 0;
+}
+
+#endif
 float ViewZoom(uintptr_t view)
 {
     using namespace scda;
     float factor = fovFactor, cinema = 1.0f;
+#ifdef WFP_CONSOLE_DEBUG
+    if (ee_view::factor) factor = ee_view::factor;
+#endif
     const auto scene = view ? Read<uintptr_t>(view) : 0;
     const auto controller = scene ? Read<uintptr_t>(scene + 52) : 0;
     if (controller)
@@ -220,6 +281,16 @@ extern "C" void init()
     }
 #ifdef WFP_PS2_DEBUG // build-module.ps1 -Defines WFP_PS2_DEBUG
     logger.SetBuffer(OSDText, OSDStringNum, OSDStringSize);
+#endif
+#ifdef WFP_CONSOLE_DEBUG
+    const auto packet = pattern.get_first("B8 00 26 26 09 00 40 58 B4 00 20 AE BA 00 23 92 B4 00 37 26 BB 00 22 92", 12);
+    debugPad = safetymips::create_mid(packet, [](SafetyMipsContext& regs)
+    {
+        if (!Read<uint32_t>(uintptr_t(regs.s6)) && !Read<uint32_t>(uintptr_t(regs.s0)))
+            ee_view::neutral(reinterpret_cast<uint8_t*>(uintptr_t(regs.s1) + 0xB8), unsigned(regs.v0));
+    });
+    debugPosition = safetymips::create_mid<&Position>(game.viewProjection + 0x28);
+    debugRotation = safetymips::create_mid<&Rotation>(game.viewProjection + 0x148);
 #endif
     // Refresh before any row in this view, so live settings apply to both
     // the displayed matrix and the culling matrix for the whole view.
