@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/PadInput.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -17,6 +18,8 @@ export namespace SRSOverlay
     inline IDirect3DDevice9* CurrentDevice = nullptr;
     inline bool HotkeyDown = false;
     inline bool Blocking = false;
+    // Debug builds: counts presented frames
+    inline std::atomic<uint32_t> Presents{ 0 };
     inline std::vector<uint8_t> HeldPads;
     inline SafetyHookInline PollHook;
 
@@ -24,7 +27,9 @@ export namespace SRSOverlay
     inline int __fastcall Poll(uint8_t* input, void*)
     {
         const int result = PollHook.thiscall<int>(input);
-        const bool blocking = Overlay.BlocksInput();
+        if (asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+            asi_debug::FreeCamera::AddMouse(*reinterpret_cast<LONG*>(input + 400), *reinterpret_cast<LONG*>(input + 404));
+        const bool blocking = Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
         const int pads = std::max(0, *reinterpret_cast<int*>(input + 124) - 2);
         auto padStates = *reinterpret_cast<uint8_t**>(input + 420);
         if (blocking)
@@ -85,7 +90,15 @@ export namespace SRSOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        asi_debug::FreeCamera::window = window;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     inline bool BlocksInput()
@@ -131,7 +144,10 @@ export namespace SRSOverlay
         HotkeyDown = down;
         CurrentDevice = device;
         if constexpr (WFP::DeveloperOverlay)
+        {
             Overlay.Present(device, ThisModule());
+            Presents.fetch_add(1, std::memory_order_relaxed);
+        }
         XINPUT_STATE state{};
         DWORD slot = 0;
         const bool present = PadInput::Read(state, slot);

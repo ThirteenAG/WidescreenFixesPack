@@ -24,6 +24,9 @@ export namespace SRSCamera
     inline std::atomic<bool> AnimatedBorders{ true };
     inline std::atomic<int> BorderMode{ 3 };
     inline std::atomic<float> DrivingFovFactor{ 1.0f };
+    // Debug builds: the free camera around a camera's view setup
+    inline void (*ViewBegin)(uint8_t*) = nullptr;
+    inline void (*ViewEnd)(uint8_t*) = nullptr;
 
     // The band's progress (0 = full view, 1 = band) and its rectangle in pixels
     inline float Progress()
@@ -95,6 +98,12 @@ export namespace SRSCamera
     // A player view: the camera's viewport is the band while a scripted camera runs
     inline int __fastcall SetupView(uint8_t* camera, void*)
     {
+        struct FreeCamera
+        {
+            uint8_t* camera;
+            FreeCamera(uint8_t* camera) : camera(camera) { if (WFP::DeveloperOverlay && ViewBegin) ViewBegin(camera); }
+            ~FreeCamera() { if (WFP::DeveloperOverlay && ViewEnd) ViewEnd(camera); }
+        } freeCamera(camera);
         auto& viewport = *reinterpret_cast<float**>(camera + 368);
         if (viewport != BandRect.get().data())
             return ViewHook.thiscall<int>(camera);
