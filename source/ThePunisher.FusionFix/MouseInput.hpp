@@ -34,6 +34,7 @@ namespace PunisherMouse
     inline std::atomic<DWORD> inputThread{};
     inline bool useSample{};
     inline bool (*blocksInput)(){};
+    inline void (*look)(LONG, LONG){};     // takes the movement while the game's input is blocked
     // Movement or buttons of a real mouse (input sent by programs has no device)
     inline std::atomic_bool deviceInput{};
 
@@ -119,7 +120,7 @@ namespace PunisherMouse
 
         const auto window = gameWindow.load();
         const auto epoch = generation.load();
-        const bool active = window && !suspended.load() && GetForegroundWindow() == window;
+        const bool active = window && (!suspended.load() || look) && GetForegroundWindow() == window;
         Sample batch;
         RAWINPUT first{};
         UINT size = sizeof(first);
@@ -149,7 +150,12 @@ namespace PunisherMouse
                 packet += (header.dwSize + alignment - 1) & ~(alignment - 1);
             }
         }
-        if (batch.x || batch.y || batch.wheel || !batch.buttons.empty())
+        if (suspended.load())
+        {
+            if (look && (batch.x || batch.y))
+                look(static_cast<LONG>(batch.x), static_cast<LONG>(batch.y));
+        }
+        else if (batch.x || batch.y || batch.wheel || !batch.buttons.empty())
         {
             const std::lock_guard lock(sampleMutex);
             if (epoch == generation.load() && window == gameWindow.load())
