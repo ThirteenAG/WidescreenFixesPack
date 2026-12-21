@@ -90,6 +90,7 @@
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Prompts show the controller's buttons once it is used, the keys after keyboard or mouse input. Auto: Xbox.",
   "pad.interrogation": "Move the right stick",
+  "pad.interrogationchoice": "Use the left stick to pick an interrogation method.",
   "page.graphics": "Graphics",
   "GRAPHICS.AnisotropicFiltering": "Anisotropic filtering",
   "GRAPHICS.AnisotropicFiltering.description": "Keeps textures sharp at steep viewing angles. Off keeps the game's own filtering. Applies immediately.",

@@ -90,6 +90,7 @@
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Hinweise zeigen die Controllertasten, sobald er benutzt wird, nach Tastatur- oder Mauseingaben die Tasten. Auto: Xbox.",
   "pad.interrogation": "Den rechten Stick bewegen",
+  "pad.interrogationchoice": "Mit dem linken Stick eine Verhörmethode wählen.",
   "page.graphics": "Grafik",
   "GRAPHICS.AnisotropicFiltering": "Anisotrope Filterung",
   "GRAPHICS.AnisotropicFiltering.description": "Hält Texturen auch bei flachen Blickwinkeln scharf. Aus behält die Filterung des Spiels. Wird sofort übernommen.",

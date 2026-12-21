@@ -90,6 +90,7 @@
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "I suggerimenti mostrano i pulsanti del controller quando lo usi e i tasti dopo l'uso di tastiera o mouse. Auto: Xbox.",
   "pad.interrogation": "Muovi la levetta destra",
+  "pad.interrogationchoice": "Usa la levetta sinistra per scegliere un metodo di interrogatorio.",
   "page.graphics": "Grafica",
   "GRAPHICS.AnisotropicFiltering": "Filtro anisotropico",
   "GRAPHICS.AnisotropicFiltering.description": "Mantiene nitide le texture viste ad angoli inclinati. Disattivato mantiene il filtro del gioco. Si applica subito.",

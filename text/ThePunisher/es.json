@@ -90,6 +90,7 @@
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Los avisos muestran los botones del mando al usarlo y las teclas tras usar teclado o ratón. Auto: Xbox.",
   "pad.interrogation": "Mueve el stick derecho",
+  "pad.interrogationchoice": "Usa el stick izquierdo para elegir un método de interrogatorio.",
   "page.graphics": "Gráficos",
   "GRAPHICS.AnisotropicFiltering": "Filtrado anisotrópico",
   "GRAPHICS.AnisotropicFiltering.description": "Mantiene nítidas las texturas en ángulos inclinados. Desactivado conserva el filtrado del juego. Se aplica al instante.",

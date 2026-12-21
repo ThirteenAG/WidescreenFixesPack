@@ -72,7 +72,7 @@ An Xbox-style controller works without setup: the bundled Xidi (`Xidi.32.dll` an
 | D-pad | Up: pick up weapon, down: Slaughter Mode, left: pistol, right: rifle | Select |
 | Back / Start | Help / pause | Back |
 
-In cutscenes A shows the next shot and Start skips the cutscene. While the controller was used last, prompts, tutorials and the screens' footers show its buttons with the console versions' button symbols; after keyboard or mouse input they show the keys again. Changed key bindings are not followed by the controller layout.
+In cutscenes A shows the next shot and Start skips the cutscene. While the controller was used last, prompts, tutorials and the screens' footers show its buttons with the console versions' button symbols, the choice of an interrogation method and the interrogation help name the sticks; after keyboard or mouse input they show the keys again. Changed key bindings are not followed by the controller layout.
 
 Mouse input is read in batches on a separate thread. The game still applies its mouse sensitivity and handles button and wheel events.
 

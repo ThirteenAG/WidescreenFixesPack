@@ -9,6 +9,7 @@ module;
 
 export module Pad;
 
+import ComVars;
 import NativeMenu;
 import Window;
 import Cutscene;
@@ -24,10 +25,13 @@ export namespace PunisherPad
     // Xbox (Black and White stand for RB and LB, as on the Xbox 360), PlayStation 2, Nintendo
     inline const char* const Labels[3][Count] =
     {
-        { "\x82", "\x85", "\x83", "\x84", "\x87", "\x86", "\x88", "\x8A", "\x89", "\x8B", "BACK", "START", "\x8D", "\x8E", "\x8F", "\x90" },
+        { "\x82", "\x85", "\x83", "\x84", "\x87", "\x86", "\x88", "\x8A", "\x89", "\x8B", "BACK", "START", "\x8D", "\x8E", "\x90", "\x8F" },
         { "\xB3", "\xB6", "\xB4", "\xB5", "\xB7", "\xBA", "\xB8", "\xBB", "\xB9", "\xBC", "SELECT", "START", "\xAF", "\xB0", "\xB2", "\xB1" },
-        { "B", "A", "Y", "X", "L", "R", "ZL", "ZR", "\x89", "\x8B", "-", "+", "\x8D", "\x8E", "\x8F", "\x90" },
+        { "B", "A", "Y", "X", "L", "R", "ZL", "ZR", "\x89", "\x8B", "-", "+", "\x8D", "\x8E", "\x90", "\x8F" },
     };
+
+    // The left stick itself, not its click
+    constexpr const char* StickSymbol = "\x89";
 
     // What each button sends in play (Xidi.ini, profile Main): a DirectInput key code or a mouse button
     struct Binding
@@ -111,7 +115,7 @@ export namespace PunisherPad
         for (auto& footer : Footers)
         {
             if (pad)
-                std::snprintf(footer.text, sizeof(footer.text), "%s:", footer.button == Up ? Label(LS) : Label(footer.button));
+                std::snprintf(footer.text, sizeof(footer.text), "%s:", footer.button == Up ? StickSymbol : Label(footer.button));
             else
                 std::snprintf(footer.text, sizeof(footer.text), "%s", footer.key);
         }
@@ -225,6 +229,37 @@ export namespace PunisherPad
         return nullptr;
     }
 
+    // The interrogation choice: the key names between the four methods. The controller has one left stick symbol in the
+    // middle instead, like the console versions: the methods stand in the directions to push it
+    inline injector::hook_back<const char*(__cdecl*)(int)> KeyName;
+    inline injector::hook_back<int(__cdecl*)(int, int, const char*, int, int, int)> DrawKeyName;
+    inline void (__cdecl* MeasureText)(int*, int*, const char*, int, int){};
+    inline bool ChoiceStick{};
+
+    // The name of the key up is read first
+    inline const char* __cdecl ChoiceUp(int key)
+    {
+        ChoiceStick = Pad();
+        return ChoiceStick ? "" : KeyName.fun(key);
+    }
+    inline const char* __cdecl ChoiceLeft(int key) { return ChoiceStick ? StickSymbol : KeyName.fun(key); }
+    inline const char* __cdecl ChoiceOther(int key) { return ChoiceStick ? "" : KeyName.fun(key); }
+
+    inline int __cdecl DrawChoiceLeft(int x, int y, const char* text, int font, int mode, int state)
+    {
+        if (ChoiceStick)
+        {
+            // The game ends this text 5 pixels left of the middle. Its small font has no stick symbol, the prompts' has
+            int smallWidth{}, smallHeight{}, width{}, height{};
+            MeasureText(&smallWidth, &smallHeight, text, -1, font);
+            font = MenuFont;
+            MeasureText(&width, &height, text, -1, font);
+            x += 5 + smallWidth - width / 2;
+            y += (smallHeight - height) / 2;
+        }
+        return DrawKeyName.fun(x, y, text, font, mode, state);
+    }
+
     inline void LoadXidi()
     {
         wchar_t path[MAX_PATH]{};
@@ -260,6 +295,42 @@ export namespace PunisherPad
         {
             if (const auto text = Token(reinterpret_cast<const char*>(regs.ebx)))
                 regs.eax = reinterpret_cast<uintptr_t>(text);
+        });
+
+        auto choice = hook::pattern("8B 91 F8 00 00 00 8B D8 52 D1 FB E8");
+        KeyName.fun = injector::MakeCALL(choice.get_first(11), ChoiceUp, true).get();
+        injector::MakeCALL(choice.get_first(32), ChoiceOther, true);
+        injector::MakeCALL(choice.get_first(54), ChoiceLeft, true);
+        injector::MakeCALL(choice.get_first(74), ChoiceOther, true);
+        MeasureText = injector::GetBranchDestination(choice.get_first(98)).get();
+        DrawKeyName.fun = injector::MakeCALL(choice.get_first(320), DrawChoiceLeft, true).get();
+
+        // The first interrogation's note about the choice, its text in eax
+        auto note = hook::pattern("81 3D ? ? ? ? F4 01 00 00 A1 ? ? ? ? 7F 05 B8 ? ? ? ? 6A FF");
+        static auto ChoiceNote = safetyhook::create_mid(note.get_first(22), [](SafetyHookContext& regs)
+        {
+            if (!Pad())
+                return;
+            static std::string text;
+            text = PunMenu::NativeText(RWGTAMenu::PluginText(FixSettings(), Language(), "pad.interrogationchoice"));
+            regs.eax = reinterpret_cast<uintptr_t>(text.c_str());
+        });
+
+        // The help of an interrogation, its text in ecx. Only the English one has a text for the PC, which names the
+        // mouse; the others are the console versions'
+        auto help = hook::pattern("8B 15 ? ? ? ? 6A FF 6A 00 6A FF 6A FF 68 00 00 04 00 52 51 E8");
+        static auto InterrogationHelp = safetyhook::create_mid(help.get_first(), [](SafetyHookContext& regs)
+        {
+            if (!Pad())
+                return;
+            static std::string text;
+            text = reinterpret_cast<const char*>(regs.ecx);
+            for (const auto& [mouse, stick] : { std::pair<std::string_view, std::string_view>{ "Use mouse", "Use the right stick" }, { "Move the mouse", "Move the right stick" } })
+            {
+                if (text.starts_with(mouse))
+                    text.replace(0, mouse.size(), stick);
+            }
+            regs.ecx = reinterpret_cast<uintptr_t>(text.c_str());
         });
 
         // The screens' footer: Enter, Esc, PgUp, PgDn, Bksp and the arrow keys (the 6th to 11th case of its switch)

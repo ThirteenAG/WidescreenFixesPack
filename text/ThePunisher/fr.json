@@ -90,6 +90,7 @@
   "GamepadIcons.auto": "Auto",
   "GamepadIcons.description": "Les indications montrent les boutons de la manette dès qu'elle sert, les touches après le clavier ou la souris. Auto : Xbox.",
   "pad.interrogation": "Bougez le stick droit",
+  "pad.interrogationchoice": "Utilisez le stick gauche pour choisir une méthode d'interrogatoire.",
   "page.graphics": "Graphismes",
   "GRAPHICS.AnisotropicFiltering": "Filtrage anisotrope",
   "GRAPHICS.AnisotropicFiltering.description": "Garde les textures nettes sous des angles rasants. Désactivé conserve le filtrage du jeu. S'applique immédiatement.",
