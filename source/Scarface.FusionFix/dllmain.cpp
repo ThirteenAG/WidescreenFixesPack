@@ -21,6 +21,7 @@ import Fixes;
 import FramerateVigilante;
 import PostFX;
 import VehicleGlass;
+import DebugMenu;
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
@@ -62,6 +63,8 @@ CEXP void InitializeASI()
             ScarfaceUpdates::Install();
             ScarfaceOverlay::Install();
             ScarfaceVibration::Install();
+            if constexpr (WFP::DeveloperOverlay)
+                ScarfaceDebug::Init();
             WFP::onInitEvent().executeAll();
         }, hook::pattern("53 56 8B F1 33 DB F6 46 60 08 0F 84 ? ? ? ? 6A FF 53 53 53"));
     });

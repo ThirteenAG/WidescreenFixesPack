@@ -5,6 +5,7 @@ module;
 #include "Frame.hpp"
 #include "OverlayInput.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 
 #pragma comment(lib, "version.lib")
 
@@ -64,7 +65,14 @@ export namespace ScarfaceOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     void Keyboard(HWND window)
@@ -84,7 +92,7 @@ export namespace ScarfaceOverlay
 
     bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     void Draw(IDirect3DDevice9* device)
@@ -176,11 +184,13 @@ export namespace ScarfaceOverlay
         ActionMapHook = safetyhook::create_inline(target, ProcessActionMap);
         ScarfaceOverlayInput::message = Message;
         ScarfaceOverlayInput::blocks = BlocksInput;
+        asi_debug::AddMenuPage();
         ScarfaceFrame::Handlers.push_back([](void* display)
         {
             auto bytes = static_cast<uint8_t*>(display);
             Attach(*reinterpret_cast<IDirect3DDevice9**>(bytes + 16));
             Keyboard(*reinterpret_cast<HWND*>(bytes + 0x1C8));
+            asi_debug::FreeCamera::window = *reinterpret_cast<HWND*>(bytes + 0x1C8);
         });
         WFP::onShutdownEvent() += []()
         {
