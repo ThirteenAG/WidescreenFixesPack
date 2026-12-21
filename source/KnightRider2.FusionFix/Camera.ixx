@@ -24,6 +24,9 @@ export namespace KnightRider2Camera
     inline SafetyHookInline FOVHook;
     inline void (__thiscall* UpdateWorld)(void*) = nullptr;
     inline void (*FrontendDraw)(uint8_t*) = nullptr;
+    // Debug builds: the free camera around the main camera's draw
+    inline void (*MainDrawBegin)(uint8_t*) = nullptr;
+    inline void (*MainDrawEnd)(uint8_t*) = nullptr;
 
     inline void BeginFrame()
     {
@@ -108,6 +111,8 @@ export namespace KnightRider2Camera
                 ClearBorders(camera, 0, static_cast<int>(margin));
             }
         }
+        if (WFP::DeveloperOverlay && MainDrawBegin)
+            MainDrawBegin(camera);
         // Projection changes must also rebuild the engine's six world-space culling planes.
         UpdateWorld(camera);
         return previousViewport;
@@ -116,6 +121,8 @@ export namespace KnightRider2Camera
     inline void Restore(uint8_t* camera, const std::array<float, 4>& previousViewport)
     {
         std::copy(previousViewport.begin(), previousViewport.end(), reinterpret_cast<float*>(camera + 348));
+        if (WFP::DeveloperOverlay && MainDrawEnd)
+            MainDrawEnd(camera);
     }
 
     inline void __fastcall Draw(uint8_t* camera, void*)
