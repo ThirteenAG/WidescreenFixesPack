@@ -1,5 +1,7 @@
 #pragma once
 
+#include <optional>
+#include <unordered_set>
 #include <overlay/OverlayD3D11.hpp>
 #include <overlay/OverlayD3D12.hpp>
 #include <overlay/DebugPage.hpp>
@@ -106,6 +108,26 @@ namespace DefinitiveOverlay
         return handled && !((msg == WM_KEYDOWN || msg == WM_KEYUP) && w == VK_ESCAPE);
     }
 
+    inline void FilterPad(uint8_t* pad, size_t stateBytes)
+    {
+        std::lock_guard lock(cameraMutex);
+        // Direct device queries check DisablePlayerControls before reading either stick.
+        static std::unordered_set<uint8_t*> gated;
+        constexpr uint16_t cameraFlag = 0x8000;
+        auto& controls = *reinterpret_cast<uint16_t*>(pad + 48);
+        if (menuOpen || FreeCamera::BlocksGameInput())
+        {
+            if (!controls)
+            {
+                gated.insert(pad);
+                controls = cameraFlag;
+            }
+            std::memset(pad + 56, 0, stateBytes);
+        }
+        else if (gated.erase(pad))
+            controls &= ~cameraFlag;
+    }
+
     struct Matrix
     {
         Vector right;
@@ -152,6 +174,65 @@ namespace DefinitiveOverlay
     inline std::atomic<bool> ready, frozen;
     inline std::vector<std::pair<const char*, std::function<void()>>> actions;
 
+    struct TeleportState
+    {
+        std::mutex mutex;
+        Vector position;
+        std::optional<Vector> destination;
+        bool available = false;
+    };
+
+    inline TeleportState travel;
+
+    inline const char* Verb(std::string_view label)
+    {
+        if (label.starts_with("Spawn"))
+            return "Spawn";
+        if (label.starts_with("Clear"))
+            return "Clear";
+        if (label.starts_with("Restore"))
+            return "Fill";
+        if (label.starts_with("Add"))
+            return "Add";
+        if (label.find("eapon") != std::string_view::npos)
+            return "Give";
+        return "Apply";
+    }
+
+    // Resolve the current entity on the game thread, including after a vehicle change.
+    template<bool SanAndreas>
+    void Travel(uint8_t* ped, bool seated, int vehicleOffset)
+    {
+        auto entity = seated ? *reinterpret_cast<uint8_t**>(ped + vehicleOffset) : ped;
+        std::optional<Vector> destination;
+        {
+            std::lock_guard lock(travel.mutex);
+            travel.available = false;
+            destination = std::exchange(travel.destination, std::nullopt);
+        }
+        if (!entity)
+            return;
+
+        if (destination)
+        {
+            auto table = *reinterpret_cast<void***>(entity);
+            if constexpr (SanAndreas)
+                reinterpret_cast<void(*)(void*, Vector, bool)>(table[14])(entity, *destination, false);
+            else
+                reinterpret_cast<void(*)(void*, Vector)>(table[11])(entity, *destination);
+        }
+
+        auto position = entity + 56;
+        if constexpr (SanAndreas)
+        {
+            auto matrix = *reinterpret_cast<uint8_t**>(entity + 24);
+            position = matrix ? matrix + 48 : entity + 8;
+        }
+        std::lock_guard lock(travel.mutex);
+        std::memcpy(&travel.position, position, sizeof(Vector));
+        travel.available = true;
+    }
+
     inline void Process(uint8_t* hours, uint8_t* minutes, float* scale, int16_t* current, void(*force)(int16_t), bool playing)
     {
         ready = playing;
@@ -181,6 +262,26 @@ namespace DefinitiveOverlay
     inline void Init(std::vector<std::string> names)
     {
         FreeCamera::UseOwnMouse();
+        Menu::SetTeleport({
+            [](Vector& position)
+            {
+                std::lock_guard lock(travel.mutex);
+                position = travel.position;
+                return travel.available;
+            },
+            [](const Vector& destination)
+            {
+                std::lock_guard lock(travel.mutex);
+                if (travel.available)
+                    travel.destination = destination;
+            }
+        });
+        WFP::onGameInitEvent() += []()
+        {
+            std::lock_guard lock(travel.mutex);
+            travel.available = false;
+            travel.destination.reset();
+        };
         Menu::SetTime({ [] { return timeOfDay.load(); }, [](float v) { setTime = v; },
             [] { return frozen.load(); }, [](bool v) { frozen = v; } });
         Menu::SetWeather({ std::move(names), [] { return weather.load(); }, [](int v) { setWeather = v; } });
@@ -195,7 +296,7 @@ namespace DefinitiveOverlay
                     ui.Value("Player", "Unavailable");
                 else
                     for (int i = 0; i < int(actions.size()); ++i)
-                        if (ui.Button(actions[i].first))
+                        if (ui.Button(actions[i].first, nullptr, Verb(actions[i].first)))
                             action = i;
             }
         }, -100);

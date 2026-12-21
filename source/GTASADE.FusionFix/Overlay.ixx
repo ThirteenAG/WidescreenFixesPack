@@ -20,9 +20,7 @@ namespace
     uintptr_t UpdatePad(uint8_t* pad, int16_t index)
     {
         auto result = padHook.ccall<uintptr_t>(pad, index);
-        std::lock_guard lock(cameraMutex);
-        if (menuOpen || FreeCamera::BlocksGameInput())
-            std::memset(pad + 56, 0, 96);
+        FilterPad(pad, 96);
         return result;
     }
 
@@ -55,6 +53,7 @@ namespace
         WFP::onGameProcessEvent() += [=]()
         {
             auto player = *reinterpret_cast<uint8_t**>(players + 448 * *index);
+            Travel<true>(player, player && (*reinterpret_cast<uint32_t*>(player + 1588) & 0x100), 1992);
             Process(hours, minutes, scale, current, reinterpret_cast<void(*)(int16_t)>(force),
                 player && *reinterpret_cast<void**>(player + 1520));
         };
@@ -73,4 +72,3 @@ namespace
     } registration;
 }
 #endif
-
