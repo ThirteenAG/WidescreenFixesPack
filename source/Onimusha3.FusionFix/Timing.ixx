@@ -18,6 +18,7 @@ export namespace OnimushaTiming
     inline std::atomic<int> Limit{ 60 };
     inline Clock::time_point Previous{}, Deadline{};
     inline double Accumulator = 0.0;
+    inline std::atomic<float> Speed{ 1.0f }; // Debug builds: game speed from the debug menu
 
     inline void __stdcall Update(uint32_t a, uint32_t b, uint32_t c, uint32_t d, uint32_t e)
     {
@@ -29,8 +30,10 @@ export namespace OnimushaTiming
             return;
         }
         constexpr double step = 1.0 / 60.0;
-        Accumulator += Previous == Clock::time_point{} ? step :
-            std::clamp(std::chrono::duration<double>(now - Previous).count(), 0.0, 0.125);
+        double elapsed = std::clamp(std::chrono::duration<double>(now - Previous).count(), 0.0, 0.125);
+        if constexpr (WFP::DeveloperOverlay)
+            elapsed *= Speed.load(std::memory_order_relaxed);
+        Accumulator += Previous == Clock::time_point{} ? step : elapsed;
         Previous = now;
         // Each native tick finishes its task-event rendezvous and builds one complete command buffer.
         // Drawing can replay that buffer between ticks without advancing game logic or reading input twice.

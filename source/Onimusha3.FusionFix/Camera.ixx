@@ -15,6 +15,9 @@ export namespace OnimushaCamera
     inline SafetyHookInline ProjectionHook;
     inline int(__thiscall* NativeProjection)(float*, int) = nullptr;
     inline std::function<float()> Aspect;
+    // Debug builds: the free camera takes over a camera before its view is built and gives it back after
+    inline bool (*ViewBegin)(float* camera, int& mode) = nullptr;
+    inline void (*ViewEnd)(float* camera) = nullptr;
 
     inline float FocalLength(float focal, float factor, float aspect)
     {
@@ -31,6 +34,9 @@ export namespace OnimushaCamera
 
     inline int __fastcall Projection(float* camera, void*, int mode)
     {
+        bool flown = false;
+        if constexpr (WFP::DeveloperOverlay)
+            flown = ViewBegin && ViewBegin(camera, mode);
         const float original = camera[17];
         if (OnimushaBorders::Active())
             camera[17] *= OnimushaBorders::CameraScale(Aspect(), OnimushaBorders::Mode.load(std::memory_order_relaxed));
@@ -38,6 +44,11 @@ export namespace OnimushaCamera
             camera[17] = FocalLength(original, Factor.load(std::memory_order_relaxed), Aspect());
         const auto result = NativeProjection(camera, mode);
         camera[17] = original;
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            if (flown)
+                ViewEnd(camera);
+        }
         return result;
     }
 

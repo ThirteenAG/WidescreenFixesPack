@@ -1,6 +1,7 @@
 module;
 #include <stdafx.h>
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 #include "FixSettings.hpp"
 
 export module DeveloperOverlay;
@@ -49,7 +50,7 @@ export namespace OnimushaOverlay
 
     inline bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     inline void Neutralize(uint32_t* state)
@@ -75,6 +76,12 @@ export namespace OnimushaOverlay
             read = StateHooks.at((*reinterpret_cast<void***>(device))[9]).original<Read>();
         }
         const auto result = read(device, size, data);
+        if constexpr (WFP::DeveloperOverlay)
+        {
+            // A mouse state (DIMOUSESTATE or DIMOUSESTATE2) turns the free camera
+            if (SUCCEEDED(result) && data && (size == 16 || size == 20) && asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+                asi_debug::FreeCamera::AddMouse(static_cast<LONG*>(data)[0], static_cast<LONG*>(data)[1]);
+        }
         if (SUCCEEDED(result) && data && BlocksInput())
             std::memset(data, 0, size);
         return result;
@@ -146,7 +153,15 @@ export namespace OnimushaOverlay
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        asi_debug::FreeCamera::window = window;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     inline void Present(IDirect3DDevice9* device)

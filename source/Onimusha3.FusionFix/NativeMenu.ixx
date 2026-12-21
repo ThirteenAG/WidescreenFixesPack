@@ -430,9 +430,9 @@ export namespace OnimushaMenu
         Pressed.SetAddress(*input.get_first<uint32_t*>(4));
         Repeated.SetAddress(*input.get_first<uint32_t*>(21));
         // Both native language branches call this same font owner and formatter.
-        auto font = hook::pattern("6A 3B 6A 3C 68 ? ? ? ? E8 ? ? ? ?");
-        Font = *font.get_first<void*>(5);
-        Print = reinterpret_cast<decltype(Print)>(injector::GetBranchDestination(font.get_first(9)).as_int());
+        auto font = hook::pattern("6A 3B 6A 3C 68 ? ? ? ? E8 ? ? ? ?").count(2);
+        Font = *font.get(0).get<void*>(5);
+        Print = reinterpret_cast<decltype(Print)>(injector::GetBranchDestination(font.get(0).get<void>(9)).as_int());
         auto nativeText = hook::pattern("A0 ? ? ? ? 3C 01 56 8B F1 74 0C 3C 08 74 08 3C 09 74 04 3C 0A 75 0A E8");
         NativeTextHook = safetyhook::create_inline(nativeText.get_first(), NativeOptionsText);
         // The Options plaque, panels and cursor are left out behind the Plugins page; only the tiled background stays.
@@ -450,8 +450,8 @@ export namespace OnimushaMenu
             Sprites::Bullets = *hook::pattern("8B 0D ? ? ? ? 8B 55 00 53 25 F0 F0 F0 FF").get_first<uint8_t**>(2);
             Sprites::Arrows = *hook::pattern("8B 15 ? ? ? ? 0F B6 05 ? ? ? ? 8B 4D 00 53 52 50 51 B9").get_first<uint8_t**>(2);
             Sprites::Frame = *hook::pattern("A1 ? ? ? ? 0F B6 0D ? ? ? ? 52 8B 55 00 50 51 52 B9").get_first<uint8_t**>(1);
-            Sprites::ValueCentre = *hook::pattern("0F B7 05 ? ? ? ? 68 ? ? ? ? 52 6A 13").get_first<uint16_t*>(3);
-            Sprites::TextPitch = *hook::pattern("0F B6 15 ? ? ? ? 50 0F B7 05 ? ? ? ? 68").get_first<uint32_t*>(3);
+            Sprites::ValueCentre = *hook::pattern("0F B7 05 ? ? ? ? 68 ? ? ? ? 52 6A 13").count(3).get(0).get<uint16_t*>(3);
+            Sprites::TextPitch = *hook::pattern("0F B6 15 ? ? ? ? 50 0F B7 05 ? ? ? ? 68").count(3).get(0).get<uint32_t*>(3);
             PrintCentred = reinterpret_cast<decltype(PrintCentred)>(hook::pattern("8B 4C 24 04 8D 81 F0 F0 03 00 8D 91 3F D8 03 00 39 10 72 03 33 C0 C3 50 8B 54 24 24 8D 44 24 28 50 33 C0 8A 64 24 24 52 0F B6 54 24 20 81 CA 00 01 00 00 8A 44 24 24 50 0F B6 44 24 20 83 E0 0F 52 8B 54 24 20 83 C8 10").get_first());
         }
         CursorHook = safetyhook::create_inline(target("A1 ? ? ? ? 0F B6 0D ? ? ? ? 52 8B 55 00 50 51 52 B9 ? ? ? ? E8", 24), NativeCursor);
