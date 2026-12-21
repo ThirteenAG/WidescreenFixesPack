@@ -35,6 +35,9 @@ namespace kr::camera
             baseAspect = aspect;
             baseCamera = camera;
         }
+#ifdef WFP_CONSOLE_DEBUG
+        const float fovFactor = ee_view::factor ? ee_view::factor : kr::fovFactor;
+#endif
         float zoom = 1;
         const float half = 0.5f * (base[2] - base[3]);
         if (fovFactor != 1 && !Cinematic() && half > 0)

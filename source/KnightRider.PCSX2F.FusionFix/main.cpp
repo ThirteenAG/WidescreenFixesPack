@@ -1,3 +1,6 @@
+#ifdef WFP_CONSOLE_DEBUG
+#include "../Shared/Console/Debug/EEView.hpp"
+#endif
 #include "Camera.hpp"
 #include "../Shared/Console/PS2Settings.hpp"
 #include "../Shared/Console/Ps2PluginConflict.hpp"
@@ -59,6 +62,9 @@ bool ReadSettings(bool startup)
 // NiPS2Renderer::EndFrame (0x367B80): once per presented frame, menus included.
 void EndFrame(SafetyMipsContext&)
 {
+#ifdef WFP_CONSOLE_DEBUG
+    ee_view::sample(PCSX2FStateLoadGeneration, 20);
+#endif
     ++frame;
     stateLoads.poll([] { ReadSettings(false); });
     if (++refreshFrames >= 30)
@@ -78,6 +84,28 @@ void EndFrame(SafetyMipsContext&)
 
 void CameraData(SafetyMipsContext& regs)
 {
+#ifdef WFP_CONSOLE_DEBUG
+    if (regs.s2 && uintptr_t(regs.s2) == camera::Main() && !Cinematic())
+    {
+        using namespace ee_view;
+        const auto axis = [](uintptr_t p) { return *reinterpret_cast<const Vector*>(p); };
+        alignas(16) static Pose view;
+        view = { axis(regs.a1), axis(regs.a2), axis(regs.a3), axis(regs.t0), 0 };
+        view.position.x /= 16;
+        view.position.y /= 16;
+        view.position.z /= 16;
+        if (publish("Knight Rider", view, kr::fovFactor))
+        {
+            view.position.x *= 16;
+            view.position.y *= 16;
+            view.position.z *= 16;
+            regs.a1 = uintptr_t(&view.position);
+            regs.a2 = uintptr_t(&view.forward);
+            regs.a3 = uintptr_t(&view.up);
+            regs.t0 = uintptr_t(&view.right);
+        }
+    }
+#endif
     hud::wide.active = false;
     if (!camera::CameraData(regs))
     {
@@ -196,6 +224,15 @@ extern "C" void init()
     screenTexture = safetymips::create_mid<&hud::ScreenTexture>(0x3607E0);
     polygonEntry = safetymips::create_mid(0x3608E0, [](SafetyMipsContext& regs) { hud::Rebuild(regs, 0x1C); });
     textureEntry = safetymips::create_mid(0x360380, [](SafetyMipsContext& regs) { hud::Rebuild(regs, 0x18); });
+#ifdef WFP_CONSOLE_DEBUG
+    static SafetyMipsMid padRead;
+    padRead = safetymips::create_mid(0x3D798C, [](SafetyMipsContext& regs)
+    {
+        const auto device = uintptr_t(regs.s0);
+        if (!Read<uint32_t>(device + 0x4C) && !Read<uint32_t>(device + 0x48))
+            ee_view::neutral(reinterpret_cast<uint8_t*>(device + 0x6C), unsigned(regs.v0));
+    });
+#endif
     cameraData = safetymips::create_mid<&CameraData>(0x3233BC);
     objectMatrix = safetymips::create_mid<&hud::ObjectMatrix>(0x35F810);
     // NiCamera::Click epilogue: later geometry is not drawn through a widened camera.
