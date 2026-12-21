@@ -12,7 +12,7 @@ import Pad;
 
 bool USMOverlayBlocksInput()
 {
-    return USMOverlay::Overlay.BlocksInput();
+    return USMOverlay::BlocksGameInput();
 }
 
 bool USMPadMenuShortcutsAvailable()
