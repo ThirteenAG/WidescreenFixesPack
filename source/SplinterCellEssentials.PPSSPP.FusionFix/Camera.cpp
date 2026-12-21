@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Shared/Console/PatchNotice.hpp"
 #include <pspthreadman.h>
 #include <cmath>
@@ -114,12 +118,19 @@ void InstallCamera() {
         PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
         return;
     }
+#ifdef WFP_CONSOLE_DEBUG
+    if (!sites::multiplayer && !debug::install()) PatchRejected(PSP_HOOK_UNSUPPORTED_INSTRUCTION);
+#endif
     camera = safetymips::create_mid(constructor, [](SafetyMipsContext& regs) {
         for (auto caller : cameraCallers) if (regs.ra == caller) {
             // The projection keeps the vertical FOV from this horizontal FOV and
             // the display aspect (see projectionAspect). UI portals and preview
             // cameras retain their scripted FOV.
             regs.f12 = console::bounded(CameraFov(regs.f12), 1, 175, regs.f12);
+#ifdef WFP_CONSOLE_DEBUG
+            if (caller == cameraCallers[0] || caller == cameraCallers[1])
+                debug::view(regs, deviceBlend > 0 || DeviceView(regs.a1));
+#endif
             break;
         }
     });

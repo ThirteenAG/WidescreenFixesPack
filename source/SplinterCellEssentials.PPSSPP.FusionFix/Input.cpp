@@ -1,4 +1,8 @@
 #include "Game.hpp"
+#include "Shared/Console/Debug/Config.hpp"
+#ifdef WFP_CONSOLE_DEBUG
+#include "Debug.hpp"
+#endif
 #include "Shared/Console/PatchNotice.hpp"
 namespace essentials {
 namespace {
@@ -16,7 +20,13 @@ float Axis(uint8_t value) {
     const float response = (magnitude - deadzone) / (1 - deadzone);
     return normalized < 0 ? -response : response;
 }
-bool Sample(SceCtrlData& pad) { pad = {}; return sceCtrlPeekBufferPositive(&pad, 1) > 0; }
+bool Sample(SceCtrlData& pad) {
+    pad = {};
+#ifdef WFP_CONSOLE_DEBUG
+    if (portable_view::blocked()) return false;
+#endif
+    return sceCtrlPeekBufferPositive(&pad, 1) > 0;
+}
 float MovementAmount() {
     SceCtrlData pad;
     if (!Sample(pad)) return 0;
