@@ -22,6 +22,10 @@ ASI_AUTOMATION_FRAMES_EXPORT()
 void Init()
 {
     FixSettings();
+#ifdef ASI_OVERLAY
+    extern void InitGtaOverlay();
+    InitGtaOverlay();
+#endif
     asi_settings::LiveLink::Start();
 
     Movie::Init({

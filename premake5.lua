@@ -455,6 +455,7 @@ project "GTA3.FusionFix"
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/RWGTA/en.json') }
    setpaths("GTAIII_DIR", "gta3.exe")
 project "GTAVC.FusionFix"
+   add_overlay_imgui()
    add_postfx()
    add_skydither()
    files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/Shared/RWGTA/*.hpp", "text/RWGTA/*.json" }
