@@ -236,7 +236,7 @@ export namespace THUGFrame
         auto bars = hook::pattern("81 EC F8 00 00 00 6A 00 6A 00 6A 00 E8 ? ? ? ? D9 E8 83 C4 0C");
         auto viewport = hook::pattern("01 05 ? ? ? ? 8B C1 99 83 E2 03 03 C2 C1 F8 02 F7 D8 01 05 ? ? ? ? A1");
         auto overlayViewport = hook::pattern("A3 ? ? ? ? 8B C1 99 83 E2 03 03 C2 C1 F8 02 2B C8 89 0D ? ? ? ? A1");
-        auto device = hook::pattern("A1 ? ? ? ? 8B 08 8B 51 40 68 ? ? ? ? 50 FF D2");
+        auto device = hook::pattern("A1 ? ? ? ? 8B 08 8B 51 40 68 ? ? ? ? 50 FF D2").count(2);
         auto target = hook::pattern("D9 EE A1 ? ? ? ? D9 1D ? ? ? ? D9 E8 8B 0D ? ? ? ? D9 1D");
         auto sprite = hook::pattern("6A 1C 8D 54 24 ? 52 6A 65 68 ? ? ? ? 6A 02 6A 04 6A 00 6A 04 50 8B 81 50 01 00 00 FF D0");
         auto render = hook::pattern("80 3D ? ? ? ? 00 53 55 56 57 0F 85 ? ? ? ? A1 ? ? ? ? 33 DB 3B C3 74 0D 50 FF 15");
@@ -245,7 +245,7 @@ export namespace THUGFrame
         FrameOffset2D.SetAddress(*scale.get_first<int32_t*>(30));
         FrameLetterboxed.SetAddress(*letterbox.get_first<uint8_t*>(9));
         FrameViewport.SetAddress(*viewport.get_first<int32_t*>(2) - 1);
-        GameDevice.SetAddress(*device.get_first<IDirect3DDevice9**>(1));
+        GameDevice.SetAddress(*device.get(0).get<IDirect3DDevice9**>(1));
         FrameTargetWidth.SetAddress(*target.get_first<int32_t*>(3));
         FrameTargetHeight.SetAddress(*target.get_first<int32_t*>(17));
 

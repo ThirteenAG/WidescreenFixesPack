@@ -4,6 +4,7 @@ module;
 #include <atomic>
 #include "FixSettings.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 #include "Shared/TonyHawk/Display.hpp"
 #include "Shared/TonyHawk/PadPrompts.hpp"
 #include "Shared/TonyHawk/ModeSwitch.hpp"
@@ -29,6 +30,15 @@ export namespace THUGDevice
     inline std::mutex FrameLimitMutex;
     inline void (*MouseFrame)(HWND, bool) = nullptr;
     inline void (*MouseMessage)(HWND, UINT, LPARAM) = nullptr;
+    // Debug builds: when the free camera last flew the skater's view
+    inline std::atomic<ULONGLONG> FreeCameraFlight{ 0 };
+
+    // The free camera holds the game's input only while it flies the skater's view; menus, cutscenes and loading
+    // screens stop that view, so they keep their input
+    inline bool FreeCameraBlocksInput()
+    {
+        return asi_debug::FreeCamera::BlocksGameInput() && GetTickCount64() - FreeCameraFlight.load() < 250;
+    }
 
     inline void UpdateFrameLimit(HWND window)
     {
@@ -154,7 +164,7 @@ export namespace THUGDevice
                 Overlay.Present(device, ThisModule());
             }
             if (MouseFrame)
-                MouseFrame(Window, Overlay.BlocksInput());
+                MouseFrame(Window, Overlay.BlocksInput() || FreeCameraBlocksInput());
             TonyPad::Frame();
             LimitFrameRate();
         }
@@ -183,6 +193,7 @@ export namespace THUGDevice
         if (SUCCEEDED((GameDevice.get())->GetCreationParameters(&parameters)))
         {
             Window = parameters.hFocusWindow;
+            asi_debug::FreeCamera::window = parameters.hFocusWindow;
             UpdateFrameLimit(parameters.hFocusWindow);
         }
         auto table = *reinterpret_cast<void***>(GameDevice.get());
@@ -227,11 +238,12 @@ export namespace THUGDevice
         return WindowHook.unsafe_stdcall<LRESULT>(window, message, wParam, lParam);
     }
 
-    // The game reads the keyboard through DirectInput once per frame; the open overlay keeps the keys for itself
+    // The game reads the keyboard through DirectInput once per frame; the open overlay and the free camera keep the
+    // keys for themselves
     inline void __cdecl ReadKeyboard()
     {
         KeyboardHook.unsafe_ccall<void>();
-        if (Overlay.BlocksInput())
+        if (Overlay.BlocksInput() || FreeCameraBlocksInput())
             std::memset(KeyBuffer.get().data(), 0, 256);
         TonyModeSwitch::KeysRead(KeyBuffer.get().data());
         TonyPad::KeysRead(KeyBuffer.get().data(), PreviousKeys.get().data());
@@ -275,12 +287,12 @@ export namespace THUGDevice
                 PostMessageA(window, PauseSettingChanged, 0, 0);
         });
         auto create = hook::pattern("D9 E8 81 EC 84 01 00 00 57 D9 15");
-        auto device = hook::pattern("A1 ? ? ? ? 8B 08 8B 51 40 68 ? ? ? ? 50 FF D2");
+        auto device = hook::pattern("A1 ? ? ? ? 8B 08 8B 51 40 68 ? ? ? ? 50 FF D2").count(2);
         auto window = hook::pattern("8B 44 24 08 3D 00 01 00 00 0F 87 ? ? ? ? 0F 84");
         auto keyboard = hook::pattern("A1 ? ? ? ? 56 57 68 ? ? ? ? B9 40 00 00 00 BE");
         auto deactivate = hook::pattern("6A 01 6A 00 6A 00 C6 05 ? ? ? ? 00 C6 05 ? ? ? ? 01 FF 15");
         AppActive.SetAddress(*deactivate.get_first<uint8_t*>(8));
-        (void)*device.get_first<IDirect3DDevice9**>(1);
+        (void)*device.get(0).get<IDirect3DDevice9**>(1);
         KeyBuffer.SetAddress(*keyboard.get_first<uint8_t*>(8));
         PreviousKeys.SetAddress(*keyboard.get_first<uint8_t*>(23));
         CreateHook = safetyhook::create_inline(create.get_first(), Create);
@@ -354,7 +366,7 @@ export void InstallResolution()
 {
     hook::pattern pattern("");
     //Resolution
-    pattern = hook::pattern("6A 01 6A 01 ? 8B 15");
+    pattern = hook::pattern("6A 01 6A 01 ? 8B 15 ? ? ? ? 52 50 8B 41 5C FF D0 8B 15");
     dword_6D3608.SetAddress(*pattern.get_first<int32_t*>(7));
     dword_6D360C.SetAddress(*pattern.get_first<int32_t*>(-4));
     struct SetResHook
