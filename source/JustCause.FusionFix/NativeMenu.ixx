@@ -279,7 +279,8 @@ export namespace JCMenu
         size_t page = RWGTAMenu::Model::RootPage;
         float titleY = 0, hintY = 0, rowsTop = 0, nativeGap = 0;
         int nativeRows = 0;
-    } inline state;
+    };
+    State state;
 
     inline RWGTAMenu::Model model;
     constexpr size_t Slots = 9;

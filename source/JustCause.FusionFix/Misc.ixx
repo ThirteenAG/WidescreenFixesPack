@@ -173,7 +173,7 @@ void InitializeGame()
     injector::WriteMemory<int32_t>(pattern.get_first<int32_t>(10), defY, true);
 
     pattern = hook::pattern("77 ? FF 24 85 ? ? ? ? C7 46");
-    injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(0), 0xEB, true); //jmp
+    injector::WriteMemory<uint8_t>(pattern.get(0).get<uint8_t>(0), 0xEB, true); //jmp
     pattern = hook::pattern("C7 46 1C 15 00 00 00");
     struct ResHook
     {
@@ -256,7 +256,7 @@ void InitializeGame()
     static const float f1 = 1.0f; //map fix
     injector::WriteMemory<const float*>(pattern.get_first<const float*>(2), &f1, true); // 0x752E83 + 2
     pattern = hook::pattern("D8 1D ? ? ? ? DF E0 F6 C4 44 7A ? C7 85 FC FD FF FF 01 00 00 00 EB");
-    injector::WriteMemory<const float*>(pattern.get_first<const float*>(2), &f1, true); // 0x751DCB + 2
+    injector::WriteMemory<const float*>(pattern.get(0).get<const float*>(2), &f1, true); // 0x751DCB + 2
 
     pattern = hook::pattern("8B 95 08 FE FF FF D8 7A 2C D9 5D 94");
     struct RadarHook1
@@ -344,7 +344,7 @@ void InitializeGame()
         {
             *(float*)(regs.esp + 0x24) = ((*(float*)(regs.esp + 0x0C) - Screen.fHudOffsetReal) / *(float*)(regs.esp + 0x10)) + *(float*)(regs.esi + 0x0C);
         }
-    }; injector::MakeInline<TextPosHook2>(pattern.get_first(0), pattern.get_first(15)); // 0x5D086F, 0x5D086F + 15
+    }; injector::MakeInline<TextPosHook2>(pattern.get(0).get<void>(0), pattern.get(0).get<void>(15)); // 0x5D086F, 0x5D086F + 15
 
     pattern = hook::pattern("8B 9E 20 01 00 00 8B C7");
     struct TextPosHook3

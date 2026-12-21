@@ -50,7 +50,7 @@ export namespace JCImports
                     }
                 }
             }
-            auto first = hook::pattern("FF 15 ? ? ? ?").get_first<uint32_t>(2);
+            auto first = hook::pattern("FF 15 ? ? ? ?").get(0).get<uint32_t>(2);
             add(*first);
             hook::pattern("FF 15 ? ? ? ?").for_each_result([&](hook::pattern_match match) { add(*match.get<uint32_t>(2)); });
             hook::pattern("FF 25 ? ? ? ?").for_each_result([&](hook::pattern_match match) { add(*match.get<uint32_t>(2)); });
