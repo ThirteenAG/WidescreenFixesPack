@@ -19,6 +19,105 @@ namespace
     asi_overlay::D3D9Overlay Overlay;
 #ifdef ASI_OVERLAY
     std::atomic<unsigned> RenderFrame{ 1 };
+    std::atomic<bool> ForceRain{ false };
+    std::atomic<float> RainAmount{ 1.0f };
+    std::atomic<float> RainIntensity{ 0.7f };
+
+    enum class PositionAction { None, Save, Load };
+    std::atomic<PositionAction> PositionRequest{ PositionAction::None };
+    std::atomic<bool> HasPosition{ false };
+
+    void InitPosition()
+    {
+        static auto place = reinterpret_cast<char(__thiscall*)(void*, float*, float, int16_t, char)>(injector::GetBranchDestination(
+            hook::pattern("6A 00 50 6A 00 68 ? ? ? ? E8 ? ? ? ? C6 05 ? ? ? ? 00 E8").get_first(10)).as_int());
+
+        // Handle the request alongside the game's hot position check, without reading or writing a track file.
+        static auto positionHook = safetyhook::create_mid(
+            hook::pattern("81 EC E0 02 00 00 A0 ? ? ? ? 84 C0 56 8B F1 0F 84").get_first(6), +[](SafetyHookContext& regs)
+        {
+            static uint8_t* savedCar = nullptr;
+            static float position[4];
+            static int16_t heading;
+            auto action = PositionRequest.exchange(PositionAction::None);
+            auto car = nGameState == 6 ? reinterpret_cast<uint8_t**>(regs.ecx)[1] : nullptr;
+            if (car != savedCar)
+            {
+                savedCar = nullptr;
+                HasPosition = false;
+            }
+            if (!car || action == PositionAction::None)
+                return;
+            if (action == PositionAction::Save)
+            {
+                std::copy_n(reinterpret_cast<float*>(car + 0x60), 3, position);
+                heading = *reinterpret_cast<int16_t*>(car + 0x40C);
+                savedCar = car;
+                HasPosition = true;
+            }
+            else if (car == savedCar)
+                place(car, position, 0.0f, heading, 0);
+        });
+
+        WFP::onGameProcessEvent() += []()
+        {
+            if (nGameState != 6)
+            {
+                PositionRequest = PositionAction::None;
+                HasPosition = false;
+            }
+        };
+    }
+
+    void InitWeather()
+    {
+        auto precipitation = hook::pattern("A1 ? ? ? ? 85 C0 56 8B F1 74 0D A1 ? ? ? ? 89 86 F0 01 00 00");
+        static auto enabled = *precipitation.get_first<int*>(1);
+        static auto amount = *precipitation.get_first<float*>(13);
+        static auto intensity = *hook::pattern("D9 05 ? ? ? ? D9 05 ? ? ? ? 89 96 B0 4D 00 00 D9 C9").get_first<float*>(2);
+
+        WFP::onGameProcessEvent() += []()
+        {
+            static bool active = false;
+            static int oldEnabled;
+            static float oldAmount, oldIntensity;
+            if (ForceRain.load())
+            {
+                if (!active)
+                {
+                    oldEnabled = *enabled;
+                    oldAmount = *amount;
+                    oldIntensity = *intensity;
+                    active = true;
+                }
+                *amount = RainAmount.load();
+                *intensity = RainIntensity.load();
+                *enabled = 1;
+            }
+            else if (active)
+            {
+                *enabled = oldEnabled;
+                *amount = oldAmount;
+                *intensity = oldIntensity;
+                active = false;
+            }
+        };
+    }
+
+    void DrawWeather(asi_overlay::OverlayUI& ui)
+    {
+        if (!ui.Section("Weather"))
+            return;
+        bool rain = ForceRain.load();
+        if (ui.Toggle("Force rain", rain, "Turn off to restore the previous weather settings."))
+            ForceRain = rain;
+        float amount = RainAmount.load();
+        if (ui.Slider("Rain amount", amount, 0.0f, 1.0f, "%.2f", "Precipitation while Force rain is on."))
+            RainAmount = amount;
+        float intensity = RainIntensity.load();
+        if (ui.Slider("Rain intensity", intensity, 0.01f, 1.0f, "%.2f", "Length of falling streaks while Force rain is on."))
+            RainIntensity = intensity;
+    }
 #endif
 
     HMODULE ThisModule()
@@ -131,8 +230,18 @@ public:
         WFP::onInitEventAsync() += []()
         {
 #ifdef ASI_OVERLAY
+            InitPosition();
+            InitWeather();
             asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui)
             {
+                DrawWeather(ui);
+                if (ui.Section("Car position"))
+                {
+                    if (ui.Button("Save car position", "Remember this spot for the current car.", "Save"))
+                        PositionRequest = PositionAction::Save;
+                    if (HasPosition.load() && ui.Button("Load car position", "Return to the saved spot at rest.", "Load"))
+                        PositionRequest = PositionAction::Load;
+                }
                 asi_debug::DrawMenu(ui);
                 if (ui.Section("Vehicle") && ui.Button("Reset car to road", "Uses the game's reset action while driving.", "Reset"))
                     DeveloperOverlay::ResetRequested = true;
