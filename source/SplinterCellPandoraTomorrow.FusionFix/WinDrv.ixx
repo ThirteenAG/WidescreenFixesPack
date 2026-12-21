@@ -9,6 +9,9 @@ module;
 export module WinDrv;
 
 import ComVars;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 import Xidi;
 
 namespace UWindowsViewport
@@ -60,6 +63,11 @@ namespace UWindowsViewport
         const HWND window = WindowHandle(UWindowsViewport);
         if (!hGameWindow || window == GetForegroundWindow())
             hGameWindow = window;
+#ifdef ASI_OVERLAY
+        LRESULT result{};
+        if (window == hGameWindow && DeveloperOverlay::Message(window, Msg, wParam, lParam, result))
+            return result;
+#endif
 
         // The game turns the camera by the cursor's distance from the window centre. Minimizing and restoring send mouse
         // moves that don't match the cursor (the minimized window's far-off position, or the client corner); skip them.
@@ -137,6 +145,10 @@ namespace UWindowsViewport
                     feedViewport = UWindowsViewport;
                     RawMouseFeed = [UWindowsViewport](int dx, int dy)
                     {
+#ifdef ASI_OVERLAY
+                        if (DeveloperOverlay::BlocksInput())
+                            return;
+#endif
                         if (hGameWindow != GetForegroundWindow() || IsIconic(hGameWindow))
                             return;
                         if (dx)
@@ -179,6 +191,10 @@ namespace UWindowsViewport
 
     int __fastcall CauseInputEvent(void* UWindowsViewport, void* edx, int inputID, int a3, float value)
     {
+#ifdef ASI_OVERLAY
+        if (DeveloperOverlay::BlocksInput() && a3 != 2)
+            return 1;
+#endif
         // Ignore release events the game triggers automatically, GetKeyState doesn't work for XButtons
         if (inputID == IK_MOUSE4 || inputID == IK_MOUSE5)
             return 1;
@@ -189,6 +205,10 @@ namespace UWindowsViewport
                 ViewportMouse::nativeFrame = true;
             deferredCauseInputEvent.emplace([UWindowsViewport, edx, inputID, a3, value]()
             {
+#ifdef ASI_OVERLAY
+                if (DeveloperOverlay::BlocksInput())
+                    return;
+#endif
                 shCauseInputEvent.unsafe_fastcall(UWindowsViewport, edx, inputID, a3, value);
             });
             return 1;

@@ -18,6 +18,9 @@ module;
 export module Engine;
 
 import ComVars;
+#ifdef ASI_OVERLAY
+import DeveloperOverlay;
+#endif
 import WidescreenHUD;
 import Gamepad;
 import CutsceneFrame;
@@ -178,6 +181,10 @@ namespace UInput
 
     int __fastcall Process(void* input, void* edx, void* output, int key, int action, int flags, float value)
     {
+#ifdef ASI_OVERLAY
+        if (DeveloperOverlay::BlocksInput() && action != 2)
+            return 1;
+#endif
         constexpr int axisAction = 4;
         const LookAxisScope scope(action == axisAction ? key : -1);
         return shProcess.unsafe_fastcall<int>(input, edx, output, key, action, flags, value);
@@ -185,6 +192,10 @@ namespace UInput
 
     void __fastcall DirectAxis(void* input, void* edx, int key, float value, float deltaTime)
     {
+#ifdef ASI_OVERLAY
+        if (DeveloperOverlay::BlocksInput())
+            return;
+#endif
         const LookAxisScope scope(key);
         shDirectAxis.unsafe_fastcall(input, edx, key, value, deltaTime);
     }
@@ -323,6 +334,9 @@ namespace UGameEngine
     SafetyHookInline shTick = {};
     void __fastcall Tick(void* UGameEngine, void* edx, float deltaTime)
     {
+#ifdef ASI_OVERLAY
+        deltaTime *= DeveloperOverlay::BeginTick(UGameEngine);
+#endif
         RefreshHudConstraint();
         WFP::onGameProcessEvent().executeAll();
         if (hGameWindow)
@@ -955,6 +969,9 @@ export void InitEngine()
         auto call = caller.get_first<void>(cameraCallers[i].second);
         PTGameplayCamera::callers[i] = reinterpret_cast<uintptr_t>(call) + 5;
     }
+#ifdef ASI_OVERLAY
+    DeveloperOverlay::Init();
+#endif
 
     // The camera's horizontal field of view (for 4:3) at the end of the FCameraSceneNode constructor
     static auto AdjustCameraFOV = [](void* node, uintptr_t returnAddress)

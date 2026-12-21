@@ -877,6 +877,7 @@ project "SplinterCellDoubleAgent.FusionFix"
    defines { "IDR_SEARCHTEX=204" }
    setpaths("SPLINTER_CELL_DOUBLE_AGENT_DIR", "SCDA-Offline/System/SplinterCell4.exe", "SCDA-Offline/System/scripts/")
 project "SplinterCellPandoraTomorrow.FusionFix"
+   add_overlay_imgui()
    files { "source/%{prj.name}/settings.json", "text/SplinterCellPandoraTomorrow/*.json" }
    dependson { "AsiSettingsValidator" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/SplinterCellPandoraTomorrow/en.json') }
