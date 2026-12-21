@@ -6,6 +6,7 @@ module;
 #include <dinput.h>
 #include "FixSettings.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/Debug.hpp"
 #include "Shared/TonyHawk/PadIconArt.hpp"
 #include <atomic>
 #include <unordered_map>
@@ -30,6 +31,8 @@ export namespace GunDevice
     inline std::function<void()> Frame;
     inline std::atomic<int> IconFamily{ 0 };
     inline LONG HotkeyDown = 0, HotkeyRequested = 0;
+    // Debug builds: counts presented frames
+    inline std::atomic<uint32_t> Presents{ 0 };
 
     inline HMODULE ThisModule()
     {
@@ -57,7 +60,7 @@ export namespace GunDevice
 
     inline bool BlocksInput()
     {
-        return Overlay.BlocksInput();
+        return Overlay.BlocksInput() || (WFP::DeveloperOverlay && asi_debug::FreeCamera::BlocksGameInput());
     }
 
     inline bool Message(HWND window, UINT message, WPARAM wParam, LPARAM lParam, LRESULT& result)
@@ -75,7 +78,15 @@ export namespace GunDevice
             result = 0;
             return true;
         }
-        return Overlay.Message(window, message, wParam, lParam, result);
+        if (Overlay.Message(window, message, wParam, lParam, result))
+            return true;
+        asi_debug::FreeCamera::window = window;
+        if (asi_debug::FreeCamera::Message(message, wParam, lParam))
+        {
+            result = 0;
+            return true;
+        }
+        return false;
     }
 
     inline void Keyboard(HWND window)
@@ -125,7 +136,10 @@ export namespace GunDevice
         Keyboard(GunDisplay::window.load());
         GunCutscene::Draw(device);
         if constexpr (WFP::DeveloperOverlay)
+        {
             Overlay.Present(device, ThisModule());
+            Presents.fetch_add(1, std::memory_order_relaxed);
+        }
         CursorConfinement::SetEnabled(GunDisplay::ConfineCursor.load(std::memory_order_relaxed) && !BlocksInput());
         Prompts::Refresh();
         if (Frame)
@@ -218,6 +232,9 @@ export namespace GunDevice
         const auto result = StateHooks[N].stdcall<HRESULT>(device, size, data);
         if (SUCCEEDED(result) && data)
         {
+            // Debug builds: the mouse turns the free camera
+            if (WFP::DeveloperOverlay && (size == 16 || size == 20) && asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
+                asi_debug::FreeCamera::AddMouse(static_cast<const LONG*>(data)[0], static_cast<const LONG*>(data)[1]);
             if (BlocksInput())
                 std::memset(data, 0, size);
             else
