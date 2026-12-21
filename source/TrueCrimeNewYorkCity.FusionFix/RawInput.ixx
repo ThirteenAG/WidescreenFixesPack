@@ -6,6 +6,7 @@ module;
 #include <dinput.h>
 #include <wrl/client.h>
 #include "FixSettings.hpp"
+#include "overlay/Debug.hpp"
 
 #pragma comment(lib, "dinput8.lib")
 #pragma comment(lib, "dxguid.lib")
@@ -151,6 +152,13 @@ bool ReadMouse()
         mouseCameraUntil = 0;
         mouseCameraActive = false;
         return false;
+    }
+    // The free camera (Debug builds) takes the mouse while it has the game's input
+    if (asi_debug::FreeCamera::BlocksGameInput())
+    {
+        if (sample->lX || sample->lY)
+            asi_debug::FreeCamera::AddMouse(sample->lX, sample->lY);
+        return true;
     }
     if (sample->lX || sample->lY)
     {

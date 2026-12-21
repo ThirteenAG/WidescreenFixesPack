@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include "Shared/WindowCursor.hpp"
+#include "overlay/Debug.hpp"
 #include "Shared/RWGTA/UpdateCheck.hpp"
 
 export module Window;
@@ -208,6 +209,7 @@ namespace TCWindow
         if (game && result)
         {
             Window.store(result, std::memory_order_relaxed);
+            asi_debug::FreeCamera::window = result;
             SetRawInputWindow(result);
             Corners(result);
             WindowCursor::Attach(result);

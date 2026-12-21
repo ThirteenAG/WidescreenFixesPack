@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include "Shared/ActivePad.hpp"
 #include "overlay/OverlayD3D9.hpp"
+#include "overlay/DebugPage.hpp"
 #include "Shared/Overlay/D3D9UpdateNotice.hpp"
 
 export module Overlay;
@@ -26,6 +27,12 @@ namespace TCOverlay
     export bool BlocksInput()
     {
         return overlay.BlocksInput();
+    }
+
+    // The overlay's menu or the free camera (Debug builds) has the game's input
+    export bool GameBlocked()
+    {
+        return overlay.BlocksInput() || asi_debug::FreeCamera::BlocksGameInput();
     }
 
     // The game's language for the fix's own texts
@@ -75,7 +82,12 @@ namespace TCOverlay
     export bool Message(HWND window, UINT message, WPARAM wparam, LPARAM lparam, LRESULT& result)
     {
         const bool wasBlocking = BlocksInput();
-        const bool handled = overlay.Message(window, message, wparam, lparam, result);
+        bool handled = overlay.Message(window, message, wparam, lparam, result);
+        if (!handled && asi_debug::FreeCamera::Message(message, wparam, lparam))
+        {
+            result = 0;
+            handled = true;
+        }
         UpdateInputGeneration(wasBlocking);
         return handled;
     }
@@ -90,8 +102,9 @@ namespace TCOverlay
         PadInput::ToOverlay(overlay, connected ? state.Gamepad : XINPUT_GAMEPAD{});
         UpdateInputGeneration(wasBlocking);
 
+        const bool wasFlying = asi_debug::FreeCamera::BlocksGameInput();
         const auto result = inputHook.unsafe_ccall<int>();
-        if ((wasBlocking || BlocksInput()) && pMappedPad)
+        if ((wasBlocking || wasFlying || GameBlocked()) && pMappedPad)
             std::memset(pMappedPad.get() + 4, 0, 8); // held and edge bits, all four sticks
         return result;
     }
@@ -144,7 +157,10 @@ namespace TCOverlay
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
             reinterpret_cast<LPCWSTR>(&Init), &hostModule);
         if (WFP::DeveloperOverlay && host)
+        {
             overlay.fallbackLanguage = gameLanguage;
+            asi_debug::AddMenuPage();
+        }
         auto pattern = hook::pattern("A1 ? ? ? ? 8B 10 8D 4C 24 ? 51 50");
         pD3DDevice.SetAddress(*pattern.get_first<IUnknown**>(1));
         // Capture locations before installing any hooks
