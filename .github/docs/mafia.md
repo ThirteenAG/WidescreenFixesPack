@@ -23,6 +23,7 @@
 - **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
 - **Controls Page in a Car** - the Player Controls page shows the same controller buttons in a car as on foot, and no longer lists saved controller assignments that the chosen layout replaces
 - **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard
+- **Skipping Videos with a Controller** - A, B or Start skips the start-up videos and the intro film, in every controller layout, as any key does on the keyboard
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
 - **Game Over Audio** - restores the game-over sound.
 - **Mission Script Timing** - above 60 FPS, mission scripts keep the speed they have at 60 FPS, so timed events such as the Free Ride Extreme sea monster and bombs no longer run faster at high frame rates

@@ -116,12 +116,14 @@ export namespace MafiaPad
     int previousDirection = 0;
     DWORD repeatTick = 0, pauseTick = 0;
     bool ready = false, pauseRequested = false;
+    // Videos play in a loop of their own that ends at any key: whether it is running and whether the pad ends it
+    bool movieLoop = false, movieSkip = false;
     // The key of the X button on the current screen, set where the screen's key line is drawn (H: the car viewer's mode)
     constexpr int DefaultScreenKey = 35;
     int screenKey = DefaultScreenKey;
     // The device the player used last: pad, or keyboard/mouse (the mouse only after real movement)
     bool padLastUsed = false;
-    SafetyHookMid pauseHook, racePauseHook;
+    SafetyHookMid pauseHook, racePauseHook, movieStartHook, movieKeyHook;
     SafetyHookInline legacyReadKey;
     uintptr_t* legacyStack;
     std::atomic<bool> resetRequested{ false };
@@ -193,6 +195,24 @@ export namespace MafiaPad
             return padKey;
         return ConsumePause() ? 1 : 0;
     }
+    void InstallMovieSkip()
+    {
+        auto start = hook::module_pattern(GetLS3DF(), "8B 7E ? 8B 06 56 4F FF 50 2C");
+        movieStartHook = safetyhook::create_mid(start.get_first(), [](SafetyHookContext&)
+        {
+            // A button held since before the video has to be released first
+            waitForNeutral = true;
+            movieSkip = pauseRequested = false;
+            MafiaMenu::padKey = 0;
+        });
+        // The result of the key read, any key ends the video
+        auto key = hook::module_pattern(GetLS3DF(), "FF 92 ? 00 00 00 A1 ? ? ? ? 8B 08 50 FF 91 ? 00 00 00 85 C0");
+        movieKeyHook = safetyhook::create_mid(key.get_first(20), [](SafetyHookContext& context)
+        {
+            movieLoop = true;
+            if (std::exchange(movieSkip, false)) context.eax = 1;
+        });
+    }
     void Install()
     {
         auto profile = hook::pattern("8D 0C 40 8D 14 8D ? ? ? ? B9 ? ? ? ? 52 E8 ? ? ? ? 83 C9 FF 85 C0 74 28 8B F8 33 C0 F2 AE F7 D1 2B F9 56 8B F7");
@@ -221,6 +241,7 @@ export namespace MafiaPad
             auto key = hook::module_pattern(GetLS3DF(), "F6 05 ? ? ? ? 02 56 74 ? 8B 0D ? ? ? ? A1 ? ? ? ? C7 05");
             legacyReadKey = safetyhook::create_inline(key.get_first(), LegacyKey);
         }
+        InstallMovieSkip();
         ready = legacyStack || MafiaMenu::ready;
         const auto update = []()
         {
@@ -313,6 +334,11 @@ export namespace MafiaPad
             return;
         }
         if (pressed) padLastUsed = true;
+        if (std::exchange(movieLoop, false))
+        {
+            if (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_START)) movieSkip = true;
+            return;
+        }
         if (legacyStack ? !*legacyStack : !MafiaMenu::Top())
         {
             if (pressed & XINPUT_GAMEPAD_START) { pauseRequested = true; pauseTick = GetTickCount(); }
