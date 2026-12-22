@@ -26,6 +26,7 @@
 - **Player Skin Setup** - the player model stands in the free area left of the skin list at every aspect ratio and field of view
 - **Sky** - smooth color gradients without visible bands
 - **Trails** - the color filter stays after the window or resolution changes
+- **Display Changes** - no crash when another program takes the screen or changes the display mode while the game runs; the game picks up again once the screen is free
 
 </td>
 <td width="42%" valign="middle" align="center">
@@ -50,7 +51,7 @@
 - **Skip Intro** - starts with the loading screen and the main menu, without the logo videos (on by default, after restart)
 - The intro videos keep their 4:3 shape, centred with black bars at the sides: never cut off or stretched
 - **Animated Cutscene Borders** - the borders slide in and out
-- **Menu Aspect Ratio** - the menus and their mouse input stay in a centered area of this aspect ratio (16:9 by default; Auto uses the whole screen)
+- **Menu Aspect Ratio** - the menus and their mouse input stay in a centered area of this aspect ratio (16:9 by default; Auto uses the whole screen). A resolution chosen in Display Setup in a window resizes the menus and the game picture with it, without stretching
 - **Menu Frame Rate Limit** - a separate frame rate limit for the menus (60 FPS by default)
 - **HQ Radar Disc** - draws the radar's ring at a higher resolution when the game's own texture is used
 - **Light Squares Up Close** - car headlights and taillights keep their square glow when the car is near the camera, as in the original game (Vanilla preset); off by default, which shows it only on cars further away

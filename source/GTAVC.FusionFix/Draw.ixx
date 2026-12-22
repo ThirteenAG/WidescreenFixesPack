@@ -150,6 +150,9 @@ export namespace MenuCanvas
     inline int Suspensions = 0;
     inline float Offset = 0.0f;
     inline int CanvasWidth = 0;
+    inline int CanvasHeight = 0;
+    inline int CanvasMaximumHeight = 0;
+    inline bool Applied = false;
 
     __declspec(noinline) ResChange<int, int>& onLayoutChange()
     {
@@ -200,14 +203,27 @@ export namespace MenuCanvas
         const int width = GetWidth(PhysicalWidth, RsGlobal->height);
         Offset = float(PhysicalWidth - width) * 0.5f;
         CanvasWidth = width;
+        CanvasHeight = RsGlobal->height;
+        CanvasMaximumHeight = RsGlobal->maximumHeight;
         RsGlobal->width = width;
         RsGlobal->maximumWidth = width;
         fMenuAspectRatio = float(width) / RsGlobal->height;
+        Applied = true;
         onLayoutChange().executeAll(width, RsGlobal->height);
     }
 
     void Restore()
     {
+        // A size written over the canvas one (a windowed mode resizing the window to a resolution chosen in
+        // the menu, the camera taking the new size) is the new physical size, even with the canvas width
+        if (Applied)
+        {
+            if (RsGlobal->width != CanvasWidth || RsGlobal->height != CanvasHeight)
+                PhysicalWidth = RsGlobal->width;
+            if (RsGlobal->maximumWidth != CanvasWidth || RsGlobal->maximumHeight != CanvasMaximumHeight)
+                PhysicalMaximumWidth = RsGlobal->maximumWidth;
+            Applied = false;
+        }
         RsGlobal->width = PhysicalWidth;
         RsGlobal->maximumWidth = PhysicalMaximumWidth;
         fMenuAspectRatio = 0.0f;
@@ -262,9 +278,6 @@ export namespace MenuCanvas
     public:
         CameraResize()
         {
-            // A maximum width written over the canvas one is the new physical size
-            if (Depth && !Suspensions && RsGlobal->maximumWidth != CanvasWidth)
-                PhysicalMaximumWidth = RsGlobal->maximumWidth;
             physicalViewport.emplace();
         }
         CameraResize(const CameraResize&) = delete;
