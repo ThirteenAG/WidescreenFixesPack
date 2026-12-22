@@ -65,6 +65,30 @@ void Init()
     pattern = find_pattern("68 ? ? ? ? 50 ? ? FF 51 ? A1 ? ? ? ? 68 ? ? ? ? 50 ? ? FF 92 ? ? ? ? A1 ? ? ? ? 50 ? ? FF 51 ? A1 ? ? ? ? 68 ? ? ? ? 50 ? ? FF 92 ? ? ? ? A1 ? ? ? ? 50 ? ? FF 51 ? E8 ? ? ? ? 85 C0 74");
     static auto _rwD3D8RasterShowRasterBeforeResetHook2 = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs) { WFP::onBeforeReset().executeAll(); });
 
+    // After a failed device reset (another program holding the screen) RW still takes the device's render target
+    // and releases it, which crashes on the missing target. Skip that, so a later frame resets the device again.
+    pattern = hook::pattern("89 44 24 10 A1 ? ? ? ? 68 ? ? ? ? 50 8B 08 FF 91 80 00 00 00");
+    static auto beginSceneResume = reinterpret_cast<uintptr_t>(hook::get_pattern("A1 ? ? ? ? 5D 83 C4 14 C3"));
+    static auto _rwD3D8BeginSceneFailedResetHook = safetyhook::create_mid(pattern.get_first(4), [](SafetyHookContext& regs)
+    {
+        if (*reinterpret_cast<int*>(regs.esp + 0x10) < 0)
+            regs.eip = beginSceneResume;
+    });
+
+    pattern = hook::pattern("FF 51 38 A1 ? ? ? ? 68 ? ? ? ? 50 8B 10 FF 92 80 00 00 00").count(2);
+    static auto showRasterResume = reinterpret_cast<uintptr_t>(hook::get_pattern("83 CB FF 8B 44 24 14"));
+    static auto _rwD3D8RasterShowRasterFailedResetHook = safetyhook::create_mid(pattern.get(0).get<void>(3), [](SafetyHookContext& regs)
+    {
+        if (int(regs.eax) < 0)
+            regs.eip = showRasterResume;
+    });
+    static auto showRasterResume2 = reinterpret_cast<uintptr_t>(hook::get_pattern("8B 4C 24 1C 33 C0 5F 3B CD 5E 5D 0F 9D C0 5B C3"));
+    static auto _rwD3D8RasterShowRasterFailedResetHook2 = safetyhook::create_mid(pattern.get(1).get<void>(3), [](SafetyHookContext& regs)
+    {
+        if (int(regs.eax) < 0)
+            regs.eip = showRasterResume2;
+    });
+
     // Execute once at presentation, including frames whose camera update has
     // already ended. Offscreen frontend captures must not clear the AA border.
     pattern = hook::pattern("8B B0 98 00 00 00 E8 ? ? ? ? 8B 4C 24 14 8B 54 24 10 8B 7C 24 0C 51 52 57 FF D6");

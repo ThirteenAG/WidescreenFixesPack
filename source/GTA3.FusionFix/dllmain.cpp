@@ -73,6 +73,69 @@ void Init()
     pattern = find_pattern("68 ? ? ? ? 50 ? ? FF 51 ? A1", "C7 44 24 ? ? ? ? ? ? ? ? ? ? FF 52 ? E8 ? ? ? ? 33 C0");
     static auto _rwD3D8RasterShowRasterBeforeResetHook2 = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs) { WFP::onBeforeReset().executeAll(); });
 
+    // After a failed device reset (another program holding the screen) RW still takes the device's render target
+    // and releases it, which crashes on the missing target. Skip that, so a later frame resets the device again.
+    pattern = hook::pattern("8B F0 E8 ? ? ? ? 3B F3 7C 10");
+    if (!pattern.empty())
+    {
+        static auto cameraBeginUpdateResume = reinterpret_cast<uintptr_t>(pattern.get_first(7));
+        static auto _rwD3D8CameraBeginUpdateFailedResetHook = safetyhook::create_mid(pattern.get_first(2), [](SafetyHookContext& regs)
+        {
+            if (int(regs.esi) < 0)
+                regs.eip = cameraBeginUpdateResume;
+        });
+
+        pattern = hook::pattern("89 44 24 10 A1 ? ? ? ? 68 ? ? ? ? 50 8B 08 FF 91 80 00 00 00");
+        static auto beginSceneResume = reinterpret_cast<uintptr_t>(hook::get_pattern("8B 44 24 10 3B C5 7C 12 A1"));
+        static auto _rwD3D8BeginSceneFailedResetHook = safetyhook::create_mid(pattern.get_first(4), [](SafetyHookContext& regs)
+        {
+            if (*reinterpret_cast<int*>(regs.esp + 0x10) < 0)
+                regs.eip = beginSceneResume;
+        });
+
+        pattern = hook::pattern("FF 52 38 A1 ? ? ? ? 68 ? ? ? ? 50 8B 08 FF 91 80 00 00 00");
+        static auto showRasterResume = reinterpret_cast<uintptr_t>(hook::get_pattern("83 CB FF 8B 54 24 14"));
+        static auto _rwD3D8RasterShowRasterFailedResetHook = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
+        {
+            if (int(regs.eax) < 0)
+                regs.eip = showRasterResume;
+        });
+
+        pattern = hook::pattern("FF 51 38 A1 ? ? ? ? 68 ? ? ? ? 50 8B 10 FF 92 80 00 00 00");
+        static auto showRasterResume2 = reinterpret_cast<uintptr_t>(hook::get_pattern("8B 4C 24 1C 33 C0 5F 3B CD 5E 5D 0F 9D C0 5B C3"));
+        static auto _rwD3D8RasterShowRasterFailedResetHook2 = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
+        {
+            if (int(regs.eax) < 0)
+                regs.eip = showRasterResume2;
+        });
+    }
+    else // The alternate build restores the targets in a function of its own
+    {
+        pattern = hook::pattern("E8 ? ? ? ? 85 DB 7C 10 A1");
+        static auto cameraBeginUpdateResume = reinterpret_cast<uintptr_t>(pattern.get_first(5));
+        static auto _rwD3D8CameraBeginUpdateFailedResetHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+        {
+            if (int(regs.ebx) < 0)
+                regs.eip = cameraBeginUpdateResume;
+        });
+
+        pattern = hook::pattern("FF 52 38 E8 ? ? ? ? A1");
+        static auto showRasterResume = reinterpret_cast<uintptr_t>(pattern.get_first(8));
+        static auto _rwD3D8RasterShowRasterFailedResetHook = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
+        {
+            if (int(regs.eax) < 0)
+                regs.eip = showRasterResume;
+        });
+
+        pattern = hook::pattern("FF 52 38 E8 ? ? ? ? 33 C0 85 DB");
+        static auto showRasterResume2 = reinterpret_cast<uintptr_t>(pattern.get_first(8));
+        static auto _rwD3D8RasterShowRasterFailedResetHook2 = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
+        {
+            if (int(regs.eax) < 0)
+                regs.eip = showRasterResume2;
+        });
+    }
+
     // Run at presentation, as in SA, rather than CameraEndUpdate: frontend
     // transitions also end camera updates while capturing offscreen textures.
     pattern = find_pattern("8B B0 98 00 00 00 E8 ? ? ? ? 8B 4C 24 14 8B 54 24 10 8B 7C 24 0C 51 52 57 FF D6", "8B 98 98 00 00 00 E8 ? ? ? ? 8B 44 24 1C 8B 54 24 20 8B CB 8B 5C 24 18");
