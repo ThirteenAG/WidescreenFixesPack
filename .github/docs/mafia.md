@@ -25,6 +25,7 @@
 - **Game Over Audio** - restores the game-over sound.
 - **Mission Script Timing** - above 60 FPS, mission scripts keep the speed they have at 60 FPS, so timed events such as the Free Ride Extreme sea monster and bombs no longer run faster at high frame rates
 - **Refresh Rates Above 255 Hz** - fullscreen uses the full refresh rate chosen in Setup (for example 280 or 360 Hz) instead of a wrong low one
+- **Display Changes** - no crash when the screen mode changes while another program takes over the screen, for example during a display mode switch or a graphics setting change
 
 ---
 
@@ -44,6 +45,8 @@
 - **Stick Deadzones** - configurable deadzones for the left and right stick (otherwise the camera just spins on its own)
 - **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect
+- **Multisampling (MSAA)** - smooths the edges of roofs, wires, cars and characters with 2, 4 or 8 samples per pixel, or as many as the graphics card supports up to that number. Works in every window mode and together with SMAA. **Off** keeps the antialiasing chosen in Setup.exe
+- **Anisotropic Filtering** - keeps road, pavement and wall textures sharp at flat viewing angles, from 2x to 16x, and helps against thin or bald spots in the hair of character models. The HUD, the menus and the text stay as they are
 
 ---
 
@@ -62,11 +65,11 @@
 
 ## Settings and menu
 
-The fix creates `scripts/Mafia.FusionFix.cfg` on first launch; FusionFixHub can change the settings while the game runs. Presets: **Vanilla** (the original game with only its bugs fixed: no free camera, Xbox radar, eye animations or draw distance override, original water, original intro and cutscene bars), **Recommended** (the defaults: SMAA, reflective water, skip intro and both cutscene borders) and **Enhanced** (adds the console gamma).
+The fix creates `scripts/Mafia.FusionFix.cfg` on first launch; FusionFixHub can change the settings while the game runs. Presets: **Vanilla** (the original game with only its bugs fixed: no free camera, Xbox radar, eye animations or draw distance override, original water, texture filtering and edges, original intro and cutscene bars), **Recommended** (the defaults: SMAA, 4x multisampling, 16x anisotropic filtering, reflective water, skip intro and both cutscene borders) and **Enhanced** (adds 8x multisampling and the console gamma).
 
 In game, **Options** (title menu and pause menu) has one added row, **Plugins**: it lists Mafia Fusion Fix first, then every other loaded plugin with settings. Each plugin's page starts with its Preset row (left/right to choose, Enter twice to apply), lists its settings and ends with Restore Defaults (Enter twice; resets that plugin's settings to their defaults). A plugin with several categories lists them, each opening its own list. A list longer than the screen scrolls with Up and Down, Page Up/Page Down, Home/End, the mouse wheel or the marks beside its first and last rows; Back returns to the row you came from. The selected option's help is shown under the list. Mafia's Options have only Control and Audio pages (video settings are in Setup.exe), so all of the fix's settings are on its own page. Press **F1** for the selected option’s complete help text. Closing help returns to the same option. Use Up and Down or Page Up/Page Down to scroll long help. The Plugins menu shows a restart warning at the bottom while a restart-only change is pending.
 
-HUD Aspect Ratio Constraint, Water, Cutscene Borders, Animated Cutscene Borders, Videos (including during playback), Free Camera with its return delay and speed, Controller Layout, Gameplay FOV Multiplier, Pause on Focus Loss, Raw Mouse Input, Toggle Crouch, Gamepad Icons, FPS Limit and Check for Updates apply at once. Resolution changes require a restart. Confine Cursor is also available in the native plugin menu.
+HUD Aspect Ratio Constraint, Multisampling, Anisotropic Filtering, Water, Cutscene Borders, Animated Cutscene Borders, Videos (including during playback), Free Camera with its return delay and speed, Controller Layout, Gameplay FOV Multiplier, Pause on Focus Loss, Raw Mouse Input, Toggle Crouch, Gamepad Icons, FPS Limit and Check for Updates apply at once. Resolution changes require a restart. Confine Cursor is also available in the native plugin menu.
 
 **Raw Mouse Input** keeps the game’s native relative DirectInput mouse movement and removes its per-frame movement cap. Sensitivity and inversion remain controlled by the game. **Gamepad Icons** offers Xbox, PlayStation and Nintendo artwork; Auto uses Xbox. The bundled Xidi wrapper connects XInput controllers to the game’s native DirectInput controls.
 
@@ -102,7 +105,7 @@ If **Plugins** is missing from Options, configure the fix in FusionFixHub or on 
 4. Configure the fix on fusionfix.io, in FusionFixHub or in the game's menu, then restart the game for settings that require it.
 
 > [!NOTE]
-> **Xbox 360 Gamma**, **SMAA**, and controller artwork require the D3D8 to D3D9 wrapper, which is bundled and enabled by default in `d3d8.ini` (`UseD3D8to9=1`).
+> Multisampling and anisotropic filtering work with and without it. **Xbox 360 Gamma**, **SMAA**, and controller artwork require the D3D8 to D3D9 wrapper, which is bundled and enabled by default in `d3d8.ini` (`UseD3D8to9=1`).
 
 ---
 

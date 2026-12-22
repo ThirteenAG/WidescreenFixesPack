@@ -195,6 +195,74 @@
       ]
     },
     {
+      "id": "GRAPHICS.MSAA",
+      "type": "choice",
+      "default": 4,
+      "label": "@GRAPHICS.MSAA",
+      "description": "@GRAPHICS.MSAA.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 4,
+        "enhanced": 8
+      },
+      "choices": [
+        {
+          "value": 0,
+          "label": "@off"
+        },
+        {
+          "value": 2,
+          "label": "2x"
+        },
+        {
+          "value": 4,
+          "label": "4x"
+        },
+        {
+          "value": 8,
+          "label": "8x"
+        }
+      ]
+    },
+    {
+      "id": "GRAPHICS.AnisotropicFiltering",
+      "type": "choice",
+      "default": 16,
+      "label": "@GRAPHICS.AnisotropicFiltering",
+      "description": "@GRAPHICS.AnisotropicFiltering.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 16,
+        "enhanced": 16
+      },
+      "choices": [
+        {
+          "value": 0,
+          "label": "@off"
+        },
+        {
+          "value": 2,
+          "label": "2x"
+        },
+        {
+          "value": 4,
+          "label": "4x"
+        },
+        {
+          "value": 8,
+          "label": "8x"
+        },
+        {
+          "value": 16,
+          "label": "16x"
+        }
+      ]
+    },
+    {
       "id": "GRAPHICS.Water",
       "type": "choice",
       "default": 2,

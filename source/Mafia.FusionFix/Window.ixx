@@ -12,6 +12,7 @@ export module Window;
 
 import ComVars;
 import DeveloperOverlay;
+import Multisampling;
 import PostFX;
 import WidescreenFix;
 
@@ -196,7 +197,8 @@ namespace MafiaWindow
             toggle = InterlockedExchange(&state->toggleRequested, 0) != 0;
             resize = InterlockedExchange(&state->resizeRequested, 0) != 0 && nWindowMode == 1;
         }
-        if (!toggle && !resize)
+        const bool samples = Multisampling::Changed();
+        if (!toggle && !resize && !samples)
             return;
         if (!window || !pEngineDevice || changing || IsIconic(window) || (toggle && GetForegroundWindow() != window))
             return;
@@ -211,11 +213,13 @@ namespace MafiaWindow
         const int previousMode = nWindowMode;
         const int nextMode = toggle ? (previousMode ? 0 : lastWindowMode) : previousMode;
         const int previousWidth = nWindowWidth, previousHeight = nWindowHeight;
-        if (resize && !toggle)
+        RECT client{};
+        const bool resized = resize && !toggle && GetClientRect(window, &client) && client.right > 0 && client.bottom > 0 &&
+            (client.right != previousWidth || client.bottom != previousHeight);
+        if (!toggle && !resized && !samples)
+            return;
+        if (resized)
         {
-            RECT client{};
-            if (!GetClientRect(window, &client) || client.right <= 0 || client.bottom <= 0 ||
-                (client.right == previousWidth && client.bottom == previousHeight)) return;
             nEngineWidth = nWindowWidth = client.right;
             nEngineHeight = nWindowHeight = client.bottom;
             WindowedModeWrapper::desiredClientWidth = nWindowWidth;
@@ -245,6 +249,7 @@ namespace MafiaWindow
         requested.format = nextMode ? windowFormat : fullscreenFormat;
         requested.refreshRate = nextMode ? 0 : FullRefreshRate(fullscreenRefresh, requested);
         requested.interval = nextMode ? 0 : fullscreenInterval;
+        Multisampling::Apply(requested);
         changing = true;
         nWindowMode = nextMode;
         nEngineFlags = nextMode ? flags & ~2u : flags | 2u;
@@ -367,7 +372,7 @@ namespace MafiaWindow
         {
             *formatIndex = -1;
         });
-        // IDirect3D8::CreateDevice: remember the Direct3D object and adapter, and pass the full refresh rate
+        // IDirect3D8::CreateDevice: remember the Direct3D object and adapter, pass the full refresh rate and the samples
         auto createDevice = hook::module_pattern(engine, "50 FF 51 3C 85 C0 7D");
         auto savedRefresh = hook::module_pattern(engine, "0F B6 0D ? ? ? ? 8B 35");
         static auto* configuredRefresh = *savedRefresh.get_first<uint8_t*>(3);
@@ -381,6 +386,7 @@ namespace MafiaWindow
                 fullscreenRefresh = *configuredRefresh;
             else
                 fullscreenRefresh = p.refreshRate = FullRefreshRate(p.refreshRate, p);
+            Multisampling::Create(direct3D, adapter, args[2], p);
         });
         lastWindowMode = nWindowMode ? nWindowMode : 1;
         static auto presentHook = safetyhook::create_mid(present.get_first(), Frame);

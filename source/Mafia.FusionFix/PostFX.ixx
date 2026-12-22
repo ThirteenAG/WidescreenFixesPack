@@ -8,6 +8,7 @@ module;
 export module PostFX;
 
 import ComVars;
+import Multisampling;
 import PostFXCore;
 
 export void InitDevicePointer()
@@ -35,6 +36,8 @@ export void InitPostFX()
 {
     CPostFX::bConsoleGammaEnabled = FixSettings().Bool("GRAPHICS.ConsoleGamma") != 0;
     CPostFX::bSmaaEnabled = FixSettings().Bool("GRAPHICS.AntiAliasing") != 0;
+    // SMAA also smooths what multisampling leaves: the edges inside leaves, fences and other cut-out textures
+    CPostFX::bDisableSMAAWhenMSAA = false;
 
     InitDevicePointer();
 
@@ -61,7 +64,16 @@ export void InitPostFX()
         static auto RenderHook = safetyhook::create_mid(pattern.get_first(), +[](SafetyHookContext& regs)
         {
             auto dev = GetDevice9();
+            // The passes draw into targets without samples, which a multisampled depth buffer can't be used with
+            IDirect3DSurface9* depth = nullptr;
+            if (CPostFX::bSmaaEnabled && dev && Multisampling::Active() && SUCCEEDED(dev->GetDepthStencilSurface(&depth)))
+                dev->SetDepthStencilSurface(nullptr);
             CPostFX::RenderSMAA(dev);
+            if (depth)
+            {
+                dev->SetDepthStencilSurface(depth);
+                depth->Release();
+            }
             CPostFX::RenderGamma(dev);
         });
     }

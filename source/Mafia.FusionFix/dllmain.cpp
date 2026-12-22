@@ -10,6 +10,8 @@ import Misc;
 import Mouse;
 import PostFX;
 import RestoredFeatures;
+import TextureFiltering;
+import DeviceRecovery;
 import Water;
 import WidescreenFix;
 import Window;
@@ -59,6 +61,8 @@ CEXP void InitializeASI()
                     InitLS3DF();
                     InitPostFX();
                     InitWater();
+                    InitTextureFiltering();
+                    InitDeviceRecovery();
                 });
             });
         }
