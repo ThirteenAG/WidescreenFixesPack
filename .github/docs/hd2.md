@@ -14,7 +14,7 @@
 
 - **Aspect ratio and field of view** — The 3D view widens with the screen and keeps the original vertical view (Hor+), also for scripted cameras.
 - **Menus, briefings and loading screens** — Shown in their 4:3 frame in the middle of the screen with black sides; the mouse cursor lines up with buttons, sliders, scroll bars and arrows, a button reacts to a click right after a quick pointer move (also with the controller), the cursor keeps its shape and the film preview in the Films menu stays in its panel. On screens narrower than 4:3 they fit the width with bars above and below.
-- **HUD** — The soldier panels, the inventory and the message lines (orders, contacts) sit at the left edge of the screen and the weapon panel at the right edge, with their names and numbers; the crosshair stays in the middle. The sniper scope keeps its round view with black sides.
+- **HUD** — The soldier panels, the inventory and the message lines (orders, contacts) sit at the left edge of the screen and the weapon panel at the right edge, with their names and numbers; the crosshair stays in the middle. In the inventory, while searching a body and on the tactical screen the pointer reaches the whole screen, so every item and button can be clicked and dragged at any screen shape. The frame of the tactical view is as wide as the screen, with its buttons in the middle. The sniper scope keeps its round view with black sides.
 - **Cutscenes** — The game's scripted cutscenes are framed for 16:9; they keep that framing on every screen (see Cutscene borders).
 - **Movies** — Shown at their own aspect ratio, never cut off.
 - **Display scaling** — The game gets the full resolution on scaled desktops.
