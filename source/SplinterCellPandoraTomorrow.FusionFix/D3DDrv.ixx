@@ -556,19 +556,14 @@ export void InitD3DDrv()
     pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "D9 1C 24 56 56 FF 15");
     if (!pattern.empty()) // retail
     {
-        injector::WriteMemory<uint8_t>(pattern.get_first(-4), 0x56, true); //push esi
-        struct DisplayVideo_Hook
+        // The registers stay as they are: the game compares esi with 0 afterwards to tell that the video is over
+        static auto DrawVideoHook = safetyhook::create_mid(pattern.get_first(5), [](SafetyHookContext& regs) //pfDisplayVideo + 0x383
         {
-            void operator()(injector::reg_pack& regs)
-            {
-                *(float*)(regs.esp + 0x04) = static_cast<float>(*(int32_t*)(regs.esp + 0x68 + 0x4));
-
-                *(float*)&regs.esi = Screen.fFMVoffsetStartX;
-                *(float*)(regs.esp + 0x04) = Screen.fFMVoffsetEndX;
-                *(float*)(regs.esp + 0x00) = Screen.fFMVoffsetStartY;
-                *(float*)(regs.esp + 0x08) = Screen.fFMVoffsetEndY;
-            }
-        }; injector::MakeInline<DisplayVideo_Hook>(pattern.get_first(-3), pattern.get_first(4)); //pfDisplayVideo + 0x37E
+            *(float*)(regs.esp + 0x00) = Screen.fFMVoffsetStartX;
+            *(float*)(regs.esp + 0x04) = Screen.fFMVoffsetStartY;
+            *(float*)(regs.esp + 0x08) = Screen.fFMVoffsetEndX;
+            *(float*)(regs.esp + 0x0C) = Screen.fFMVoffsetEndY;
+        });
     }
     else
     {
