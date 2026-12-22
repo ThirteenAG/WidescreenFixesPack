@@ -44,6 +44,25 @@ namespace
         return (language == 0 || language == 9 || language == 10) ? 40 : 36;
     }
 
+    // The screen's shape against 16:9: below 1 = narrower
+    float ScreenRatio()
+    {
+        return float(*reinterpret_cast<int32_t*>(Screen + 0x50)) / float(*reinterpret_cast<int32_t*>(Screen + 0x54)) * 9.0f / 16.0f;
+    }
+
+    // The top of the first line of gameplay dialogue, in the 720 units of the screen's height
+    float GameplaySubtitleTop(float size)
+    {
+        const float ratio = (std::min)(ScreenRatio(), 1.0f);
+        return 540.0f - size * 0.5f + (1.0f / ratio + 1.0f - ratio) * 85.0f;
+    }
+
+    // The end of the last line in cutscenes with the bars above and below, in the same units from the top of their view
+    float CutsceneSubtitleBottom()
+    {
+        return 225.0f + (std::min)(ScreenRatio(), 1.0f) * 300.0f;
+    }
+
     // The cutscene view for a screen of width x height
     Rect CinemaView(int32_t width, int32_t height, int borders)
     {
@@ -61,6 +80,22 @@ namespace
             h = frame * (BarBottom - BarTop);
         }
         return { int32_t(left), int32_t(top), int32_t(left + w), int32_t(top + h) };
+    }
+
+    // The game's own placement of cutscene subtitles fits its bars on screens up to 16:9. On wider ones the game has a
+    // view without bars, so its placement would be below the picture.
+    bool KeepsGamePlacement()
+    {
+        return (*pBorders & 1) && ScreenRatio() < 1.01f;
+    }
+
+    // Left and top of a block of subtitles in the cutscene view. The 2D transform starts at the view's corner.
+    void PlaceSubtitles(float* position, float size, float textWidth, float textHeight)
+    {
+        const auto width = *reinterpret_cast<int32_t*>(Screen + 0x50);
+        const auto view = CinemaView(width, *reinterpret_cast<int32_t*>(Screen + 0x54), *pBorders);
+        position[0] = 640.0f * float(view.right - view.left) / float(width) - textWidth * 0.5f;
+        position[1] = (*pBorders & 1) ? CutsceneSubtitleBottom() - textHeight : GameplaySubtitleTop(size);
     }
 }
 
@@ -119,7 +154,7 @@ export namespace Cutscenes
         pattern = hook::pattern("68 00 24 00 00 8D 44 24 30 50 03 D5 52 6A 06 E8");
         static auto MeasureSubtitleHook = safetyhook::create_mid(pattern.get_first(15), [](SafetyHookContext& regs)
         {
-            if ((*pBorders & 1) || !InCutscene())
+            if (!InCutscene() || KeepsGamePlacement())
                 return;
             auto font = reinterpret_cast<int32_t*>(regs.esp + 16);
             font[0] = font[1] = SubtitleSize(regs.ecx);
@@ -128,28 +163,33 @@ export namespace Cutscenes
         pattern = hook::pattern("68 00 24 00 00 83 EC 08 D9 5C 24 04 03 D5 D9 EE D9 1C 24 52 6A 06 E8");
         static auto SubtitleHook = safetyhook::create_mid(pattern.get_first(22), [](SafetyHookContext& regs)
         {
-            if ((*pBorders & 1) || !InCutscene() || !Screen)
+            if (!InCutscene() || KeepsGamePlacement())
                 return;
 
-            const auto width = *reinterpret_cast<int32_t*>(Screen + 0x50);
-            const auto height = *reinterpret_cast<int32_t*>(Screen + 0x54);
+            // Automatic centring (0x400) uses the original cinema frame. Centre the measured block in the actual view
+            // instead.
             const float size = float(SubtitleSize(regs.ecx));
-            const float aspect = float(width) / float(height);
-            const float ratio = (std::min)(aspect * 9.0f / 16.0f, 1.0f);
-            const float margin = (1.0f / ratio + 1.0f - ratio) * 85.0f;
-
-            // Automatic centring (0x400) uses the original cinema frame. Centre the measured block in the
-            // actual view instead. The 2D transform applies the screen's horizontal inset relative to that view.
-            const auto view = CinemaView(width, height, *pBorders);
-            const float textWidth = *reinterpret_cast<float*>(regs.esp + 0x5C);
-            auto position = reinterpret_cast<float*>(regs.esp + 8);
             auto font = reinterpret_cast<float*>(regs.esp + 24);
             *reinterpret_cast<uint32_t*>(regs.esp + 16) &= ~0x400u;
-            position[0] = 640.0f * float(view.right - view.left) / float(width) - textWidth * 0.5f;
-            position[1] = 540.0f - size * 0.5f + margin;
+            PlaceSubtitles(reinterpret_cast<float*>(regs.esp + 8), size, *reinterpret_cast<float*>(regs.esp + 0x5C), *reinterpret_cast<float*>(regs.esp + 0x60));
             font[0] = font[1] = size;
             // Use the font's spacing as in the measurement and gameplay, including for the larger font.
             *reinterpret_cast<float*>(regs.esp + 36) = -1.0f;
+        });
+
+        // Scenes that only switch to a scripted camera (a look at a broken ladder, for example) use the cinema layout
+        // too, but their dialogue is the radio dialogue of gameplay. On screens up to 2.35:1 the game moves that up in
+        // the cinema layout, by the margin that puts it lower in gameplay. It gets the place of the other subtitles.
+        // Message kind 5 is the text of files and notes with its own place.
+        pattern = hook::pattern("A1 ? ? ? ? 8B 88 2C 04 01 00 E8 ? ? ? ? 83 F8 01 0F 85 ? ? ? ? F3 0F 2C 4C 24 14");
+        static auto RadioSubtitleHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+        {
+            if (!InCutscene() || *reinterpret_cast<uint8_t*>(regs.esi + 1) == 5)
+                return;
+            float position[2];
+            PlaceSubtitles(position, *reinterpret_cast<float*>(regs.esp + 0x10), *reinterpret_cast<float*>(regs.esp + 0x38), *reinterpret_cast<float*>(regs.esp + 0x3C));
+            *reinterpret_cast<float*>(regs.esp + 0x14) = position[0];
+            *reinterpret_cast<float*>(regs.esp + 0x54) = position[1];
         });
 
         // The cutscene cameras' projection: with the horizontal field of view flag (+0x104) the game scales the

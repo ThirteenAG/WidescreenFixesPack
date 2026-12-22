@@ -19,6 +19,8 @@
 - **Resolution limit** — The game's window could not be larger than 4096x4096, so wider or taller resolutions (5120x1440, 7680x2160, supersampled modes) were cut down to 4096. Larger sizes now work.
 - **Resolution list** — The game left out display modes whose width isn't a multiple of eight, such as 1366x768. The list now offers every mode the graphics card reports, and the real modes always fit in it.
 - **Cutscene edge line** — With cutscene borders off a thin black line crossed the lower part of cutscenes and the opening movie. It is gone.
+- **Subtitles in short scenes** — Subtitles were far too high when the camera briefly shows something in the level, such as the broken ladder in Chapter 1-2. They are now at the same height as in gameplay or, with the bars above and below, as in other cutscenes.
+- **Cutscene subtitles on ultrawide screens** — With the bars above and below, subtitles in cutscenes were hidden under the lower bar. They are now inside the picture, at the same height as on a 16:9 screen.
 - **Keyboard menus** — The inventory, the pause menu and the shop and item management screens between chapters took only the arrow keys and Enter. The keys you bound to move forward, back, left and right now move the cursor there too, and your Contextual Action key selects and puts down an item you are moving, so your hand can stay on the movement keys. Arrows, Enter and Space still work (and put down a moved item too), and your own key bindings are followed.
 - **Opening movie** — On screens between 16:9 and 2.35:1 (e.g. 21:9) the game enlarged the 2.35:1 opening movie past the screen's sides; it now shows the whole picture.
 - **Dying screen** — With a changed field of view the dying screen effect keeps its look and covers the whole screen.
