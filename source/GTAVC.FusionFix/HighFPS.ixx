@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include <chrono>
 #include "common.h"
 #include "FixSettings.hpp"
 
@@ -21,6 +22,8 @@ import Timer;
 //   handbrake, the wheels' rolling resistance off the throttle and the script-moved objects (gates, lifts, doors of
 //   missions) are scaled by the time step.
 // - Sounds that fade out as they end (the releasing sounds) lose volume and frames 30 times per second.
+// - The horn of vehicles with a siren counts its presses in 30 fps frames, so a tap switches the siren and a longer
+//   press sounds the horn.
 // Above 30 fps only; at 30 fps or less everything is as the game had it.
 
 namespace
@@ -73,6 +76,30 @@ namespace
         CloudsSpin = CloudsSpinBase * StepScale;
         if (WheelFrictionBase)
             WheelFriction = *WheelFrictionBase * StepScale;
+    }
+
+    // The five horn presses that the emergency vehicles read: a press of up to three of the game's 30 fps frames
+    // switches the siren when it ends, the horn sounds from the third on. Written as the presses of 30 fps frames,
+    // counting this frame's real time (never more than one 30 fps frame, so at 30 fps or less it is the game's own)
+    void UpdateHornHistory(uint8_t* history, uint32_t current, bool down)
+    {
+        static auto lastUpdate = std::chrono::steady_clock::now();
+        static float framesHeld = 0.0f;
+        static bool wasDown = false;
+
+        auto now = std::chrono::steady_clock::now();
+        float frames = std::min(std::chrono::duration<float>(now - lastUpdate).count() * 30.0f, 1.0f);
+        lastUpdate = now;
+
+        if (down)
+            framesHeld = (wasDown ? framesHeld : 0.0f) + frames;
+        bool tapped = !down && wasDown && framesHeld <= 3.5f;
+
+        history[(current + 4) % 5] = down ? wasDown : tapped;       // the frame before
+        history[(current + 3) % 5] = down && framesHeld >= 2.5f;    // two frames before
+        history[(current + 2) % 5] = false;
+        history[(current + 1) % 5] = false;                         // four frames before
+        wasDown = down;
     }
 
     // The code section of the game
@@ -258,6 +285,13 @@ public:
                 // Between the 30 fps frames the sound keeps its volume and its frames
                 if (StepScale < 1.0f && !Frames30Passed)
                     regs.eip = releasingDone;
+            });
+
+            // CPad::Update: the horn's history, for the siren of the emergency vehicles
+            auto horn = hook::pattern("88 84 13 F3 00 00 00");
+            static auto HornHook = safetyhook::create_mid(horn.get_first(), [](SafetyHookContext& regs)
+            {
+                UpdateHornHistory(reinterpret_cast<uint8_t*>(regs.ebx + 0xF3), regs.edx, (regs.eax & 0xFF) != 0);
             });
 
             WFP::onGameProcessEvent() += []()

@@ -51,7 +51,7 @@
 - **Fullscreen Map** - the pause menu's map fills the whole screen, whatever the menu aspect ratio (on by default)
 - **Menu Frame Rate Limit** - a separate frame rate limit for the menus (60 FPS by default)
 - **HQ Radar Disc** - draws the radar's ring at a higher resolution when the game's own texture is used
-- **In-Game Options** - a Cutscene Borders mode (off, letterbox, pillarbox, or both) and the Frame Limiter option turned into a full FPS selector (off, 30 up to 240 FPS), both available right in the Display menu and also in the settings file, FusionFixHub and the presets. Above 30 FPS, mission countdowns and other timers, HUD flashing, the burning of an upside-down car, lightning, the spinning-down of vehicles and objects, and script-moved gates and doors keep the game's original speed
+- **In-Game Options** - a Cutscene Borders mode (off, letterbox, pillarbox, or both) and the Frame Limiter option turned into a full FPS selector (off, 30 up to 240 FPS), both available right in the Display menu and also in the settings file, FusionFixHub and the presets. Above 30 FPS, mission countdowns and other timers, HUD flashing, the burning of an upside-down car, lightning, the spinning-down of vehicles and objects, and script-moved gates and doors keep the game's original speed, and a tap of the horn switches the siren of emergency vehicles on and off while a longer press sounds the horn, as at 30 FPS
 - **Subtitles** - large subtitle sizes stay on screen
 
 </td>

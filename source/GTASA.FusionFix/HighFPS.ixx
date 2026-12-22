@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include <chrono>
 
 #include "common.h"
 #include "FixSettings.hpp"
@@ -20,6 +21,8 @@ import Timer;
 //   strikes as often and its thunder follows as late as at 30 fps.
 // - The spin damping of vehicles, peds and objects is scaled by the time step.
 // - The script-moved objects (gates, doors, lifts of missions) move their step per 30 fps frame.
+// - The horn of vehicles with a siren counts its presses in 30 fps frames, so a tap switches the siren and a longer
+//   press sounds the horn.
 // Above 30 fps only; at 30 fps or less everything is as the game had it.
 
 namespace
@@ -103,6 +106,30 @@ namespace
     {
         shTimerUpdate.unsafe_ccall();
         UpdateSteps();
+    }
+
+    // The five horn presses that the emergency vehicles read: a press of up to three of the game's 30 fps frames
+    // switches the siren when it ends, the horn sounds from the third on. Written as the presses of 30 fps frames,
+    // counting this frame's real time (never more than one 30 fps frame, so at 30 fps or less it is the game's own)
+    void UpdateHornHistory(uint8_t* history, uint32_t current, bool down)
+    {
+        static auto lastUpdate = std::chrono::steady_clock::now();
+        static float framesHeld = 0.0f;
+        static bool wasDown = false;
+
+        auto now = std::chrono::steady_clock::now();
+        float frames = std::min(std::chrono::duration<float>(now - lastUpdate).count() * 30.0f, 1.0f);
+        lastUpdate = now;
+
+        if (down)
+            framesHeld = (wasDown ? framesHeld : 0.0f) + frames;
+        bool tapped = !down && wasDown && framesHeld <= 3.5f;
+
+        history[(current + 4) % 5] = down ? wasDown : tapped;       // the frame before
+        history[(current + 3) % 5] = down && framesHeld >= 2.5f;    // two frames before
+        history[(current + 2) % 5] = false;
+        history[(current + 1) % 5] = false;                         // four frames before
+        wasDown = down;
     }
 
     // The code section of the game
@@ -289,6 +316,15 @@ public:
                 TurnDampingBase = TurnDamping = *constant;
                 Redirect(damping.get_first<uint8_t>(), damping.get_first<uint8_t>(0x2A), constant, &TurnDamping, { { 0xD8, 0x0D } });
             }
+
+            // CPad::Update: the horn's history, for the siren of the emergency vehicles
+            auto horn = hook::pattern("88 84 19 11 01 00 00");
+            static auto HornHook = safetyhook::create_mid(horn.get_first(), [](SafetyHookContext& regs)
+            {
+                // The game reads the first pad's only
+                if (*reinterpret_cast<int16_t*>(regs.esp + 0x44) == 0)
+                    UpdateHornHistory(reinterpret_cast<uint8_t*>(regs.ebx + 0x111), regs.ecx, (regs.eax & 0xFF) != 0);
+            });
 
             // ROTATE_OBJECT (step: the 3rd parameter) and SLIDE_OBJECT (steps: the 5th to 7th), right after their
             // parameters are read; the script is in esi
