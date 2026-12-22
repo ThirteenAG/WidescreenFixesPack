@@ -148,7 +148,7 @@
   "WFP_DESC_SCALING": "Hoe het gezichtsveld met de schermverhouding meegroeit.",
   "WFP_DESC_FOV": "Vermenigvuldigt het gezichtsveld tijdens rijden. 1 behoudt het bedoelde kader. Andere camera's blijven gelijk; de hoeklimieten van het spel gelden.",
   "WFP_DESC_CONSOLEGAMMA": "Gammacurve met meer contrast en diepere kleuren.",
-  "WFP_DESC_CONSOLEGRAPHICS_MW": "De kleuren, belichting en gloed van de lucht uit de Xbox 360-versie van het spel.",
+  "WFP_DESC_CONSOLEGRAPHICS_MW": "De kleuren, verlichting, autolak, schaduwen, belichting en gloed uit de Xbox 360-versie van het spel.",
   "WFP_DESC_CONSOLEGAMMA_MW": "Aan: meer contrast. Xbox 360: gamma van die spelversie.",
   "WFP_DESC_SMAA": "Anti-aliasing na het renderen; werkt niet samen met MSAA.",
   "WFP_DESC_ANTIALIASING": "SMAA verzacht randen.",

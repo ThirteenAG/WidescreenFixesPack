@@ -148,7 +148,7 @@
   "WFP_DESC_SCALING": "A látómező szélesítése a képernyő képaránya alapján.",
   "WFP_DESC_FOV": "A vezetési látómezőt szorozza. Az 1 megtartja az eredeti képkivágást. Más kamerák nem változnak; a játék szögkorlátai érvényesek.",
   "WFP_DESC_CONSOLEGAMMA": "Nagyobb kontrasztú, mélyebb színeket adó gammagörbe.",
-  "WFP_DESC_CONSOLEGRAPHICS_MW": "A játék Xbox 360-as változatának színei, expozíciója és égboltragyogása.",
+  "WFP_DESC_CONSOLEGRAPHICS_MW": "A játék Xbox 360-as változatának színei, megvilágítása, autófényezése, árnyékai, expozíciója és ragyogása.",
   "WFP_DESC_CONSOLEGAMMA_MW": "Be: nagyobb kontraszt. Xbox 360: az adott játékverzió gammája.",
   "WFP_DESC_SMAA": "Utófeldolgozási élsimítás; MSAA-val nem használható.",
   "WFP_DESC_ANTIALIASING": "Az SMAA simítja az éleket.",

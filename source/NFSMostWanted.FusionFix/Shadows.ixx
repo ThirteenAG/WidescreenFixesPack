@@ -68,6 +68,8 @@ namespace ShadowMap
         float widthScale = std::max(1.0f, GetAspectRatio() / (4.0f / 3.0f));
         MapWidth = std::min(static_cast<uint32_t>(Size * widthScale), 16384u);
         MapHeight = Size;
+        ShadowMapSize[0] = MapWidth;
+        ShadowMapSize[1] = MapHeight;
     }
 
     // Replaces the game's creation of the shadow map textures, with the size and the depth format of the settings

@@ -146,7 +146,7 @@
   "WFP_DESC_SCALING": "Adaptation du champ de vision au format de l'écran.",
   "WFP_DESC_FOV": "Multiplie le champ de vision en conduite. 1 garde le cadrage prévu. Les autres caméras restent inchangées ; les limites du jeu s'appliquent.",
   "WFP_DESC_CONSOLEGAMMA": "Courbe gamma plus contrastée aux couleurs plus profondes.",
-  "WFP_DESC_CONSOLEGRAPHICS_MW": "Les couleurs, l'exposition et la lueur du ciel de la version Xbox 360 du jeu.",
+  "WFP_DESC_CONSOLEGRAPHICS_MW": "Les couleurs, l'éclairage, la peinture des voitures, les ombres, l'exposition et la lueur de la version Xbox 360 du jeu.",
   "WFP_DESC_CONSOLEGAMMA_MW": "Activé : contraste renforcé. Xbox 360 : gamma de cette version du jeu.",
   "WFP_DESC_SMAA": "Anticrénelage de post-traitement, incompatible avec le MSAA.",
   "WFP_DESC_ANTIALIASING": "SMAA lisse les contours.",

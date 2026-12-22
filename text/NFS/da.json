@@ -148,7 +148,7 @@
   "WFP_DESC_SCALING": "Hvordan synsfeltet udvides med skærmformatet.",
   "WFP_DESC_FOV": "Ganger synsfeltet under kørsel. 1 bevarer den tilsigtede indramning. Andre kameraer er uændrede; spillets vinkelgrænser gælder.",
   "WFP_DESC_CONSOLEGAMMA": "Gammakurve med mere kontrast og dybere farver.",
-  "WFP_DESC_CONSOLEGRAPHICS_MW": "Farverne, eksponeringen og himlens skær fra Xbox 360-versionen af spillet.",
+  "WFP_DESC_CONSOLEGRAPHICS_MW": "Farverne, lyset, billakken, skyggerne, eksponeringen og skæret fra Xbox 360-versionen af spillet.",
   "WFP_DESC_CONSOLEGAMMA_MW": "Til: mere kontrast. Xbox 360: gamma fra den spilversion.",
   "WFP_DESC_SMAA": "Kantudjævning efter rendering; kan ikke kombineres med MSAA.",
   "WFP_DESC_ANTIALIASING": "SMAA udjævner kanter.",

@@ -31,6 +31,7 @@ export GameRef<IDirect3DDevice9*> Direct3DDevice;
 export void* SMAAHookSite = nullptr;
 export GameRef<void*> MoviePlayerInstance;
 export GameRef<int32_t> nGameState;
+export uint32_t ShadowMapSize[2] = { 1024, 1024 };
 
 export constexpr int32_t GameStateFrontEnd = 3;
 export constexpr int32_t GameStateRacing = 6;

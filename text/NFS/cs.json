@@ -148,7 +148,7 @@
   "WFP_DESC_SCALING": "Způsob rozšiřování zorného pole podle poměru stran.",
   "WFP_DESC_FOV": "Násobí zorné pole při řízení. 1 zachová zamýšlený záběr. Ostatní kamery beze změny; platí původní úhlové limity.",
   "WFP_DESC_CONSOLEGAMMA": "Křivka gama s vyšším kontrastem a sytějšími barvami.",
-  "WFP_DESC_CONSOLEGRAPHICS_MW": "Barvy, expozice a záře oblohy z verze hry pro Xbox 360.",
+  "WFP_DESC_CONSOLEGRAPHICS_MW": "Barvy, osvětlení, laky aut, stíny, expozice a záře z verze hry pro Xbox 360.",
   "WFP_DESC_CONSOLEGAMMA_MW": "Zapnuto: vyšší kontrast. Xbox 360: gama této verze hry.",
   "WFP_DESC_SMAA": "Vyhlazování po vykreslení, nelze kombinovat s MSAA.",
   "WFP_DESC_ANTIALIASING": "SMAA vyhlazuje hrany.",
