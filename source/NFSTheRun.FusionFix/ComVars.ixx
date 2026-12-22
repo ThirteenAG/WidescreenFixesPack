@@ -50,6 +50,11 @@ export namespace fb
         bool bHasControl = false;
         ULONGLONG LastUpdate = 0;     // GetTickCount64 of the last update
 
+        bool IsDriving()
+        {
+            return bHasControl && GetTickCount64() - LastUpdate < 500;
+        }
+
         bool InRaceWithoutControl()
         {
             return !bHasControl && GetTickCount64() - LastUpdate < 500;

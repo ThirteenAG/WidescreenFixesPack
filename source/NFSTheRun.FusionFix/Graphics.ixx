@@ -175,6 +175,21 @@ public:
                 regs.xmm0.f32[0] = std::max(regs.xmm0.f32[0], 300.0f);
             });
 
+            // Detailed models are loaded in the order of their size on screen, a few at a time. The game loads while it
+            // waits for the next frame, so with less waiting than at 30 frames per second this takes longer. When a scene
+            // starts, the world around it asks for dozens of models at once, and the scene's cars keep their plain ones,
+            // without mirrors and trim, for most of it. Outside of driving, the cars in view are loaded first.
+            pattern = hook::pattern("F3 0F 10 44 84 ? 66 89 54 24 ? 8B 54 C4 ?");
+            static auto CarModelOrderHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
+            {
+                constexpr uint32_t deformable = 0x100;      // only car bodies are
+                const auto instances = *reinterpret_cast<const uint16_t*>(regs.ebx + 0xD2);
+                const auto mesh = *reinterpret_cast<const uintptr_t*>(regs.ebx);
+                const auto layout = *reinterpret_cast<const uintptr_t*>(mesh + 0x10);
+                if (instances && (*reinterpret_cast<const uint32_t*>(layout + 4) & deformable) && !fb::Vehicle::IsDriving())
+                    regs.xmm0.f32[0] *= 1000.0f;            // the model's place in the order, highest first
+            });
+
             pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 74 53 56 33 DB 8B F1 8B 8E 90 04 00 00 57 8D 54 24 30 89 5C 24 30 89 5C 24 34 89 5C 24 38 89 5C 24 3C 8B 01 8B 00 52 6A 60");
             static auto BlurHook1 = safetyhook::create_mid(pattern.get_first(), ScaleBlur);
             pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC 84 00 00 00 53 56 33 C0 8B F1 8B 8E 90 04 00 00 57 89 44 24 30 89 44 24 34 89 44 24 38 89 44 24 3C 8B 01 8B 00 8D 54 24 30 52 6A 62");

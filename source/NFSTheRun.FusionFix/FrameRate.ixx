@@ -252,11 +252,6 @@ namespace
     float FramePlace = 1.0f;                // the place between the ticks of the frame being made
     bool DrivingTick = false;               // the player was driving at the last tick
 
-    bool IsDriving()
-    {
-        return fb::Vehicle::bHasControl && GetTickCount64() - fb::Vehicle::LastUpdate < 500;
-    }
-
     // A light's place as given at its last two ticks
     struct LightTicks
     {
@@ -708,7 +703,7 @@ public:
                     auto* info = *reinterpret_cast<float**>(regs.esp + 4);
                     ++SimulationTick;
                     FramePlace = info[2];
-                    const bool drove = std::exchange(DrivingTick, IsDriving());
+                    const bool drove = std::exchange(DrivingTick, fb::Vehicle::IsDriving());
                     Cutscene.active = !DrivingTick && state.cinebot && info[2] < 1.0f;
                     if (!Cutscene.active)
                         return;
@@ -1080,7 +1075,7 @@ public:
                         return;
                     const auto transition = *reinterpret_cast<const uintptr_t*>(*reinterpret_cast<const uintptr_t*>(list + 4) + 8);
                     const auto incoming = camera + 0x460;
-                    const bool cutTick = camera == state.activeCamera && state.snapCut && state.tick - state.lastCutTick <= (IsDriving() ? 0 : 1);
+                    const bool cutTick = camera == state.activeCamera && state.snapCut && state.tick - state.lastCutTick <= (fb::Vehicle::IsDriving() ? 0 : 1);
                     if ((cutTick || *reinterpret_cast<const bool*>(transition + 0x50)) && *reinterpret_cast<const bool*>(incoming + 0x80))
                         shot = incoming;
                 });
@@ -1292,7 +1287,7 @@ public:
                 {
                     ++Race.tick;
                     if (!SimulationTick)
-                        DrivingTick = IsDriving();
+                        DrivingTick = fb::Vehicle::IsDriving();
                 });
 
                 // After the cameras' updates of a frame: edi = the active camera, ebx = the manager
