@@ -145,36 +145,6 @@ namespace
         injector::WriteMemory<uint8_t>(pHalfResolutionShader, on ? 10 : 9, true);
         (void)(on ? MotionBlurHook.disable() : MotionBlurHook.enable());
     }
-
-    // GRAPHICS.AmbientOcclusion: the levels are set up for the engine's horizon-based ambient occlusion, but the game
-    // never switches it on. It is drawn before the fog, the transparent surfaces and the HUD.
-    // Only the game's thread changes the engine's settings, and an effect that stays off is never looked up.
-    std::atomic<bool> bAmbientOcclusion{ false };
-
-    void UpdateAmbientOcclusion()
-    {
-        constexpr auto Type = "GlobalPostProcessSettings";
-        static bool applied = false;
-        const bool wanted = bAmbientOcclusion;
-        if (!wanted && !applied)
-            return;
-
-        // The settings don't exist before the renderer does
-        auto enable = fb::Settings::Field<bool>(Type, "DynamicAOEnable");
-        if (!enable)
-            return;
-
-        if (wanted && !*enable)
-        {
-            // The engine's 3 steps in 7 directions miss thin gaps, and its 32 pixels wide noise shows as blotches because
-            // the blur is narrower. The noise is made for the number of directions when the effect is switched on.
-            *fb::Settings::Field<float>(Type, "HbaoStepCount") = 6.0f;
-            *fb::Settings::Field<float>(Type, "HbaoDirCount") = 8.0f;
-            *fb::Settings::Field<int>(Type, "HbaoRandomTextureWidth") = 8;
-        }
-        *enable = wanted;
-        applied = wanted;
-    }
 }
 
 class Graphics
@@ -229,17 +199,6 @@ public:
             ApplyMotionBlur();
             FixSettings().OnChange("GRAPHICS.MotionBlur", []() { ApplyMotionBlur(); });
 
-            // The occlusion is multiplied onto the picture, and replaces the picture's alpha with its own. The alpha is how
-            // sharp each pixel stays when the race's speed blur is mixed in afterwards, so nothing is blurred any more. The
-            // blend factors of the alpha (one and zero, the last two arguments) are swapped, which keeps the picture's.
-            pattern = hook::pattern("33 FF 57 6A 01 57 6A 06 FF D0");
-            injector::WriteMemoryRaw(pattern.get_first(2), (void*)"\x6A\x01\x57\x57", 4, true);
-            pattern = hook::pattern("33 DB 53 6A 01 53 6A 06 FF D0");
-            injector::WriteMemoryRaw(pattern.get_first(2), (void*)"\x6A\x01\x53\x53", 4, true);
-
-            bAmbientOcclusion = FixSettings().Bool("GRAPHICS.AmbientOcclusion");
-            FixSettings().OnChange("GRAPHICS.AmbientOcclusion", []() { bAmbientOcclusion = FixSettings().Bool("GRAPHICS.AmbientOcclusion"); });
-
             WFP::onGameProcessEvent() += []()
             {
                 // Filtering takes effect from the next level
@@ -248,8 +207,6 @@ public:
                 // The minimap misses parts of the road when its render target isn't cleared first
                 if (auto clear = fb::Settings::Field<bool>("GameRenderSettings", "InitialClearEnable"))
                     *clear = true;
-
-                UpdateAmbientOcclusion();
             };
         };
     }

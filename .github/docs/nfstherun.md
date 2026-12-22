@@ -49,7 +49,7 @@
 - **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors; off by default, on in the Enhanced preset
 - **Depth of Field** - off keeps the whole picture sharp in cutscenes; on by default, off in the Enhanced preset
 - **Motion Blur** - off keeps the surroundings sharp at speed; on by default and in every preset
-- **Ambient Occlusion** - soft shadows in corners, under cars and where objects meet, from an effect the game has but never turns on; on by default, off in the Vanilla preset
+- **Ambient Occlusion** - soft shadows in corners, under cars and where objects meet, from an effect the game has but never turns on. Lamps, signs and lit windows keep their full brightness and glow. On by default, off in the Vanilla preset
 - **Street Lamp Shadows** - cars, posts and rails cast shadows in the light of street lamps, which the game has only for a few lights. Up to three lamps around the car have them at a time; the low lamps with round globes stay without. On by default, off in the Vanilla preset
 - **Headlight Shadows** - cars, posts and rails block the headlights of your car and of the nearest other car within 60 metres, and cast shadows. Lamps and headlights share three shadow maps, and headlights come first, so fewer street lamps have shadows with it. Off by default, on in the Enhanced preset
 - **Road Shadows** - bridges, raised roads, and the walls and barriers along the road cast shadows, so sunlight and car lights no longer shine through them. Some tunnels and underpasses get darker, as sunlight no longer leaks in. Off by default, on in the Enhanced preset
