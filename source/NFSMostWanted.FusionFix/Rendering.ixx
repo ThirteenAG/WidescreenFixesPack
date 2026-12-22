@@ -291,19 +291,25 @@ public:
                 // textures, esi = the strength (the blend factor's four bytes)
                 auto blendFactor = hook::pattern("6A 0F 6A 0E 6A 01 8D 54 24 ? 52 68 ? ? ? ? 6A 01 50 E8");
                 auto destAlpha = hook::pattern("6A 07 6A 08 6A 01 8D 44 24 ? 50 68 ? ? ? ? 6A 01 51 E8");
-                static std::vector<SafetyHookMid> CompositeHooks;
-                for (auto call : { blendFactor.get_first<uint8_t>(19), destAlpha.get_first<uint8_t>(19) })
+                static const uintptr_t afterBlendFactor = reinterpret_cast<uintptr_t>(blendFactor.get_first(24));
+                static const uintptr_t afterDestAlpha = reinterpret_cast<uintptr_t>(destAlpha.get_first(24));
+                static auto composite = [](SafetyHookContext& regs, uintptr_t afterCall)
                 {
-                    CompositeHooks.push_back(safetyhook::create_mid(call, [](SafetyHookContext& regs)
-                    {
-                        if (*pMotionBlur != MotionBlur::Console)
-                            return;
-                        auto target = *reinterpret_cast<IDirect3DSurface9**>(regs.esp);
-                        auto blurred = **reinterpret_cast<IDirect3DTexture9***>(regs.esp + 8);
-                        if (MotionBlur::DrawMasked(target, blurred, static_cast<float>(regs.esi & 0xFF) / 255.0f))
-                            regs.eip += 5;      // the game's own pass is skipped
-                    }));
-                }
+                    if (*pMotionBlur != MotionBlur::Console)
+                        return;
+                    auto target = *reinterpret_cast<IDirect3DSurface9**>(regs.esp);
+                    auto blurred = **reinterpret_cast<IDirect3DTexture9***>(regs.esp + 8);
+                    if (MotionBlur::DrawMasked(target, blurred, static_cast<float>(regs.esi & 0xFF) / 255.0f))
+                        regs.eip = afterCall;   // the game's own pass is skipped
+                };
+                static auto BlendFactorHook = safetyhook::create_mid(blendFactor.get_first(19), [](SafetyHookContext& regs)
+                {
+                    composite(regs, afterBlendFactor);
+                });
+                static auto DestAlphaHook = safetyhook::create_mid(destAlpha.get_first(19), [](SafetyHookContext& regs)
+                {
+                    composite(regs, afterDestAlpha);
+                });
                 MotionBlur::FindTexture = reinterpret_cast<decltype(MotionBlur::FindTexture)>(injector::GetBranchDestination(hook::pattern("68 ? ? ? ? C7 44 24 1C 00 00 00 00 E8 ? ? ? ? 83 C4 04 50 E8").get_first(22)).as_int());
                 WFP::onBeforeReset() += []() { MotionBlur::Release(); };
             }
