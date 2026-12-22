@@ -19,6 +19,7 @@
 - **Field of View** - corrected for widescreen using hor+ scaling
 - **HUD / 2D Elements** - all 2D quads scaled and repositioned to match the active aspect ratio
 - **Radar** - position and scale corrected for any aspect ratio, including ultrawide
+- **Lost Display** - the game no longer crashes when another program takes over the screen or a display mode is refused; it waits and continues once the screen is available again
 <br clear="both">
 
 ---

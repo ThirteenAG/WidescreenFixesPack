@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include <d3d9.h>
+#include "Shared/D3D9Options.hpp"
 
 export module Resolution;
 
@@ -382,6 +383,11 @@ public:
                 committingMode = false;
             };
 
+            // The release of everything a Reset needs gone, right before the Reset
+            static const auto releaseForReset = reinterpret_cast<uintptr_t>(hook::pattern("C6 03 01 EB 05 80 3B 00 74 42 56 57").get_first(12));
+            // The game's framework object; closing the window sets its quit flag at +0x20
+            static auto framework = *hook::pattern("A1 ? ? ? ? 85 C0 74 04 C6 40 18 01").get_first<uint8_t**>(1);
+
             // Only the owning renderer's real IDirect3DDevice9::Reset resolves the request.
             auto reset = hook::pattern("8B 08 50 FF 51 40 3D 68 08 76 88 5F 5E");
             static SafetyHookMid BeginModeReset = safetyhook::create_mid(reset.get_first(), [](SafetyHookContext& regs)
@@ -395,6 +401,19 @@ public:
             {
                 if (DPLWindow::stagedReset.load() == reinterpret_cast<D3DPRESENT_PARAMETERS*>(regs.ebp - 0x38))
                     DPLWindow::FinishModeReset(static_cast<HRESULT>(regs.eax));
+
+                // The game releases its surfaces and buffers before the Reset. When the device is lost again or refuses
+                // the Reset, it goes on to the next frame without them and crashes. Nothing is drawn until a Reset
+                // succeeds instead.
+                if (SUCCEEDED(static_cast<HRESULT>(regs.eax)) || reinterpret_cast<uint8_t*>(regs.ebx) != nativeRenderer)
+                    return;
+                do
+                {
+                    // The game can't draw on without a device: closing the window ends it here
+                    if (!D3D9Options::detail::WaitForDevice() || (*framework)[0x20])
+                        ExitProcess(0);
+                } while (rendererDevice->TestCooperativeLevel() == D3DERR_DEVICELOST);
+                regs.eip = releaseForReset;
             });
 
             //resolution switch
