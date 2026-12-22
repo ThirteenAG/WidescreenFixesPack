@@ -12,6 +12,10 @@
 
 Wheel spin and steering animate at the game’s frame rate. The fix interpolates both angles between 30 Hz updates and leaves driving physics unchanged.
 
+## Movie colours
+
+The game showed its videos with too much contrast: dark areas turned black, bright areas turned white and colours were too strong. Logo movies, the menu background, full-screen movies and screens in the city now show the colours they were made with.
+
 ## Options
 
 - **Skip intro** — On by default: the game starts without the Ubisoft and NVIDIA logo movies and the legal screen, and the main menu comes up in seconds. Off shows them as in the original game. Needs a restart.
