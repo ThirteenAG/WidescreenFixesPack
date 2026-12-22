@@ -126,11 +126,12 @@
   "fps.unlimited": "Unbegrenzt",
   "fps.monitor": "Monitorfrequenz",
   "MAIN.ControllerLayout": "Controllerbelegung",
-  "MAIN.ControllerLayout.description": "Ergänzt die gespeicherten Tastatur- und Mausbelegungen um moderne Controllerbelegungen. Original nutzt die gespeicherten Spielbelegungen. Die native DirectInput-Abfrage des Spiels bleibt erhalten.",
+  "MAIN.ControllerLayout.description": "Modern und Mafia II ergänzen die gespeicherten Tastatur- und Mausbelegungen um Controllerbelegungen. Mafia II folgt der Standardsteuerung von Mafia II. Original nutzt die gespeicherten Spielbelegungen. Die native DirectInput-Abfrage des Spiels bleibt erhalten.",
   "controller.modern": "Modern",
+  "controller.mafia2": "Mafia II",
   "controller.original": "Original",
   "MAIN.GamepadCameraSpeed": "Controller-Kamerageschwindigkeit",
-  "MAIN.GamepadCameraSpeed.description": "Ändert die Blickgeschwindigkeit des rechten Sticks im modernen Layout, ohne die Mausempfindlichkeit zu ändern.",
+  "MAIN.GamepadCameraSpeed.description": "Ändert die Blickgeschwindigkeit des rechten Sticks in den Layouts Modern und Mafia II, ohne die Mausempfindlichkeit zu ändern.",
   "MAIN.InvertGamepadY": "Controller-Y-Achse umkehren",
-  "MAIN.InvertGamepadY.description": "Kehrt den vertikalen Blick des rechten Sticks im modernen Layout gegenüber der Spieleinstellung um."
+  "MAIN.InvertGamepadY.description": "Kehrt den vertikalen Blick des rechten Sticks in den Layouts Modern und Mafia II gegenüber der Spieleinstellung um."
 }

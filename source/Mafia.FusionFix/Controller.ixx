@@ -12,7 +12,7 @@ import ComVars;
 import NativeMenu;
 import Menu;
 
-// Modern controller layout on the game's own pad bindings, pad navigation of the native menus
+// Controller layouts on the game's own pad bindings, pad navigation of the native menus
 export namespace MafiaPad
 {
     struct Binding
@@ -38,34 +38,68 @@ export namespace MafiaPad
         SpeedLimiter = 43, GearUp = 45, GearDown = 47, Horn = 49, LookLeft = 51,
         LookRight = 53, Clutch = 55, ManualGears = 57, ChangeCamera = 58
     };
-    constexpr auto modern = []()
+    constexpr Binding Button(uint16_t index) { return { 0, 3, static_cast<uint16_t>(0x100 + index), 0 }; }
+    constexpr Binding Axis(uint16_t index, uint32_t direction) { return { direction, 3, index, 0 }; }
+    constexpr Binding Hat(uint16_t direction) { return { 0, 3, static_cast<uint16_t>(0x200 + direction), 0 }; }
+    // Pad bindings of all actions as the menus and hints show them, also in use on foot, and the ones in use in a car
+    struct Layout
     {
-        std::array<Binding, ActionCount> bindings{};
-        const auto button = [&](size_t action, uint16_t index) { bindings[action] = { 0, 3, static_cast<uint16_t>(0x100 + index), 0 }; };
-        const auto axis = [&](size_t action, uint16_t index, uint32_t direction) { bindings[action] = { direction, 3, index, 0 }; };
-        const auto hat = [&](size_t action, uint16_t direction) { bindings[action] = { 0, 3, static_cast<uint16_t>(0x200 + direction), 0 }; };
-        axis(Forwards, 1, 2); axis(Backwards, 1, 1); axis(Left, 0, 2); axis(Right, 0, 1);
-        button(WalkRun, 10); button(Use, 3); button(Fire, 7); button(Crouch, 1); button(Jump, 0);
-        axis(LookX, 3, 0); axis(LookY, 4, 0);
-        button(NextWeapon, 5); button(PreviousWeapon, 4); button(HideWeapon, 11);
-        button(Reload, 2); button(SniperAim, 6); button(CityMap, 8);
-        hat(Inventory, 1); hat(DropWeapon, 4); hat(ToggleWalk, 8); hat(Objectives, 2);
-        // Analog triggers: RT is also the Z axis and LT the Z rotation (Xidi.ini)
-        axis(Accelerate, 2, 1); axis(Brake, 5, 1); axis(SteerLeft, 0, 2); axis(SteerRight, 0, 1);
-        button(Handbrake, 0); button(GearUp, 2); button(GearDown, 1); button(Horn, 10); button(Clutch, 4);
-        hat(SpeedLimiter, 1); hat(ManualGears, 8); hat(ChangeCamera, 2);
-        return bindings;
-    }();
-    constexpr auto driving = []()
+        std::array<Binding, ActionCount> bindings{}, driving{};
+    };
+    // The sticks and the triggers are the same in every layout. RT is also the Z axis and LT the Z rotation (Xidi.ini)
+    constexpr Layout CommonLayout()
     {
-        auto bindings = modern;
+        Layout layout;
+        auto& bindings = layout.bindings;
+        bindings[Forwards] = Axis(1, 2); bindings[Backwards] = Axis(1, 1);
+        bindings[Left] = Axis(0, 2); bindings[Right] = Axis(0, 1);
+        bindings[LookX] = Axis(3, 0); bindings[LookY] = Axis(4, 0);
+        bindings[Fire] = Button(7); bindings[SniperAim] = Button(6); bindings[CityMap] = Button(8);
+        bindings[Accelerate] = Axis(2, 1); bindings[Brake] = Axis(5, 1);
+        bindings[SteerLeft] = Axis(0, 2); bindings[SteerRight] = Axis(0, 1);
+        return layout;
+    }
+    // The car uses the triggers, the left stick and most buttons itself. Drive-by fire and reload are
+    // native weapon actions with their own buttons, so that accelerating doesn't fire.
+    constexpr void SetDriving(Layout& layout, Binding fire, Binding reload)
+    {
+        layout.driving = layout.bindings;
         for (auto action : { Forwards, Backwards, Left, Right, WalkRun, Crouch, Jump, NextWeapon, PreviousWeapon,
-            Inventory, HideWeapon, DropWeapon, ToggleWalk, Reload, SniperAim, Objectives }) bindings[action] = {};
-        // The car uses its own triggers. Drive-by fire/reload remain separate
-        // native weapon actions rather than also firing while accelerating.
-        bindings[Fire] = { 0, 3, 0x105, 0 };
-        bindings[Reload] = { 0, 3, 0x10B, 0 };
-        return bindings;
+            Inventory, HideWeapon, DropWeapon, ToggleWalk, Reload, SniperAim, Objectives }) layout.driving[action] = {};
+        layout.driving[Fire] = fire;
+        layout.driving[Reload] = reload;
+    }
+    constexpr Layout modern = []()
+    {
+        auto layout = CommonLayout();
+        auto& bindings = layout.bindings;
+        bindings[WalkRun] = Button(10); bindings[Use] = Button(3); bindings[Crouch] = Button(1); bindings[Jump] = Button(0);
+        bindings[NextWeapon] = Button(5); bindings[PreviousWeapon] = Button(4);
+        bindings[HideWeapon] = Button(11); bindings[Reload] = Button(2);
+        bindings[Inventory] = Hat(1); bindings[DropWeapon] = Hat(4); bindings[ToggleWalk] = Hat(8); bindings[Objectives] = Hat(2);
+        bindings[Handbrake] = Button(0); bindings[GearUp] = Button(2); bindings[GearDown] = Button(1);
+        bindings[Horn] = Button(10); bindings[Clutch] = Button(4);
+        bindings[SpeedLimiter] = Hat(1); bindings[ManualGears] = Hat(8); bindings[ChangeCamera] = Hat(2);
+        SetDriving(layout, Button(5), Button(11));
+        return layout;
+    }();
+    // The default controller set of Mafia II. Its action and enter vehicle buttons are one action here, which takes
+    // both of its bindings; actions it doesn't have are on the buttons it leaves free.
+    constexpr Layout mafia2 = []()
+    {
+        auto layout = CommonLayout();
+        auto& bindings = layout.bindings;
+        bindings[WalkRun] = Button(0); bindings[Use] = Button(2); bindings[Use + 1] = Button(3);
+        bindings[Crouch] = Button(10); bindings[Jump] = Button(4); bindings[Reload] = Button(5);
+        bindings[NextWeapon] = Hat(2); bindings[PreviousWeapon] = Hat(8);
+        bindings[HideWeapon] = Button(1); bindings[Objectives] = Button(11);
+        bindings[Inventory] = Hat(1); bindings[DropWeapon] = Hat(4);
+        bindings[Handbrake] = Button(1); bindings[SpeedLimiter] = Button(0); bindings[Horn] = Button(2);
+        bindings[LookLeft] = Button(4); bindings[LookRight] = Button(4); bindings[ChangeCamera] = Button(11);
+        bindings[GearUp] = Hat(2); bindings[GearDown] = Hat(8); bindings[ManualGears] = Hat(1); bindings[Clutch] = Hat(4);
+        SetDriving(layout, Button(5), Button(10));
+        layout.driving[Use] = {}; // the horn's button
+        return layout;
     }();
     uintptr_t profileBindings = 0, labelUpdate = 0;
     struct MenuPad
@@ -82,13 +116,17 @@ export namespace MafiaPad
     int previousDirection = 0;
     DWORD repeatTick = 0, pauseTick = 0;
     bool ready = false, pauseRequested = false;
+    // The key of the X button on the current screen, set where the screen's key line is drawn (H: the car viewer's mode)
+    constexpr int DefaultScreenKey = 35;
+    int screenKey = DefaultScreenKey;
     // The device the player used last: pad, or keyboard/mouse (the mouse only after real movement)
     bool padLastUsed = false;
     SafetyHookMid pauseHook, racePauseHook;
     SafetyHookInline legacyReadKey;
     uintptr_t* legacyStack;
     std::atomic<bool> resetRequested{ false };
-    std::atomic<bool> modernLayout{ false }, invertCameraY{ false };
+    std::atomic<const Layout*> activeLayout{ nullptr }; // null with the player's own pad assignments
+    std::atomic<bool> invertCameraY{ false };
     std::atomic<float> lookSpeed{ 1.0f };
     // Turning speed of a fully pushed right stick, radians per second
     constexpr float StickYawSpeed = 3.2f, StickPitchSpeed = 2.0f;
@@ -111,28 +149,30 @@ export namespace MafiaPad
         if (!resetRequested.exchange(false)) return;
         pauseRequested = false;
         MafiaMenu::padKey = 0;
+        // A held direction stays held, so that one press on the Controller Layout row changes it once
         previousButtons = UINT32_MAX;
-        previousDirection = 0;
         ModernPadActions.fill(false);
         RefreshNames();
     }
 
-    bool Enabled()
+    const Layout* ActiveLayout()
     {
-        return profileBindings && modernLayout.load(std::memory_order_relaxed);
+        return profileBindings ? activeLayout.load(std::memory_order_relaxed) : nullptr;
     }
+    // The pad binding shown for a profile binding in the menus: the same on foot and in a car
     const Binding* ForBinding(uintptr_t binding)
     {
-        if (!Enabled() || binding < profileBindings || binding >= profileBindings + ActionCount * sizeof(Binding) ||
+        const auto* layout = ActiveLayout();
+        if (!layout || binding < profileBindings || binding >= profileBindings + ActionCount * sizeof(Binding) ||
             (binding - profileBindings) % sizeof(Binding)) return nullptr;
-        const auto& mapped = (GameplayDriving ? driving : modern)[(binding - profileBindings) / sizeof(Binding)];
+        const auto& mapped = layout->bindings[(binding - profileBindings) / sizeof(Binding)];
         return mapped.type ? &mapped : nullptr;
     }
     // The pad binding of an action in the current layout, or nullptr
     const Binding* PadBinding(size_t action)
     {
         if (!profileBindings || action >= ActionCount) return nullptr;
-        if (Enabled()) return modern[action].type ? &modern[action] : nullptr;
+        if (const auto* layout = ActiveLayout()) return layout->bindings[action].type ? &layout->bindings[action] : nullptr;
         const auto* binding = reinterpret_cast<const Binding*>(profileBindings) + action;
         return binding->type == 3 ? binding : nullptr;
     }
@@ -145,7 +185,7 @@ export namespace MafiaPad
     {
         const int nativeKey = legacyReadKey.stdcall<int>(driver);
         const int padKey = std::exchange(MafiaMenu::padKey, 0);
-        if (nativeKey)
+        if (nativeKey && !MafiaMenu::IsSystemKey(nativeKey))
             padLastUsed = false;
         if (nativeKey || !legacyStack)
             return nativeKey;
@@ -187,8 +227,9 @@ export namespace MafiaPad
             static std::mutex mutex;
             const std::lock_guard lock(mutex);
             auto& settings = FixSettings();
-            const bool useModernLayout = settings.Get("MAIN.ControllerLayout") == "1";
-            if (modernLayout.exchange(useModernLayout) != useModernLayout)
+            const auto choice = settings.Get("MAIN.ControllerLayout");
+            const Layout* layout = choice == "1" ? &modern : choice == "2" ? &mafia2 : nullptr;
+            if (activeLayout.exchange(layout) != layout)
                 resetRequested.store(true);
             invertCameraY.store(settings.Get("MAIN.InvertGamepadY") == "1");
             float speed;
@@ -278,12 +319,13 @@ export namespace MafiaPad
             return;
         }
         pauseRequested = false;
+        const int screenKey = std::exchange(MafiaPad::screenKey, DefaultScreenKey);
         int key = 0;
         if (pressed & (XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_START)) key = 1;
         else if (pressed & XINPUT_GAMEPAD_A) key = 28;
         else if (pressed & XINPUT_GAMEPAD_Y) key = 59;
-        // The car viewer's show/list mode (H) and the race results' hide (F2)
-        else if (pressed & XINPUT_GAMEPAD_X) key = 35;
+        else if (pressed & XINPUT_GAMEPAD_X) key = screenKey;
+        // The race results' hide (F2)
         else if (pressed & XINPUT_GAMEPAD_BACK) key = 60;
         const auto now = GetTickCount();
         if (direction && (direction != previousDirection || static_cast<int32_t>(now - repeatTick) >= 0))
@@ -344,7 +386,8 @@ export namespace MafiaPad
         ResetPending();
         ModernPadActions.fill(false);
         LookInput = {};
-        if (!Enabled())
+        const auto* layout = ActiveLayout();
+        if (!layout)
         {
             const auto result = read();
             TrackDevice(object);
@@ -364,12 +407,12 @@ export namespace MafiaPad
         std::array<Binding, ActionCount * 2> extra{};
         std::array<float, ActionCount * 2> state{}, events{};
         std::copy_n(reinterpret_cast<const Binding*>(bindings.begin), ActionCount, extra.begin());
-        // Modern replaces only the native pad side of the live lookup. The
+        // A layout replaces only the native pad side of the live lookup. The
         // player's original table is restored before any profile/UI consumer.
         for (size_t index = 0; index < ActionCount; ++index)
             if (extra[index].type == 3) extra[index] = {};
-        const auto& layout = GameplayDriving ? driving : modern;
-        std::copy(layout.begin(), layout.end(), extra.begin() + ActionCount);
+        const auto& mapped = GameplayDriving ? layout->driving : layout->bindings;
+        std::copy(mapped.begin(), mapped.end(), extra.begin() + ActionCount);
         const auto savedBindings = bindings, savedValues = values, savedPressed = pressed;
         struct Restore
         {

@@ -150,6 +150,7 @@ export namespace MafiaIcons
         const auto original = binding;
         const auto mapped = MafiaPad::ForBinding(binding);
         if (mapped) binding = reinterpret_cast<uintptr_t>(mapped);
+        else if (MafiaPad::ActiveLayout() && Field<uint16_t>(original, 4) == 3) return "";
         if (Field<uint16_t>(binding, 4) != 3) return nameHook.unsafe_thiscall<const char*>(object, original);
         const unsigned int icon = Icon(*reinterpret_cast<const MafiaPad::Binding*>(binding));
         if (icon >= 27) return nameHook.unsafe_thiscall<const char*>(object, original);
@@ -196,17 +197,21 @@ export namespace MafiaIcons
     std::array<HintText, std::size(hints)> hintTexts;
 
     // Menu and screen lines that name the menu keys ("Enter-Select, Esc-Exit", "Press a key to continue"): the keys
-    // become the pad's menu buttons (A accept, B back, X the car viewer's mode, Back the race results' hide, Start
-    // pause, the D-pad) while the pad is the device used last
+    // become the pad's menu buttons (A accept, B back, X the inventory's drop and the car viewer's mode, Back the race
+    // results' hide, Start pause, the D-pad) while the pad is the device used last
     struct KeyLine
     {
         uint32_t id;
         std::array<std::pair<const char*, unsigned int>, 2> keys;
+        int screenKey = 0; // the key X stands for on the line's screen, when it isn't the default one
     };
+    // Instead of a key's name, which is translated: the key in front of the hyphen of each "Key-Action" part
+    constexpr const char* hyphenKey = "-";
+    constexpr int DropKey = 45;
     constexpr KeyLine keyLines[] =
     {
-        { 154, { { { "Enter", 0 }, { nullptr, 0 } } } }, { 163, { { { "Enter", 0 }, { nullptr, 0 } } } },
-        { 177, { { { "Enter", 0 }, { "Esc", 1 } } } },
+        { 154, { { { hyphenKey, 0 }, { hyphenKey, 2 } } }, DropKey }, { 163, { { { hyphenKey, 0 }, { hyphenKey, 2 } } }, DropKey },
+        { 177, { { { hyphenKey, 0 }, { hyphenKey, 1 } } } },
         { 559, { { { "H", 2 }, { nullptr, 0 } } } }, { 560, { { { "Cursor", 16 }, { "H", 2 } } } },
         { 718, { { { "<ESC>", 11 }, { nullptr, 0 } } } }, { 719, { { { "<F2>", 10 }, { nullptr, 0 } } } },
         { 1102, { { { "a key", 0 }, { nullptr, 0 } } } }, { 1107, { { { "a key", 0 }, { nullptr, 0 } } } },
@@ -230,7 +235,16 @@ export namespace MafiaIcons
 
     const char* Shown(const char* text)
     {
-        return text && *text == lineMarker ? LineText(text[1] - 'A') : text;
+        if (!text) return text;
+        if (*text == lineMarker) return LineText(text[1] - 'A');
+        // A saved pad assignment ("Joy0 / button / +") has no effect with a layout: only the layout's button is shown
+        if (MafiaPad::ActiveLayout() && atlasAvailable.load() && !std::strncmp(text, "Joy", 3) &&
+            text[3] >= '0' && text[3] <= '9' && !std::strncmp(text + 4, " / ", 3))
+        {
+            const char* icon = std::strchr(text, marker);
+            return icon ? Labels()[icon[1] - 'A'].data() : "";
+        }
+        return text;
     }
 
     void __fastcall AddLine(void* hud, void*, const char* text, uint32_t color)
@@ -246,7 +260,11 @@ export namespace MafiaIcons
 
     double __fastcall Measure(void* fonts, void*, const char* text, float height, unsigned int font, const char* end)
     {
-        text = Shown(text);
+        if (const char* shown = Shown(text); shown != text)
+        {
+            text = shown;
+            end = nullptr;
+        }
         if (!text || !std::strchr(text, marker))
             return measureHook.unsafe_thiscall<double>(fonts, text, height, font, end);
         auto label = Parse(text, end);
@@ -300,7 +318,13 @@ export namespace MafiaIcons
     double __fastcall Draw(float* fonts, void*, const char* text, float x, float y, float width, float height,
         uint32_t color, unsigned char flags, unsigned int font, const char* end)
     {
-        text = Shown(text);
+        for (size_t index = 0; index < keyLineTexts.size(); ++index)
+            if (keyLines[index].screenKey && text == keyLineTexts[index].text.data()) MafiaPad::screenKey = keyLines[index].screenKey;
+        if (const char* shown = Shown(text); shown != text)
+        {
+            text = shown;
+            end = nullptr;
+        }
         if (!text || font >= 4 || !std::strchr(text, marker))
             return drawHook.unsafe_thiscall<double>(fonts, text, x, y, width, height, color, flags, font, end);
         auto label = Parse(text, end);
@@ -357,9 +381,21 @@ export namespace MafiaIcons
         std::string text = entry.original;
         if (pad)
         {
+            size_t part = 0;
             for (const auto& [key, icon] : keyLines[index].keys)
             {
                 if (!key) continue;
+                if (key == hyphenKey)
+                {
+                    const auto hyphen = text.find('-', part);
+                    if (hyphen == std::string::npos) break;
+                    const auto last = text.find_last_not_of(' ', hyphen - 1);
+                    text.replace(part, last + 1 - part, Labels()[icon].data());
+                    const auto comma = text.find(", ", part);
+                    if (comma == std::string::npos) break;
+                    part = comma + 2;
+                    continue;
+                }
                 const auto at = text.find(key);
                 if (at != std::string::npos) text.replace(at, std::strlen(key), Labels()[icon].data());
             }

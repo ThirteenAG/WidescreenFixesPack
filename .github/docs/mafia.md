@@ -21,6 +21,8 @@
 - **Cutscenes** - restores the original 4:3 shot composition and fits its visible image to the screen; borders can be off, letterbox, pillarbox, or both, with optional sliding animations
 - **UI Scaling** - radar blips, menu underlines, crosshair details and the cursor scale with resolution
 - **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
+- **Controls Page in a Car** - the Player Controls page shows the same controller buttons in a car as on foot, and no longer lists saved controller assignments that the chosen layout replaces
+- **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
 - **Game Over Audio** - restores the game-over sound.
 - **Mission Script Timing** - above 60 FPS, mission scripts keep the speed they have at 60 FPS, so timed events such as the Free Ride Extreme sea monster and bombs no longer run faster at high frame rates
@@ -73,13 +75,43 @@ HUD Aspect Ratio Constraint, Multisampling, Anisotropic Filtering, Water, Cutsce
 
 **Raw Mouse Input** keeps the game’s native relative DirectInput mouse movement and removes its per-frame movement cap. Sensitivity and inversion remain controlled by the game. **Gamepad Icons** offers Xbox, PlayStation and Nintendo artwork; Auto uses Xbox. The bundled Xidi wrapper connects XInput controllers to the game’s native DirectInput controls.
 
-**Controller Layout: Modern** adds controller bindings alongside your saved keyboard and mouse controls. Choose **Original** to use your saved controller assignments instead. Changing layouts does not overwrite your saved controls. The Controls pages show the keyboard or mouse binding alongside the modern controller picture.
+**Controller Layout: Modern** adds controller bindings alongside your saved keyboard and mouse controls. **Mafia II** does the same with the default controls of Mafia II. Choose **Original** to use your saved controller assignments instead. Changing layouts does not overwrite your saved controls. The Controls pages show the keyboard or mouse binding alongside the controller picture of the chosen layout.
 
 With Modern, the left stick moves, the right stick looks, RT fires and LT uses the game's sniper aim. A jumps, B crouches, X reloads and Y interacts. The bumpers change weapons; clicking the left stick changes walking speed, and clicking the right stick hides the weapon. Back opens the map and Start pauses. In menus, use the stick or D-pad to navigate, A to confirm, B to go back and Y for help. Start pause and menu navigation also work with the Original layout.
 
-For the Modern layout, Gamepad Camera Speed adjusts the right stick independently of mouse sensitivity. With Original, the right stick follows the game's Aiming sensitivity sliders. Invert Gamepad Y reverses the stick's vertical look relative to the game's own inversion setting. Both apply immediately.
+For the Modern and Mafia II layouts, Gamepad Camera Speed adjusts the right stick independently of mouse sensitivity. With Original, the right stick follows the game's Aiming sensitivity sliders. Invert Gamepad Y reverses the stick's vertical look relative to the game's own inversion setting. Both apply immediately.
 
 While driving, RT accelerates and LT brakes, both by how far they are pressed, and the left stick steers. A uses the handbrake, X/B change gears, the left stick click sounds the horn and LB operates the clutch. RB fires and the right stick click reloads. D-pad Up toggles the speed limiter, Left changes manual/automatic transmission and Right changes the camera.
+
+With Mafia II, on foot:
+
+| Control | Action |
+|---|---|
+| Left stick / right stick | Move / look |
+| RT / LT | Fire / sniper aim |
+| RB / LB | Reload / jump and climb |
+| X or Y | Action, enter a car |
+| A | Walk while held |
+| B | Hide weapon |
+| Left stick click / right stick click | Crouch / objectives |
+| D-pad Left / Right | Previous / next weapon |
+| D-pad Up / Down | Inventory / drop weapon |
+| Back / Start | Map / pause |
+
+While driving:
+
+| Control | Action |
+|---|---|
+| RT / LT | Accelerate / brake and reverse |
+| Left stick / right stick | Steer / look |
+| LB | Look back |
+| A / B | Speed limiter / handbrake |
+| X / Y | Horn / leave the car |
+| Right stick click | Change the camera |
+| RB / left stick click | Fire / reload |
+| D-pad Left / Right | Gear down / up |
+| D-pad Up / Down | Manual or automatic transmission / clutch |
+| Back / Start | Map / pause |
 
 **Check for Updates** is off by default. When enabled, an available update appears in the native Plugins menu.
 
@@ -92,7 +124,7 @@ If **Plugins** is missing from Options, configure the fix in FusionFixHub or on 
 - Draw Distance is an absolute distance in metres, rather than a multiplier.
 
 - The title menu retains its original frame clock. The live limiter and frame-rate counter cover gameplay. The game simulates in whole milliseconds and originally never ran faster than 62.5 FPS outside races (races were not capped). Game speed stays correct at any limit, but above 60 FPS each frame's step is rounded to a whole millisecond (6 or 7 ms at 144 FPS, 2 ms at 500 FPS), so movement and car physics run in less even steps. Unlimited stops at about 1000 FPS, the engine's one-millisecond minimum.
-- Controller artwork replaces native binding labels; the tutorial hints that name default keys and the screen lines that name menu keys (the car viewer's "H - show mode", where X switches the mode on the controller, and the race results' "F2 to Hide Results", where Back hides them) show the controller buttons while the controller was used last; a key or mouse click switches them back. The key-assignment window keeps "Esc - Exit": there a controller button is assigned rather than closing the window.
+- Controller artwork replaces native binding labels; the tutorial hints that name default keys and the screen lines that name menu keys (the car viewer's "H - show mode", where X switches the mode on the controller, the inventory's "Enter-Select, X-Drop", and the race results' "F2 to Hide Results", where Back hides them) show the controller buttons while the controller was used last; a key or mouse click switches them back. The key-assignment window keeps "Esc - Exit": there a controller button is assigned rather than closing the window.
 - On versions 1.0, 1.1 and 1.2, open **Options → Plugins** to change settings. All three versions support controller menu navigation and pausing with Start.
 
 ---

@@ -126,11 +126,12 @@
   "fps.unlimited": "Illimitato",
   "fps.monitor": "Frequenza del monitor",
   "MAIN.ControllerLayout": "Schema del controller",
-  "MAIN.ControllerLayout.description": "Aggiunge comandi moderni del controller ai comandi salvati di tastiera e mouse. Originale usa i comandi salvati del gioco. Il gioco mantiene la lettura DirectInput nativa.",
+  "MAIN.ControllerLayout.description": "Moderno e Mafia II aggiungono comandi del controller ai comandi salvati di tastiera e mouse. Mafia II segue i comandi predefiniti di Mafia II. Originale usa i comandi salvati del gioco. Il gioco mantiene la lettura DirectInput nativa.",
   "controller.modern": "Moderno",
+  "controller.mafia2": "Mafia II",
   "controller.original": "Originale",
   "MAIN.GamepadCameraSpeed": "Velocità telecamera controller",
-  "MAIN.GamepadCameraSpeed.description": "Regola la velocità visuale della levetta destra con lo schema Moderno senza cambiare la sensibilità del mouse.",
+  "MAIN.GamepadCameraSpeed.description": "Regola la velocità visuale della levetta destra con gli schemi Moderno e Mafia II senza cambiare la sensibilità del mouse.",
   "MAIN.InvertGamepadY": "Inverti Y del controller",
-  "MAIN.InvertGamepadY.description": "Inverte la visuale verticale della levetta destra con lo schema Moderno rispetto all’impostazione del gioco."
+  "MAIN.InvertGamepadY.description": "Inverte la visuale verticale della levetta destra con gli schemi Moderno e Mafia II rispetto all’impostazione del gioco."
 }

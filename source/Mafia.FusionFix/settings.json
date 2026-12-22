@@ -731,7 +731,7 @@
       "apply": "live",
       "enabledIf": {
         "setting": "MAIN.ControllerLayout",
-        "equals": 1
+        "notEquals": 0
       }
     },
     {
@@ -744,7 +744,7 @@
       "apply": "live",
       "enabledIf": {
         "setting": "MAIN.ControllerLayout",
-        "equals": 1
+        "notEquals": 0
       }
     },
     {
@@ -759,6 +759,10 @@
         {
           "value": 1,
           "label": "@controller.modern"
+        },
+        {
+          "value": 2,
+          "label": "@controller.mafia2"
         },
         {
           "value": 0,

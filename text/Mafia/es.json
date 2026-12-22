@@ -126,11 +126,12 @@
   "fps.unlimited": "Sin límite",
   "fps.monitor": "Frecuencia del monitor",
   "MAIN.ControllerLayout": "Distribución del mando",
-  "MAIN.ControllerLayout.description": "Añade controles modernos del mando a los controles guardados de teclado y ratón. Original usa los controles guardados del juego. Se mantiene la lectura DirectInput nativa del juego.",
+  "MAIN.ControllerLayout.description": "Moderna y Mafia II añaden controles del mando a los controles guardados de teclado y ratón. Mafia II sigue los controles predeterminados de Mafia II. Original usa los controles guardados del juego. Se mantiene la lectura DirectInput nativa del juego.",
   "controller.modern": "Moderna",
+  "controller.mafia2": "Mafia II",
   "controller.original": "Original",
   "MAIN.GamepadCameraSpeed": "Velocidad de cámara del mando",
-  "MAIN.GamepadCameraSpeed.description": "Ajusta la velocidad de la cámara con el stick derecho en la disposición Moderna sin cambiar la sensibilidad del ratón.",
+  "MAIN.GamepadCameraSpeed.description": "Ajusta la velocidad de la cámara con el stick derecho en las disposiciones Moderna y Mafia II sin cambiar la sensibilidad del ratón.",
   "MAIN.InvertGamepadY": "Invertir Y del mando",
-  "MAIN.InvertGamepadY.description": "Invierte la cámara vertical del stick derecho con la disposición Moderna respecto al ajuste del juego."
+  "MAIN.InvertGamepadY.description": "Invierte la cámara vertical del stick derecho con las disposiciones Moderna y Mafia II respecto al ajuste del juego."
 }

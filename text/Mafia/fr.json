@@ -126,11 +126,12 @@
   "fps.unlimited": "Illimité",
   "fps.monitor": "Fréquence de l’écran",
   "MAIN.ControllerLayout": "Configuration de la manette",
-  "MAIN.ControllerLayout.description": "Ajoute des commandes de manette modernes aux commandes clavier et souris enregistrées. Original utilise les commandes enregistrées du jeu. Le jeu conserve sa lecture DirectInput native.",
+  "MAIN.ControllerLayout.description": "Moderne et Mafia II ajoutent des commandes de manette aux commandes clavier et souris enregistrées. Mafia II suit les commandes par défaut de Mafia II. Originale utilise les commandes enregistrées du jeu. Le jeu conserve sa lecture DirectInput native.",
   "controller.modern": "Moderne",
+  "controller.mafia2": "Mafia II",
   "controller.original": "Originale",
   "MAIN.GamepadCameraSpeed": "Vitesse de caméra manette",
-  "MAIN.GamepadCameraSpeed.description": "Règle la vitesse de vue du stick droit avec les commandes Modernes sans changer la sensibilité de la souris.",
+  "MAIN.GamepadCameraSpeed.description": "Règle la vitesse de vue du stick droit avec les configurations Moderne et Mafia II sans changer la sensibilité de la souris.",
   "MAIN.InvertGamepadY": "Inverser Y de la manette",
-  "MAIN.InvertGamepadY.description": "Inverse la vue verticale du stick droit avec les commandes Modernes, par rapport à l’inversion du jeu."
+  "MAIN.InvertGamepadY.description": "Inverse la vue verticale du stick droit avec les configurations Moderne et Mafia II, par rapport à l’inversion du jeu."
 }

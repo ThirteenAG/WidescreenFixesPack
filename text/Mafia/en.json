@@ -126,11 +126,12 @@
   "fps.unlimited": "Unlimited",
   "fps.monitor": "Monitor refresh rate",
   "MAIN.ControllerLayout": "Controller Layout",
-  "MAIN.ControllerLayout.description": "Adds modern controller bindings alongside the saved keyboard and mouse controls. Original uses the game’s saved bindings. The game keeps reading its own DirectInput controller.",
+  "MAIN.ControllerLayout.description": "Modern and Mafia II add controller bindings alongside the saved keyboard and mouse controls. Mafia II follows the default controls of Mafia II. Original uses the game’s saved bindings. The game keeps reading its own DirectInput controller.",
   "controller.modern": "Modern",
+  "controller.mafia2": "Mafia II",
   "controller.original": "Original",
   "MAIN.GamepadCameraSpeed": "Gamepad Camera Speed",
-  "MAIN.GamepadCameraSpeed.description": "Adjusts right-stick look speed with the Modern controller layout without changing mouse sensitivity.",
+  "MAIN.GamepadCameraSpeed.description": "Adjusts right-stick look speed with the Modern and Mafia II controller layouts without changing mouse sensitivity.",
   "MAIN.InvertGamepadY": "Invert Gamepad Y",
-  "MAIN.InvertGamepadY.description": "Reverses vertical right-stick look with the Modern layout, relative to the game’s own inversion setting."
+  "MAIN.InvertGamepadY.description": "Reverses vertical right-stick look with the Modern and Mafia II layouts, relative to the game’s own inversion setting."
 }
