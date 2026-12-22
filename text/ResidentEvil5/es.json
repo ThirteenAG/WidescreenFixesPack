@@ -35,7 +35,7 @@
   "ModernControls": "Controles modernos",
   "ModernControls.description": "Controles como en Resident Evil 6: cámara libre sobre el hombro, movimiento relativo a la cámara, caminar apuntando, con el cuchillo, recargando y cambiando de arma, recarga con un botón, giro rápido y esquivas. Mando y teclado/ratón.",
   "RE6Movement": "Movimientos de RE6",
-  "RE6Movement.description": "Zambullidas, deslizamientos, giros y arrastre con las animaciones de tu propio Resident Evil 6 (Steam). Necesita los controles modernos; solo un jugador y cooperativo local. Zambullida: apuntar + dirección + A (tecla de giro rápido). Sigue apuntando para quedarte en el suelo, arrastrarte y disparar. Deslizarse: pulsar el stick izquierdo (Ctrl izquierdo) al correr.",
+  "RE6Movement.description": "Movimientos de Resident Evil 6. Necesita los controles modernos; en línea, en los dos jugadores. Apuntar + dirección + A (tecla de giro rápido): zambullida; sigue apuntando para quedarte en el suelo, toca una dirección para rodar. Apuntar al correr: deslizarse. A + stick atrás: caminar de espaldas. X recarga.",
   "KnifeParry": "Parada con cuchillo",
   "KnifeParry.description": "Ataca o saca el cuchillo justo antes de que un ataque cuerpo a cuerpo o un agarre impacte para bloquearlo: el enemigo se tambalea y puede recibir un ataque cuerpo a cuerpo. Un agarre que ya te sujeta no se puede parar.",
   "StartOnReady": "Empezar en «A punto»",

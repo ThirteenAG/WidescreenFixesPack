@@ -10,12 +10,12 @@ export module RE6Motions;
 
 import MotionMath;
 
-// The Resident Evil 6 animations behind MAIN.RE6Movement, read from the player's own copy of that game.
+// The Resident Evil 6 animations behind MAIN.RE6Movement, read from two of its archives in update\nativePC\arc\DX9.
 //
-// The installed game is found through Steam's list of libraries. Its archives hold the motion list of the player's
-// moves and the model whose skeleton they were made for. A list for a Resident Evil 5 character is built in memory
-// from both: the rotations of the spine, arms and fingers carry over, the hips scale with the height of the character,
-// and the legs are solved again for the character's own bones. Nothing is written to disk.
+// PlayerBase.arc holds the motion lists of the player's moves, MenuChris.arc the model whose skeleton they were made
+// for. A list for a Resident Evil 5 character is built in memory from both: the rotations of the spine, arms and
+// fingers carry over, the hips scale with the height of the character, and the legs are solved again for the
+// character's own bones. Nothing is written to disk.
 
 namespace
 {
@@ -241,46 +241,12 @@ namespace
         return {};
     }
 
-    constexpr auto ArcFolder = L"nativePC\\arc\\DX9";
     constexpr auto MotionArc = L"PlayerBase.arc";
     constexpr auto ModelArc = L"MenuChris.arc";
 
-    // Steam's libraries: the "path" lines of libraryfolders.vdf
-    fs::path FindGame()
+    fs::path ArchiveFolder()
     {
-        wchar_t steam[MAX_PATH] = {};
-        DWORD size = sizeof(steam);
-        if (RegGetValueW(HKEY_CURRENT_USER, L"Software\\Valve\\Steam", L"SteamPath", RRF_RT_REG_SZ, nullptr, steam, &size) != ERROR_SUCCESS)
-            return {};
-        std::vector<fs::path> libraries{ steam };
-        std::ifstream file(fs::path(steam) / L"steamapps" / L"libraryfolders.vdf");
-        for (std::string line; std::getline(file, line);)
-        {
-            std::vector<std::string> words;
-            for (size_t i = 0; i < line.size(); i++)
-            {
-                if (line[i] != '"')
-                    continue;
-                std::string word;
-                for (i++; i < line.size() && line[i] != '"'; i++)
-                {
-                    if (line[i] == '\\' && i + 1 < line.size())
-                        i++;
-                    word += line[i];
-                }
-                words.push_back(std::move(word));
-            }
-            if (words.size() == 2 && words[0] == "path")
-                libraries.push_back(fs::path(std::u8string(words[1].begin(), words[1].end())));
-        }
-        for (auto& library : libraries)
-        {
-            std::error_code error;
-            auto game = library / L"steamapps" / L"common" / L"Resident Evil 6";
-            if (fs::exists(game / ArcFolder / MotionArc, error) && fs::exists(game / ArcFolder / ModelArc, error))
-                return game;
-        }
-        return {};
+        return fs::path(GetExeModulePath()) / L"update" / L"nativePC" / L"arc" / L"DX9";
     }
 
     // Joint ids shared by the characters of both games
@@ -653,14 +619,16 @@ export namespace RE6Motions
 {
     enum Move : uint32_t
     {
-        Lie, DiveForward, DiveBack, DiveLeft, DiveRight, Slide, SlideStand, GetUp,
-        RollLeft, RollRight, CrawlForward, CrawlBack, CrawlLeft, CrawlRight, TurnLeft, TurnRight, MoveCount
+        Lie, DiveForward, DiveBack, DiveLeft, DiveRight, Slide, SlideTurn, SlideStand, GetUp,
+        RollLeft, RollRight, RollBack, Crouch, RunUp, RunUpLeft, RunUpRight, RunUpBackLeft, RunUpBackRight, CrawlForward, CrawlBack, CrawlLeft, CrawlRight, TurnLeft, TurnRight, MoveCount
     };
 
     struct List
     {
         std::vector<uint8_t> data;           // a motion list as the game loads it, its offsets turned into addresses
+        float frames[MoveCount] = {};        // the last frame of a move
         float movingFrames[MoveCount] = {};  // the frame at which a move has covered most of its way
+        std::vector<float> slideTurn;        // how far the slide's turn has turned the character at each frame (radians)
     };
 
     // The character's joints as the game keeps them: id, the parent's index and the place in the parent's space
@@ -672,7 +640,7 @@ export namespace RE6Motions
 
     bool Installed()
     {
-        static const bool installed = !FindGame().empty();
+        static const bool installed = fs::exists(ArchiveFolder() / MotionArc) && fs::exists(ArchiveFolder() / ModelArc);
         return installed;
     }
 }
@@ -681,26 +649,42 @@ namespace
 {
     using namespace RE6Motions;
 
-    // Entries of the player's list of moves; an entry's upper body is the next one, or that of lying where it has none
-    constexpr uint32_t SourceEntry[MoveCount] = { 164, 190, 192, 194, 196, 200, 208, 198, 168, 170, 174, 172, 176, 178, 186, 188 };
+    // Entries of the player's two lists of moves, the second one's from 256 on; an entry's upper body is the next one,
+    // or that of lying where it has none
+    constexpr uint32_t SecondList = 256;
+    constexpr uint32_t SourceEntry[MoveCount] =
+    {
+        164, 190, 192, 194, 196, 200, 300, 208, 198,
+        168, 170, 290, 312, 318, 320, 322, 324, 326, 174, 172, 176, 178, 186, 188
+    };
     Motion SourceMotions[MoveCount];
 
     bool LoadSource()
     {
-        const auto folder = FindGame() / ArcFolder;
-        const auto list = FromArchive(folder / MotionArc, "soft\\chara\\pl\\pl0000\\motsoft\\pl0000BhA", MotionListType);
+        const auto folder = ArchiveFolder();
+        const Bytes lists[2] =
+        {
+            FromArchive(folder / MotionArc, "soft\\chara\\pl\\pl0000\\motsoft\\pl0000BhA", MotionListType),
+            FromArchive(folder / MotionArc, "soft\\chara\\pl\\pl0000\\motsoft\\pl0000BhB", MotionListType)
+        };
         const auto model = FromArchive(folder / ModelArc, "data\\chara\\pl\\pl0200\\model\\pl0200", ModelType);
-        if (list.size() < 0x1000 || model.size() < 0x1000 || std::memcmp(list.data(), "LMT", 4) != 0 || Read<uint16_t>(list, 4) != 67)
+        for (auto& list : lists)
+        {
+            if (list.size() < 0x1000 || std::memcmp(list.data(), "LMT", 4) != 0 || Read<uint16_t>(list, 4) != 67)
+                return false;
+        }
+        if (model.size() < 0x1000)
             return false;
         if (!ReadSkeleton(model, Source) || !Sort(Source))
             return false;
         for (uint32_t i = 0; i < MoveCount; i++)
         {
-            const uint32_t entry = SourceEntry[i];
+            const auto& list = lists[SourceEntry[i] / SecondList];
+            const uint32_t entry = SourceEntry[i] % SecondList;
             if (!ReadMotion(list, entry, SourceMotions[i]))
                 return false;
             const bool own = Read<uint32_t>(list, 8 + (entry + 1) * 4) != 0;
-            if (!ReadMotion(list, own ? entry + 1 : SourceEntry[Lie] + 1, SourceMotions[i]))
+            if (!ReadMotion(own ? list : lists[0], own ? entry + 1 : SourceEntry[Lie] + 1, SourceMotions[i]))
                 return false;
             // The turns are played for their steps only: the character turns with the aim
             if (i == TurnLeft || i == TurnRight)
@@ -891,8 +875,18 @@ export namespace RE6Motions
                 poses.reserve(SourceMotions[i].frames);
                 for (uint32_t f = 0; f < SourceMotions[i].frames; f++)
                     poses.push_back(Retarget(SourceMotions[i], f, Source, skeleton));
+                if (i == SlideTurn)
+                {
+                    // The character is turned along with the aim, not by the motion
+                    for (auto& pose : poses)
+                    {
+                        list->slideTurn.push_back(2.0f * std::atan2(pose.pathRotation.y, pose.pathRotation.w));
+                        pose.hasPathRotation = false;
+                    }
+                }
                 const bool loops = i == Lie || i >= CrawlForward;
                 Put(data, 8 + i * 4, uint32_t(entries + i * 0xC0));
+                list->frames[i] = float(poses.size() - 1);
                 Write(data, entries + i * 0xC0, poses, loops, list->movingFrames[i]);
             }
             Relocate(data);

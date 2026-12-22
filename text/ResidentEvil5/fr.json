@@ -35,7 +35,7 @@
   "ModernControls": "Commandes modernes",
   "ModernControls.description": "Des commandes comme dans Resident Evil 6 : caméra libre par-dessus l'épaule, déplacement relatif à la caméra, marche en visant, avec le couteau, en rechargeant et en changeant d'arme, rechargement en une touche, demi-tour rapide et esquives. Manette et clavier/souris.",
   "RE6Movement": "Mouvements de RE6",
-  "RE6Movement.description": "Plongeons, glissades, roulades et déplacements au sol avec les animations de votre propre Resident Evil 6 (Steam). Nécessite les commandes modernes ; solo et coop locale uniquement. Plongeon : viser + direction + A (touche de demi-tour). Continuez à viser pour rester au sol, ramper et tirer. Glissade : clic du stick gauche (Ctrl gauche) en courant.",
+  "RE6Movement.description": "Mouvements de Resident Evil 6. Nécessite les commandes modernes ; en ligne, chez les deux joueurs. Viser + direction + A (touche de demi-tour) : plongeon, viser encore : rester au sol, bref coup de stick : rouler. Viser en courant : glissade. A + stick en arrière : marcher à reculons. X recharge en visant.",
   "KnifeParry": "Parade au couteau",
   "KnifeParry.description": "Donnez un coup de couteau ou sortez-le juste avant qu'une attaque au corps à corps ou une saisie ne touche pour la bloquer : l'ennemi vacille et peut recevoir une attaque au corps à corps. Une saisie déjà en cours ne peut pas être parée.",
   "StartOnReady": "Commencer sur Prêt",

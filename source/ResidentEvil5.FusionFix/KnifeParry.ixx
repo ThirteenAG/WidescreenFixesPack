@@ -102,6 +102,8 @@ namespace
 
     void OnPlayerUpdate(uintptr_t ch, bool processesHits)
     {
+        GroundMoves::UpdatePartner(ch);
+
         // MAIN.RE6Movement: a hit during a dive or slide passes the character
         if (processesHits && GroundMoves::Protected(ch))
         {

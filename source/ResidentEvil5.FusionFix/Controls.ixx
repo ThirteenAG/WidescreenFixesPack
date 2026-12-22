@@ -14,15 +14,18 @@ import GroundMoves;
 //   +0x1D4 yaw around the character) for the game's own short look-around. Here the look-around is replaced: the
 //   right stick or the mouse turn a camera yaw kept in the character's parent space, and the look yaw is that minus
 //   the character's facing every frame. The rig, its wall handling and the controller's smoothing stay the game's.
-//   While running, steering with the left stick or movement keys also turns the camera unless the player is looking
-//   around. Walking leaves the view alone. Aiming, looking at the partner and scripted cameras keep the game's own behaviour.
+//   While running, steering with the left stick or movement keys turns the camera and the character together unless
+//   the player is looking around, so a run is seen from behind. Walking leaves the view alone. Aiming, looking at the partner and scripted cameras keep the game's own behaviour.
 // - Movement: the character's command builder gets the stick straight ahead while the character is steered toward
 //   the stick's direction seen from the camera, so walking, running, stopping and their animations stay the game's.
 // - Aiming turns the character to the camera first. Pulling toward the camera with A (keyboard: the quick turn key)
 //   turns round with the game's own quick turn; the camera swings behind.
 // - Aiming with the stick held to a side or back and A (keyboard: quick turn key) dodges with the game's avoid
-//   actions (the QTE dodges). With MAIN.RE6Movement these are its dives, and the left stick's button (keyboard: left
-//   Ctrl) slides while running (GroundMoves).
+//   actions (the QTE dodges).
+// - MAIN.RE6Movement (GroundMoves): the dodges are its dives, A without the stick crouches (X reloads in the aim
+//   then), and the aim pressed with the run button held slides. The keyboard has the keys of Resident Evil 6 for the
+//   dodges as well, as far as the player's own key settings leave them free, and its walk key to crawl. The run button
+//   with the stick back walks backwards instead of the quick turn.
 // - Reload with one button outside the aim (pad: X when no X prompt is up; keyboard: the game's reload key already).
 // - The legs walk while aiming, using the knife, reloading or switching weapons (AimWalk).
 // In online co-op the game sends action changes and the position/facing heartbeats by itself, so the partner sees the
@@ -74,9 +77,26 @@ namespace
     constexpr uint32_t BtnRightStickDirs = 0xF00000;
 
     // Raw MT pad bits (sPad)
-    constexpr uint32_t RawLeftStick = 0x2;
     constexpr uint32_t RawA = 0x4000;
     constexpr uint32_t RawX = 0x8000;
+
+    // The keyboard's own dodge keys, by the game's numbers of the keys
+    struct DodgeKey
+    {
+        int key;
+        GroundMoves::Dodge dodge;
+    };
+    constexpr DodgeKey DodgeKeys[] =
+    {
+        { 58, GroundMoves::Dodge::Left },    // Z
+        { 35, GroundMoves::Dodge::Right },   // C
+        { 56, GroundMoves::Dodge::Back },    // X
+        { 26, GroundMoves::Dodge::Forward }, // 3
+        { 25, GroundMoves::Dodge::Crouch }   // 2
+    };
+    constexpr int KeySpace = 12;             // the quick turn key's part in the aim
+    constexpr int KeyWalk = 7;               // left Ctrl: crawls on the ground
+    constexpr int BoundActions = 0x28;       // actions with a key in the game's settings
 
     // QFPS camera (uCameraQFPS)
     constexpr uint32_t CamAimRig = 0x1B1;
@@ -93,8 +113,15 @@ namespace
     constexpr float MouseYawScale = 0.0021f;
     constexpr float MousePitchScale = 0.0057f;
 
+    constexpr float StickAhead = 15.0f * DegToRad;
+    constexpr float StickBack = 135.0f * DegToRad;
+    constexpr float RunFollow = 90.0f * DegToRad; // per second: the camera comes behind a run that began to a side
+    constexpr double RunStop = 0.25;              // seconds a run takes to stop before the walk backwards
+
     // Actions
+    constexpr uint32_t ActRun = 0x05;
     constexpr uint32_t ActTurn180 = 0x09;
+    constexpr uint32_t ActKnifeBegin = 0x22; // the knife's actions are the last ones of the aim
 
     GameRef<uintptr_t> SPad;
     GameRef<uintptr_t> Screen;        // +0x50 width
@@ -106,9 +133,12 @@ namespace
     using KeyFn = bool(__stdcall*)(int action, int player);
     KeyFn KeyHeld = nullptr;
     KeyFn KeyPressed = nullptr;
-    using KeyDownFn = bool(__fastcall*)(uintptr_t pad, void* edx, int key);
-    KeyDownFn KeyDown = nullptr;
-    constexpr int KeyLeftCtrl = 7;    // the game's number of the key
+    using KeyHitFn = bool(__fastcall*)(uintptr_t pad, void* edx, int key);
+    KeyHitFn KeyHit = nullptr;        // a key itself, pressed this frame
+    KeyHitFn KeyDown = nullptr;       // and held
+    using BoundKeyFn = int(__fastcall*)(uintptr_t save, void* edx, int action);
+    BoundKeyFn BoundKey = nullptr;    // the key of an action in the player's settings
+    GameRef<uintptr_t> SaveData;      // a record of options per save slot, the slot at +0x20
 
     struct LocalPlayer
     {
@@ -119,6 +149,9 @@ namespace
         float inputYaw = 0.0f;    // camera input since the camera last ran
         float inputPitch = 0.0f;
         float runYaw = 0.0f;
+        bool runAhead = false;    // the run has turned to the stick: it steers together with the camera now
+        bool backwards = false;   // walks backwards with the run button held
+        double lastRun = 0.0;
         double lastCamera = 0.0;
         double lastPad = 0.0;
         double lastSteer = 0.0;
@@ -127,7 +160,7 @@ namespace
         uint32_t lastAction = 0xFFFFFFFF;
         bool aimHeld = false;
         uint32_t lastRaw = 0;
-        bool slideKey = false;
+        bool slide = false;       // the aim was pressed with the run button held
         float viewShift[3] = {};
         bool directionLocked = false; // after a quick turn the held stick keeps its world direction
         float lockedYaw = 0.0f, lockedAngle = 0.0f;
@@ -255,6 +288,37 @@ namespace
         return false;
     }
 
+    bool RunHeld(uintptr_t pad, uintptr_t ch, bool keyboard)
+    {
+        return keyboard ? KeyHeld(4, Field<uint8_t>(ch, ChSlot)) : (Field<uint32_t>(pad, PadOn) & BtnRun) != 0;
+    }
+
+    // None of the game's actions has the key
+    bool FreeKey(int key)
+    {
+        for (int action = 0; action < BoundActions; action++)
+        {
+            if (BoundKey(SaveData, nullptr, action) == key)
+                return false;
+        }
+        return true;
+    }
+
+    bool FreeKeyHit(int key)
+    {
+        return KeyHit(SPad, nullptr, key) && FreeKey(key);
+    }
+
+    GroundMoves::Dodge PressedDodge()
+    {
+        for (auto& [key, dodge] : DodgeKeys)
+        {
+            if (FreeKeyHit(key))
+                return dodge;
+        }
+        return GroundMoves::Dodge::None;
+    }
+
     // The character faces the camera's way when the aim begins
     void TurnToCamera(LocalPlayer& p)
     {
@@ -282,7 +346,8 @@ namespace
         auto pad = padEx + PadExPlayerPad;
         auto action = Field<uint32_t>(ch, ChActionId);
         bool keyboard = KeyboardPlayer(ch);
-        bool aimHeld = (Field<uint32_t>(pad, PadOn) & (BtnReady | BtnKnife)) != 0 || (keyboard && KeyHeld(12, Field<uint8_t>(ch, ChSlot)));
+        const bool ready = (Field<uint32_t>(pad, PadOn) & BtnReady) != 0 || (keyboard && KeyHeld(12, Field<uint8_t>(ch, ChSlot)));
+        bool aimHeld = ready || (Field<uint32_t>(pad, PadOn) & BtnKnife) != 0;
         bool aiming = aimHeld || (InAim(action) && !MoveAction(action));
 
         // MAIN.AimMouseSensitivity (live): the mouse motion the aim reads this frame
@@ -328,14 +393,17 @@ namespace
             Field<float>(pad, PadMouseY) = 0.0f;
         }
 
-        if (aimHeld && !p->aimHeld && (InLocomotion(action) || action == 0x1D || action == 0x24 || action == ActTurn180))
+        // MAIN.RE6Movement: the aim pressed with the run button held and a direction slides that way, and stays the held aim
+        p->slide = ready && !p->aimHeld && InLocomotion(action) && RunHeld(pad, ch, keyboard) && GroundMoves::Available();
+        if (aimHeld && !p->aimHeld && !p->slide && (InLocomotion(action) || action == 0x1D || action == 0x24 || action == ActTurn180))
             TurnToCamera(*p);
         p->aimHeld = aimHeld;
 
-        // In a dive or on the way up only the aim stays held
+        // In the first part of a dive and on the way up only the aim and the run button stay held. The game takes the
+        // others that are still down then for pressed: a trigger held through it shoots, and the run button would reload
         if (GroundMoves::Busy(ch))
         {
-            Field<uint32_t>(pad, PadOn) &= BtnReady;
+            Field<uint32_t>(pad, PadOn) &= BtnReady | BtnRun | (InAim(action) && action >= ActKnifeBegin ? BtnKnife : 0);
             Field<uint32_t>(pad, PadTrg) = 0;
         }
     }
@@ -389,30 +457,62 @@ namespace
         }
         p->steerAction = action;
 
-        const bool act = moving && (keyboard ? KeyPressed(6, Field<uint8_t>(ch, ChSlot)) : (rawTrg & RawA) != 0);
-        const bool slideKey = keyboard && GroundMoves::Enabled() && KeyDown(SPad, nullptr, KeyLeftCtrl);
-        const bool slide = (slideKey && !p->slideKey) || (rawTrg & RawLeftStick) != 0;
-        p->slideKey = slideKey;
-        if (GroundMoves::Update(ch, { wanted, mag, moving, p->aimHeld, act, slide }))
+        const bool groundMoves = GroundMoves::Available();
+        const bool pressed = keyboard ? KeyPressed(6, Field<uint8_t>(ch, ChSlot)) || (groundMoves && p->aimHeld && FreeKeyHit(KeySpace)) : (rawTrg & RawA) != 0;
+        const bool act = moving && pressed;
+        const bool run = RunHeld(pad, ch, keyboard);
+        // MAIN.RE6Movement: the run button or the quick turn key with the stick back doesn't run or turn round
+        const bool back = run || (keyboard && KeyHeld(6, Field<uint8_t>(ch, ChSlot)));
+        p->backwards = groundMoves && back && moving && !p->directionLocked && std::fabs(Wrap(angle * DegToRad)) >= StickBack - (p->backwards ? 10.0f * DegToRad : 0.0f);
+        if (action != ActRun)
+            p->runAhead = false;
+        else
+            p->lastRun = now;
+        const bool aimed = std::exchange(p->slide, false);
+        const bool slide = aimed && !p->backwards;
+        // A slide from the run goes on its way, from standing it goes the stick's
+        const bool onward = slide && p->runAhead;
+        if (onward)
+            wanted = yaw;
+        if (groundMoves && !keyboard && p->aimHeld && InAim(action) && !GroundMoves::Busy(ch))
         {
-            if (act)
-                triggers &= ~BtnRun; // the button also reloads
+            // The button that reloads in the game's aim crouches and dives
+            if (pressed)
+                triggers &= ~BtnRun;
+            if ((rawTrg & RawX) && !PromptUp(ch, RawX))
+                triggers |= BtnRun;
+        }
+        const bool crawl = groundMoves && keyboard && KeyDown(SPad, nullptr, KeyWalk) && FreeKey(KeyWalk);
+        GroundMoves::Input input{ wanted, mag, moving, p->aimHeld, pressed, slide, run, crawl, p->directionLocked };
+        if (groundMoves && keyboard)
+            input.dodge = PressedDodge();
+        const bool groundMove = GroundMoves::Update(ch, input);
+        if (slide && !onward && moving && groundMove && std::fabs(Wrap(angle * DegToRad)) > StickAhead)
+        {
+            // The aim's camera comes behind the character: the held stick keeps its way
+            p->directionLocked = true;
+            p->lockedAngle = angle;
+        }
+        if (p->directionLocked)
+            p->lockedYaw = input.direction;
+        if (groundMove)
+        {
             AimWalk::SetStick(ch, 0.0f, 0.0f);
             mag = 0.0f;
             return;
         }
+        if (aimed)
+            TurnToCamera(*p); // no slide now: a usual aim
 
         if (MoveAction(action) && !p->aimHeld)
         {
-            if (moving)
+            if (moving && !p->backwards)
             {
                 float rel = Wrap(wanted - yaw);
                 float rate = 540.0f * DegToRad * dt;
                 SetYaw(ch, Wrap(yaw + std::clamp(rel, -rate, rate)));
             }
-            int slot = Field<uint8_t>(ch, ChSlot);
-            bool run = keyboard ? KeyHeld(4, slot) : (Field<uint32_t>(pad, PadOn) & BtnRun) != 0;
-            AimWalk::SetStick(ch, 0.0f, moving ? mag : 0.0f, run);
+            AimWalk::SetStick(ch, p->backwards ? Pi : 0.0f, moving ? mag : 0.0f, run);
             mag = 0.0f;
             return;
         }
@@ -421,9 +521,10 @@ namespace
         {
             // Dodges: aim + A with the stick held (keyboard: aim + quick turn key with a direction).
             // A shot's recoil goes on after the aim: with the dives on, the button runs then
-            if (act && (p->aimHeld || !GroundMoves::Enabled()))
+            const bool knifeBack = input.dodge == GroundMoves::Dodge::Back && action >= ActKnifeBegin;
+            if (knifeBack || (act && (p->aimHeld || !groundMoves)))
             {
-                float rel = Wrap(wanted - yaw);
+                float rel = knifeBack ? Pi : Wrap(wanted - yaw);
                 int slot = Field<uint8_t>(ch, ChSlot);
                 if (std::fabs(rel) < Pi * 0.25f) { if (AvoidFront) AvoidFront(0, slot, 0, 0); }
                 else if (std::fabs(rel) > Pi * 0.75f) { if (AvoidBack) AvoidBack(0, slot, 0, 0); }
@@ -449,9 +550,19 @@ namespace
         if (!moving)
             return;
 
+        if (p->backwards)
+        {
+            // The game's own walk backwards; it takes the run button for a quick turn
+            triggers &= ~BtnRun;
+            angle = 180.0f;
+            if (now - p->lastRun < RunStop)
+                mag = 0.0f;
+            return;
+        }
+
         // Quick turn: A with the stick toward the camera while facing away from it
         float rel = Wrap(wanted - yaw);
-        if (!keyboard && (rawTrg & RawA) && std::fabs(rel) > Pi * 0.75f)
+        if (!keyboard && !groundMoves && (rawTrg & RawA) && std::fabs(rel) > Pi * 0.75f)
         {
             p->directionLocked = true;
             p->lockedYaw = wanted;
@@ -461,19 +572,32 @@ namespace
             return;
         }
 
-        if (action == 5 && !p->directionLocked && !p->aimHeld)
+        // Steer, faster from standing
+        float rate = (action == ActRun ? 540.0f : 720.0f) * DegToRad * dt;
+        float step = std::clamp(rel, -rate, rate);
+        if (action == ActRun && !p->directionLocked && !p->aimHeld)
         {
-            // Running turns the view by the stick's direction, independent of how far it is pushed.
+            // Running turns the character and the view by the stick's direction, independent of how far it is pushed.
             // The first 15 degrees are straight ahead, and a sideways run turns 90 degrees a second.
             float direction = Wrap(angle * DegToRad);
             float side = std::fabs(direction);
-            if (side > 15.0f * DegToRad && side < 179.99f * DegToRad)
-                p->runYaw = std::copysign((std::min(side, Pi * 0.5f) - 15.0f * DegToRad) * 1.2f * dt, direction);
+            if (side > StickAhead && side < 179.99f * DegToRad)
+            {
+                const float turn = std::copysign((std::min(side, Pi * 0.5f) - StickAhead) * 1.2f * dt, direction);
+                p->runYaw = turn;
+                if (p->runAhead)
+                {
+                    // With the view's own turn, and never past the stick
+                    step = Wrap(turn + p->inputYaw);
+                    const float past = Wrap(yaw + step - p->cameraYaw - p->inputYaw);
+                    if (past * direction > 0.0f && std::fabs(past) > side)
+                        step = Wrap(wanted + p->inputYaw - yaw);
+                    const float beside = Wrap(yaw - p->cameraYaw);
+                    p->runYaw += std::clamp(beside * std::min(dt * 3.0f, 1.0f), -RunFollow * dt, RunFollow * dt);
+                }
+            }
+            p->runAhead |= std::fabs(rel) <= rate;
         }
-
-        // Steer, faster from standing
-        float rate = (action == 5 ? 540.0f : 720.0f) * DegToRad * dt;
-        float step = std::clamp(rel, -rate, rate);
         SetYaw(ch, Wrap(yaw + step));
         angle = 0.0f;
     }
@@ -481,7 +605,6 @@ namespace
     SafetyHookMid TurnKeysHook, MoveTurnHook;
     GameRef<uintptr_t> FrameTimer;   // seconds of this frame at +0x28
     GameRef<uintptr_t> PlayerParams; // turn speeds at +0x28 (moving), +0x2C and +0x68 (walking with the mouse: both multiplied)
-    GameRef<uintptr_t> SaveData;     // a record of options per save slot, the slot at +0x20
 
     // Final stick values of the command builder: the left/right keys leave the movement. Standing, they count as mouse
     // movement, which turns the camera and lets the character follow (ebx = builder, esi = character)
@@ -609,7 +732,7 @@ namespace
             t = t * t * (3.0f - 2.0f * t);
             p->cameraYaw = Wrap(p->swingFrom + Wrap(p->swingTo - p->swingFrom) * t);
         }
-        else if (action == 5 && p->inputYaw == 0.0f && p->inputPitch == 0.0f)
+        else if (action == ActRun && p->inputYaw == 0.0f && p->inputPitch == 0.0f)
             p->cameraYaw = Wrap(p->cameraYaw + p->runYaw);
         p->runYaw = 0.0f;
         p->cameraYaw = Wrap(p->cameraYaw + p->inputYaw);
@@ -696,7 +819,9 @@ export namespace Controls
         ActionButtons.SetAddress(*actionButtons.get_first<uintptr_t*>(2));
         KeyHeld = (KeyFn)injector::GetBranchDestination(keyHeld.get_first(8)).as_int();
         KeyPressed = (KeyFn)injector::GetBranchDestination(keyPressed.get_first(9)).as_int();
-        KeyDown = (KeyDownFn)injector::GetBranchDestination(uintptr_t(KeyHeld) + 0x3B).as_int();
+        KeyHit = (KeyHitFn)injector::GetBranchDestination(uintptr_t(KeyPressed) + 0x3B).as_int();
+        KeyDown = (KeyHitFn)injector::GetBranchDestination(uintptr_t(KeyHeld) + 0x3B).as_int();
+        BoundKey = (BoundKeyFn)injector::GetBranchDestination(uintptr_t(KeyPressed) + 0x2F).as_int();
 
         auto avoid = [](uint8_t id) -> AvoidFn
         {
@@ -722,6 +847,15 @@ export namespace Controls
             auto& angle = *reinterpret_cast<float*>(regs.esp + 0x30);
             auto& mag = *reinterpret_cast<float*>(regs.esp + 0x2C);
             OnSticks(regs.ebx, regs.esi, angle, mag, *reinterpret_cast<uint32_t*>(regs.esp + 0x34));
+        });
+
+        // The same builder: the quick turn command is there (ebx = commands, esi = character)
+        pattern = hook::pattern("C6 43 0D 01 83 BE A8 2D 00 00 01");
+        static auto QuickTurnHook = safetyhook::create_mid(pattern.get_first(4), [](SafetyHookContext& regs)
+        {
+            auto p = Enabled() ? PlayerFor(regs.esi) : nullptr;
+            if (p && p->backwards)
+                Field<uint8_t>(regs.ebx, CmdTurn180) = 0;
         });
 
         pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 24 53 56 57 8B F9 80 BF A0 02 00 00 00 0F 84");

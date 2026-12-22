@@ -59,14 +59,17 @@
   - Aiming turns the character to where the camera looks; the crosshair/laser is the game's.
   - Walking while aiming and shooting, with the knife out, while reloading and while switching weapons: the legs play the weapon's own walk clips while the upper body keeps the aim, shot, reload or switch. Reloading or switching outside the aim, the character also turns with the stick and runs (the weapon's run clip) when the run button is held, and the camera stays free.
   - One-button reload on the move: X on the pad when no X prompt is up (the keyboard's reload key already works outside the aim).
-  - Quick turn: A with the stick toward the camera (keyboard: the quick turn key); the camera swings behind.
+  - Quick turn: A with the stick toward the camera (keyboard: the quick turn key); the camera swings behind. With RE6 movement on, A with the stick toward the camera walks backwards instead.
   - Dodges: while aiming, A with the stick to a side or back (keyboard: the quick turn key with a direction) plays the game's avoid actions (the dodges of the QTEs): a side roll or a jump back.
-- **RE6 movement** — Dives, slides and fighting from the ground, with the animations of your own Resident Evil 6. Needs modern controls and an installed Steam copy of Resident Evil 6; without one the option isn't shown.
-  - Dive: while aiming a gun, A with the stick in any direction (keyboard: the quick turn key with a direction). It replaces the dodges of modern controls; with the knife raised those stay.
-  - On the ground: keep the aim held to stay down. Aim, shoot, reload and switch weapons as usual, crawl with the stick, and roll with A and the stick to a side (keyboard: the quick turn key with left or right). Release the aim to get up.
-  - Slide: the left stick button (keyboard: left Ctrl) while running. Holding the aim ends it on the ground, otherwise the character gets up.
-  - Attacks do no damage during the moving part of a dive or slide; on the ground and while rolling they do. A light hit leaves the character on the ground; a grab, a rescue or a cutscene ends the move.
-  - It works in single player and local split screen and is always off online.
+- **RE6 movement** — Dives, slides and fighting from the ground, as in Resident Evil 6. Needs modern controls.
+  - Dive: while aiming a gun, A with the stick in any direction (keyboard: the quick turn key with a direction). Release the aim to land on your feet, or keep it held to stay down. It replaces the dodges of modern controls. With the knife raised, dives to the sides and forward end on your feet, and back is still the jump back.
+  - Crouch: while aiming a gun, A without the stick (keyboard: the quick turn key) ducks for a moment. On the pad, X reloads while aiming instead of A.
+  - On the ground: aim, shoot, reload and switch weapons as usual. Hold a direction to crawl; flick the stick left, right or back to roll. On the keyboard W crawls forward, A, D and S roll, and holding Left Ctrl (when no action of the game is assigned to it) crawls in any direction. Release the aim to get up, with a direction held straight into a run.
+  - Slide: hold the run button and a direction and press the aim, on the run or from standing. Steer with the stick or the aim; pull the stick back early in the slide to turn around. Keep the aim held to stay on the ground; release it to run on, or to get up when no direction is held.
+  - Shooting and reloading work from the second part of a dive or slide on.
+  - The keyboard keys of Resident Evil 6 work too when they aren't assigned in the game's own key settings: Z, C, X and 3 dive left, right, back and forward and 2 crouches, with or without the aim, and Space works like the quick turn key while aiming. With the game's default keys only Z is free.
+  - Enemy attacks do no damage during the moving part of a dive or slide; on the ground, while crouching and while rolling they do. A light hit leaves the character on the ground; a grab, a rescue or a cutscene ends the move.
+  - It works in single player, local split screen and online co-op. Online, both players need this fix and the option on; with any other partner the moves are off, and in versus they always are.
 - **Controller icons** — Auto, Xbox, PlayStation or Nintendo button symbols in the prompts and the action buttons; Auto and Xbox keep the game's own.
 - **Laser sight with keyboard/mouse** — Keyboard/mouse aiming shows the weapon's laser sight instead of the crosshair (the sniper scope keeps its reticle). The laser ends where the shots land and its dot shows there on walls, the ground and objects as well as on enemies, including enemies the weapon's own laser would pass through.
 - **Input change message** — Off (default) hides the message the game shows at the top left when you switch between a controller and keyboard/mouse ("Control scheme changed to controller."). The button prompts still change to the device you use.
@@ -86,7 +89,7 @@
 ## Settings
 
 The game's Options menu (at the title screen and in the pause menu) has the fix's settings: **GAME SETTINGS** gets
-Field of view, Aiming field of view, Modern controls, RE6 movement (when Resident Evil 6 is installed), Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
+Field of view, Aiming field of view, Modern controls, RE6 movement, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
 to default resets them too), and the added **PLUGINS** row lists the fix and every other loaded plugin with settings.
 Each plugin's page has its preset, its settings or a row per category that opens them, and Restore defaults for that page. The lists scroll, also with the mouse wheel, and Back returns to the row you came from. FusionFixHub and fusionfix.io change
 the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field and makes the menus respond almost instantly, and adds RE6 movement to modern controls. Modern controls, turn with the keyboard, laser sight, turn speed while moving, aiming mouse sensitivity and knife parry remain player choices. The field of view, aiming field of view, aiming mouse sensitivity, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
