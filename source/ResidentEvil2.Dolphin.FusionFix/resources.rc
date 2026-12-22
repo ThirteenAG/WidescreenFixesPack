@@ -1,0 +1,6 @@
+SETTINGS ASISETTINGS "settings.json"
+en ASISETTINGS_TEXT "../../text/ResidentEvil2Dolphin/en.json"
+fr ASISETTINGS_TEXT "../../text/ResidentEvil2Dolphin/fr.json"
+de ASISETTINGS_TEXT "../../text/ResidentEvil2Dolphin/de.json"
+it ASISETTINGS_TEXT "../../text/ResidentEvil2Dolphin/it.json"
+es ASISETTINGS_TEXT "../../text/ResidentEvil2Dolphin/es.json"

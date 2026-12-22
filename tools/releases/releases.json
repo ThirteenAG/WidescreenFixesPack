@@ -665,10 +665,10 @@
       "unmanagedAssets": []
     },
     {
-      "tag": "re2re3gc",
-      "name": "Resident Evil 2 and RE3 Nemesis Fusion Fix [Dolphin]",
+      "tag": "re2gc",
+      "name": "Resident Evil 2 Fusion Fix [Dolphin]",
       "packages": [
-        "ResidentEvil2.RE3.Dolphin.FusionFix"
+        "ResidentEvil2.Dolphin.FusionFix"
       ],
       "platforms": [
         "Dolphin"
@@ -677,7 +677,19 @@
       "unmanagedAssets": []
     },
     {
-      "tag": "recvgc",
+      "tag": "re3gc",
+      "name": "Resident Evil 3 Nemesis Fusion Fix [Dolphin]",
+      "packages": [
+        "ResidentEvil3.Dolphin.FusionFix"
+      ],
+      "platforms": [
+        "Dolphin"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "recvxgc",
       "name": "Resident Evil Code Veronica X Fusion Fix [Dolphin]",
       "packages": [
         "ResidentEvilCodeVeronica.Dolphin.FusionFix"

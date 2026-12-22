@@ -67,8 +67,9 @@ on:
         - rdr
         - re0
         - re1
-        - re2re3gc
-        - recvgc
+        - re2gc
+        - re3gc
+        - recvxgc
         - re5
         - re6
         - rerev
@@ -167,8 +168,9 @@ env:
   rdr: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:RedDeadRedemption_FusionFix /p:Configuration=Release
   re0: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil0_FusionFix /p:Configuration=Release
   re1: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil_FusionFix /p:Configuration=Release
-  re2re3gc: msbuild -m build/Dolphin.WidescreenFixesPack.slnx /t:ResidentEvil2_RE3_Dolphin_FusionFix /p:Configuration=Release
-  recvgc: msbuild -m build/Dolphin.WidescreenFixesPack.slnx /t:ResidentEvilCodeVeronica_Dolphin_FusionFix /p:Configuration=Release
+  re2gc: msbuild -m build/Dolphin.WidescreenFixesPack.slnx /t:ResidentEvil2_Dolphin_FusionFix /p:Configuration=Release
+  re3gc: msbuild -m build/Dolphin.WidescreenFixesPack.slnx /t:ResidentEvil3_Dolphin_FusionFix /p:Configuration=Release
+  recvxgc: msbuild -m build/Dolphin.WidescreenFixesPack.slnx /t:ResidentEvilCodeVeronica_Dolphin_FusionFix /p:Configuration=Release
   re5: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil5_FusionFix /p:Configuration=Release
   re6: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil6_FusionFix /p:Configuration=Release
   rerev: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvilRevelations_FusionFix /p:Configuration=Release

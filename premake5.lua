@@ -1330,10 +1330,24 @@ group ""
 CommonWorkspaceSetup("x64", "Dolphin")
 
 group ""
-project "ResidentEvil2.RE3.Dolphin.FusionFix"
-   files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/ResidentEvilDolphin/*.json" }
+project "ResidentEvil2.Dolphin.FusionFix"
+   files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/ResidentEvil2Dolphin/*.json" }
    dependson { "AsiSettingsValidator" }
-   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/ResidentEvilDolphin/en.json') }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/ResidentEvil2Dolphin/en.json') }
+   -- The module for the console's processor is checked in compiled (module/ModuleCode.h). After a change of its sources:
+   -- external/injector/include/dolphin/module/build-module.ps1 with the same -Source and -Output
+   files { "source/%{prj.name}/module/*.h", "external/injector/include/dolphin/module/*.h" }
+   prebuildcommands { 'powershell -NoProfile -ExecutionPolicy Bypass -File "%{wks.location}/../external/injector/include/dolphin/module/build-module.ps1" -Source "%{wks.location}/../source/%{prj.name}/module/Module.cpp" -Output "%{wks.location}/../source/%{prj.name}/module/ModuleCode.h" -Check' }
+   add_kananlib()
+   -- The page in the developer overlay (Emulator.DebugOverlay), Debug builds only
+   filter "configurations:Debug*"
+      defines { "ASI_OVERLAY" }
+   filter {}
+   setpaths("DOLPHIN_DIR", "Dolphin.exe", "scripts/")
+project "ResidentEvil3.Dolphin.FusionFix"
+   files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/ResidentEvil3Dolphin/*.json" }
+   dependson { "AsiSettingsValidator" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/ResidentEvil3Dolphin/en.json') }
    -- The module for the console's processor is checked in compiled (module/ModuleCode.h). After a change of its sources:
    -- external/injector/include/dolphin/module/build-module.ps1 with the same -Source and -Output
    files { "source/%{prj.name}/module/*.h", "external/injector/include/dolphin/module/*.h" }

@@ -802,19 +802,26 @@ jobs:
         tag: re1
         artifacts: data/Archives/ResidentEvil.FusionFix.zip
 
-    - name: Resident Evil 2 and RE3 Nemesis Fusion Fix [Dolphin]
+    - name: Resident Evil 2 Fusion Fix [Dolphin]
       uses: ./.github/workflows/release_tag
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
         tag_list: ${{ steps.selection.outputs.tags }}
-        tag: re2re3gc
-        artifacts: data/Archives/ResidentEvil2.RE3.Dolphin.FusionFix.zip
+        tag: re2gc
+        artifacts: data/Archives/ResidentEvil2.Dolphin.FusionFix.zip
+    - name: Resident Evil 3 Nemesis Fusion Fix [Dolphin]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: re3gc
+        artifacts: data/Archives/ResidentEvil3.Dolphin.FusionFix.zip
     - name: Resident Evil Code Veronica X Fusion Fix [Dolphin]
       uses: ./.github/workflows/release_tag
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
         tag_list: ${{ steps.selection.outputs.tags }}
-        tag: recvgc
+        tag: recvxgc
         artifacts: data/Archives/ResidentEvilCodeVeronica.Dolphin.FusionFix.zip
 
     - name: Resident Evil 5 Fusion Fix

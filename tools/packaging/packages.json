@@ -1768,13 +1768,34 @@
       ]
     },
     {
-      "id": "ResidentEvil2.RE3.Dolphin.FusionFix",
+      "id": "ResidentEvil2.Dolphin.FusionFix",
       "producers": [
         {
-          "project": "ResidentEvil2.RE3.Dolphin.FusionFix",
+          "project": "ResidentEvil2.Dolphin.FusionFix",
           "solution": "Dolphin",
-          "source": "data/ResidentEvil2.RE3.Dolphin.FusionFix/scripts/ResidentEvil2.RE3.Dolphin.FusionFix.asi",
-          "destination": "scripts/ResidentEvil2.RE3.Dolphin.FusionFix.asi",
+          "source": "data/ResidentEvil2.Dolphin.FusionFix/scripts/ResidentEvil2.Dolphin.FusionFix.asi",
+          "destination": "scripts/ResidentEvil2.Dolphin.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "version.dll"
+        }
+      ]
+    },
+    {
+      "id": "ResidentEvil3.Dolphin.FusionFix",
+      "producers": [
+        {
+          "project": "ResidentEvil3.Dolphin.FusionFix",
+          "solution": "Dolphin",
+          "source": "data/ResidentEvil3.Dolphin.FusionFix/scripts/ResidentEvil3.Dolphin.FusionFix.asi",
+          "destination": "scripts/ResidentEvil3.Dolphin.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
         }

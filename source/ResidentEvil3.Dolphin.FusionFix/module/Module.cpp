@@ -8,37 +8,21 @@ extern "C"
     volatile ModuleData Data;
 }
 
-// Resident Evil 2: the start-up screens fade by 0x400 of 0x8000 per frame
-injector::hook_back<void (*)(int, int, int, int, int, int)> hbFadeStartupScreen;
-void FadeStartupScreenHook(int a, int step, int c, int d, int e, int f)
-{
-    hbFadeStartupScreen.fun(a, Data.skipIntro ? step * 16 : step, c, d, e, f);
-}
-
-// Resident Evil 2: the title movie, 0 when it is over
-injector::hook_back<int (*)()> hbMovieState;
-int MovieStateHook()
-{
-    return Data.skipIntro ? 0 : hbMovieState.fun();
-}
-
-safetyppc::MidHook shDoorAnimation;
-
-// Resident Evil 3: the fades of the start-up screens
+// The fades of the start-up screens
 injector::hook_back<void (*)(int, int, int, int, int, int, int)> hbFadeScreen;
 void FadeScreenHook(int a, int b, int c, int d, int e, int f, int frames)
 {
     hbFadeScreen.fun(a, b, c, d, e, f, Data.skipIntro ? 1 : frames);
 }
 
-// Resident Evil 3: the warning screen waits for the title in steps of 60 frames
+// The warning screen waits for the title in steps of 60 frames
 injector::hook_back<void (*)(int)> hbWaitFrames;
 void WaitFramesHook(int frames)
 {
     hbWaitFrames.fun(Data.skipIntro ? 1 : frames);
 }
 
-// Resident Evil 3: the title movie, a task of its own
+// The title movie, a task of its own
 injector::hook_back<void (*)(int)> hbStartTask;
 void StartTitleMovieHook(int task)
 {
@@ -49,7 +33,7 @@ void StartTitleMovieHook(int task)
 safetyppc::MidHook shNoticeFrames[4];
 safetyppc::MidHook shLogoFrames[4];
 
-// Resident Evil 3: the door animation, called through the game's task table
+// The door animation, called through the game's task table
 safetyppc::InlineHook shDoorTask;
 void DoorTaskHook()
 {
@@ -59,23 +43,6 @@ void DoorTaskHook()
 
 void InstallHooks()
 {
-    for (const auto& call : Data.startupFadeCalls)
-    {
-        if (call)
-            hbFadeStartupScreen.fun = injector::MakeCALL(uint32_t(call), FadeStartupScreenHook).get();
-    }
-    if (Data.movieStateCall)
-        hbMovieState.fun = injector::MakeCALL(uint32_t(Data.movieStateCall), MovieStateHook).get();
-    if (Data.doorAnimationCheck && !injector::IsHooked(Data.doorAnimationCheck))
-    {
-        // Whether the door has an animation
-        shDoorAnimation = safetyppc::create_mid(uint32_t(Data.doorAnimationCheck), [](safetyppc::Context& regs)
-        {
-            if (Data.doorSkip)
-                regs.r0 = 0;
-        }, { .floats = false });
-    }
-
     for (const auto& call : Data.fadeCalls)
     {
         if (call)
@@ -118,14 +85,6 @@ void ModuleFrame()
     {
         installedChanges = Data.changes;
         InstallHooks();
-    }
-
-    // Resident Evil 2 shows the violence warning and the licence notice for 120 frames each
-    if (const auto screens = Data.startupScreens; screens && Data.skipIntro)
-    {
-        const int state = screens->state;
-        if ((state == 1 || state == 5) && screens->framesLeft > 1)
-            screens->framesLeft = 1;
     }
 
     Data.loading = Data.doorPhase && *Data.doorPhase == Data.doorPhaseLoading;
