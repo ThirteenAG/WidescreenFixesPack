@@ -555,6 +555,31 @@ public:
                     FitMovie(regs.ebx, *reinterpret_cast<MovieQuad*>(regs.esp), *reinterpret_cast<int16_t*>(texture + 0x44), *reinterpret_cast<int16_t*>(texture + 0x46), *reinterpret_cast<const char**>(movieObject + 0x24));
             });
 
+            // The movies' brightness goes from 16 to 235, as in television pictures. The game's conversion to RGB takes
+            // it for 0 to 255, which leaves black dark grey and white dim. Its tables, one entry of four 16 bit values
+            // (blue, green, red, alpha) for each value of Y, Cb and Cr, are filled again for the real range.
+            pattern = hook::pattern("BE ? ? ? ? BF ? ? ? ? BB ? ? ? ? 89 45 F8 EB 03");
+            using Table = int16_t[256][4];
+            static auto& Luma = **pattern.get_first<Table*>(1);
+            static auto& Blue = **pattern.get_first<Table*>(6);
+            static auto& Red = **pattern.get_first<Table*>(11);
+            static SafetyHookInline MovieColorsHook;
+            MovieColorsHook = safetyhook::create_inline(pattern.get_first(-10), +[]() -> int
+            {
+                const int result = MovieColorsHook.unsafe_ccall<int>();
+                for (int i = 0; i < 256; i++)
+                {
+                    const float luma = static_cast<float>(i - 16) * 1.164384f;
+                    const float chroma = static_cast<float>(i - 128);
+                    Luma[i][0] = Luma[i][1] = Luma[i][2] = static_cast<int16_t>(std::lround(luma));
+                    Blue[i][0] = static_cast<int16_t>(std::lround(chroma * 2.017232f));
+                    Blue[i][1] = static_cast<int16_t>(std::lround(chroma * -0.391762f));
+                    Red[i][1] = static_cast<int16_t>(std::lround(chroma * -0.812968f));
+                    Red[i][2] = static_cast<int16_t>(std::lround(chroma * 1.596027f));
+                }
+                return result;
+            });
+
             auto loc_6E6FB7 = hook::pattern("E8 ? ? ? ? ? ? 83 C4 ? 8B CB FF 50 ? 8B 43");
             FrontEndFit::hbSetTransform.fun = injector::MakeCALL(loc_6E6FB7.get_first(), FrontEndFit::SetTransform).get();
 

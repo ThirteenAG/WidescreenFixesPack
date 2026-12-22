@@ -19,6 +19,7 @@
 - **HUD** - repositioned and scaled to match the active aspect ratio, anchored at the screen edges; optional constraint next to the game's video options (4:3, 16:9, 21:9, 32:9, or a custom ratio set on fusionfix.io or in FusionFixHub), applied at once when changed
 - **Field of View** - corrected for widescreen, matching the Xbox 360 version; **FOV Scale** also offers the original PC field of view or a mathematically correct hor+ one
 - **Movies** - shown at their correct aspect ratio: the game's movies are 2:1 frames made for a 4:3 screen, most with a 16:9 picture between black bars. **Movie Display**: Original Aspect shows the whole movie at 4:3 in the game's centred frame; Fill Screen (the default) fits it to the screen and leaves the black bars out, so the picture fills a 16:9 screen; the EA logo fills its frame and is shown whole. HD replacement movies are shown with square pixels
+- **Movie Colours** - movies have real black and white like on the consoles; the PC version showed black as dark grey and white dimmed
 <br clear="both">
 
 <img src="https://thirteenag.github.io/screens/nfsmw/race2.jpg" width="360" align="right" style="margin: 0 0 0 24px;" alt="Shadows">
