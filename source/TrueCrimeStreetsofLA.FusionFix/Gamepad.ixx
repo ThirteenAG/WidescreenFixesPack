@@ -25,8 +25,8 @@ export namespace TrueCrimeGamepad
         uint32_t held;          // action flags
         uint32_t menu;          // 0x100 confirm, 0x200 back, 0x20 map and pause menu, 0x10 start (skips scenes)
         uint32_t pressed;       // held flags new this update
-        int32_t cameraX;        // pan, keyboard +-170
-        int32_t cameraY;        // zoom, stored inverted
+        int32_t cameraX;        // read as a signed byte, negative turns right
+        int32_t cameraY;        // read as a signed byte: aim in guns mode, zoom otherwise; stored inverted
         int32_t moveX;          // keyboard +-125
         int32_t moveY;          // stored inverted (up is negative)
     };
@@ -74,6 +74,8 @@ export namespace TrueCrimeGamepad
 
     inline void Merge(State& state, uint32_t previous)
     {
+        TrueCrimeFreeCamera::StickAimX.store(0, std::memory_order_relaxed);
+        TrueCrimeFreeCamera::StickAimY.store(0, std::memory_order_relaxed);
         const auto window = TrueCrimeWindow::Window.load();
         if (TrueCrimeOverlay::BlocksInput() || (window && GetForegroundWindow() != window))
         {
@@ -104,11 +106,26 @@ export namespace TrueCrimeGamepad
         const bool lt = g.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
         const bool rt = g.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
         auto [moveX, moveY] = Stick(g.sThumbLX, g.sThumbLY, LeftDeadZone, 125);
-        auto [cameraX, cameraY] = Stick(g.sThumbRX, g.sThumbRY, RightDeadZone, 170);
-        cameraX = std::clamp(int(std::lround(cameraX * CameraSpeed)), -170, 170);
-        cameraY = std::clamp(int(std::lround(cameraY * CameraSpeed)), -170, 170);
+        auto [cameraX, cameraY] = Stick(g.sThumbRX, g.sThumbRY, RightDeadZone, 127);
+        cameraX = -std::clamp(int(std::lround(cameraX * CameraSpeed)), -127, 127);
+        cameraY = std::clamp(int(std::lround(cameraY * CameraSpeed)), -127, 127);
+        // Up aims up in guns mode and moves the camera closer in the others
+        if (TrueCrimeFreeCamera::PlayerMode() != 2)
+            cameraY = -cameraY;
         if (InvertCameraY)
             cameraY = -cameraY;
+        if (TrueCrimeFreeCamera::IsPrecisionAiming(PlayerObject.get()))
+        {
+            // The right stick aims, one degree an update at full tilt. The car cubes its axes: 704 is one degree there, and
+            // the cube has to fit an int.
+            const bool car = TrueCrimeFreeCamera::PlayerMode() == 5;
+            const auto [x, y] = Stick(g.sThumbRX, g.sThumbRY, RightDeadZone, car ? 704 : 1024);
+            const int limit = car ? 1024 : 3072;
+            const auto aim = [limit](int value) { return std::clamp(int(std::lround(value * CameraSpeed)), -limit, limit); };
+            TrueCrimeFreeCamera::StickAimX.store(aim(x), std::memory_order_relaxed);
+            TrueCrimeFreeCamera::StickAimY.store(aim(InvertCameraY ? y : -y), std::memory_order_relaxed);
+            cameraX = cameraY = 0;
+        }
         uint32_t held = 0, menu = 0;
         if (GameMode >= 2)
         {

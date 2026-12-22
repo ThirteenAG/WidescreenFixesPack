@@ -54,6 +54,8 @@ export namespace TrueCrimeFreeCamera
     inline void (*ReadMouse)() = nullptr;
     inline constexpr uint32_t RearView = 0x4000000;
     inline std::atomic_bool StickMoved{ false };
+    // Right stick in precision aim, in the units of the game's aim axes (right and down are positive)
+    inline std::atomic<int32_t> StickAimX{ 0 }, StickAimY{ 0 };
 
     inline constexpr float BlendSeconds = 0.4f;
 

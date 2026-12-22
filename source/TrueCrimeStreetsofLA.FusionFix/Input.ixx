@@ -256,9 +256,17 @@ export namespace TrueCrimeInput
         AimY.fetch_add(y, std::memory_order_relaxed);
     }
 
-    template<bool Pitch> int __fastcall AimAxis(void* state, void* edx, int axis, int deadzone)
+    // The larger deflection of the move axis and the right stick turns the aim
+    template<bool Pitch> int AimValue(void* state, void* edx, int axis, int deadzone)
     {
         const int game = AxisValue(state, edx, axis, deadzone);
+        const int stick = (Pitch ? TrueCrimeFreeCamera::StickAimY : TrueCrimeFreeCamera::StickAimX).load(std::memory_order_relaxed);
+        return std::abs(stick) > std::abs(game) ? stick : game;
+    }
+
+    template<bool Pitch> int __fastcall AimAxis(void* state, void* edx, int axis, int deadzone)
+    {
+        const int game = AimValue<Pitch>(state, edx, axis, deadzone);
         const int32_t counts = (Pitch ? AimY : AimX).exchange(0, std::memory_order_relaxed);
         // 0.002 rad a count, in the game's 1/1024 degree units
         const float scale = TrueCrimeFreeCamera::MouseScale * 57.29578f * 1024.0f;
@@ -272,7 +280,7 @@ export namespace TrueCrimeInput
 
     template<bool Pitch> int __fastcall CarAimAxis(void* state, void* edx, int axis, int deadzone)
     {
-        const int game = AxisValue(state, edx, axis, deadzone);
+        const int game = AimValue<Pitch>(state, edx, axis, deadzone);
         const int32_t counts = (Pitch ? AimY : AimX).exchange(0, std::memory_order_relaxed);
         if (!counts)
             return game;
