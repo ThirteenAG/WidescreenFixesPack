@@ -137,7 +137,7 @@
     },
     {
       "id": "MAIN.WindowMode",
-      "type": "int",
+      "type": "choice",
       "default": 0,
       "label": "@WindowMode",
       "description": "@WindowMode.description",
@@ -283,7 +283,7 @@
       "visibility": "menu",
       "apply": "live",
       "id": "MAIN.CameraAutoCenter",
-      "type": "int",
+      "type": "choice",
       "default": 1,
       "label": "@MAIN_CameraAutoCenter",
       "description": "@MAIN_CameraAutoCenter.description",
