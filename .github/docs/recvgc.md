@@ -1,8 +1,10 @@
 <div align="center">
 
+<img src="https://thirteenag.github.io/screens/recvgc/main2.jpg" width="760" alt="Resident Evil Code: Veronica X Fusion Fix (Dolphin)">
+
 **Resident Evil Code: Veronica X Fusion Fix (Dolphin)** adds intro and door skipping, faster door transitions through emulator unthrottling, and Logitech RGB lighting for the GameCube version of the game.
 
-[Website](https://thirteenag.github.io/wfp#recvgc) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/ResidentEvilCodeVeronica.Dolphin.FusionFix/dllmain.cpp)
+[Website](https://fusionfix.io/games/recvgc/) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/ResidentEvilCodeVeronica.Dolphin.FusionFix/dllmain.cpp)
 
 </div>
 
