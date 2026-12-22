@@ -25,6 +25,7 @@
 - **Cutscene Borders** - the race intro scenes' black bars: Off, Letterbox (the original bars), Pillarbox (side bars that keep the scene at 16:9 on wider screens) or Both (the default). Off removes the bars and the scene fills the whole screen. **Animated Cutscene Borders** slides the bars in and out with the scene like the original; off shows them at once
 - **Cutscene field of view** - the intro scenes use the player view's hor+ projection, so their framing between the bars is the original's; wider screens see more to the sides, which Pillarbox limits to 16:9
 - **High frame rates** - the game runs at the correct speed above 60 FPS; tick-based gameplay, particles and the in-race slow motion and jump cameras follow real time; a car that blinks after a reset blinks at the same speed as at 60 FPS
+- **Loading speed** - loading screens no longer take longer at lower frame rates: the game used to load one piece per frame, so at 60 FPS loading took much longer than without a frame rate limit; it now loads as much as is ready while the loading screen keeps animating
 - **Engine audio** - engine and gear change sounds no longer play too slowly and stretched at high frame rates; no separate audio fix is needed
 - **NOS trails** - the length and shape they have at 60 FPS at any frame rate, attached to the car without lag or steps, also with the rear-view mirror on
 - **Cutscenes and network races** - in-engine cutscenes are capped at 60 FPS (they break above that), LAN/online races run at up to 60 FPS instead of 30

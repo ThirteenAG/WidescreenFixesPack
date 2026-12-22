@@ -21,6 +21,7 @@
 - **Movies** - **Movie Display**: Original Aspect shows the whole movie at 4:3 in the game's centred frame; Fill Screen (the default) fits full screen movies to the screen, and the movies whose 16:9 picture sits between black bars fill a 16:9 screen without those bars; movies whose picture fills the frame (the THX and boot logos, the drift and drag introductions) are shown whole. HD replacement movies are shown with square pixels, other replacements at 4:3; small movies in menus keep their box
 - **Cutscenes** - the race start flybys and drag intro shots are in-engine camera shots without black bars, so there is no Cutscene Borders option; they use the player view's hor+ projection like the races
 - **High frame rates** - the game runs at the correct speed above 60 FPS; race timers, tick-based gameplay, particles and audio follow real time; a car that blinks after a reset blinks at the same speed as at 60 FPS
+- **Loading speed** - loading screens no longer take longer at lower frame rates: the game used to load one piece per frame, so at 60 FPS loading took much longer than without a frame rate limit; it now loads as much as is ready while the loading screen keeps animating
 - **Controls menu stutter** - the game no longer scans all controllers twice a second while the controls menu is open
 - **Debug objects** - development tags only visible in widescreen are hidden
 - **Fix** for the **black** background in **magazine cover** screens

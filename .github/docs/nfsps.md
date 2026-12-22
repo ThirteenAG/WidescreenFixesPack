@@ -22,6 +22,7 @@
 - **Resolutions** - every display mode of at least 640x480 is listed in the video options, instead of a few fixed ones
 - **Default Resolution** - a first start (no saved settings) uses the desktop resolution, also with Windows display scaling above 100%
 - **High frame rates** - the game simulates at the frame rate limit with precisely paced frames, and the car and the camera move by the time every frame is shown, so it runs smoothly at any refresh rate, also with V-Sync or another frame rate limiter; speech and texture animations keep their timing, and the drag race burnout grip is the same at any frame rate
+- **Loading speed** - loading screens no longer take longer at lower frame rates: the game used to load one piece per frame, so at 60 FPS loading took much longer than without a frame rate limit; it now loads as much as is ready while the loading screen keeps animating
 - **Brake Lights** - come on with any amount of brake, not only when ABS pulsed the brake fully
 - **Brightness** - the brightness setting is applied at launch, with the game's own brightness curve
 - **Settings** - a crash no longer resets the game's settings on the next start

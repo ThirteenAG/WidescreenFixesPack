@@ -35,6 +35,7 @@ export GameRef<float> TimeBank;
 export GameRef<int32_t> OnlineState;
 
 export constexpr int32_t GameStateFrontEnd = 3;
+export constexpr int32_t GameStateRacing = 6;
 export constexpr int32_t OnlineStateRacing = 6;
 
 export bool IsFrontEnd()

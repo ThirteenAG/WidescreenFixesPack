@@ -570,9 +570,27 @@ void FixMusicStreamRace()
     injector::MakeNOP(site + 5, 7, true);
 }
 
+// A model part whose vertex buffer the render thread hasn't created yet has the handle -1. Before it rewrites that
+// part's vertices the game flushes the render thread, but the buffer can still be missing afterwards, and locking
+// handle -1 read the entry in front of the buffer table and crashed. Such a part now takes the game's own path for
+// a lock that failed and is skipped this time.
+void FixMissingVertexBufferLock()
+{
+    // cmp dword ptr [esi+68h], -1; jne; call flush; mov ecx, [esi+74h]
+    auto pattern = hook::pattern("83 7E 68 FF 75 05 E8 ? ? ? ? 8B 4E 74");
+    auto failed = hook::range_pattern(reinterpret_cast<uintptr_t>(pattern.get_first()), reinterpret_cast<uintptr_t>(pattern.get_first(0x40)), "E8 ? ? ? ? 85 C0 74");
+    static auto skip = reinterpret_cast<uintptr_t>(failed.get_first(9)) + *failed.get_first<int8_t>(8);
+    static auto LockHook = safetyhook::create_mid(pattern.get_first(11), [](SafetyHookContext& regs)
+    {
+        if (*reinterpret_cast<int32_t*>(regs.esi + 0x68) == -1)
+            regs.eip = skip;
+    });
+}
+
 void Init1()
 {
     FixMusicStreamRace();
+    FixMissingVertexBufferLock();
 
     // Settings were reset after a crash
     auto pattern = GetPattern("C7 44 24 ? ? ? ? ? FF 15 ? ? ? ? 8D 54 24 0C 52");
@@ -961,6 +979,11 @@ void Init4()
     FrameRate::fCameraStep = FrameRate::fStepTime;
     FrameRate::dCameraStep = FrameRate::dStepTime;
     FrameRate::MaxSteps = std::clamp((8 * SimRate + 59) / 60, 8, 127);
+
+    // Each simulation step queues about 800 bytes of events, and that queue only rewinds once it is empty at the end
+    // of the frame. The game's 16 KB fits its own 8 steps; with more steps a slow frame wrote past the queue's end.
+    pattern = GetPattern("C7 44 24 ? 00 40 00 00 C7 44 24 ? 00 08 00 00 C7 44 24 ? 00 10 00 00");
+    injector::WriteMemory<uint32_t>(pattern.get_first(4), std::max(0x4000u, static_cast<uint32_t>(FrameRate::MaxSteps) * 0x800u), true);
     {
         // The 1/60 constants are shared with unrelated code (online, debug modes, physics substeps), so only the
         // instructions that make up the simulation step are pointed at the fix's own values.

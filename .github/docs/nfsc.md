@@ -27,6 +27,7 @@
 <img src="https://thirteenag.github.io/screens/nfsc/race2.jpg" width="360" align="left" style="margin: 0 24px 0px 0;" alt="Gameplay">
 
 - **High frame rates** - the game simulates at the frame rate limit with precisely paced frames, and the car and the camera move by the time every frame is shown, so it stays smooth also with V-Sync or another frame rate limiter; contrails, sparks and NOS trails look the same at any frame rate, with the effect rate limits working for every car, not just one; NOS trails keep the length and shape they have at 60 FPS, without gaps and without reaching ahead of the car
+- **Loading speed** - loading screens no longer take longer at lower frame rates: the game used to load one piece per frame, so at 60 FPS loading took much longer than without a frame rate limit; it now loads as much as is ready while the loading screen keeps animating
 - **Crash Fix** - saved progress is no longer lost after loading a profile, which was often followed by a crash
 - **Display Loss** - the game no longer crashes when another program takes the screen in exclusive fullscreen or changes the display mode; it waits until the display is back
 <br clear="both">
