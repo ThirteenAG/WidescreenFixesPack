@@ -65,7 +65,8 @@
 
 <img src="https://thirteenag.github.io/screens/nfsmw/race4.jpg" width="360" align="left" style="margin: 0 24px 0px 0;" alt="Racing">
 
-- **Console Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors, or the gamma of the Xbox 360 version of NFS MW; off by default, on in the Enhanced preset
+- **Xbox 360 Graphics** - the picture of the Xbox 360 version: its colour filter for driving, pursuits and cutscenes, an exposure that adapts to the scene so that skies and wet roads keep their detail, and the glow of a bright sky; changes apply at once; off by default, on in the Enhanced preset
+- **Console Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors, or the gamma of the Xbox 360 version of NFS MW; off by default, Xbox 360 in the Enhanced preset
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect; on by default, off in the Vanilla preset
 - **AA Artifact Fix** - hides the 1px lines at the screen edges caused by MSAA (top and left, or all sides)
 <br clear="both">
