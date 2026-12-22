@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "A legtávolabbi kaszkád mérete. Eredetileg: 170.",
   "WFP_BLOOM": "Ragyogás erőssége",
   "WFP_DESC_BLOOM": "A ragyogás erőssége. Az 1 eredeti, a 0 kikapcsolja.",
-  "WFP_DESC_FMVMODE": "Eredeti képarány: a teljes videó az eredeti játék keretezésével. Képernyő kitöltése: a teljes videó a képernyőhöz igazítva. Semmi sem vész el.",
+  "WFP_DESC_FMVMODE": "Eredeti képarány: a teljes videó az eredeti játék keretezésével. Képernyő kitöltése: a videó a képernyőhöz igazítva; a történetvideók képe körüli sávok elmaradnak.",
   "WFP_DESC_CUTSCENEBORDERS": "Letterbox: eredeti alsó és felső sávok. Pillarbox: oldalsávokkal megtartott 16:9-es képkivágás szélesebb kijelzőn.",
   "WFP_DESC_ANIMATEDBORDERS": "A sávok az eredeti módon csúsznak be és ki. Kikapcsolva azonnal jelennek meg és tűnnek el.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Az oldalsávok megtartják a motor jeleneteinek 16:9-es képkivágását. Ebben a változatban nincs vízszintes sáv: a Letterbox nem ad hozzá, a Mindkettő a Pillarboxszal azonos.",

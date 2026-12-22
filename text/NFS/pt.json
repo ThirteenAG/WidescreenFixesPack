@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "Tamanho da cascata mais distante. Original: 170.",
   "WFP_BLOOM": "Intensidade do brilho",
   "WFP_DESC_BLOOM": "Intensidade do brilho. 1 é original, 0 desliga.",
-  "WFP_DESC_FMVMODE": "Proporção original: o vídeo inteiro enquadrado como no jogo original. Preencher o ecrã: o vídeo inteiro ajustado ao ecrã. Nada é cortado.",
+  "WFP_DESC_FMVMODE": "Proporção original: o vídeo inteiro enquadrado como no jogo original. Preencher o ecrã: o vídeo ajustado ao ecrã; as faixas à volta da imagem dos vídeos da história são omitidas.",
   "WFP_DESC_CUTSCENEBORDERS": "Letterbox: barras originais em cima e em baixo. Pillarbox: barras laterais mantêm o enquadramento 16:9 em ecrãs mais largos.",
   "WFP_DESC_ANIMATEDBORDERS": "As barras deslizam como no original. Desligado: aparecem e desaparecem imediatamente.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Barras laterais mantêm 16:9 nas cenas do motor. Esta versão não tem barras horizontais: Letterbox não as acrescenta; Ambas equivale a Pillarbox.",

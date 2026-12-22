@@ -178,7 +178,7 @@
   "WFP_DESC_BLOOM": "Intensidad del resplandor. 1: original; 0: desactivado.",
   "WFP_HUDASPECT_43": "4:3",
   "WFP_HUDASPECT_329": "32:9",
-  "WFP_DESC_FMVMODE": "Proporción original: el vídeo entero encuadrado como en el juego original. Llenar la pantalla: el vídeo entero ajustado a la pantalla. No se corta nada.",
+  "WFP_DESC_FMVMODE": "Proporción original: el vídeo entero encuadrado como en el juego original. Llenar la pantalla: el vídeo ajustado a la pantalla; se omiten las franjas alrededor de la imagen de los vídeos de la historia.",
   "WFP_DESC_CUTSCENEBORDERS": "Bandas de escenas. Letterbox: arriba y abajo como en el original. Pillarbox: a los lados más allá de 16:9 para conservar el encuadre.",
   "WFP_DESC_ANIMATEDBORDERS": "Desliza las bandas como en el original. Desactivado: aparecen y desaparecen al instante.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Bandas de escenas del motor. Pillarbox conserva el 16:9. El juego no tiene bandas horizontales: Letterbox no añade ninguna; Ambas equivale a Pillarbox.",

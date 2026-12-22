@@ -178,7 +178,7 @@
   "WFP_DESC_BLOOM": "Intensità del bloom. 1: originale; 0: spento.",
   "WFP_HUDASPECT_43": "4:3",
   "WFP_HUDASPECT_329": "32:9",
-  "WFP_DESC_FMVMODE": "Proporzioni originali: filmato intero inquadrato come nel gioco originale. Riempi lo schermo: filmato intero adattato allo schermo. Nulla viene tagliato.",
+  "WFP_DESC_FMVMODE": "Proporzioni originali: filmato intero inquadrato come nel gioco originale. Riempi lo schermo: filmato adattato allo schermo; le bande attorno all'immagine dei filmati della storia vengono omesse.",
   "WFP_DESC_CUTSCENEBORDERS": "Bande dei filmati di gioco. Letterbox: sopra e sotto come in origine. Pillarbox: ai lati oltre il 16:9, per conservare l'inquadratura.",
   "WFP_DESC_ANIMATEDBORDERS": "Fa scorrere le bande come in origine. Spento: appaiono e scompaiono subito.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Bande delle scene del motore. Pillarbox conserva il 16:9. Il gioco non ha bande orizzontali: Letterbox non ne aggiunge, Entrambe equivale a Pillarbox.",

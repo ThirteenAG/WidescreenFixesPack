@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "Kaukaisimman kaskadin koko. Alkuperäinen: 170.",
   "WFP_BLOOM": "Hehkun voimakkuus",
   "WFP_DESC_BLOOM": "Hehkun voimakkuus. 1 on alkuperäinen, 0 poistaa käytöstä.",
-  "WFP_DESC_FMVMODE": "Alkuperäinen kuvasuhde: koko video kehystettynä kuten alkuperäisessä pelissä. Täytä näyttö: koko video sovitettuna näyttöön. Mitään ei leikata pois.",
+  "WFP_DESC_FMVMODE": "Alkuperäinen kuvasuhde: koko video kehystettynä kuten alkuperäisessä pelissä. Täytä näyttö: video sovitettuna näyttöön; tarinavideoiden kuvan ympärillä olevat palkit jätetään pois.",
   "WFP_DESC_CUTSCENEBORDERS": "Letterbox: alkuperäiset ylä- ja alareunat. Pillarbox: sivureunat säilyttävät 16:9-rajauksen leveämmillä näytöillä.",
   "WFP_DESC_ANIMATEDBORDERS": "Reunat liukuvat esiin ja pois kuten alkuperäisessä. Pois näyttää ja piilottaa ne heti.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Sivureunat säilyttävät pelimoottorin kohtausten 16:9-rajauksen. Tässä versiossa ei ole vaakareunoja: Letterbox ei lisää niitä; Molemmat vastaa Pillarboxia.",

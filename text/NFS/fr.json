@@ -178,7 +178,7 @@
   "WFP_DESC_BLOOM": "Intensité du bloom. 1 : d'origine ; 0 : désactivé.",
   "WFP_HUDASPECT_43": "4:3",
   "WFP_HUDASPECT_329": "32:9",
-  "WFP_DESC_FMVMODE": "Format d'origine : la vidéo entière cadrée comme dans le jeu d'origine. Remplir l'écran : la vidéo entière adaptée à l'écran. Rien n'est coupé.",
+  "WFP_DESC_FMVMODE": "Format d'origine : la vidéo entière cadrée comme dans le jeu d'origine. Remplir l'écran : la vidéo adaptée à l'écran ; les bandes autour de l'image des vidéos de l'histoire sont retirées.",
   "WFP_DESC_CUTSCENEBORDERS": "Bandes des cinématiques. Letterbox : en haut et en bas comme à l'origine. Pillarbox : sur les côtés au-delà du 16:9 pour garder le cadrage.",
   "WFP_DESC_ANIMATEDBORDERS": "Fait glisser les bandes comme à l'origine. Sinon, elles apparaissent et disparaissent immédiatement.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Bandes des scènes du moteur. Pillarbox garde le cadrage en 16:9. Ce jeu n'a pas de bandes horizontales : Letterbox n'en ajoute pas, Both équivaut à Pillarbox.",

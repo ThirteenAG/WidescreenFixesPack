@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "Grootte van de verste cascade. Origineel: 170.",
   "WFP_BLOOM": "Bloomsterkte",
   "WFP_DESC_BLOOM": "Sterkte van bloom. 1 is origineel, 0 is uit.",
-  "WFP_DESC_FMVMODE": "Oorspronkelijke verhouding: de hele video omkaderd zoals in het originele spel. Scherm vullen: de hele video passend op het scherm. Er wordt niets afgesneden.",
+  "WFP_DESC_FMVMODE": "Oorspronkelijke verhouding: de hele video omkaderd zoals in het originele spel. Scherm vullen: de video passend op het scherm; de balken rond het beeld van de verhaalvideo's vallen weg.",
   "WFP_DESC_CUTSCENEBORDERS": "Filmstroken: boven en onder zoals het origineel. Zijstroken: behouden het 16:9-kader op bredere schermen.",
   "WFP_DESC_ANIMATEDBORDERS": "Laat de filmstroken zoals oorspronkelijk in- en uitschuiven. Uit: onmiddellijk tonen of verbergen.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Zijstroken behouden 16:9 in enginescènes. Deze versie heeft geen horizontale stroken: Letterbox voegt niets toe; Beide is gelijk aan Pillarbox.",

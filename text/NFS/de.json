@@ -177,7 +177,7 @@
   "WFP_DESC_BLOOM": "Stärke des Bloom-Effekts. 1: Original; 0: aus.",
   "WFP_HUDASPECT_43": "4:3",
   "WFP_HUDASPECT_329": "32:9",
-  "WFP_DESC_FMVMODE": "Originales Seitenverhältnis: ganzes Video wie im Originalspiel gerahmt. Bildschirm füllen: ganzes Video an den Bildschirm angepasst. Nichts wird abgeschnitten.",
+  "WFP_DESC_FMVMODE": "Originales Seitenverhältnis: ganzes Video wie im Originalspiel gerahmt. Bildschirm füllen: Video an den Bildschirm angepasst; die Balken um das Bild der Story-Videos entfallen.",
   "WFP_DESC_CUTSCENEBORDERS": "Filmbalken: Letterbox oben und unten wie im Original. Pillarbox seitlich über 16:9, um den Bildausschnitt zu erhalten.",
   "WFP_DESC_ANIMATEDBORDERS": "Blendet Balken gleitend wie im Original ein und aus. Aus: sofortiger Wechsel.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Balken in Spielszenen. Pillarbox erhält den 16:9-Ausschnitt. Dieses Spiel hat keine horizontalen Balken: Letterbox fügt keine hinzu, Beide entspricht Pillarbox.",

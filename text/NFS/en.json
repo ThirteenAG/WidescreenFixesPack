@@ -165,7 +165,7 @@
   "WFP_ANIMATEDBORDERS": "Animated Cutscene Borders",
   "WFP_HUDASPECT_43": "4:3",
   "WFP_HUDASPECT_329": "32:9",
-  "WFP_DESC_FMVMODE": "Original Aspect: the whole movie framed as in the original game. Fill Screen: the whole movie fitted to the screen. Nothing is cut off.",
+  "WFP_DESC_FMVMODE": "Original Aspect: the whole movie framed as in the original game. Fill Screen: the movie fitted to the screen; the bars around the picture of the story movies are left out.",
   "WFP_DESC_CUTSCENEBORDERS": "Black bars in the in-game cutscenes. Letterbox: the bars above and below that the original shows. Pillarbox: bars at the sides on screens wider than 16:9, which keep the cutscenes' framing.",
   "WFP_DESC_ANIMATEDBORDERS": "The cutscene bars slide in and out like the original's. Off shows and hides them at once.",
   "WFP_PAGE_MOVIES": "Movies & Cutscenes",

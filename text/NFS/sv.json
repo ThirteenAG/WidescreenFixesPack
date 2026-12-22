@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "Storleken på bortersta kaskaden. Original: 170.",
   "WFP_BLOOM": "Bloomstyrka",
   "WFP_DESC_BLOOM": "Bloomstyrka. 1 är original, 0 stänger av.",
-  "WFP_DESC_FMVMODE": "Originalformat: hela filmen inramad som i originalspelet. Fyll skärmen: hela filmen anpassad till skärmen. Inget skärs bort.",
+  "WFP_DESC_FMVMODE": "Originalformat: hela filmen inramad som i originalspelet. Fyll skärmen: filmen anpassad till skärmen; fälten runt bilden i berättelsefilmerna utelämnas.",
   "WFP_DESC_CUTSCENEBORDERS": "Letterbox: fält ovanför och under som i originalet. Pillarbox: sidofält bevarar 16:9-inramningen på bredare skärmar.",
   "WFP_DESC_ANIMATEDBORDERS": "Fälten glider in och ut som i originalet. Av visar och döljer dem direkt.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Sidofält bevarar 16:9 i spelscener. Denna version har inga vågräta fält: Letterbox lägger inte till några; Båda motsvarar Pillarbox.",

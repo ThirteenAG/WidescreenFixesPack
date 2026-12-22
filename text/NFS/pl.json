@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "Rozmiar najdalszej kaskady. Oryginalnie: 170.",
   "WFP_BLOOM": "Siła poświaty",
   "WFP_DESC_BLOOM": "Siła poświaty. 1 to oryginalna, 0 wyłącza.",
-  "WFP_DESC_FMVMODE": "Oryginalne proporcje: cały film w kadrze jak w oryginalnej grze. Wypełnij ekran: cały film dopasowany do ekranu. Nic nie jest ucinane.",
+  "WFP_DESC_FMVMODE": "Oryginalne proporcje: cały film w kadrze jak w oryginalnej grze. Wypełnij ekran: film dopasowany do ekranu; pasy wokół obrazu filmów fabularnych są pomijane.",
   "WFP_DESC_CUTSCENEBORDERS": "Letterbox: oryginalne pasy na górze i dole. Pillarbox: boczne pasy zachowujące kadr 16:9 na szerszych ekranach.",
   "WFP_DESC_ANIMATEDBORDERS": "Pasy wsuwają się i wysuwają jak w oryginale. Wyłączone: pojawiają się i znikają od razu.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Boczne pasy zachowują kadr 16:9 w scenach silnika gry. Ta wersja nie ma pasów poziomych: Letterbox ich nie dodaje; Oba to samo co Pillarbox.",

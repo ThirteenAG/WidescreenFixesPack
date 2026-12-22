@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "Størrelsen på den fjerneste kaskade. Original: 170.",
   "WFP_BLOOM": "Bloomstyrke",
   "WFP_DESC_BLOOM": "Bloomstyrke. 1 er original, 0 slår fra.",
-  "WFP_DESC_FMVMODE": "Originalt format: hele videoen indrammet som i det originale spil. Udfyld skærmen: hele videoen tilpasset skærmen. Intet skæres væk.",
+  "WFP_DESC_FMVMODE": "Originalt format: hele videoen indrammet som i det originale spil. Udfyld skærmen: videoen tilpasset skærmen; bjælkerne om billedet i historievideoerne udelades.",
   "WFP_DESC_CUTSCENEBORDERS": "Letterbox: bjælker over og under som i originalen. Pillarbox: sidebjælker bevarer 16:9-indramningen på bredere skærme.",
   "WFP_DESC_ANIMATEDBORDERS": "Bjælkerne glider ind og ud som i originalen. Fra viser og skjuler dem straks.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Sidebjælker bevarer 16:9 i spilscener. Denne version har ingen vandrette bjælker: Letterbox tilføjer ingen; Begge svarer til Pillarbox.",

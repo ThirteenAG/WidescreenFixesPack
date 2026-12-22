@@ -31,7 +31,20 @@ namespace
     };
 
 
-    void FitMovie(uintptr_t renderObject, MovieQuad& quad, int frameWidth, int frameHeight)
+    // The 2:1 movies hold a 16:9 picture in their 4:3 frame; the EA logos and the EA Sports adverts fill theirs
+    bool HasWidePicture(const char* name, int frameWidth, int frameHeight)
+    {
+        if (!name || frameWidth != frameHeight * 2)
+            return false;
+        for (auto filled : { "ea_bumper", "eahd_bumper", "madden", "nbalive", "nhl", "tiger" })
+        {
+            if (_strnicmp(name, filled, strlen(filled)) == 0)
+                return false;
+        }
+        return true;
+    }
+
+    void FitMovie(uintptr_t renderObject, MovieQuad& quad, int frameWidth, int frameHeight, const char* name)
     {
         // Object transform in canvas units, copied to the render object by the game
         auto matrix = reinterpret_cast<const float*>(renderObject + 0x30);
@@ -40,45 +53,48 @@ namespace
         if (objectWidth < 1.0f || objectHeight < 1.0f)
             return;
 
-        // The game's movies are 1024x512 and made for a 4:3 screen, with a 16:9 picture between black bars,
-        // which are cropped. Replacement movies with other sizes are shown with square pixels.
+        // The texture info has no size before the first frame of a movie; the game's movies are 1024x512
         if (frameWidth <= 0 || frameHeight <= 0 || frameWidth > 8192 || frameHeight > 8192)
         {
             frameWidth = 1024;
             frameHeight = 512;
         }
 
-        bool fullScreen = objectWidth >= 600.0f && objectHeight >= 450.0f;
-
-        float contentAspect;
-        float crop = 0.0f;
-        if (IsPowerOfTwo(frameWidth) && IsPowerOfTwo(frameHeight))
-        {
-            contentAspect = fullScreen ? 4.0f / 3.0f : objectWidth / objectHeight;
-            if (frameWidth == frameHeight * 2)
-            {
-                crop = 0.125f;
-                contentAspect /= 1.0f - 2.0f * crop;
-            }
-        }
-        else
-            contentAspect = float(frameWidth) / float(frameHeight);
-
-        // Full screen movies use the whole screen, others keep their box
         float aspect = GetAspectRatio();
         float canvasWidth = std::max(480.0f * aspect, 640.0f);
-        float boxWidth = fullScreen ? canvasWidth : objectWidth;
-        float boxHeight = fullScreen ? canvasWidth / aspect : objectHeight;
 
-        // Original keeps full screen movies in the game's centred 4:3 area, Fill uses the whole screen
+        // The game's own movies are anamorphic: power-of-two frames stretched over a 4:3 screen. Replacement movies
+        // narrower than 16:10 are taken the same way, wider ones are shown with square pixels. Movies in menu boxes
+        // keep the game's own fit.
+        bool fullScreen = objectWidth >= 600.0f && objectHeight >= 400.0f;
+        if (!fullScreen)
+            return;
+
+        bool anamorphic = (IsPowerOfTwo(frameWidth) && IsPowerOfTwo(frameHeight)) || frameWidth < frameHeight * 1.6f;
+        float contentAspect = anamorphic ? 4.0f / 3.0f : float(frameWidth) / float(frameHeight);
+
+        // Original keeps the whole movie in the game's centred 4:3 area at the height of the movie object, which leaves
+        // the game's room for subtitles. Fill uses the whole screen.
         static const auto& movieMode = FixSettings().Int("MAIN.FMVWidescreenMode");
-        if (fullScreen && movieMode == 0)
+        float boxWidth = canvasWidth;
+        float boxHeight = canvasWidth / aspect;
+        if (movieMode == 0)
         {
+            boxHeight = std::min(boxHeight, objectHeight);
             boxWidth = std::min(boxWidth, boxHeight * 4.0f / 3.0f);
-            boxHeight = std::min(boxHeight, boxWidth * 3.0f / 4.0f);
         }
 
-        // The whole picture at its own aspect with black bars
+        // Fill: a 16:9 picture between the black bars of a 4:3 movie is zoomed past the bars, as far as the screen
+        // is wider than 4:3. Movies whose picture fills the frame are shown whole.
+        float crop = 0.0f;
+        if (movieMode != 0 && anamorphic && HasWidePicture(name, frameWidth, frameHeight))
+        {
+            float visibleAspect = std::clamp(boxWidth / boxHeight, 4.0f / 3.0f, 16.0f / 9.0f);
+            crop = 0.5f * (1.0f - (4.0f / 3.0f) / visibleAspect);
+            contentAspect = visibleAspect;
+        }
+
+        // The movie at its own aspect, black bars around it
         float width = boxWidth;
         float height = boxWidth / contentAspect;
         if (height > boxHeight)
@@ -94,16 +110,14 @@ namespace
         quad.x1 = halfX;
         quad.y1 = halfY;
 
+        // Texture coordinates may be flipped vertically
         float v = quad.v1 - quad.v0;
         quad.v0 += v * crop;
         quad.v1 -= v * crop;
 
         // Black bars around a full screen movie; this is only drawn while one plays
-        if (fullScreen)
-        {
-            if (auto device = Direct3DDevice.get())
-                device->Clear(0, nullptr, D3DCLEAR_TARGET, D3DCOLOR_XRGB(0, 0, 0), 1.0f, 0);
-        }
+        if (auto device = Direct3DDevice.get())
+            device->Clear(0, nullptr, D3DCLEAR_TARGET, D3DCOLOR_XRGB(0, 0, 0), 1.0f, 0);
     }
 }
 
@@ -565,12 +579,14 @@ public:
 
 
             // RenderMovie: the movie quad's corners and texture coordinates are pushed for the render
-            // object setup call, the render object is in ebx; the movie texture is set right after
+            // object setup call, the render object is in ebx; the movie texture is set right after. The FE movie
+            // object (first argument) holds the movie's name at +0x24
             auto pattern = hook::pattern("68 00 00 80 3F 68 00 00 00 3F 68 00 00 00 3F 68 00 00 00 BF 68 00 00 00 BF 8B CB E8 ? ? ? ? 8B CB C7 43 14");
             static uintptr_t MovieTexture = *pattern.get_first<uintptr_t>(37);
             static auto RenderMovieHook = safetyhook::create_mid(pattern.get_first(27), [](SafetyHookContext& regs)
             {
-                FitMovie(regs.ebx, *reinterpret_cast<MovieQuad*>(regs.esp), *reinterpret_cast<int16_t*>(MovieTexture + 0x44), *reinterpret_cast<int16_t*>(MovieTexture + 0x46));
+                auto movieObject = *reinterpret_cast<uintptr_t*>(regs.ebp + 8);
+                FitMovie(regs.ebx, *reinterpret_cast<MovieQuad*>(regs.esp), *reinterpret_cast<int16_t*>(MovieTexture + 0x44), *reinterpret_cast<int16_t*>(MovieTexture + 0x46), *reinterpret_cast<const char**>(movieObject + 0x24));
             });
 
             {

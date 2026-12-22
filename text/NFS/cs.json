@@ -178,7 +178,7 @@
   "WFP_DESC_CSMSCALEFAR": "Velikost nejvzdálenější kaskády. Původně: 170.",
   "WFP_BLOOM": "Intenzita záře",
   "WFP_DESC_BLOOM": "Intenzita záře. 1 je původní, 0 vypne.",
-  "WFP_DESC_FMVMODE": "Původní poměr stran: celé video orámované jako v původní hře. Vyplnit obrazovku: celé video přizpůsobené obrazovce. Nic se neodřízne.",
+  "WFP_DESC_FMVMODE": "Původní poměr stran: celé video orámované jako v původní hře. Vyplnit obrazovku: video přizpůsobené obrazovce; pruhy kolem obrazu příběhových videí se vynechají.",
   "WFP_DESC_CUTSCENEBORDERS": "Letterbox: původní pruhy nahoře a dole. Pillarbox: boční pruhy zachovají záběr 16:9 na širších obrazovkách.",
   "WFP_DESC_ANIMATEDBORDERS": "Pruhy se vysouvají a zasouvají jako původně. Vypnuto: okamžité zobrazení a skrytí.",
   "WFP_DESC_CUTSCENEBORDERS_NIS": "Boční pruhy zachovají 16:9 ve scénách herního enginu. Tato verze nemá vodorovné pruhy: Letterbox žádné nepřidá; Obojí odpovídá Pillarbox.",
