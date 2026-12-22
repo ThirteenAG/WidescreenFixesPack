@@ -1,0 +1,13 @@
+{
+  "plugin.name": "Resident Evil Code: Veronica X Dolphin Fusion Fix",
+  "page.gameplay": "Jeu",
+  "page.graphics": "Graphismes",
+  "DoorSkip": "Passer les animations de porte",
+  "DoorSkip.description": "L'animation de porte entre les pièces est passée : la pièce suivante apparaît dès qu'elle est chargée. Désactivé, les animations de porte s'affichent comme dans l'original.",
+  "UnthrottleEmuDuringDoorSkip": "Transitions de porte rapides",
+  "UnthrottleEmuDuringDoorSkip.description": "Pendant que le jeu charge la pièce suivante, Dolphin tourne à pleine vitesse au lieu de la vitesse de la console, les changements de pièce sont donc plus rapides. Le jeu lui-même tourne à vitesse normale. Fonctionne avec ou sans passage des portes.",
+  "LightSyncRGB": "Éclairage RVB Logitech",
+  "LightSyncRGB.description": "Les claviers Logitech G LIGHTSYNC affichent l'état du joueur : vert pour Fine, orange pour Caution, rouge pour Danger, violet en cas d'empoisonnement, avec un effet de battement de cœur. Nécessite Logitech G HUB ; sans lui, ce réglage n'a aucun effet. Redémarrez Dolphin après avoir modifié ce réglage.",
+  "SkipIntro": "Passer l'intro",
+  "SkipIntro.description": "Démarre à l'écran titre : la mention de licence, l'avertissement, les logos et la vidéo du titre sont passés. La vidéo d'ouverture d'une nouvelle partie est toujours jouée."
+}

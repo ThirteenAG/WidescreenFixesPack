@@ -1789,6 +1789,27 @@
       ]
     },
     {
+      "id": "ResidentEvilCodeVeronica.Dolphin.FusionFix",
+      "producers": [
+        {
+          "project": "ResidentEvilCodeVeronica.Dolphin.FusionFix",
+          "solution": "Dolphin",
+          "source": "data/ResidentEvilCodeVeronica.Dolphin.FusionFix/scripts/ResidentEvilCodeVeronica.Dolphin.FusionFix.asi",
+          "destination": "scripts/ResidentEvilCodeVeronica.Dolphin.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "version.dll"
+        }
+      ]
+    },
+    {
       "id": "ResidentEvil5.FusionFix",
       "producers": [
         {

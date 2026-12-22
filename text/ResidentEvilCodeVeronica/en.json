@@ -1,0 +1,13 @@
+{
+  "plugin.name": "Resident Evil Code: Veronica X Dolphin Fusion Fix",
+  "page.gameplay": "Gameplay",
+  "page.graphics": "Graphics",
+  "DoorSkip": "Skip Door Animations",
+  "DoorSkip.description": "The door animation between rooms is skipped: the next room appears as soon as it has loaded. Off shows the door animations like the original.",
+  "UnthrottleEmuDuringDoorSkip": "Faster Door Transitions",
+  "UnthrottleEmuDuringDoorSkip.description": "While the game loads the next room, Dolphin runs at full speed instead of the console's speed, so room changes finish sooner. Gameplay runs at normal speed. Works with or without skipped doors.",
+  "LightSyncRGB": "Logitech RGB Lighting",
+  "LightSyncRGB.description": "Logitech G LIGHTSYNC keyboards show the player's condition: green for Fine, orange for Caution, red for Danger, purple when poisoned, with a heartbeat effect. Needs Logitech G HUB; without it this setting does nothing. Restart Dolphin after changing this setting.",
+  "SkipIntro": "Skip Intro",
+  "SkipIntro.description": "Start at the title screen: the licence notice, the violence warning, the logos and the title movie are skipped. The opening movie of a new game still plays."
+}

@@ -1,5 +1,6 @@
 #pragma once
 #include "Memory.hpp"
+#include "Dolphin.hpp"
 #include <format>
 #include <overlay/DebugPage.hpp>
 
@@ -65,6 +66,17 @@ struct Bridge
 
     void rows(asi_overlay::OverlayUI& ui)
     {
+        if (dolphin::enabled)
+        {
+            if (!dolphin::selected)
+            {
+                ui.Value("Dolphin", "No supported game running");
+                return;
+            }
+            ui.Value("Game", game.game);
+        }
+        // Fixed views have no camera to replace
+        if (dolphin::enabled) CameraControl::available = (game.capabilities & Camera) != 0;
         asi_debug::DrawMenu(ui);
         std::string section;
         bool shown = true;
@@ -90,7 +102,9 @@ struct Bridge
                     break;
                 }
                 case Slider:
-                    if (ui.Percent(row.name, value, row.minimum, row.maximum, row.help))
+                    // Dolphin pages give a slider its own text, such as a count
+                    if (dolphin::enabled && row.count ? ui.Slider(row.name, value, row.minimum, row.maximum, row.step, row.choices[0], row.help)
+                                                      : ui.Percent(row.name, value, row.minimum, row.maximum, row.help))
                         send(row.id, row.step > 0 ? std::round(value / row.step) * row.step : value);
                     break;
                 case Choice:
@@ -102,7 +116,10 @@ struct Bridge
                     break;
                 }
                 case Value:
-                    ui.Value(row.name, std::format("{:g}", value), row.help);
+                    if (dolphin::enabled && row.count)
+                        ui.Value(row.name, row.choices[0], row.help, row.choices[0]);
+                    else
+                        ui.Value(row.name, std::format("{:g}", value), row.help);
                     break;
             }
         }
@@ -123,7 +140,14 @@ struct Bridge
     bool update(asi_overlay::Overlay& ui)
     {
         const auto now = GetTickCount64();
-        if (now >= discovery)
+        if (dolphin::enabled)
+        {
+            auto previousPlugin = dolphin::selected;
+            auto found = dolphin::poll(now);
+            if (found != link || previousPlugin != dolphin::selected) stop(ui);
+            link = found;
+        }
+        else if (now >= discovery)
         {
             auto found = locate();
             discovery = now + (found ? 250 : 400);
@@ -147,13 +171,17 @@ struct Bridge
             stop(ui);
             return false;
         }
-        if (sample.frame != game.frame) lastFrame = now;
+        if (sample.frame != game.frame || (dolphin::enabled && !connected)) lastFrame = now;
         if (!connected || sample.generation != game.generation || sample.frame < game.frame || beat != output.heartbeat ||
             std::strcmp(sample.game, game.game))
         {
             CameraControl::Set(false);
             if (connected && ui.IsOpen()) ui.SetOpen(false);
-            if (std::strcmp(sample.game, game.game)) Controls::Spots().clear();
+            if (std::strcmp(sample.game, game.game))
+            {
+                Controls::Spots().clear();
+                if (dolphin::enabled) CameraControl::fov = 0;
+            }
             output = {};
             output.write = read;
             output.generation = sample.generation;
@@ -168,10 +196,16 @@ struct Bridge
             return false;
         }
         game = sample;
+        if (dolphin::enabled)
+        {
+            dolphin::camera = (game.capabilities & Camera) != 0;
+            if (!dolphin::camera) CameraControl::Set(false);
+        }
         const float dt = ui.IsOpen() ? 0.f : std::min(.05f, float(now - previous) * .001f);
         previous = now;
         const auto& pose = game.view;
-        Point position = point(pose.position), forward = point(pose.forward), up{0, 0, 1};
+        Point position = point(pose.position), forward = point(pose.forward);
+        Point up = game.capabilities & YUp ? Point{0, 1, 0} : Point{0, 0, 1};
         if (!CameraControl::Active() || !(output.flags & Flying))
         {
             const auto f = forward.Normalized();
@@ -202,7 +236,11 @@ struct Bridge
         if (ui.IsOpen()) output.flags |= Menu;
         if (ui.BlocksInput() || CameraControl::BlocksGameInput()) output.flags |= Block;
         ++output.heartbeat;
-        if (!writeHost(link, output)) stop(ui);
+        if (dolphin::enabled && dolphin::selected)
+        {
+            if (!dolphin::exchange(dolphin::selected, nullptr, &output)) stop(ui);
+        }
+        else if (!writeHost(link, output)) stop(ui);
     }
 };
 inline Bridge bridge;

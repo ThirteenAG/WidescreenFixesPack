@@ -677,6 +677,18 @@
       "unmanagedAssets": []
     },
     {
+      "tag": "recvgc",
+      "name": "Resident Evil Code Veronica X Fusion Fix [Dolphin]",
+      "packages": [
+        "ResidentEvilCodeVeronica.Dolphin.FusionFix"
+      ],
+      "platforms": [
+        "Dolphin"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
       "tag": "re5",
       "name": "Resident Evil 5 Fusion Fix",
       "packages": [

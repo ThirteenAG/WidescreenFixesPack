@@ -17,6 +17,7 @@
 #include <overlay/OverlayOpenGL.hpp>
 #include <overlay/OverlayVulkan.hpp>
 #include "Bridge.hpp"
+#include <dinput.h>
 
 namespace emulator
 {
@@ -28,9 +29,25 @@ std::recursive_mutex drawMutex;
 std::atomic<ULONGLONG> lastPresent;
 std::atomic<HWND> rawWindow;
 int debugPage;
+thread_local bool drawing;
+// Other threads can call the function while it is hooked: the hook is stored before it goes live, so the
+// replacement never calls an original that is not set yet
+template <typename Target, typename Detour>
+void Hook(SafetyHookInline& hook, Target target, Detour detour)
+{
+    if (!target)
+        return;
+    auto created = SafetyHookInline::create(reinterpret_cast<void*>(target), reinterpret_cast<void*>(detour), SafetyHookInline::StartDisabled);
+    if (!created)
+        return;
+    hook = std::move(*created);
+    (void)hook.enable();
+}
+#include "DolphinInput.hpp"
 
 void log(const char* message)
 {
+    if (dolphin::enabled && !dolphin::available) return;
     wchar_t path[MAX_PATH]{};
     if (GetModuleFileNameW(module, path, MAX_PATH) >= MAX_PATH) return;
     std::ofstream file(std::filesystem::path(path).replace_extension(L".log"), std::ios::app);
@@ -84,13 +101,19 @@ struct Pending
             const bool handled = ui.Message(renderWindow.load(), msg, w, l, result);
             const bool cameraKey = msg >= WM_KEYFIRST && msg <= WM_KEYLAST &&
                 (w == VK_CONTROL || w == VK_LCONTROL || w == VK_RCONTROL || w == 'B');
-            if (!handled || cameraKey)
+            if ((!dolphin::enabled || dolphin::camera) && (!handled || cameraKey))
                 CameraControl::Message(msg, w, l);
             if (open != ui.IsOpen()) CameraControl::Message(WM_KILLFOCUS, 0, 0);
         }
     }
 };
 Pending pending;
+
+bool ownsInput(asi_overlay::Overlay& ui)
+{
+    return dolphin::enabled ? ui.BlocksInput() || CameraControl::BlocksGameInput() :
+        ui.IsOpen() || CameraControl::BlocksGameInput();
+}
 
 // PPSSPP translates accelerators before dispatching to its window procedure.
 // Only filter the game window's own UI thread while the overlay owns input.
@@ -100,10 +123,28 @@ LRESULT CALLBACK queuedKey(int code, WPARAM remove, LPARAM data)
     {
         auto& msg = *reinterpret_cast<MSG*>(data);
         auto* ui = active.load();
-        if (ui && GetTickCount64() - lastPresent.load() < 500 &&
-            (ui->IsOpen() || CameraControl::BlocksGameInput()) &&
+        if (dolphin::enabled && msg.message == WM_INPUT && dolphin::blocked())
+        {
+            if (ui && !ui->IsOpen()) CameraControl::Message(msg.message, msg.wParam, msg.lParam);
+            DefWindowProcW(msg.hwnd, msg.message, msg.wParam, msg.lParam);
+            msg.message = WM_NULL;
+        }
+        if (dolphin::enabled && msg.hwnd && msg.message >= WM_MOUSEFIRST && msg.message <= WM_MOUSELAST &&
+            dolphin::blocked())
+        {
+            auto pos = msg.lParam;
+            if (msg.message != WM_MOUSEWHEEL && msg.message != WM_MOUSEHWHEEL)
+            {
+                POINT point{ short(LOWORD(pos)), short(HIWORD(pos)) };
+                MapWindowPoints(msg.hwnd, renderWindow.load(), &point, 1);
+                pos = MAKELPARAM(point.x, point.y);
+            }
+            pending.submit(msg.message, msg.wParam, pos, true);
+            msg.message = WM_NULL;
+        }
+        if (ui && GetTickCount64() - lastPresent.load() < 500 && ownsInput(*ui) &&
             msg.message >= WM_KEYFIRST && msg.message <= WM_KEYLAST &&
-            msg.hwnd && GetAncestor(msg.hwnd, GA_ROOT) == GetAncestor(renderWindow.load(), GA_ROOT))
+            msg.hwnd && (dolphin::enabled || GetAncestor(msg.hwnd, GA_ROOT) == GetAncestor(renderWindow.load(), GA_ROOT)))
         {
             if (ui->IsOpen() && msg.message == WM_KEYDOWN) TranslateMessage(&msg);
             pending.submit(msg.message, msg.wParam, msg.lParam, true);
@@ -135,7 +176,7 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l)
         {
             // HRAWINPUT is valid only for the lifetime of this message.
             if (!ui->IsOpen()) CameraControl::Message(msg, w, l);
-            if (ui->IsOpen() || CameraControl::BlocksGameInput()) return DefWindowProcW(window, msg, w, l);
+            if (ownsInput(*ui)) return DefWindowProcW(window, msg, w, l);
         }
         else if ((msg >= WM_KEYFIRST && msg <= WM_KEYLAST) || (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST))
         {
@@ -146,10 +187,10 @@ LRESULT CALLBACK messages(HWND window, UINT msg, WPARAM w, LPARAM l)
                 POINT point{short(LOWORD(l)), short(HIWORD(l))};
                 MapWindowPoints(window, renderWindow.load(), &point, 1);
                 const auto local = MAKELPARAM(point.x, point.y);
-                if (pending.submit(msg, w, local, ui->IsOpen() || CameraControl::BlocksGameInput())) return 0;
+                if (pending.submit(msg, w, local, ownsInput(*ui))) return 0;
                 return CallWindowProcW(original, window, msg, w, l);
             }
-            const bool swallow = pending.submit(msg, w, l, ui->IsOpen() || CameraControl::BlocksGameInput());
+            const bool swallow = pending.submit(msg, w, l, ownsInput(*ui));
             const bool ctrlUp = (msg == WM_KEYUP || msg == WM_SYSKEYUP) &&
                 (w == VK_CONTROL || w == VK_LCONTROL || w == VK_RCONTROL);
             if (swallow && !ctrlUp) return 0;
@@ -196,6 +237,11 @@ template<class Renderer> struct Adapter
         watchKeyboard(root);
         listen(root);
         listen(window);
+        if (dolphin::enabled)
+        {
+            std::call_once(dolphin::inputOnce, dolphin::installInput);
+            return;
+        }
         // PCSX2F routes relative mouse counts to its own input sink.
         HWND sink{};
         while ((sink = FindWindowExW(nullptr, sink, L"PCSX2PluginInjectorRawInput", nullptr)))
@@ -241,7 +287,6 @@ template<class Renderer> struct Adapter
 Adapter<asi_overlay::D3D11Overlay> dx11;
 Adapter<asi_overlay::D3D12Overlay> dx12;
 SafetyHookInline present, present1, create, createForWindow;
-thread_local bool drawing;
 // A driver can present OpenGL or Vulkan through DXGI on another thread.
 std::atomic<ULONGLONG> nativePresent{};
 
@@ -290,6 +335,7 @@ HRESULT WINAPI onCreateForWindow(IDXGIFactory2* factory, IUnknown* device, HWND 
 
 void install()
 {
+    dolphin::enabled = GetModuleHandleW(L"Dolphin.exe") == GetModuleHandleW(nullptr);
     debugPage = asi_overlay::Overlay::AddPage("Debug", "Debug menu", [](asi_overlay::OverlayUI& ui) { bridge.rows(ui); }, -100);
     CameraControl::UseOwnMouse();
     installPresenters();
@@ -312,13 +358,13 @@ void install()
         ComPtr<IDXGIFactory2> factory;
         if (SUCCEEDED(chain->GetParent(IID_PPV_ARGS(&factory))))
         {
-            create = safetyhook::create_inline(methods(factory.Get())[10], onCreate);
-            createForWindow = safetyhook::create_inline(methods(factory.Get())[15], onCreateForWindow);
+            Hook(create, methods(factory.Get())[10], onCreate);
+            Hook(createForWindow, methods(factory.Get())[15], onCreateForWindow);
         }
-        present = safetyhook::create_inline(methods(chain.Get())[8], onPresent);
+        Hook(present, methods(chain.Get())[8], onPresent);
         ComPtr<IDXGISwapChain1> extended;
         if (SUCCEEDED(chain.As(&extended)))
-            present1 = safetyhook::create_inline(methods(extended.Get())[22], onPresent1);
+            Hook(present1, methods(extended.Get())[22], onPresent1);
     }
     DestroyWindow(window);
     log(present ? "DXGI presentation hooks installed." : "DXGI presentation hook failed.");

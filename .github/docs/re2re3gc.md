@@ -27,7 +27,7 @@ The fix recognises the USA, European and Japanese discs of Resident Evil 2 and R
 
 ## Settings
 
-Change the settings in FusionFixHub, on fusionfix.io or in the `.cfg` file with any text editor, then restart Dolphin. There is no settings page inside the game.
+Change the settings in FusionFixHub, on fusionfix.io or in the `.cfg` file with any text editor. Changes apply at once, also while a game is running; only the RGB lighting needs a restart of Dolphin. There is no settings page inside the game.
 
 | Setting | Vanilla | Recommended (default) | Enhanced |
 |---|---|---|---|

@@ -59,9 +59,9 @@ namespace gl
     void install()
     {
         auto library = GetModuleHandleW(L"opengl32.dll");
-        gdiSwap = safetyhook::create_inline(GetProcAddress(GetModuleHandleW(L"gdi32.dll"), "SwapBuffers"), gdi);
-        wglSwap = safetyhook::create_inline(GetProcAddress(library, "wglSwapBuffers"), wgl);
-        destroy = safetyhook::create_inline(GetProcAddress(library, "wglDeleteContext"), removeContext);
+        Hook(gdiSwap, GetProcAddress(GetModuleHandleW(L"gdi32.dll"), "SwapBuffers"), gdi);
+        Hook(wglSwap, GetProcAddress(library, "wglSwapBuffers"), wgl);
+        Hook(destroy, GetProcAddress(library, "wglDeleteContext"), removeContext);
     }
 }
 
@@ -273,8 +273,8 @@ namespace vk
         // Keep the loader resident across renderer changes and capability probes.
         auto library = LoadLibraryW(L"vulkan-1.dll");
         if (!library) return;
-        deviceProc = safetyhook::create_inline(GetProcAddress(library, "vkGetDeviceProcAddr"), getDevice);
-        if (deviceProc) instanceProc = safetyhook::create_inline(GetProcAddress(library, "vkGetInstanceProcAddr"), getInstance);
+        Hook(deviceProc, GetProcAddress(library, "vkGetDeviceProcAddr"), getDevice);
+        if (deviceProc) Hook(instanceProc, GetProcAddress(library, "vkGetInstanceProcAddr"), getInstance);
         if (!instanceProc) log("Vulkan dispatch unavailable.");
     }
 }

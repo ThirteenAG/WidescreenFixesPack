@@ -68,6 +68,7 @@ on:
         - re0
         - re1
         - re2re3gc
+        - recvgc
         - re5
         - re6
         - rerev
@@ -167,6 +168,7 @@ env:
   re0: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil0_FusionFix /p:Configuration=Release
   re1: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil_FusionFix /p:Configuration=Release
   re2re3gc: msbuild -m build/Dolphin.WidescreenFixesPack.slnx /t:ResidentEvil2_RE3_Dolphin_FusionFix /p:Configuration=Release
+  recvgc: msbuild -m build/Dolphin.WidescreenFixesPack.slnx /t:ResidentEvilCodeVeronica_Dolphin_FusionFix /p:Configuration=Release
   re5: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil5_FusionFix /p:Configuration=Release
   re6: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvil6_FusionFix /p:Configuration=Release
   rerev: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:ResidentEvil\\ResidentEvilRevelations_FusionFix /p:Configuration=Release

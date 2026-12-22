@@ -26,7 +26,7 @@
       "description": "@SkipIntro.description",
       "page": "gameplay",
       "visibility": "menu",
-      "apply": "restart",
+      "apply": "live",
       "presets": {
         "vanilla": 0,
         "recommended": 1,
@@ -41,7 +41,7 @@
       "description": "@DoorSkip.description",
       "page": "gameplay",
       "visibility": "menu",
-      "apply": "restart",
+      "apply": "live",
       "presets": {
         "vanilla": 0,
         "recommended": 0,
@@ -56,7 +56,7 @@
       "description": "@UnthrottleEmuDuringDoorSkip.description",
       "page": "gameplay",
       "visibility": "menu",
-      "apply": "restart",
+      "apply": "live",
       "presets": {
         "vanilla": 0,
         "recommended": 0,
