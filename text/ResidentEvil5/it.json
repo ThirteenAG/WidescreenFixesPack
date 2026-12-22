@@ -34,6 +34,8 @@
   "ColorFilter.description": "La correzione colore giallo-arancio dei livelli. Disattivato mostra le scene con colori neutri; i filtri delle impostazioni speciali del gioco funzionano ancora.",
   "ModernControls": "Comandi moderni",
   "ModernControls.description": "Comandi come in Resident Evil 6: telecamera libera sopra la spalla, movimento relativo alla telecamera, camminata mirando, con il coltello, ricaricando e cambiando arma, ricarica con un tasto, inversione rapida e schivate. Gamepad e tastiera/mouse.",
+  "RE6Movement": "Movimenti di RE6",
+  "RE6Movement.description": "Tuffi, scivolate, rotolate e movimento a terra con le animazioni del tuo Resident Evil 6 (Steam). Richiede i controlli moderni; solo giocatore singolo e co-op locale. Tuffo: mira + direzione + A (tasto giravolta). Continua a mirare per restare a terra, strisciare e sparare. Scivolata: premi la levetta sinistra (Ctrl sinistro) mentre corri.",
   "KnifeParry": "Parata col coltello",
   "KnifeParry.description": "Colpisci o estrai il coltello appena prima che un attacco corpo a corpo o una presa vada a segno per bloccarlo: il nemico barcolla e può essere colpito con un attacco corpo a corpo. Una presa già in atto non si può parare.",
   "StartOnReady": "Inizia da Pronto",

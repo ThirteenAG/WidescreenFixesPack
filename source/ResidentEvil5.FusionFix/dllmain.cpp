@@ -9,6 +9,7 @@ import FrameRate;
 import LightSync;
 import Graphics;
 import AimWalk;
+import GroundMoves;
 import Controls;
 import MenuKeys;
 import Preparation;
@@ -61,6 +62,7 @@ void Init()
     LightSync::Init();
     Graphics::Init();
     AimWalk::Init();
+    GroundMoves::Init();
     Controls::Init();
     MenuKeys::Init();
     Preparation::Init();

@@ -412,6 +412,21 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.RE6Movement",
+      "type": "bool",
+      "default": 0,
+      "label": "@RE6Movement",
+      "description": "@RE6Movement.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.KeyboardTurning",
       "type": "bool",
       "default": 0,

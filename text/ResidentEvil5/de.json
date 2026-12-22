@@ -34,6 +34,8 @@
   "ColorFilter.description": "Die gelb-orange Farbgebung der Level. Aus zeigt die Szenen in neutralen Farben; die Filter der Spezialeinstellungen des Spiels funktionieren weiter.",
   "ModernControls": "Moderne Steuerung",
   "ModernControls.description": "Steuerung wie in Resident Evil 6: freie Schulterkamera, Bewegung relativ zur Kamera, Gehen beim Zielen, mit dem Messer, beim Nachladen und Waffenwechsel, Nachladen mit einer Taste, schnelle Wende und Ausweichen. Gamepad und Tastatur/Maus.",
+  "RE6Movement": "RE6-Bewegungen",
+  "RE6Movement.description": "Hechtsprünge, Rutschen, Rollen und Kriechen mit den Animationen deines eigenen Resident Evil 6 (Steam). Benötigt die moderne Steuerung; nur Einzelspieler und lokaler Koop. Hechtsprung: Zielen + Richtung + A (Schnelldrehungstaste). Weiter zielen, um liegen zu bleiben, zu kriechen und zu schießen. Rutschen: linker Stick gedrückt (linke Strg) beim Rennen.",
   "KnifeParry": "Messer-Parade",
   "KnifeParry.description": "Schwinge oder ziehe das Messer kurz bevor ein Nahkampfangriff oder Griff trifft, um ihn abzuwehren: Der Gegner taumelt und kann mit einem Nahkampfangriff getroffen werden. Ein Griff, der dich schon hält, lässt sich nicht parieren.",
   "StartOnReady": "Mit „Fertig“ beginnen",

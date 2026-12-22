@@ -409,7 +409,7 @@ namespace
         GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCWSTR>(&GameText), &self);
         if (plugin.module != self)
             return {};
-        return { "MAIN.FOVFactor", "MAIN.AimFOVFactor", "MAIN.ModernControls", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
+        return { "MAIN.FOVFactor", "MAIN.AimFOVFactor", "MAIN.ModernControls", "MAIN.RE6Movement", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
     }
 
     // A plugin's page: its Preset, its settings or a row per category, Restore Defaults
@@ -1154,7 +1154,7 @@ namespace
     // GAME SETTINGS: the fix's camera, controls and gameplay rows under the game's four
 
     // The same settings Excluded() leaves out of the fix's page
-    constexpr const char* JoinedIds[] = { "MAIN.FOVFactor", "MAIN.AimFOVFactor", "MAIN.ModernControls", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
+    constexpr const char* JoinedIds[] = { "MAIN.FOVFactor", "MAIN.AimFOVFactor", "MAIN.ModernControls", "MAIN.RE6Movement", "MAIN.ForceLaserSight", "MAIN.KnifeParry" };
     constexpr int GameRows = 4;
     constexpr int JoinedRows = int(std::size(JoinedIds));
     constexpr int GameMouseScreen = 145;
@@ -1198,15 +1198,35 @@ namespace
         auto& plugin = joined.snapshot->plugins.front();
         for (auto id : JoinedIds)
         {
-            if (auto setting = plugin.file.description.Find(id))
-                joined.rows.push_back({ WFPPlugins::Row::Kind::Setting, &plugin, setting });
+            auto setting = plugin.file.description.Find(id);
+            if (!setting)
+                continue;
+            WFPPlugins::Row row{ WFPPlugins::Row::Kind::Setting, &plugin, setting };
+            if (WFPPlugins::Visible(row))
+                joined.rows.push_back(row);
         }
     }
 
-    constexpr int GameRowHeight = 38;
+    // Every row fits above the help text: nine have the usual height, more share the same space
+    constexpr int GameRowsUsual = 9;
+    int GameRowCount()
+    {
+        return GameRows + int(joined.rows.size());
+    }
+
+    int GameRowHeight()
+    {
+        return 38 * GameRowsUsual / std::max(GameRowCount(), GameRowsUsual);
+    }
+
     int GameRowY(int row)
     {
-        return 150 + GameRowHeight * row;
+        return 150 + GameRowHeight() * row;
+    }
+
+    int GamePauseRowY(int row)
+    {
+        return PauseRowY(0) + row * Game::PauseFontSize() * GameRowsUsual / std::max(GameRowCount(), GameRowsUsual);
     }
 
     int GameValue(Page page, int row)
@@ -1258,15 +1278,15 @@ namespace
         {
             if (!list[i])
                 continue;
-            Field<int>(list[i], 8) = GameRowY(i) - GameRowHeight / 2;
-            Field<int>(list[i], 16) = GameRowY(i) + GameRowHeight / 2;
+            Field<int>(list[i], 8) = GameRowY(i) - GameRowHeight() / 2;
+            Field<int>(list[i], 16) = GameRowY(i) + GameRowHeight() / 2;
         }
     }
 
     void DrawGameSettings(Page page)
     {
         int cursor = Field<int>(page, Cursor);
-        int count = GameRows + int(joined.rows.size());
+        int count = GameRowCount();
         int selectedRow = joined.selected >= 0 ? GameRows + joined.selected : cursor;
         char name[32];
 
@@ -1322,7 +1342,7 @@ namespace
         Game::DrawMessageCentered(page, nullptr, size, 640, top, &white, 1405, TextLayer);
         for (int i = 0; i < count; ++i)
         {
-            int y = PauseRowY(i);
+            int y = GamePauseRowY(i);
             bool selected = i == selectedRow;
             int rowSize = selected ? size : 86 * size / 100;
             uint32_t color = selected ? White : Grey;
@@ -1344,7 +1364,7 @@ namespace
             if (selected && (arrows & 2))
                 Game::ElementMove(page, nullptr, "right_02", 1020, y);
         }
-        int helpY = PauseRowY(count);
+        int helpY = GamePauseRowY(count);
         if (selectedRow < GameRows)
             Game::DrawMessageCentered(page, nullptr, size, 640, helpY, &white, gameTables.helps[selectedRow], TextLayer);
         else
@@ -1386,7 +1406,7 @@ namespace
         for (int i = 0; i < int(joined.rows.size()); ++i)
         {
             int y = GameRowY(GameRows + i);
-            if (mouse.x >= 200 && mouse.x <= 1080 && mouse.y >= y - GameRowHeight / 2 && mouse.y < y + GameRowHeight / 2)
+            if (mouse.x >= 200 && mouse.x <= 1080 && mouse.y >= y - GameRowHeight() / 2 && mouse.y < y + GameRowHeight() / 2)
                 return i;
         }
         return -1;

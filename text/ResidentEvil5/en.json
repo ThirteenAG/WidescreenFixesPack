@@ -34,6 +34,8 @@
   "ColorFilter.description": "The yellow-orange colour grade of the levels. Off shows the scenes in neutral colours; the game's own Special Settings filters still work.",
   "ModernControls": "Modern Controls",
   "ModernControls.description": "Controls like Resident Evil 6: a free over-the-shoulder camera, movement relative to the camera, walking while aiming, using the knife, reloading and switching weapons, one-button reload, quick turn and dodges. Pad and keyboard/mouse.",
+  "RE6Movement": "RE6 Movement",
+  "RE6Movement.description": "Dives, slides, rolling and crawling with the animations of your own Resident Evil 6 (Steam). Needs Modern Controls; single player and local co-op only. Dive: aim + direction + A (quick turn key). Hold the aim to stay down, crawl and shoot. Slide: left stick button (left Ctrl) while running.",
   "KnifeParry": "Knife Parry",
   "KnifeParry.description": "Swing or raise the knife just before an enemy's melee attack or grab lands to block it: the enemy staggers and can be hit with a melee attack. A grab that already holds you can't be parried.",
   "StartOnReady": "Start on Ready",

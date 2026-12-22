@@ -5,6 +5,8 @@ module;
 
 export module KnifeParry;
 
+import GroundMoves;
+
 // MAIN.KnifeParry (live): the knife blocks an enemy's melee attack that lands within a short time after the knife was
 // raised or swung. The hit then does no damage, the character plays the game's own guard reaction (or keeps swinging),
 // and the enemy staggers into its head-hit flinch, which opens the usual melee prompt for a follow-up.
@@ -100,6 +102,14 @@ namespace
 
     void OnPlayerUpdate(uintptr_t ch, bool processesHits)
     {
+        // MAIN.RE6Movement: a hit during a dive or slide passes the character
+        if (processesHits && GroundMoves::Protected(ch))
+        {
+            if (auto hit = Field<uintptr_t>(ch, ChHitRecord))
+                Field<uint8_t>(hit, HitPending) = 0;
+            return;
+        }
+
         static auto& enabled = FixSettings().Int("MAIN.KnifeParry");
         if (!enabled)
             return;

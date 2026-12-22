@@ -15,8 +15,20 @@ export module AimWalk;
 // (the game's collision keeps it out of walls); each step is turned to the stick's direction.
 // Not in online sessions: the partner's game would not see the legs or the movement in these actions.
 
+export namespace AimWalk
+{
+    constexpr uint32_t LegSlot = 7;
+
+    // Moves that use the leg slot in place of the walk: told of the game's requests for the slot (true = taken, the
+    // game's motion waits) and of every blend
+    using SlotRequest = bool(*)(uintptr_t model, uint32_t motion, float start);
+    using BlendStart = void(*)(uintptr_t model);
+}
+
 namespace
 {
+    using AimWalk::LegSlot;
+
     constexpr float Pi = 3.14159265f;
 
     constexpr uint32_t ChPos = 0x30;
@@ -39,7 +51,8 @@ namespace
     constexpr uint32_t JointSize = 0x90;
     constexpr uint32_t PoseJointSize = 0x60;
 
-    constexpr uint32_t LegSlot = 7;
+    AimWalk::SlotRequest OverlayRequest = nullptr;
+    AimWalk::BlendStart OverlayBlend = nullptr;
 
     SafetyHookInline SetMotionHook;
     bool SetMotion(uintptr_t model, void*, uint32_t slot, uint32_t motion, float inter, float start, float speed, uint32_t flags)
@@ -241,6 +254,8 @@ namespace
     // stop
     bool __fastcall SetMotionDetour(uintptr_t model, void* edx, uint32_t slot, uint32_t motion, float inter, float start, float speed, uint32_t flags)
     {
+        if (slot == LegSlot && OverlayRequest && OverlayRequest(model, motion, start))
+            return true;
         if (slot == LegSlot || (slot >= 3 && slot <= 5))
         {
             for (auto& l : LegsBySlot)
@@ -264,6 +279,8 @@ namespace
     SafetyHookInline BlendHook;
     void __fastcall Blend(uintptr_t model, void* edx)
     {
+        if (OverlayBlend)
+            OverlayBlend(model);
         for (auto& l : LegsBySlot)
         {
             if (!l.active || l.ch != model || !Current(l))
@@ -295,6 +312,34 @@ export namespace AimWalk
         return index <= 3 && LegsBySlot[index].active && LegsBySlot[index].ch == ch;
     }
 
+    void SetOverlay(SlotRequest request, BlendStart blend)
+    {
+        OverlayRequest = request;
+        OverlayBlend = blend;
+    }
+
+    uintptr_t SlotAt(uintptr_t ch, uint32_t slot)
+    {
+        return ::SlotAt(ch, slot);
+    }
+
+    bool PlaySlot(uintptr_t ch, uint32_t slot, uint32_t motion, float inter, float start, float speed, uint32_t flags)
+    {
+        return SetMotion(ch, nullptr, slot, motion, inter, start, speed, flags);
+    }
+
+    bool Online()
+    {
+        return ::Online();
+    }
+
+    // The character's walk ends now: another move takes the slot
+    void End(uintptr_t ch)
+    {
+        if (Walking(ch))
+            Stop(LegsBySlot[Field<uint8_t>(ch, ChSlot)]);
+    }
+
     // Every frame for each local character under the modern controls: the stick in the character's frame (radians,
     // 0 = ahead, + = left) and its magnitude (0 = let go)
     void SetStick(uintptr_t ch, float direction, float magnitude, bool run = false)
@@ -314,7 +359,7 @@ export namespace AimWalk
         l.lastStick = now;
 
         auto action = Field<uint32_t>(ch, ChActionId);
-        bool allowed = LegAction(action) && !(Field<uint32_t>(ch, ChStateFlags) & 0x4F00) && !Online();
+        bool allowed = LegAction(action) && !(Field<uint32_t>(ch, ChStateFlags) & 0x4F00) && !::Online();
         if (!allowed)
         {
             Stop(l);

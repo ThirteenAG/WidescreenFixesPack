@@ -6,6 +6,7 @@ module;
 export module Controls;
 
 import AimWalk;
+import GroundMoves;
 
 // MAIN.ModernControls (live): a free over-the-shoulder camera and movement relative to it, for the local players.
 //
@@ -20,7 +21,8 @@ import AimWalk;
 // - Aiming turns the character to the camera first. Pulling toward the camera with A (keyboard: the quick turn key)
 //   turns round with the game's own quick turn; the camera swings behind.
 // - Aiming with the stick held to a side or back and A (keyboard: quick turn key) dodges with the game's avoid
-//   actions (the QTE dodges).
+//   actions (the QTE dodges). With MAIN.RE6Movement these are its dives, and the left stick's button (keyboard: left
+//   Ctrl) slides while running (GroundMoves).
 // - Reload with one button outside the aim (pad: X when no X prompt is up; keyboard: the game's reload key already).
 // - The legs walk while aiming, using the knife, reloading or switching weapons (AimWalk).
 // In online co-op the game sends action changes and the position/facing heartbeats by itself, so the partner sees the
@@ -72,6 +74,7 @@ namespace
     constexpr uint32_t BtnRightStickDirs = 0xF00000;
 
     // Raw MT pad bits (sPad)
+    constexpr uint32_t RawLeftStick = 0x2;
     constexpr uint32_t RawA = 0x4000;
     constexpr uint32_t RawX = 0x8000;
 
@@ -103,6 +106,9 @@ namespace
     using KeyFn = bool(__stdcall*)(int action, int player);
     KeyFn KeyHeld = nullptr;
     KeyFn KeyPressed = nullptr;
+    using KeyDownFn = bool(__fastcall*)(uintptr_t pad, void* edx, int key);
+    KeyDownFn KeyDown = nullptr;
+    constexpr int KeyLeftCtrl = 7;    // the game's number of the key
 
     struct LocalPlayer
     {
@@ -121,6 +127,8 @@ namespace
         uint32_t lastAction = 0xFFFFFFFF;
         bool aimHeld = false;
         uint32_t lastRaw = 0;
+        bool slideKey = false;
+        float viewShift[3] = {};
         bool directionLocked = false; // after a quick turn the held stick keeps its world direction
         float lockedYaw = 0.0f, lockedAngle = 0.0f;
         uint32_t steerAction = 0xFFFFFFFF;
@@ -323,10 +331,18 @@ namespace
         if (aimHeld && !p->aimHeld && (InLocomotion(action) || action == 0x1D || action == 0x24 || action == ActTurn180))
             TurnToCamera(*p);
         p->aimHeld = aimHeld;
+
+        // In a dive or on the way up only the aim stays held
+        if (GroundMoves::Busy(ch))
+        {
+            Field<uint32_t>(pad, PadOn) &= BtnReady;
+            Field<uint32_t>(pad, PadTrg) = 0;
+        }
     }
 
-    // Final stick values of the command builder: steer toward the stick's direction seen from the camera
-    void OnSticks(uintptr_t padEx, uintptr_t ch, float& angle, float& mag)
+    // Final stick values of the command builder: steer toward the stick's direction seen from the camera. The triggers
+    // are the buttons pressed this frame that become commands
+    void OnSticks(uintptr_t padEx, uintptr_t ch, float& angle, float& mag, uint32_t& triggers)
     {
         if (!Enabled())
         {
@@ -373,6 +389,19 @@ namespace
         }
         p->steerAction = action;
 
+        const bool act = moving && (keyboard ? KeyPressed(6, Field<uint8_t>(ch, ChSlot)) : (rawTrg & RawA) != 0);
+        const bool slideKey = keyboard && GroundMoves::Enabled() && KeyDown(SPad, nullptr, KeyLeftCtrl);
+        const bool slide = (slideKey && !p->slideKey) || (rawTrg & RawLeftStick) != 0;
+        p->slideKey = slideKey;
+        if (GroundMoves::Update(ch, { wanted, mag, moving, p->aimHeld, act, slide }))
+        {
+            if (act)
+                triggers &= ~BtnRun; // the button also reloads
+            AimWalk::SetStick(ch, 0.0f, 0.0f);
+            mag = 0.0f;
+            return;
+        }
+
         if (MoveAction(action) && !p->aimHeld)
         {
             if (moving)
@@ -390,9 +419,9 @@ namespace
 
         if (InAim(action))
         {
-            // Dodges: aim + A with the stick held (keyboard: aim + quick turn key with a direction)
-            bool dodge = moving && (keyboard ? KeyPressed(6, Field<uint8_t>(ch, ChSlot)) : (rawTrg & RawA) != 0);
-            if (dodge)
+            // Dodges: aim + A with the stick held (keyboard: aim + quick turn key with a direction).
+            // A shot's recoil goes on after the aim: with the dives on, the button runs then
+            if (act && (p->aimHeld || !GroundMoves::Enabled()))
             {
                 float rel = Wrap(wanted - yaw);
                 int slot = Field<uint8_t>(ch, ChSlot);
@@ -596,6 +625,19 @@ namespace
     // The camera controller (the gameplay camera sits in it at +0xE00) trails the camera's view with a spring. With the
     // mouse turning the free camera the controller's view is the camera's own, so the view turns by the full mouse
     // movement in the same frame
+    void FreeView(uintptr_t controller, uintptr_t camera)
+    {
+        if (!Enabled() || Field<uintptr_t>(controller, 0x1B0) != camera)
+            return;
+        auto ch = Field<uintptr_t>(camera, 0x140);
+        auto p = PlayerFor(ch);
+        if (!p || !p->mouseView || Now() - p->viewFrame > 0.1 || !Field<uint8_t>(camera, CamLookMode) || Field<uint8_t>(camera, CamAimRig) || Field<uint8_t>(camera, CamLookAt))
+            return;
+        std::memcpy(reinterpret_cast<void*>(controller + 0x30), reinterpret_cast<void*>(camera + 0x170), 12); // eye
+        std::memcpy(reinterpret_cast<void*>(controller + 0x40), reinterpret_cast<void*>(camera + 0x180), 12); // up
+        std::memcpy(reinterpret_cast<void*>(controller + 0x50), reinterpret_cast<void*>(camera + 0x190), 12); // target
+    }
+
     SafetyHookInline ControllerHook;
     void __fastcall ControllerUpdate(uintptr_t controller, void* edx, float dt)
     {
@@ -607,16 +649,32 @@ namespace
             if (player && player->cameraValid && !player->aimHeld && MoveAction(Field<uint32_t>(player->character, ChActionId)))
                 Field<uint8_t>(camera, CamAimRig) = 0;
         }
+
+        // The camera comes down with a character on the ground. The controller goes on from its last view, which has
+        // to be the one without that
+        const auto follows = PlayerFor(Field<uintptr_t>(camera, 0x140));
+        const auto eye = &Field<float>(controller, 0x30), target = &Field<float>(controller, 0x50);
+        for (int i = 0; i < 3 && follows; i++)
+        {
+            const float shift = std::exchange(follows->viewShift[i], 0.0f);
+            eye[i] -= shift;
+            target[i] -= shift;
+        }
         ControllerHook.unsafe_thiscall(controller, dt);
-        if (!Enabled() || Field<uintptr_t>(controller, 0x1B0) != camera)
+        FreeView(controller, camera);
+        if (!follows || Field<uintptr_t>(controller, 0x1B0) != camera)
             return;
-        auto ch = Field<uintptr_t>(camera, 0x140);
-        auto p = PlayerFor(ch);
-        if (!p || !p->mouseView || Now() - p->viewFrame > 0.1 || !Field<uint8_t>(camera, CamLookMode) || Field<uint8_t>(camera, CamAimRig) || Field<uint8_t>(camera, CamLookAt))
+        const auto view = GroundMoves::CameraView(follows->character);
+        if (view.drop == 0.0f)
             return;
-        std::memcpy(reinterpret_cast<void*>(controller + 0x30), reinterpret_cast<void*>(camera + 0x170), 12); // eye
-        std::memcpy(reinterpret_cast<void*>(controller + 0x40), reinterpret_cast<void*>(camera + 0x180), 12); // up
-        std::memcpy(reinterpret_cast<void*>(controller + 0x50), reinterpret_cast<void*>(camera + 0x190), 12); // target
+        const float x = target[0] - eye[0], z = target[2] - eye[2], length = std::max(std::sqrt(x * x + z * z), 1.0f);
+        const float shift[3] = { -x / length * view.back, -view.drop, -z / length * view.back };
+        for (int i = 0; i < 3; i++)
+        {
+            follows->viewShift[i] = shift[i];
+            eye[i] += shift[i];
+            target[i] += shift[i];
+        }
     }
 }
 
@@ -638,6 +696,7 @@ export namespace Controls
         ActionButtons.SetAddress(*actionButtons.get_first<uintptr_t*>(2));
         KeyHeld = (KeyFn)injector::GetBranchDestination(keyHeld.get_first(8)).as_int();
         KeyPressed = (KeyFn)injector::GetBranchDestination(keyPressed.get_first(9)).as_int();
+        KeyDown = (KeyDownFn)injector::GetBranchDestination(uintptr_t(KeyHeld) + 0x3B).as_int();
 
         auto avoid = [](uint8_t id) -> AvoidFn
         {
@@ -662,7 +721,7 @@ export namespace Controls
         {
             auto& angle = *reinterpret_cast<float*>(regs.esp + 0x30);
             auto& mag = *reinterpret_cast<float*>(regs.esp + 0x2C);
-            OnSticks(regs.ebx, regs.esi, angle, mag);
+            OnSticks(regs.ebx, regs.esi, angle, mag, *reinterpret_cast<uint32_t*>(regs.esp + 0x34));
         });
 
         pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 24 53 56 57 8B F9 80 BF A0 02 00 00 00 0F 84");
@@ -670,6 +729,15 @@ export namespace Controls
 
         pattern = hook::pattern("55 8B EC 83 E4 F0 83 EC 74 53 56 8B F1 80 BE B1 30 00 00 00 57 0F 85");
         ControllerHook = safetyhook::create_inline(pattern.get_first(), ControllerUpdate);
+
+        // The controller picks the camera an action asked for when its priority (edi) is above the usual one's (ebx)
+        pattern = hook::pattern("3B FB 8B 8E B0 01 00 00 89 8E B4 01 00 00 76");
+        static auto ActionCameraHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+        {
+            auto follows = regs.edi ? PlayerFor(Field<uintptr_t>(regs.esi + 0xE00, 0x140)) : nullptr;
+            if (follows && GroundMoves::HitLying(follows->character))
+                regs.edi = 0;
+        });
 
         pattern = hook::pattern("8B 15 ? ? ? ? F3 0F 10 8B EC 06 00 00 F3 0F 10 83 E8 06 00 00");
         PlayerParams.SetAddress(*pattern.get_first<uintptr_t*>(2));

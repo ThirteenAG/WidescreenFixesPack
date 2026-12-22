@@ -59,6 +59,12 @@
   - One-button reload on the move: X on the pad when no X prompt is up (the keyboard's reload key already works outside the aim).
   - Quick turn: A with the stick toward the camera (keyboard: the quick turn key); the camera swings behind.
   - Dodges: while aiming, A with the stick to a side or back (keyboard: the quick turn key with a direction) plays the game's avoid actions (the dodges of the QTEs): a side roll or a jump back.
+- **RE6 movement** — Dives, slides and fighting from the ground, with the animations of your own Resident Evil 6. Needs modern controls and an installed Steam copy of Resident Evil 6; without one the option isn't shown.
+  - Dive: while aiming a gun, A with the stick in any direction (keyboard: the quick turn key with a direction). It replaces the dodges of modern controls; with the knife raised those stay.
+  - On the ground: keep the aim held to stay down. Aim, shoot, reload and switch weapons as usual, crawl with the stick, and roll with A and the stick to a side (keyboard: the quick turn key with left or right). Release the aim to get up.
+  - Slide: the left stick button (keyboard: left Ctrl) while running. Holding the aim ends it on the ground, otherwise the character gets up.
+  - Attacks do no damage during the moving part of a dive or slide; on the ground and while rolling they do. A light hit leaves the character on the ground; a grab, a rescue or a cutscene ends the move.
+  - It works in single player and local split screen and is always off online.
 - **Controller icons** — Auto, Xbox, PlayStation or Nintendo button symbols in the prompts and the action buttons; Auto and Xbox keep the game's own.
 - **Laser sight with keyboard/mouse** — Keyboard/mouse aiming shows the weapon's laser sight instead of the crosshair (the sniper scope keeps its reticle). The laser ends where the shots land and its dot shows there on walls, the ground and objects as well as on enemies, including enemies the weapon's own laser would pass through.
 - **Input change message** — Off (default) hides the message the game shows at the top left when you switch between a controller and keyboard/mouse ("Control scheme changed to controller."). The button prompts still change to the device you use.
@@ -78,11 +84,11 @@
 ## Settings
 
 The game's Options menu (at the title screen and in the pause menu) has the fix's settings: **GAME SETTINGS** gets
-Field of view, Aiming field of view, Modern controls, Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
+Field of view, Aiming field of view, Modern controls, RE6 movement (when Resident Evil 6 is installed), Laser sight with keyboard/mouse and Knife parry under the game's own rows (its Restore
 to default resets them too), and the added **PLUGINS** row lists the fix and every other loaded plugin with settings.
 Each plugin's page has its preset, its settings or a row per category that opens them, and Restore defaults for that page. The lists scroll, also with the mouse wheel, and Back returns to the row you came from. FusionFixHub and fusionfix.io change
-the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field and makes the menus respond almost instantly. Modern controls, turn with the keyboard, laser sight, turn speed while moving, aiming mouse sensitivity and knife parry remain player choices. The field of view, aiming field of view, aiming mouse sensitivity, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
-controls, turn with the keyboard, laser sight, turn speed while moving, knife parry, start on Ready, responsive menus and update check apply at once. Reopen the Plugins page after changing its language;
+the same settings; the first launch creates `scripts/ResidentEvil5.FusionFix.cfg`. **Vanilla** shows the logos; **Recommended** skips them, opens the item management screen on Ready and keeps the most detailed models at any distance; **Enhanced** also turns off the colour filter and depth of field and makes the menus respond almost instantly, and adds RE6 movement to modern controls. Modern controls, turn with the keyboard, laser sight, turn speed while moving, aiming mouse sensitivity and knife parry remain player choices. The field of view, aiming field of view, aiming mouse sensitivity, HUD aspect ratio, cutscene borders, split screen layout, controller icons, frame rate limit, cursor confinement, pause when unfocused, colour filter, level of detail, depth of field, modern
+controls, RE6 movement, turn with the keyboard, laser sight, turn speed while moving, knife parry, start on Ready, responsive menus and update check apply at once. Reopen the Plugins page after changing its language;
 window mode, intro skipping and RGB lighting apply after a restart. The window mode and update check are the player's choice.
 
 ## Known limits
@@ -97,7 +103,8 @@ window mode, intro skipping and RGB lighting apply after a restart. The window m
 - Modern controls: the camera and the legs are local. In online co-op the partner's game sees the character's actions,
   position and facing as usual; walking while aiming, reloading or switching is off online (the partner's game would
   not move the character), so these stand still there as in the original game. RE6's quick shot is not added: RE5 has
-  no unaimed shot animation. Dodges use the QTE dodge animations (side steps and a back step), not RE6's rolls.
+  no unaimed shot animation. Dodges use the QTE dodge animations (side steps and a back step);
+  RE6 movement replaces them with dives.
 - Walking while aiming uses the forward, back and strafe clips of the weapon in hand; diagonals play the nearest one,
   turned toward the real direction. There are no footstep effects for these steps.
 - Knife parry: only the Majini family's melee attacks (punches, kicks, weapon swings, shield and spear attacks, Plaga
