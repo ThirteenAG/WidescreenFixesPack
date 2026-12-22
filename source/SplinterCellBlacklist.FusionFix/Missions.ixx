@@ -1120,10 +1120,11 @@ export void InitMissions()
         pattern = hook::pattern("56 8B F1 8B 4E 38 85 C9 74 0F 6A 00 E8 ? ? ? ? 8B CE 5E E9");
         if (bAddCoopCampaignCopies)
         {
+            static uintptr_t afterActivate = reinterpret_cast<uintptr_t>(pattern.get_first(17));
             static auto ActivateCoOpsObjective = safetyhook::create_mid(pattern.get_first(10), [](SafetyHookContext& regs)
             {
                 if (CurrentGameMode == EXTRACTION && IsCoopCampaignCopy(launchedMission))
-                    regs.eip += 7;
+                    regs.eip = afterActivate;
             });
         }
 
@@ -1160,10 +1161,11 @@ export void InitMissions()
         pattern = hook::pattern("8B CF E8 ? ? ? ? 57 E8 ? ? ? ? 83 C4 04 C7 86 20 05 00 00 00 00 00 00 E8 ? ? ? ? 5F 8B CE");
         if (bCharlieOnOtherMaps)
         {
+            static uintptr_t afterRelease = reinterpret_cast<uintptr_t>(pattern.get_first(0x1F));
             static auto SpawnerDestroy = safetyhook::create_mid(pattern.get_first(0x1A), [](SafetyHookContext& regs)
             {
                 if (ExtractionOnOtherMaps::DestroyingCreatedSpawner(reinterpret_cast<uint8_t*>(regs.esi)))
-                    regs.eip += 5;
+                    regs.eip = afterRelease;
             });
         }
     }
