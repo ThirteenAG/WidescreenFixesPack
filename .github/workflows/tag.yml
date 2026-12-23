@@ -50,6 +50,7 @@ on:
         - mafia3de
         - manhunt
         - mclarpsp
+        - mc3psp
         - mp1
         - mp2
         - nfsc
@@ -151,6 +152,7 @@ env:
   mafia3de: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:Mafia3DefinitiveEdition_FusionFix /p:Configuration=Release
   manhunt: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:Manhunt_FusionFix /p:Configuration=Release
   mclarpsp: msbuild -m build/PPSSPP.WidescreenFixesPack.slnx /t:MidnightClubLARemix_PPSSPP_FusionFix /p:Configuration=Release
+  mc3psp: msbuild -m build/PPSSPP.WidescreenFixesPack.slnx /t:MidnightClub3_PPSSPP_FusionFix /p:Configuration=Release
   mp1: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:MaxPayne\\MaxPayne_FusionFix /p:Configuration=Release
   mp2: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:MaxPayne\\MaxPayne2_FusionFix /p:Configuration=Release
   nfsc: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:NeedForSpeed\\NFSCarbon_FusionFix /p:Configuration=Release

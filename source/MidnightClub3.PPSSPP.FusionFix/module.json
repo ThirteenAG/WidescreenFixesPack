@@ -1,0 +1,43 @@
+{
+  "includes": [".."],
+  "sources": [
+    "main.cpp",
+    "Hud.cpp",
+    "Frame.cpp",
+    "Movie.cpp",
+    "Camera.cpp",
+    "Intro.cpp",
+    "NativeMenu.cpp",
+    "../../external/injector/include/psp/injector.c",
+    "../../external/injector/include/psp/log.c",
+    "../../external/injector/include/psp/patterns.c",
+    "../../external/injector/include/psp/rini.c",
+    "../../external/injector/include/psp/inireader.c",
+    "../../external/injector/include/psp/gvm.c",
+    "../../external/injector/include/psp/mips.c",
+    "../../external/injector/include/psp/memalloc.c"
+  ],
+  "output": "../../data/MidnightClub3.PPSSPP.FusionFix/memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/MidnightClub3.PPSSPP.FusionFix.prx",
+  "exports": "exports.exp",
+  "startup": "module_start",
+  "defines": [
+    "PSP_HOOK_RAM_END=0x0DD00000",
+    "PSP_GAME_ABI_COMPAT",
+    "PSP_CALLBACK_MODULE_GP"
+  ],
+  "libraries": [
+    "-lpspgu",
+    "-lpspge",
+    "-lpsppower",
+    "-lpspsystemctrl_user",
+    "-lpsputility",
+    "-lm"
+  ],
+  "cxx_flags": [
+    "-std=gnu++17",
+    "-fno-exceptions",
+    "-fno-rtti",
+    "-fno-strict-aliasing",
+    "-fno-threadsafe-statics"
+  ]
+}

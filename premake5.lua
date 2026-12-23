@@ -1280,6 +1280,15 @@ project "MidnightClubLARemix.PPSSPP.FusionFix"
    setbuildpaths_psp("PPSSPP_DIR", "PPSSPPWindows64.exe", "memstick/PSP/PLUGINS/MidnightClubLARemix.PPSSPP.FusionFix/", "%{wks.location}/../external/pspsdk/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "MidnightClubLARemix.PPSSPP.FusionFix", "MCLARemix")
    writemakefile_psp("MidnightClubLARemix.PPSSPP.FusionFix")
 
+project "MidnightClub3.PPSSPP.FusionFix"
+   files { "source/%{prj.name}/settings.json", "text/MidnightClub3/*.json" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/MidnightClub3/en.json') }
+   kind "Makefile"
+   add_pspsdk()
+   targetextension ".prx"
+   setbuildpaths_psp("PPSSPP_DIR", "PPSSPPWindows64.exe", "memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/", "%{wks.location}/../external/pspsdk/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "MidnightClub3.PPSSPP.FusionFix", "MidnightClub3")
+   writemakefile_psp("MidnightClub3.PPSSPP.FusionFix")
+
 project "SplinterCellEssentials.PPSSPP.FusionFix"
    files { "source/%{prj.name}/settings.json", "text/SCEssentials/*.json" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/SCEssentials/en.json') }

@@ -79,7 +79,7 @@ try {
     Assert ($ui.Grid.Items[0].Chosen) 'Bulk selection did not update the bound release model.'
     $ui.Categories.SelectedIndex=1
     Assert ($ui.State.Selected.Count -eq $psp.Tags.Count) 'Selections did not persist across filters.'
-    $ui.Categories.SelectedIndex=0; $ui.Search.Text='Midnight'
+    $ui.Categories.SelectedIndex=0; $ui.Search.Text='LA Remix'
     Assert ($ui.Grid.Items.Count -eq 1 -and $ui.Grid.Items[0].tag -eq 'mclarpsp') 'Search failed.'
     Assert ($ui.Detail.Text -match 'MidnightClubLARemix.PPSSPP.FusionFix') 'Highlighted package details missing.'
     $ui.ClearShown.RaiseEvent((New-Object Windows.RoutedEventArgs([Windows.Controls.Primitives.ButtonBase]::ClickEvent)))

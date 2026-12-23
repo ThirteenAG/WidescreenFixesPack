@@ -511,6 +511,15 @@ jobs:
         release_name: 'Midnight Club: LA Remix Fusion Fix [PPSSPP]'
         artifacts: data/Archives/MidnightClubLARemix.PPSSPP.FusionFix.zip
 
+    - name: Midnight Club 3 DUB Edition Fusion Fix [PPSSPP]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: mc3psp
+        release_name: 'Midnight Club 3: DUB Edition Fusion Fix [PPSSPP]'
+        artifacts: data/Archives/MidnightClub3.PPSSPP.FusionFix.zip
+
     - name: Deer Avenger 4 Fusion Fix
       uses: ./.github/workflows/release_tag
       with:

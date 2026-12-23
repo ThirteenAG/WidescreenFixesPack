@@ -509,6 +509,18 @@
       "unmanagedAssets": []
     },
     {
+      "tag": "mc3psp",
+      "name": "Midnight Club 3: DUB Edition Fusion Fix [PPSSPP]",
+      "packages": [
+        "MidnightClub3.PPSSPP.FusionFix"
+      ],
+      "platforms": [
+        "PPSSPP"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
       "tag": "nfsc",
       "name": "Need For Speed Carbon Fusion Fix",
       "packages": [

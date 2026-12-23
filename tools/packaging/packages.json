@@ -1321,6 +1321,24 @@
       "dependencies": []
     },
     {
+      "id": "MidnightClub3.PPSSPP.FusionFix",
+      "producers": [
+        {
+          "project": "MidnightClub3.PPSSPP.FusionFix",
+          "solution": "PPSSPP",
+          "source": "data/MidnightClub3.PPSSPP.FusionFix/memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/MidnightClub3.PPSSPP.FusionFix.prx",
+          "destination": "memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/MidnightClub3.PPSSPP.FusionFix.prx"
+        }
+      ],
+      "files": [
+        {
+          "source": "data/MidnightClub3.PPSSPP.FusionFix/memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/plugin.ini",
+          "destination": "memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/plugin.ini"
+        }
+      ],
+      "dependencies": []
+    },
+    {
       "id": "NFSCarbon.FusionFix",
       "producers": [
         {
