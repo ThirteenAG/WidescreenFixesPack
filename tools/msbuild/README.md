@@ -5,6 +5,12 @@ projects that compile SafetyHook, MinHook, Zydis, Hooking.Patterns, and
 FunctionHookMinHook once per architecture in `build/obj/shared`.
 Plugins link the loose objects directly. No static library or PCH is created.
 
+`includes/stdafx.h` is compiled there as a header unit as well (`stdafx.header.ifc` and
+`.obj`). Every `#include` of it in a Release `.ixx` or `.cpp` uses that result, so
+the Windows SDK, the standard library and the hooking headers are read once per
+architecture. Functions the header defines at namespace scope have to be `inline`,
+not `static`.
+
 All native Release builds use shared objects, including local builds and manual
 release workflows. Debug compilation and PS2/PSP compilation retain their
 existing behavior. The Debug utility project is a no-op.

@@ -51,7 +51,7 @@ namespace WindowedModeWrapper
     }
 
     // Per-monitor DPI awareness, so Windows doesn't scale the game's picture (system awareness before Windows 10 1703)
-    static void EnableDpiAwareness()
+    inline void EnableDpiAwareness()
     {
         const auto perMonitorV2 = reinterpret_cast<HANDLE>(-4); // DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
         if (auto process = detail::User32<BOOL(WINAPI*)(HANDLE)>("SetProcessDpiAwarenessContext"); process && process(perMonitorV2))
@@ -63,7 +63,7 @@ namespace WindowedModeWrapper
     }
 
     // AdjustWindowRectEx at the DPI of the game's window (or the system's), where Windows has it
-    static BOOL AdjustFrame(LPRECT rect, DWORD style, BOOL menu, DWORD exStyle)
+    inline BOOL AdjustFrame(LPRECT rect, DWORD style, BOOL menu, DWORD exStyle)
     {
         const auto adjustForDpi = detail::User32<BOOL(WINAPI*)(LPRECT, DWORD, BOOL, DWORD, UINT)>("AdjustWindowRectExForDpi");
         if (adjustForDpi)
@@ -72,7 +72,7 @@ namespace WindowedModeWrapper
     }
 
     // The monitor the game's window is on, else the primary one, else the screen size Windows reports
-    static MONITORINFOEX WindowMonitor()
+    inline MONITORINFOEX WindowMonitor()
     {
         MONITORINFOEX info{};
         info.cbSize = sizeof(info);
@@ -176,7 +176,7 @@ namespace WindowedModeWrapper
     }
 
     // Where the game's window is created and how big
-    static std::tuple<int, int, int, int> beforeCreateWindow(int nWidth, int nHeight)
+    inline std::tuple<int, int, int, int> beforeCreateWindow(int nWidth, int nHeight)
     {
         EnableDpiAwareness();
         const auto place = detail::Centered(nWidth, nHeight);
@@ -189,7 +189,7 @@ namespace WindowedModeWrapper
     }
 
     // Gives the game's window the mode's style; a framed window gets the size that makes its client area the one asked for
-    static void afterCreateWindow()
+    inline void afterCreateWindow()
     {
         const LONG style = detail::ModeStyle(GetWindowLong(GameHWND, GWL_STYLE));
         SetWindowLong(GameHWND, GWL_STYLE, style);
@@ -273,45 +273,45 @@ namespace WindowedModeWrapper
         }
     }
 
-    static BOOL WINAPI AdjustWindowRect_Hook(LPRECT clientRect, DWORD /*style*/, BOOL menu)
+    inline BOOL WINAPI AdjustWindowRect_Hook(LPRECT clientRect, DWORD /*style*/, BOOL menu)
     {
         return detail::AdjustRect(clientRect, menu, 0);
     }
 
-    static BOOL WINAPI AdjustWindowRectEx_Hook(LPRECT clientRect, DWORD /*style*/, BOOL menu, DWORD exStyle)
+    inline BOOL WINAPI AdjustWindowRectEx_Hook(LPRECT clientRect, DWORD /*style*/, BOOL menu, DWORD exStyle)
     {
         return detail::AdjustRect(clientRect, menu, exStyle);
     }
 
     // Moves the game's window to the middle of its monitor at the given client size (scaled or stretched as chosen)
-    static BOOL WINAPI CenterWindowPosition(int clientWidth, int clientHeight)
+    inline BOOL WINAPI CenterWindowPosition(int clientWidth, int clientHeight)
     {
         const auto place = detail::Centered(clientWidth, clientHeight);
         return SetWindowPos(GameHWND, nullptr, place.x, place.y, place.width, place.height, SWP_NOZORDER | SWP_FRAMECHANGED);
     }
 
-    static HWND WINAPI CreateWindowExA_Hook(DWORD dwExStyle, LPCSTR lpClassName, LPCSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam)
+    inline HWND WINAPI CreateWindowExA_Hook(DWORD dwExStyle, LPCSTR lpClassName, LPCSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam)
     {
         return detail::CreateWindowIn<char>(CreateWindowExA, dwExStyle, lpClassName, lpWindowName, dwStyle, X, Y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
     }
 
-    static HWND WINAPI CreateWindowExW_Hook(DWORD dwExStyle, LPCWSTR lpClassName, LPCWSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam)
+    inline HWND WINAPI CreateWindowExW_Hook(DWORD dwExStyle, LPCWSTR lpClassName, LPCWSTR lpWindowName, DWORD dwStyle, int X, int Y, int nWidth, int nHeight, HWND hWndParent, HMENU hMenu, HINSTANCE hInstance, LPVOID lpParam)
     {
         return detail::CreateWindowIn<wchar_t>(CreateWindowExW, dwExStyle, lpClassName, lpWindowName, dwStyle, X, Y, nWidth, nHeight, hWndParent, hMenu, hInstance, lpParam);
     }
 
-    static LONG WINAPI SetWindowLongA_Hook(HWND hWnd, int nIndex, LONG dwNewLong)
+    inline LONG WINAPI SetWindowLongA_Hook(HWND hWnd, int nIndex, LONG dwNewLong)
     {
         return detail::SetStyle(SetWindowLongA, hWnd, nIndex, dwNewLong);
     }
 
-    static LONG WINAPI SetWindowLongW_Hook(HWND hWnd, int nIndex, LONG dwNewLong)
+    inline LONG WINAPI SetWindowLongW_Hook(HWND hWnd, int nIndex, LONG dwNewLong)
     {
         return detail::SetStyle(SetWindowLongW, hWnd, nIndex, dwNewLong);
     }
 
     // Borderless: whatever the game sets, the window stays in its style in the middle of its monitor
-    static BOOL WINAPI SetWindowPos_Hook(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags)
+    inline BOOL WINAPI SetWindowPos_Hook(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int cx, int cy, UINT uFlags)
     {
         const BOOL result = SetWindowPos(hWnd, hWndInsertAfter, X, Y, cx, cy, uFlags);
         if (hWnd != GameHWND || !bBorderlessWindowed)
@@ -321,7 +321,7 @@ namespace WindowedModeWrapper
         return TRUE;
     }
 
-    static BOOL WINAPI MoveWindow_Hook(HWND hWnd, int X, int Y, int nWidth, int nHeight, BOOL bRepaint)
+    inline BOOL WINAPI MoveWindow_Hook(HWND hWnd, int X, int Y, int nWidth, int nHeight, BOOL bRepaint)
     {
         const BOOL result = MoveWindow(hWnd, X, Y, nWidth, nHeight, bRepaint);
         if (bBorderlessWindowed && hWnd == GameHWND)
@@ -330,7 +330,7 @@ namespace WindowedModeWrapper
     }
 
     // Windowed: the game hiding the cursor doesn't hide it over the caption and borders, so the window can be moved
-    static int WINAPI ShowCursor_Hook(BOOL bShow)
+    inline int WINAPI ShowCursor_Hook(BOOL bShow)
     {
         if (bBorderlessWindowed || !GameHWND || bShow)
             return ShowCursor(bShow);

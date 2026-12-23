@@ -1253,8 +1253,8 @@ private:
 
 namespace AffinityChanges
 {
-    static inline DWORD_PTR gameThreadAffinity = 0;
-    static inline bool Init()
+    inline DWORD_PTR gameThreadAffinity = 0;
+    inline bool Init()
     {
         DWORD_PTR processAffinity, systemAffinity;
         if (!GetProcessAffinityMask(GetCurrentProcess(), &processAffinity, &systemAffinity))
@@ -1274,7 +1274,7 @@ namespace AffinityChanges
         return true;
     }
 
-    static inline HANDLE WINAPI CreateThread_GameThread(LPSECURITY_ATTRIBUTES lpThreadAttributes, SIZE_T dwStackSize, LPTHREAD_START_ROUTINE lpStartAddress,
+    inline HANDLE WINAPI CreateThread_GameThread(LPSECURITY_ATTRIBUTES lpThreadAttributes, SIZE_T dwStackSize, LPTHREAD_START_ROUTINE lpStartAddress,
         PVOID lpParameter, DWORD dwCreationFlags, LPDWORD lpThreadId)
     {
         HANDLE hThread = CreateThread(lpThreadAttributes, dwStackSize, lpStartAddress, lpParameter, dwCreationFlags | CREATE_SUSPENDED, lpThreadId);

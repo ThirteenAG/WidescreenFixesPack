@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup Condition="'$(WFPSharedDependencyProducer)'=='true'">
-    <BuildDependsOn>PrepareForBuild;ClCompile</BuildDependsOn>
+    <BuildDependsOn>PrepareForBuild;ClCompile;WFPCompileHeaderUnit</BuildDependsOn>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(WFPSharedDependencyProducer)'=='true'">
     <ClCompile>
@@ -20,6 +20,28 @@
       <AdditionalOptions>/Zc:__cplusplus /utf-8 %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
   </ItemDefinitionGroup>
+  <!-- Its options have to match the plugins' own: architecture, runtime, language version and the macros the header reads. -->
+  <Target Name="WFPHeaderUnitInputs" Condition="'$(WFPSharedDependencyProducer)'=='true'">
+    <ItemGroup>
+      <_WFPHeaderUnitDirectory Include="external\injector\minhook\include;external\injector\utility;external\injector\safetyhook\include;external\injector\zydis;external\hooking;external\injector\include;external\inireader;external\spdlog\include;external\modutils;external\FusionFixUtils;includes;source;includes\LED;external\minidx9\Include" />
+      <_WFPHeaderUnitInput Include="$(MSBuildThisFileFullPath);$(ProjectDir)..\includes\*.h;$(ProjectDir)..\includes\*.hpp;$(ProjectDir)..\external\hooking\*.h;$(ProjectDir)..\external\inireader\**\*.h;$(ProjectDir)..\external\modutils\**\*.h*;$(ProjectDir)..\external\injector\include\**\*.h*;$(ProjectDir)..\external\injector\safetyhook\include\**\*.hpp;$(ProjectDir)..\external\injector\utility\*.hpp;$(ProjectDir)..\external\injector\zydis\*.h;$(ProjectDir)..\external\spdlog\include\**\*.h" />
+    </ItemGroup>
+  </Target>
+  <Target Name="WFPCompileHeaderUnit" Condition="'$(WFPSharedDependencyProducer)'=='true'" DependsOnTargets="WFPHeaderUnitInputs"
+          Inputs="@(_WFPHeaderUnitInput)" Outputs="$(WFPHeaderUnit).ifc;$(WFPHeaderUnit).obj">
+    <WriteLinesToFile File="$(WFPHeaderUnit).rsp" Overwrite="true"
+      Lines="@(_WFPHeaderUnitDirectory->'/I&quot;$(ProjectDir)..\%(Identity)&quot;');/c /nologo /std:c++latest /Zc:__cplusplus /utf-8 /W3 /wd5260 /Z7 /Ox /Oi /GF /Gy /EHsc /MT /fp:precise /DNDEBUG /D_WINDLL /D_UNICODE /DUNICODE;/exportHeader /headerName:angle stdafx.h;/ifcOutput &quot;$(WFPHeaderUnit).ifc&quot; /Fo&quot;$(WFPHeaderUnit).obj&quot;" />
+    <Exec Command="cl.exe @&quot;$(WFPHeaderUnit).rsp&quot;" />
+  </Target>
+  <!-- After the module scan: given the mapping, the scan would look for a project that builds the header. -->
+  <Target Name="WFPUseHeaderUnit" AfterTargets="SetModuleDependencies"
+          Condition="'$(WFPHeaderUnit)'!='' and '$(WFPSharedDependencyProducer)'!='true'">
+    <ItemGroup>
+      <ClCompile Condition="'%(Extension)'=='.ixx' or '%(Extension)'=='.cpp'">
+        <AdditionalOptions>/headerUnit:angle "stdafx.h=$(WFPHeaderUnit).ifc" /translateInclude %(AdditionalOptions)</AdditionalOptions>
+      </ClCompile>
+    </ItemGroup>
+  </Target>
   <!-- Add after references have built, including on the first clean build.
        Object items are inputs to the native linker and its incremental tracking. -->
   <Target Name="WFPAddSharedDependencyObjects" AfterTargets="ResolveProjectReferences" BeforeTargets="Link"

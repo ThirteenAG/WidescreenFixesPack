@@ -30,6 +30,11 @@ local function addObjects(patterns, list)
 end
 addObjects(sources, objects)
 
+-- includes/stdafx.h, compiled once per architecture as a header unit: the sources' includes of it use the result instead
+-- of reading the Windows SDK, the standard library and the hooking headers again
+local headerUnit = "$(ProjectDir)obj\\shared\\$(Platform)\\$(Configuration)\\stdafx.header"
+table.insert(objects, headerUnit .. ".obj")
+
 for wks in premake.global.eachWorkspace() do
    local platform = ({ Win32 = "Win32", Win64 = "x64", Dolphin = "x64" })[wks.name:match("^(.-)%.")]
    if platform == "Win32" or platform == "x64" then
@@ -70,6 +75,7 @@ premake.override(premake.vstudio.vc2010.elements, "project", function(base, prj)
    if settings then
       table.insert(elements, function()
          premake.push('<PropertyGroup Condition="\'$(Configuration)\'==\'Release\'">')
+         premake.w('<WFPHeaderUnit>%s</WFPHeaderUnit>', headerUnit)
          if settings.producer then
             premake.w('<WFPSharedDependencyProducer>true</WFPSharedDependencyProducer>')
          else
