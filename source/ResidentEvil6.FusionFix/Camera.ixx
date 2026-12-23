@@ -19,6 +19,9 @@ import ComVars;
 //   The factor is applied to the FOV of the camera's state, before the game blends it: the states of the player's
 //   camera (uCameraQFPS) and the cameras of the controller (uCameraCtrl) change over the time the game's camera data
 //   gives, and the scaled FOV changes with them.
+// - Dashing has its own, wider view. The factor widens the normal view, and the dash adds the game's own difference of
+//   the tangents to it, so a wide view doesn't grow further than the original does. Below 1.0 the difference is scaled
+//   too, which keeps the original's proportion.
 
 namespace
 {
@@ -39,18 +42,48 @@ namespace
         bool agentReady;
     };
 
+    // uCameraQFPS: the rigs of its states, each with three poses (looking up, ahead and down), and the vertical look
+    constexpr uint32_t QFPSLookBlend = 0x290; // -1 down, 1 up
+    constexpr uint32_t QFPSNormalRig = 0x3B0;
+    constexpr uint32_t RigFOV[] = { 0x44, 0x84, 0xC4 };
+    constexpr int32_t StateDash = 1;
+
+    constexpr float Radians = 3.14159265358979323846f / 180.0f;
+
     float GetViewAspect()
     {
         return IsSplitScreenActive() ? (float)SplitScreen::GetCurrentResX() / (float)SplitScreen::GetCurrentResY() : GetAspectRatio();
     }
 
-    // A vertical FOV in degrees, widened by the factor up to 150 degrees across
+    float HalfTangent(float fov)
+    {
+        return std::tan(fov * Radians * 0.5f);
+    }
+
+    // A vertical FOV in degrees from the wanted tangent, up to 150 degrees across; the game's own FOV may be wider
+    float LimitFOV(float tangent, float fov)
+    {
+        const float limit = std::tan(150.0f * Radians * 0.5f) / GetViewAspect();
+        return 2.0f * std::atan(std::min(tangent, std::max(HalfTangent(fov), limit))) / Radians;
+    }
+
     float ScaleFOV(float fov)
     {
-        constexpr float radians = 3.14159265358979323846f / 180.0f;
-        const float limit = std::tan(150.0f * radians * 0.5f) / GetViewAspect();
-        const float tangent = std::tan(fov * radians * 0.5f);
-        return 2.0f * std::atan(std::min(tangent * *pFOVFactor, std::max(tangent, limit))) / radians;
+        return LimitFOV(HalfTangent(fov) * *pFOVFactor, fov);
+    }
+
+    // The FOV the camera's normal state has at the current look up or down
+    float GetNormalFOV(uintptr_t camera)
+    {
+        auto pose = [&](int index) { return *(float*)(camera + QFPSNormalRig + RigFOV[index]); };
+        const float look = *(float*)(camera + QFPSLookBlend);
+        return std::lerp(pose(1), look > 0.0f ? pose(0) : pose(2), std::min(std::abs(look), 1.0f));
+    }
+
+    float ScaleDashFOV(uintptr_t camera, float fov)
+    {
+        const float normal = HalfTangent(GetNormalFOV(camera));
+        return LimitFOV(normal * *pFOVFactor + (HalfTangent(fov) - normal) * std::min(*pFOVFactor, 1.0f), fov);
     }
 
     SafetyHookInline shSetPerspective = {};
@@ -86,7 +119,7 @@ public:
             auto pattern = hook::pattern("E8 ? ? ? ? 80 7D 10 00 74 23");
             shSetPerspective = safetyhook::create_inline(injector::GetBranchDestination(pattern.get_first()).as_int(), SetPerspective);
 
-            // uCameraQFPS: the view of the current state (edi, FOV +0x34) before it is blended with the previous one
+            // uCameraQFPS (esi): the view of the current state (edi, FOV +0x34) before it is blended with the previous one
             pattern = hook::pattern("8B 44 24 48 F3 0F 10 45 14 8B 53 0C 83 C4 10");
             static auto PlayerCameraHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
@@ -96,7 +129,7 @@ public:
                 if (data->cameraState > 1 || data->agentReady)
                     return;
                 float& fov = *(float*)(regs.edi + 0x34);
-                fov = ScaleFOV(fov);
+                fov = data->cameraState == StateDash ? ScaleDashFOV(regs.esi, fov) : ScaleFOV(fov);
             });
 
             // uCameraCtrl (esi): the active camera (eax) was copied, its FOV to +0xC0, before the controller blends it

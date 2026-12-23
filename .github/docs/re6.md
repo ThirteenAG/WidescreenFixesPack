@@ -29,7 +29,7 @@
 The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows the full help of a setting), in FusionFixHub and on fusionfix.io. Each list scrolls through the Options list's rows as you move past the first or last one, wrapping at its ends, and categories open their own list.
 
 - **HUD aspect ratio** — Auto (default) puts the HUD at the screen's edges; a ratio such as 16:9 or 21:9 keeps it in a centred box of that shape. Applies at once.
-- **Field of view** — Multiplier for the normal and vehicle gameplay cameras, also under Options › Camera; scripted, weapon and cinematic cameras keep their framing.
+- **Field of view** — Multiplier for the normal and vehicle gameplay cameras, also under Options › Camera; scripted, weapon and cinematic cameras keep their framing. Dashing adds only the game's own widening to it, so the view doesn't spread too far at high values.
 - **Cutscene borders** — Off, Letterbox (the original bars), Pillarbox (16:9 with side bars on wider screens) or Both (default). The Prelude opening credits always use Both so the names stay visible.
 - **Video framing** — Original centres videos in a 16:9 frame. On wider screens, Fill (default) enlarges the two letterboxed story videos to fit without stretching them. The Prelude opening credits are a real-time cutscene and keep their original framing.
 - **Frame rate limit** — What the game's VARIABLE frame rate option is capped at: 120 FPS (default), Unlimited, the refresh rate or a number. Applies at once.
