@@ -18,19 +18,21 @@ namespace mc3 {
 namespace {
 uintptr_t context;          // GE context: +8 command cursor, +12 vertex top (grows downward)
 uintptr_t currentViewport;  // address of the engine's current-viewport pointer
-SafetyMipsInline viewportHook, spriteHook, glyphHook, rectHook, movieHook, flashGlyphHook, pageHook, videoHook, promptHook, frameHook;
+SafetyMipsInline viewportHook, spriteHook, glyphHook, rectHook, movieHook, shapeHook, flashGlyphHook, pageHook, videoHook, promptHook, frameHook;
 SafetyMipsMid elementHooks[maxHudElementHooks];
 injector::hook_back<uint32_t(uintptr_t)> applyViewport;
 injector::hook_back<uint32_t(int, int, int, int, int, int, int, int, unsigned, int, int, int)> sprite;
 injector::hook_back<uint32_t(uintptr_t, uintptr_t, uintptr_t, int, unsigned)> glyphs;
 injector::hook_back<uint32_t(int, int, int, int, unsigned, int)> rect;
 injector::hook_back<uint32_t(uintptr_t, int)> movie;
+injector::hook_back<void(uintptr_t, uintptr_t)> shape;
 injector::hook_back<uint32_t(uintptr_t, int, int, int, float)> flashGlyph;
 injector::hook_back<uint32_t(uintptr_t)> page;
 injector::hook_back<uint32_t(unsigned)> video;
 injector::hook_back<void(uintptr_t)> prompt;
 injector::hook_back<void()> endFrame;
 bool videoFrame;
+float stageWidth, stageHeight; // of the Flash movie being drawn
 
 // The engine's GE OFFSET places screen pixel 0 at 2048-240 / 2048-136.
 constexpr float originX = 1808.0f, originY = 1912.0f;
@@ -164,12 +166,67 @@ void ClearOutside(int bars) {
 
 // Loading screens draw no 3D scene and no full-screen clear: the area beside
 // the centered layout would keep the last 3D frame.
+bool HasScene() {
+    return sceDisplayGetVcount() - sceneVcount <= 4;
+}
 void ClearWithoutScene() {
-    if (sceDisplayGetVcount() - sceneVcount > 4) ClearOutside(3);
+    if (!HasScene()) ClearOutside(3);
+}
+
+// Bounds of a Flash shape on its stage. The shape is a list of 16-bit
+// commands: 1 line, 2 strip, 3 pen, 4 fill, 5 line style, 0 end.
+struct Bounds { float left = 1e9f, top = 1e9f, right = -1e9f, bottom = -1e9f; bool textured = false; };
+Bounds ShapeBounds(uintptr_t object, uintptr_t state) {
+    Bounds b;
+    const auto matrix = &at<float>(state + 24);
+    auto command = at<const int16_t*>(object + 16);
+    while (const auto code = uint16_t(*command++)) {
+        if (code == 1 || code == 2) {
+            for (int count = *command++; count > 0; --count, command += 2) {
+                constexpr float twip = 1.0f / 20.0f;
+                const float u = command[0] * twip, v = command[1] * twip;
+                const float x = u * matrix[0] + v * matrix[2] + matrix[4];
+                const float y = u * matrix[1] + v * matrix[3] + matrix[5];
+                b.left = std::fmin(b.left, x); b.right = std::fmax(b.right, x);
+                b.top = std::fmin(b.top, y); b.bottom = std::fmax(b.bottom, y);
+            }
+        } else if (code == 3) command += 2;
+        else if (code == 4) {
+            // Fill styles are 40 bytes each, the bitmap is at +32.
+            if (const int style = *command++) b.textured |= at<uintptr_t>(at<uintptr_t>(object + 8) + 40 * (style - 1) + 32) != 0;
+        } else if (code == 5) ++command;
+    }
+    return b;
+}
+
+// Plain and gradient fills drawn over the whole stage in front of the 3D scene cover the whole
+// screen, everything else keeps the centred layout.
+void Shape(uintptr_t object, uintptr_t state) {
+    if (screen.active && stageWidth > 0.0f && HasScene()) {
+        const auto bounds = ShapeBounds(object, state);
+        const bool shade = !bounds.textured;
+        const bool wide = shade && bounds.left <= 1.0f && bounds.right >= stageWidth - 1.0f;
+        const bool tall = shade && bounds.top <= 1.0f && bounds.bottom >= stageHeight - 1.0f;
+        const auto centred = screen;
+        auto full = centred;
+        if (wide) { full.ax = 1.0f; full.bx = 0.0f; }
+        if (tall) { full.ay = 1.0f; full.by = 0.0f; }
+        if (full.ax != centred.ax || full.ay != centred.ay) {
+            SetTransform(full);
+            shape.fun(object, state);
+            SetTransform(centred);
+            return;
+        }
+    }
+    shape.fun(object, state);
 }
 
 // Flash menus, loading screens and overlays keep their proportions, centred.
 uint32_t Movie(uintptr_t object, int flag) {
+    const auto player = at<uintptr_t>(object + 4);
+    const auto stage = player ? at<uintptr_t>(player + 4) : 0;
+    stageWidth = stage ? at<float>(stage + 28) : 0.0f;
+    stageHeight = stage ? at<float>(stage + 36) : 0.0f;
     if (screen.active) return movie.fun(object, flag);
     RefreshAspect();
     ClearWithoutScene();
@@ -284,6 +341,7 @@ void InstallHud() {
     const auto spriteSite = pattern.get_first("0C 00 A2 8F 00 00 AC 8F FF 00 43 30", 0);
     const auto glyphSite = pattern.get_first("00 00 8F C4 00 49 07 00 80 50 07 00 04 00 8C C4", 0);
     const auto movieSite = pattern.get_first("D0 FF BD 27 0C 00 B1 AF FF 00 B1 30 04 00 85 8C", 0);
+    const auto shapeSite = pattern.get_first("E0 FF BD 27 08 00 B2 AF 10 00 92 8C 18 00 A6 24 00 00 CC C4", 0);
     const auto flashGlyphSite = pattern.get_first("C0 FF BD 27 1C 00 B0 AF 25 80 80 00 20 00 B1 AF 25 88 A0 00 0C 00 04 8E", 0);
     const auto pageSite = pattern.get_first("F0 FF BD 27 44 00 85 8C 00 00 BF AF 01 00 A6 30 0B 00 C0 10 00 02 A5 30", 0);
     const auto videoSite = pattern.get_first("E0 FF BD 27 ?? ?? 05 3C 10 00 B0 AF ?? ?? B0 24 08 00 05 8E 00 CC 06 3C 00 00 A6 AC", 0);
@@ -304,6 +362,8 @@ void InstallHud() {
     rect.fun = rectHook.original<decltype(rect.fun)>();
     movieHook = safetymips::create_inline(movieSite, Movie);
     movie.fun = movieHook.original<decltype(movie.fun)>();
+    shapeHook = safetymips::create_inline(shapeSite, Shape);
+    shape.fun = shapeHook.original<decltype(shape.fun)>();
     flashGlyphHook = safetymips::create_inline(flashGlyphSite, FlashGlyph);
     flashGlyph.fun = flashGlyphHook.original<decltype(flashGlyph.fun)>();
     pageHook = safetymips::create_inline(pageSite, Page);
