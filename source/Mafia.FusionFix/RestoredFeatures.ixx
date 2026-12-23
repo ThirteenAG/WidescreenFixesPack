@@ -85,6 +85,38 @@ namespace RestoredFeatures
         });
     }
 
+    // Bullet marks and other projected decals are reused. One that needs more indices than before takes a new index block
+    // without returning the old one. On exit 1.1/1.2 clear the owner of every block still allocated, and the owner of a
+    // lost one is long freed: the game crashed or damaged its heap.
+    export void InitProjectorIndices()
+    {
+        struct IndexBlock
+        {
+            void* manager;
+            void* buffer;
+            uint32_t offset;
+        };
+
+        static bool(__thiscall* FreeIndices)(void* manager, uint32_t offset);
+        auto release = find_module_pattern(GetLS3DF(),
+            "83 EC 10 53 55 8B E9 8B 55 2C 8B 4D 24 56 33 C0 85 D2 57 7E",
+            "83 EC 14 55 8B E9 8B 55 20 8B 02 3B C2 56 57 74"); // 1.0
+        FreeIndices = reinterpret_cast<decltype(FreeIndices)>(release.get_first());
+
+        static constexpr auto FreePrevious = [](SafetyHookContext& regs)
+        {
+            auto& block = *reinterpret_cast<IndexBlock*>(regs.esi);
+            if (block.manager)
+                FreeIndices(block.manager, block.offset);
+            block = {};
+        };
+
+        auto pattern = find_module_pattern(GetLS3DF(), "56 8D 04 40 50 6A 10 B9 ? ? ? ? E8 ? ? ? ? 84 C0 75 ? 89");
+        static auto decalHook = safetyhook::create_mid(pattern.get_first(), FreePrevious);
+        pattern = find_module_pattern(GetLS3DF(), "56 8D 14 40 52 6A 10 B9 ? ? ? ? 89 85");
+        static auto lightHook = safetyhook::create_mid(pattern.get_first(), FreePrevious);
+    }
+
     export void InitProjectorOpacity()
     {
         if (!FixSettings().Bool("GRAPHICS.RestoreCarScratches"))

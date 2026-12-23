@@ -32,6 +32,7 @@
 - **Mission Script Timing** - above 60 FPS, mission scripts keep the speed they have at 60 FPS, so timed events such as the Free Ride Extreme sea monster and bombs no longer run faster at high frame rates
 - **Refresh Rates Above 255 Hz** - fullscreen uses the full refresh rate chosen in Setup (for example 280 or 360 Hz) instead of a wrong low one
 - **Display Changes** - no crash when the screen mode changes while another program takes over the screen, for example during a display mode switch or a graphics setting change
+- **Closing the Game** - no crash when quitting after a shootout; bullet marks no longer lose graphics memory each time they are reused
 
 ---
 

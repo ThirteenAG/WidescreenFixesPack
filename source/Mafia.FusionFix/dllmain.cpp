@@ -33,6 +33,7 @@ void InitLS3DF()
     WindowedModeWrapper::EnableDpiAwareness();
     InitDevicePointer();
     InitSceneViewports();
+    RestoredFeatures::InitProjectorIndices();
     RestoredFeatures::InitProjectorOpacity();
     InitWindowMode();
     InitShadowZBias();
