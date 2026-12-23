@@ -5,6 +5,9 @@ inputs:
   packages:
     description: "Selected package IDs, or empty to use the build plan"
     required: false
+  part:
+    description: "One machine's part of a build of everything, e.g. 2/5, or empty"
+    required: false
   project:
     description: "MSBuild commands to run (or empty to build everything)"
     required: false
@@ -41,6 +44,7 @@ runs:
         GH_TOKEN: ${{ github.token }}
         WFP_PROJECT_COMMANDS: ${{ inputs.project }}
         WFP_PACKAGES: ${{ inputs.packages }}
+        WFP_PART: ${{ inputs.part }}
         WFP_PACKAGING_MODE: ${{ inputs.packaging_mode }}
         WFP_SIGNING_PROFILE: ${{ inputs.signing_profile }}
         WFP_CRASH_DUMPS: ${{ inputs.crash_dumps }}

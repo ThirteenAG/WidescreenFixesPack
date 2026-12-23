@@ -80,6 +80,11 @@ try {
     }
     $farcry = $manifest.packages | Where-Object { $_.id -eq 'FarCry.FusionFix' }
     Assert ($farcry.producers.Count -eq 2) 'FarCry must require both architectures.'
+    $parts = @(1..5 | ForEach-Object { ,@(Select-PackagePart $manifest "$_/5" $root) })
+    $built = @($parts | ForEach-Object { $_.id })
+    Assert ($built.Count -eq $manifest.packages.Count -and -not (Compare-Object $built $manifest.packages.id)) 'The parts of a build must have every package once.'
+    foreach ($part in $parts[0..3]) { Assert (-not @($part.producers | Where-Object { $_.solution -ne 'Win32' }).Count) 'Only the last part builds other platforms.' }
+    Assert-Fails { Select-PackagePart $manifest '6/5' $root } 'Invalid part'
     Assert-Fails { & (Join-Path $root 'tools/compile-splintercell-scripts.ps1') -Password '' } 'SCCOMPILE_PASSWORD'
     $fakeSign = Join-Path $work 'fake-sign.cmd'
     [IO.File]::WriteAllText($fakeSign, "@echo off`r`nexit /b 3`r`n")

@@ -60,6 +60,29 @@ function Get-ByteHash([byte[]]$Bytes) {
     try { return [BitConverter]::ToString($sha.ComputeHash($Bytes)).Replace('-', '').ToLowerInvariant() } finally { $sha.Dispose() }
 }
 function Get-FileHashValue([string]$File) { return (Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash.ToLowerInvariant() }
+# One machine's part of the whole release, e.g. 2/5. The last part has every package with a producer outside of the Win32
+# solution; the others share the Win32 packages by the number of their source files, the biggest first.
+function Select-PackagePart($Manifest, [string]$Part, [string]$Root) {
+    if ($Part -notmatch '^([1-9]\d*)/([1-9]\d*)$') { throw "Invalid part: $Part" }
+    $index = [int]$Matches[1]; $count = [int]$Matches[2]
+    if ($count -lt 2 -or $index -gt $count) { throw "Invalid part: $Part" }
+    $loads = @(0) * ($count - 1); $owner = @{}
+    $weighted = foreach ($package in ($Manifest.packages | Where-Object { $_.producers.Count })) {
+        if (@($package.producers | Where-Object { $_.solution -ne 'Win32' }).Count) { $owner[$package.id] = $count; continue }
+        $files = @($package.producers | ForEach-Object { Get-ChildItem -LiteralPath (Join-Path $Root "source/$($_.project)") -Recurse -File -Include '*.ixx', '*.cpp' -ErrorAction SilentlyContinue })
+        [pscustomobject]@{ Id = $package.id; Weight = 2 + $files.Count }
+    }
+    foreach ($package in ($weighted | Sort-Object @{ Expression = 'Weight'; Descending = $true }, Id)) {
+        $least = 0; for ($i = 1; $i -lt $loads.Count; ++$i) { if ($loads[$i] -lt $loads[$least]) { $least = $i } }
+        $loads[$least] += $package.Weight; $owner[$package.id] = $least + 1
+    }
+    # A package without a producer of its own is packed where the one it belongs to is built
+    foreach ($package in $Manifest.packages) {
+        $id = if ($package.producers.Count) { $package.id } else { @($package.associatedPackages)[0] }
+        if (-not $owner.ContainsKey($id)) { throw "Package belongs to no part: $($package.id)" }
+        if ($owner[$id] -eq $index) { $package }
+    }
+}
 function New-SelectedSolutionPlans($Manifest, $Producers, [string]$Root, [string]$Work) {
     foreach ($solution in $Manifest.solutions) {
         $selected = @($Producers | Where-Object { $_.solution -eq $solution })

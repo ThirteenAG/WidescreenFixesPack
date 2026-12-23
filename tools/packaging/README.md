@@ -64,6 +64,11 @@ coordinated builds and atomically publishes records in a unique invocation folde
 Output existence alone never signals readiness. Two PowerShell runspaces package
 concurrently, without spawning a PowerShell process for each package.
 
+Pushes and pull requests build everything on five machines: `Release.ps1 -Part 2/5` (or `WFP_PART`) builds and packs
+one machine's part. `Select-PackagePart` gives the last part every package with a 64-bit or console plugin and shares
+the 32-bit ones by the number of their source files, so a new game needs no assignment. The `publish` job then
+collects all packages, publishes the settings descriptions and moves the tags. It only runs after every part succeeds.
+
 Master push nightlies use `as-ready`, require signing, and build Win64 first for
 earlier artifacts. Other push/PR builds use `after-build` with signing off. Manual
 public releases use `after-build` and require signing; public publishing and tag

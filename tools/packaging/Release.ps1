@@ -3,6 +3,7 @@ param(
     [ValidateSet('after-build', 'as-ready')][string]$Mode = 'after-build',
     [string]$Project = '',
     [string]$Packages = '',
+    [string]$Part = $env:WFP_PART,
     [ValidateSet('required', 'optional', 'off')][string]$Signing = 'optional',
     [ValidateSet('on', 'off')][string]$CrashDumps = $(if ($env:WFP_CRASH_DUMPS) { $env:WFP_CRASH_DUMPS } else { 'off' }),
     [switch]$Existing,
@@ -52,6 +53,10 @@ if ($Packages) {
     }
     $chosen = @($selected | Where-Object { @($_.producers | Where-Object { $wanted.ContainsKey($_.project) }).Count }).id
     $selected = @($selected | Where-Object { $_.id -in $chosen -or @($_.associatedPackages | Where-Object { $_ -in $chosen }).Count })
+}
+if ($Part) {
+    if ($Packages -or $Project -or $Existing) { throw '-Part is only valid for a build of everything.' }
+    $selected = @(Select-PackagePart $manifest $Part $RepositoryRoot)
 }
 if ($Available) {
     if (-not $Existing -or $Packages -or $Project) { throw '-Available is only valid with -Existing and without another selection.' }
@@ -158,7 +163,7 @@ try {
         # Every solution's projects validate their settings with this tool before compiling.
         Build-Plan @('build/AsiSettingsValidator.vcxproj', '/p:Platform=Win32')
         if ($commands.Count) { foreach ($arguments in $commands) { Build-Plan $arguments } }
-        elseif ($Packages) {
+        elseif ($Packages -or $Part) {
             foreach ($arguments in @(New-SelectedSolutionPlans $manifest @($producers.Values) $RepositoryRoot $WorkDirectory)) { Build-Plan $arguments }
         } else { foreach ($solution in $manifest.solutions) { Build-Plan @('-m', "build/$solution.WidescreenFixesPack.slnx") } }
         foreach ($producer in $producers.Values) {
