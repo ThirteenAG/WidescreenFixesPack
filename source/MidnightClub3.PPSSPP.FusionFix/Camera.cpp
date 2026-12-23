@@ -126,12 +126,13 @@ void InstallAspect()
     // aspect (the viewport default at +0x134 when the caller passed 0). The
     // caller's values are already stored, so the camera keeps its own FOV.
     // Full-screen cameras get Hor+; render-target and mirror cameras keep
-    // their own view. Gameplay cameras take the FOV factor; the opening
-    // fly-by keeps its framing (borders cover the rest, see Hud.cpp).
+    // their own view, and HUD models are placed by the HUD transform. Gameplay
+    // cameras take the FOV factor; the opening fly-by keeps its framing
+    // (borders cover the rest, see Hud.cpp).
     const auto site = pattern.get_first("34 01 18 C6 0E 3C 04 3C 35 FA 84 34", 4);
     projection = safetymips::create_mid(site, [](SafetyMipsContext& regs) {
         const auto viewport = uintptr_t(regs.s0);
-        if (at<int>(viewport + 0x1AC) != 480 || at<int>(viewport + 0x1B0) != 272)
+        if (hudCamera || at<int>(viewport + 0x1AC) != 480 || at<int>(viewport + 0x1B0) != 272)
             return;
         const float aspect = regs.f24;
         if (std::fabs(aspect - at<float>(viewport + 0x134)) > 0.001f)

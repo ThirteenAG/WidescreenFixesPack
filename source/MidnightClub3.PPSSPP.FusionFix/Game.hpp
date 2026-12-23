@@ -20,6 +20,7 @@ namespace mcdub
     inline bool automaticAspect = true;
     inline float hudScale = 1.0f;
     inline float fovFactor = 1.0f;
+    inline bool hudCamera; // a HUD model draws with its own camera
     inline float cameraSpeed = 1.0f;
     inline float hudAspect = 0.0f;
     inline bool skipIntro = true, dualAnalog = true;

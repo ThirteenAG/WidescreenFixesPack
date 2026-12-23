@@ -562,15 +562,22 @@ void DrawElement(uintptr_t object, uintptr_t function)
     SetTransform({});
 }
 
-// The 3D arrow above the car has a viewport of its own.
+// The 3D arrow above the car has a viewport and a camera of its own.
 void Arrow(uintptr_t object)
 {
+    hudCamera = true;
     if (screen.active)
-        return arrow.fun(object);
-    RefreshAspect();
-    SetTransform(ScreenTransform::around(240.0f, 0.0f, hudScale, true));
-    arrow.fun(object);
-    SetTransform({});
+    {
+        arrow.fun(object);
+    }
+    else
+    {
+        RefreshAspect();
+        SetTransform(ScreenTransform::around(240.0f, 0.0f, hudScale, true));
+        arrow.fun(object);
+        SetTransform({});
+    }
+    hudCamera = false;
 }
 
 // Race messages are laid out around the middle of the screen.
