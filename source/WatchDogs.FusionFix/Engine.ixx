@@ -1,6 +1,7 @@
 module;
 
 #include "stdafx.h"
+#include <condition_variable>
 
 export module Engine;
 
@@ -76,12 +77,23 @@ export namespace Engine
         for (auto& v : virtuals)
             entries.push_back(&table[v.index]);
 
-        // Hooks made at the same time on other threads may share pages
+        // Hooks are made at the same time on other threads. The changes of protection run side by side, so the start-up
+        // doesn't get ahead of its hooks; only those that share a page wait for each other.
         static std::mutex mutex;
-        std::scoped_lock lock(mutex);
+        static std::condition_variable pagesFreed;
+        static std::set<uintptr_t> pagesInUse;
 
         auto first = reinterpret_cast<uint8_t*>(std::ranges::min(entries));
         auto last = reinterpret_cast<uint8_t*>(std::ranges::max(entries)) + sizeof(void*);
+        constexpr uintptr_t pageSize = 4096;
+        auto firstPage = reinterpret_cast<uintptr_t>(first) / pageSize;
+        auto lastPage = reinterpret_cast<uintptr_t>(last - 1) / pageSize;
+        std::unique_lock lock(mutex);
+        pagesFreed.wait(lock, [&]() { return pagesInUse.lower_bound(firstPage) == pagesInUse.upper_bound(lastPage); });
+        for (auto page = firstPage; page <= lastPage; page++)
+            pagesInUse.insert(page);
+        lock.unlock();
+
         DWORD protection;
         if (!VirtualProtect(first, last - first, PAGE_READWRITE, &protection))
             throw std::runtime_error("ReplaceVirtuals: the table can't be written");
@@ -92,6 +104,11 @@ export namespace Engine
             *entries[v] = virtuals[v].replacement;
         }
         VirtualProtect(first, last - first, protection, &protection);
+
+        lock.lock();
+        pagesInUse.erase(pagesInUse.lower_bound(firstPage), pagesInUse.upper_bound(lastPage));
+        lock.unlock();
+        pagesFreed.notify_all();
     }
 
     // CDriverOperation: what an operation of the start-up sequence calls when it is done
