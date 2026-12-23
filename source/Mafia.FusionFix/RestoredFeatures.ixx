@@ -100,6 +100,7 @@ namespace RestoredFeatures
         static bool(__thiscall* FreeIndices)(void* manager, uint32_t offset);
         auto release = find_module_pattern(GetLS3DF(),
             "83 EC 10 53 55 8B E9 8B 55 2C 8B 4D 24 56 33 C0 85 D2 57 7E",
+            "83 EC 14 55 8B E9 8B 55 24 8B 02 3B C2 56 57 74", // 1.1
             "83 EC 14 55 8B E9 8B 55 20 8B 02 3B C2 56 57 74"); // 1.0
         FreeIndices = reinterpret_cast<decltype(FreeIndices)>(release.get_first());
 
