@@ -256,7 +256,8 @@ namespace Water
             0.5f * scale, 0.0f, 0.0f, 0.0f,
             0.0f, -0.5f * scale, 0.0f, 0.0f,
             0.0f, 0.0f, 0.0f, 0.0f,
-            (0.5f + halfX) * scale, (0.5f + halfY) * scale, scale, scale,
+            // A pixel farther from the waterline, where the mirrored walls and shores end
+            (0.5f + halfX) * scale, (0.5f - halfY * 2.0f) * scale, scale, scale,
         };
         Multiply(world, reflectionMatrix, m);
         Multiply(m, texture, m);
