@@ -16,7 +16,10 @@ Widens the 3D view without stretching, keeps the race HUD at the screen edges, k
 
 ## Supported version
 
-Midnight Club: L.A. Remix for PSP, European disc ULES01144, version 1.04.
+Midnight Club: L.A. Remix for PSP:
+
+- Europe, ULES01144, version 1.04
+- USA, ULUS10383, version 1.03
 
 ## Installation
 
