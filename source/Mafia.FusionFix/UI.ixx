@@ -7,6 +7,7 @@ module;
 export module UI;
 
 import ComVars;
+import Multisampling;
 
 struct UIVertex
 {
@@ -23,8 +24,35 @@ void* Graph()
     return *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(nResolutionWidth.get_ptr()) - 6);
 }
 
+// The game's full-screen images start at 0, the centre of the first row and column of pixels. With multisampling they
+// miss the samples on the outer side of those centres, where the scene behind stays visible as a bright line. Vertices
+// there move to the outer edge of the pixels. Returns nullptr when there are none.
+const UIVertex* CoverScreenEdge(int type, int count, const UIVertex* vertices)
+{
+    constexpr float pixelEdge = -0.5f;
+    const auto atEdge = [](float position) { return position > pixelEdge && position <= 0.0f; };
+    const size_t vertexCount = type == 3 ? static_cast<size_t>(count) * 3 : static_cast<size_t>(count) + 2;
+    if (std::none_of(vertices, vertices + vertexCount, [&](const UIVertex& vertex) { return atEdge(vertex.x) || atEdge(vertex.y); }))
+        return nullptr;
+    static std::vector<UIVertex> covering;
+    covering.assign(vertices, vertices + vertexCount);
+    for (auto& vertex : covering)
+    {
+        if (atEdge(vertex.x)) vertex.x = pixelEdge;
+        if (atEdge(vertex.y)) vertex.y = pixelEdge;
+    }
+    return covering.data();
+}
+
 uint32_t __stdcall DrawUI(void* graph, int type, int count, const UIVertex* vertices, int flags)
 {
+    if (flags == 1 && type >= 3 && type <= 5 && count > 0 && vertices && Multisampling::Active())
+    {
+        if (const auto* covering = CoverScreenEdge(type, count, vertices))
+            vertices = covering;
+        return uiDrawHook.stdcall<uint32_t>(graph, type, count, vertices, flags);
+    }
+
     float scale = Screen.fHeight / 600.0f;
     if (flags != 1 || (type != 1 && type != 2) || count <= 0 || count > 65536 || !vertices || scale <= 1.0f)
         return uiDrawHook.stdcall<uint32_t>(graph, type, count, vertices, flags);

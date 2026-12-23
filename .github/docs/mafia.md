@@ -53,7 +53,7 @@
 - **Stick Deadzones** - configurable deadzones for the left and right stick (otherwise the camera just spins on its own)
 - **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect
-- **Multisampling (MSAA)** - smooths the edges of roofs, wires, cars and characters with 2, 4 or 8 samples per pixel, or as many as the graphics card supports up to that number. Works in every window mode and together with SMAA. **Off** keeps the antialiasing chosen in Setup.exe
+- **Multisampling (MSAA)** - smooths the edges of roofs, wires, cars and characters with 2, 4 or 8 samples per pixel, or as many as the graphics card supports up to that number. Fades, loading screens, videos and the game over screen are covered right up to the screen edges. Works in every window mode and together with SMAA. **Off** keeps the antialiasing chosen in Setup.exe
 - **Anisotropic Filtering** - keeps road, pavement and wall textures sharp at flat viewing angles, from 2x to 16x, and helps against thin or bald spots in the hair of character models. The HUD, the menus and the text stay as they are
 
 ---
