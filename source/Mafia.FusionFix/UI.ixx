@@ -17,6 +17,12 @@ struct UIVertex
 static_assert(sizeof(UIVertex) == 32);
 SafetyHookInline uiDrawHook;
 
+// The graphics pointer precedes the packed resolution fields in all three versions
+void* Graph()
+{
+    return *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(nResolutionWidth.get_ptr()) - 6);
+}
+
 uint32_t __stdcall DrawUI(void* graph, int type, int count, const UIVertex* vertices, int flags)
 {
     float scale = Screen.fHeight / 600.0f;
@@ -59,6 +65,31 @@ uint32_t __stdcall DrawUI(void* graph, int type, int count, const UIVertex* vert
     return uiDrawHook.stdcall<uint32_t>(graph, 3, count * 2, triangles.data(), flags);
 }
 
+// The line under the selected menu row. The game draws two faint lines, one pixel each at any resolution; this is one
+// solid red bar, as thick for the size of the text as on PlayStation 2.
+SafetyHookMid underlineHook;
+uintptr_t afterUnderline;
+void DrawUnderline(SafetyHookContext& context)
+{
+    const auto stack = [&](size_t offset) { return *reinterpret_cast<float*>(context.esp + offset); };
+    constexpr uint8_t underlined = 1;
+    if (!(*reinterpret_cast<uint8_t*>(context.esp + 0x3910) & underlined)) return;
+    const float size = stack(0x14), left = stack(0x38FC), right = stack(0x10) + stack(0x74);
+    const float top = std::round(stack(0x3900) + size * (context.edi ? 0.8f : 0.9f));
+    const float bottom = top + std::max(2.0f, std::round(size * 0.2f));
+    constexpr uint32_t red = 0xFFFA0000;
+    const UIVertex vertices[] =
+    {
+        { left, top, 0.0f, 1.0f, red, 0, 0.0f, 0.0f }, { right, top, 0.0f, 1.0f, red, 0, 0.0f, 0.0f },
+        { left, bottom, 0.0f, 1.0f, red, 0, 0.0f, 0.0f }, { right, bottom, 0.0f, 1.0f, red, 0, 0.0f, 0.0f },
+    };
+    auto* graph = Graph();
+    auto* table = *reinterpret_cast<uintptr_t**>(graph);
+    reinterpret_cast<void(__stdcall*)(void*, void*)>(table[12 / sizeof(uintptr_t)])(graph, nullptr);
+    reinterpret_cast<uint32_t(__stdcall*)(void*, int, int, const UIVertex*, int)>(table[88 / sizeof(uintptr_t)])(graph, 5, 2, vertices, 1);
+    context.eip = afterUnderline;
+}
+
 export HCURSOR WINAPI LoadCursorHook(HINSTANCE instance, LPCSTR name)
 {
     auto cursor = LoadCursorA(instance, name);
@@ -78,12 +109,22 @@ export HCURSOR WINAPI LoadCursorHook(HINSTANCE instance, LPCSTR name)
     return cursor;
 }
 
+export void InitUnderline()
+{
+    auto underline = hook::pattern("F6 84 24 10 39 00 00 01 0F 84");
+    const auto test = reinterpret_cast<uintptr_t>(underline.get_first());
+    afterUnderline = injector::ReadRelativeOffset(test + 10).as_int();
+    underlineHook = safetyhook::create_mid(test, DrawUnderline);
+}
+
+// The engine creates its graphics object after the first resolution is set, so this waits for it
 export void InitUIScaling()
 {
-    // The graphics pointer precedes the packed resolution fields in all three
-    // versions. Use the object's native Draw method, including renamed engines.
-    auto graph = *reinterpret_cast<void**>(reinterpret_cast<uintptr_t>(nResolutionWidth.get_ptr()) - 6);
-    if (!graph) return;
+    static bool installed = false;
+    auto graph = Graph();
+    if (installed || !graph) return;
+    installed = true;
+    // Use the object's native Draw method, including renamed engines.
     // The engine can register its window class before the resolution hook
     // runs. Refresh its cached cursor once the actual game size is known;
     // intercepting LoadCursorA alone only affects future class registrations.

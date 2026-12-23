@@ -8,6 +8,7 @@ import ComVars;
 import NativeMenu;
 import Controller;
 import ButtonIcons;
+import Vibration;
 import Updates;
 import DeveloperOverlay;
 
@@ -22,6 +23,7 @@ public:
             MafiaMenu::viewportWidth = []() { return Screen.fWidth; };
             MafiaMenu::Init();
             MafiaPad::Install();
+            MafiaVibration::Install();
             MafiaIcons::Install();
             MafiaUpdates::Install();
             MafiaMenu::blocksInput = []()
@@ -34,6 +36,7 @@ public:
         WFP::onGameProcessEvent() += []()
         {
             MafiaPad::Frame(WindowedModeWrapper::GameHWND);
+            MafiaVibration::Frame(WindowedModeWrapper::GameHWND);
             MafiaIcons::Tick();
             MafiaUpdates::Tick();
             MafiaMenu::Notice();

@@ -125,6 +125,8 @@
   "ui.auto": "Auto",
   "fps.unlimited": "Unlimited",
   "fps.monitor": "Monitor refresh rate",
+  "MAIN.Vibration": "Vibration",
+  "MAIN.Vibration.description": "The controller vibrates when you shoot, are hit, land after a fall, crash a car or slide with it.",
   "MAIN.ControllerLayout": "Controller Layout",
   "MAIN.ControllerLayout.description": "Modern and Mafia II add controller bindings alongside the saved keyboard and mouse controls. Mafia II follows the default controls of Mafia II. Original uses the game’s saved bindings. The game keeps reading its own DirectInput controller.",
   "controller.modern": "Modern",

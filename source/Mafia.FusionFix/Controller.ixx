@@ -68,6 +68,7 @@ export namespace MafiaPad
             Inventory, HideWeapon, DropWeapon, ToggleWalk, Reload, SniperAim, Objectives }) layout.driving[action] = {};
         layout.driving[Fire] = fire;
         layout.driving[Reload] = reload;
+        layout.driving[NextWeapon] = Hat(4);
     }
     constexpr Layout modern = []()
     {
@@ -96,7 +97,7 @@ export namespace MafiaPad
         bindings[Inventory] = Hat(1); bindings[DropWeapon] = Hat(4);
         bindings[Handbrake] = Button(1); bindings[SpeedLimiter] = Button(0); bindings[Horn] = Button(2);
         bindings[LookLeft] = Button(4); bindings[LookRight] = Button(4); bindings[ChangeCamera] = Button(11);
-        bindings[GearUp] = Hat(2); bindings[GearDown] = Hat(8); bindings[ManualGears] = Hat(1); bindings[Clutch] = Hat(4);
+        bindings[GearUp] = Hat(2); bindings[GearDown] = Hat(8); bindings[ManualGears] = Hat(1);
         SetDriving(layout, Button(5), Button(10));
         layout.driving[Use] = {}; // the horn's button
         return layout;
@@ -118,6 +119,7 @@ export namespace MafiaPad
     bool ready = false, pauseRequested = false;
     // Videos play in a loop of their own that ends at any key: whether it is running and whether the pad ends it
     bool movieLoop = false, movieSkip = false;
+    void (*movieStarted)() = nullptr;
     // The key of the X button on the current screen, set where the screen's key line is drawn (H: the car viewer's mode)
     constexpr int DefaultScreenKey = 35;
     int screenKey = DefaultScreenKey;
@@ -178,6 +180,10 @@ export namespace MafiaPad
         const auto* binding = reinterpret_cast<const Binding*>(profileBindings) + action;
         return binding->type == 3 ? binding : nullptr;
     }
+    bool InMenu()
+    {
+        return legacyStack ? *legacyStack != 0 : MafiaMenu::Top() != nullptr;
+    }
     bool ConsumePause()
     {
         return std::exchange(pauseRequested, false) && ready && GetTickCount() - pauseTick <= 250 &&
@@ -204,6 +210,7 @@ export namespace MafiaPad
             waitForNeutral = true;
             movieSkip = pauseRequested = false;
             MafiaMenu::padKey = 0;
+            if (movieStarted) movieStarted();
         });
         // The result of the key read, any key ends the video
         auto key = hook::module_pattern(GetLS3DF(), "FF 92 ? 00 00 00 A1 ? ? ? ? 8B 08 50 FF 91 ? 00 00 00 85 C0");
@@ -339,7 +346,7 @@ export namespace MafiaPad
             if (pressed & (XINPUT_GAMEPAD_A | XINPUT_GAMEPAD_B | XINPUT_GAMEPAD_START)) movieSkip = true;
             return;
         }
-        if (legacyStack ? !*legacyStack : !MafiaMenu::Top())
+        if (!InMenu())
         {
             if (pressed & XINPUT_GAMEPAD_START) { pauseRequested = true; pauseTick = GetTickCount(); }
             return;
@@ -407,10 +414,21 @@ export namespace MafiaPad
             fMouseSensitivityX / DefaultSensitivity, fMouseSensitivityY / DefaultSensitivity);
     }
 
+    // A slight tilt of the left stick walks, a full one runs. The range between the two limits keeps the current pace.
+    void UpdateStickWalk(const float* pad)
+    {
+        constexpr float still = 0.25f, walkBelow = 0.7f, runAbove = 0.8f;
+        static bool walk = true;
+        const float tilt = std::hypot(std::max(pad[Left], pad[Right]), std::max(pad[Forwards], pad[Backwards]));
+        walk = !(tilt > still) || tilt < (walk ? runAbove : walkBelow);
+        StickWalk = walk && tilt > still;
+    }
+
     template<class Read> uint16_t Update(uintptr_t object, Read&& read)
     {
         ResetPending();
         ModernPadActions.fill(false);
+        StickWalk = false;
         LookInput = {};
         const auto* layout = ActiveLayout();
         if (!layout)
@@ -453,6 +471,7 @@ export namespace MafiaPad
         };
         bindings = temporary(extra); values = temporary(state); pressed = temporary(events);
         const auto result = read();
+        UpdateStickWalk(state.data() + ActionCount);
         const float cameraSpeed = lookSpeed.load(std::memory_order_relaxed);
         const bool invertY = invertCameraY.load(std::memory_order_relaxed);
         LookInput.mouseX = state[LookX];

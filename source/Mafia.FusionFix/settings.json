@@ -748,6 +748,15 @@
       }
     },
     {
+      "id": "MAIN.Vibration",
+      "type": "bool",
+      "default": true,
+      "label": "@MAIN.Vibration",
+      "description": "@MAIN.Vibration.description",
+      "page": "controls",
+      "apply": "live"
+    },
+    {
       "id": "MAIN.ControllerLayout",
       "type": "choice",
       "default": 1,

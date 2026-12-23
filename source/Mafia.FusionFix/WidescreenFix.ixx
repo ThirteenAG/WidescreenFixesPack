@@ -31,7 +31,7 @@ void SetHooks()
     InitMenu();
     InitMovie();
     if (bChangeDrawDistance) InitDrawDistance();
-    InitUIScaling();
+    InitUnderline();
     InitOthers();
 }
 
@@ -53,6 +53,7 @@ export void InitializePresentation(int width, int height)
         nResolutionWidth = width;
     if (nResolutionHeight != height)
         nResolutionHeight = height;
+    InitUIScaling();
     static bool installed = false;
     const bool resized = Screen.fWidth != width || Screen.fHeight != height;
     const bool refreshHud = hudChanged.exchange(false);

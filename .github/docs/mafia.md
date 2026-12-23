@@ -19,10 +19,13 @@
 - **Shadow Flickering** - fixed the z-fighting of shadows
 - **Map / Text / Menus** - scaled to match the active aspect ratio, with centered 4:3 or widescreen map layouts
 - **Cutscenes** - restores the original 4:3 shot composition and fits its visible image to the screen; borders can be off, letterbox, pillarbox, or both, with optional sliding animations
-- **UI Scaling** - radar blips, menu underlines, crosshair details and the cursor scale with resolution
+- **Selected Menu Row** - the line under the selected row is thick and bright red, as on PlayStation 2, at every resolution
+- **UI Scaling** - radar blips, crosshair details and the cursor scale with resolution
 - **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
 - **Controls Page in a Car** - the Player Controls page shows the same controller buttons in a car as on foot, and no longer lists saved controller assignments that the chosen layout replaces
 - **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard
+- **Weapons in a Car with a Controller** - D-pad Down changes the weapon while driving, as the mouse wheel does
+- **Walking with the Left Stick** - with the Modern and Mafia II layouts, tilting the left stick slightly walks and tilting it fully runs
 - **Skipping Videos with a Controller** - A, B or Start skips the start-up videos and the intro film, in every controller layout, as any key does on the keyboard
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
 - **Game Over Audio** - restores the game-over sound.
@@ -45,6 +48,7 @@
 - **Portable engine settings** - Mafia reads its initial engine configuration from Setup.exe and saves subsequent engine settings in the fix's configuration file.
 - **Window Mode** - fullscreen, framed window or borderless; the chosen mode applies at startup. Alt+Enter switches between fullscreen and the last window mode and keeps the framed window's position. The framed window keeps the chosen resolution on high-DPI displays
 - **Toggle Crouch** - press the crouch control once to crouch and again to stand up, instead of holding it. Works with the keyboard, mouse buttons and the controller, with whatever control you assigned. Under a low ceiling you stand up as soon as there is room. Off by default
+- **Vibration** - the controller vibrates as in the Xbox version: when you shoot, are hit, land after a fall, crash a car or slide with it. Works with every controller layout and is on by default
 - **Stick Deadzones** - configurable deadzones for the left and right stick (otherwise the camera just spins on its own)
 - **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
 - **SMAA** - enhanced subpixel morphological antialiasing as a post-processing effect
@@ -72,23 +76,23 @@ The fix creates `scripts/Mafia.FusionFix.cfg` on first launch; FusionFixHub can 
 
 In game, **Options** (title menu and pause menu) has one added row, **Plugins**: it lists Mafia Fusion Fix first, then every other loaded plugin with settings. Each plugin's page starts with its Preset row (left/right to choose, Enter twice to apply), lists its settings and ends with Restore Defaults (Enter twice; resets that plugin's settings to their defaults). A plugin with several categories lists them, each opening its own list. A list longer than the screen scrolls with Up and Down, Page Up/Page Down, Home/End, the mouse wheel or the marks beside its first and last rows; Back returns to the row you came from. The selected option's help is shown under the list. Mafia's Options have only Control and Audio pages (video settings are in Setup.exe), so all of the fix's settings are on its own page. Press **F1** for the selected option’s complete help text. Closing help returns to the same option. Use Up and Down or Page Up/Page Down to scroll long help. The Plugins menu shows a restart warning at the bottom while a restart-only change is pending.
 
-HUD Aspect Ratio Constraint, Multisampling, Anisotropic Filtering, Water, Cutscene Borders, Animated Cutscene Borders, Videos (including during playback), Free Camera with its return delay and speed, Controller Layout, Gameplay FOV Multiplier, Pause on Focus Loss, Raw Mouse Input, Toggle Crouch, Gamepad Icons, FPS Limit and Check for Updates apply at once. Resolution changes require a restart. Confine Cursor is also available in the native plugin menu.
+HUD Aspect Ratio Constraint, Multisampling, Anisotropic Filtering, Water, Cutscene Borders, Animated Cutscene Borders, Videos (including during playback), Free Camera with its return delay and speed, Controller Layout, Vibration, Gameplay FOV Multiplier, Pause on Focus Loss, Raw Mouse Input, Toggle Crouch, Gamepad Icons, FPS Limit and Check for Updates apply at once. Resolution changes require a restart. Confine Cursor is also available in the native plugin menu.
 
 **Raw Mouse Input** keeps the game’s native relative DirectInput mouse movement and removes its per-frame movement cap. Sensitivity and inversion remain controlled by the game. **Gamepad Icons** offers Xbox, PlayStation and Nintendo artwork; Auto uses Xbox. The bundled Xidi wrapper connects XInput controllers to the game’s native DirectInput controls.
 
 **Controller Layout: Modern** adds controller bindings alongside your saved keyboard and mouse controls. **Mafia II** does the same with the default controls of Mafia II. Choose **Original** to use your saved controller assignments instead. Changing layouts does not overwrite your saved controls. The Controls pages show the keyboard or mouse binding alongside the controller picture of the chosen layout.
 
-With Modern, the left stick moves, the right stick looks, RT fires and LT uses the game's sniper aim. A jumps, B crouches, X reloads and Y interacts. The bumpers change weapons; clicking the left stick changes walking speed, and clicking the right stick hides the weapon. Back opens the map and Start pauses. In menus, use the stick or D-pad to navigate, A to confirm, B to go back and Y for help. Start pause and menu navigation also work with the Original layout.
+With Modern, the left stick moves (a slight tilt walks, a full tilt runs), the right stick looks, RT fires and LT uses the game's sniper aim. A jumps, B crouches, X reloads and Y interacts. The bumpers change weapons; clicking the left stick changes walking speed, and clicking the right stick hides the weapon. Back opens the map and Start pauses. In menus, use the stick or D-pad to navigate, A to confirm, B to go back and Y for help. Start pause and menu navigation also work with the Original layout.
 
 For the Modern and Mafia II layouts, Gamepad Camera Speed adjusts the right stick independently of mouse sensitivity. With Original, the right stick follows the game's Aiming sensitivity sliders. Invert Gamepad Y reverses the stick's vertical look relative to the game's own inversion setting. Both apply immediately.
 
-While driving, RT accelerates and LT brakes, both by how far they are pressed, and the left stick steers. A uses the handbrake, X/B change gears, the left stick click sounds the horn and LB operates the clutch. RB fires and the right stick click reloads. D-pad Up toggles the speed limiter, Left changes manual/automatic transmission and Right changes the camera.
+While driving, RT accelerates and LT brakes, both by how far they are pressed, and the left stick steers. A uses the handbrake, X/B change gears, the left stick click sounds the horn and LB operates the clutch. RB fires and the right stick click reloads. D-pad Up toggles the speed limiter, Down changes the weapon, Left changes manual/automatic transmission and Right changes the camera.
 
 With Mafia II, on foot:
 
 | Control | Action |
 |---|---|
-| Left stick / right stick | Move / look |
+| Left stick / right stick | Move (slightly tilted: walk) / look |
 | RT / LT | Fire / sniper aim |
 | RB / LB | Reload / jump and climb |
 | X or Y | Action, enter a car |
@@ -111,7 +115,7 @@ While driving:
 | Right stick click | Change the camera |
 | RB / left stick click | Fire / reload |
 | D-pad Left / Right | Gear down / up |
-| D-pad Up / Down | Manual or automatic transmission / clutch |
+| D-pad Up / Down | Manual or automatic transmission / next weapon |
 | Back / Start | Map / pause |
 
 **Check for Updates** is off by default. When enabled, an available update appears in the native Plugins menu.

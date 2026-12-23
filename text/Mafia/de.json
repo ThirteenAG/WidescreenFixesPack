@@ -125,6 +125,8 @@
   "ui.auto": "Auto",
   "fps.unlimited": "Unbegrenzt",
   "fps.monitor": "Monitorfrequenz",
+  "MAIN.Vibration": "Vibration",
+  "MAIN.Vibration.description": "Der Controller vibriert beim Schießen, bei Treffern, bei der Landung nach einem Sturz, bei Unfällen und beim Rutschen mit dem Auto.",
   "MAIN.ControllerLayout": "Controllerbelegung",
   "MAIN.ControllerLayout.description": "Modern und Mafia II ergänzen die gespeicherten Tastatur- und Mausbelegungen um Controllerbelegungen. Mafia II folgt der Standardsteuerung von Mafia II. Original nutzt die gespeicherten Spielbelegungen. Die native DirectInput-Abfrage des Spiels bleibt erhalten.",
   "controller.modern": "Modern",

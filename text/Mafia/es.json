@@ -125,6 +125,8 @@
   "ui.auto": "Auto",
   "fps.unlimited": "Sin límite",
   "fps.monitor": "Frecuencia del monitor",
+  "MAIN.Vibration": "Vibración",
+  "MAIN.Vibration.description": "El mando vibra al disparar, al recibir impactos, al caer desde cierta altura, al chocar y al derrapar con el coche.",
   "MAIN.ControllerLayout": "Distribución del mando",
   "MAIN.ControllerLayout.description": "Moderna y Mafia II añaden controles del mando a los controles guardados de teclado y ratón. Mafia II sigue los controles predeterminados de Mafia II. Original usa los controles guardados del juego. Se mantiene la lectura DirectInput nativa del juego.",
   "controller.modern": "Moderna",

@@ -23,6 +23,8 @@ export uintptr_t ReflectionCamera = 0;
 export bool GameplayFovEnabled = false;
 export bool GameplayDriving = false;
 export std::array<bool, 60> ModernPadActions{};
+// The left stick is tilted only slightly, which walks
+export bool StickWalk = false;
 // The look of the last input read. Mouse: movement since the previous read, multiplied by the game's sensitivity where
 // it turns a camera. Stick: turning speed in radians per second, multiplied by the frame time there.
 export struct LookInput

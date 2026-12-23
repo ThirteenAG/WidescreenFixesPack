@@ -121,6 +121,20 @@ namespace Camera
         });
     }
 
+    // The game runs or walks by default, whichever the player chose, and the walk action does the other one
+    int MoveOnFoot(uintptr_t _this, uint32_t elapsed, float* actions, float* events)
+    {
+        if (!StickWalk)
+            return LookOnFoot(_this, elapsed, actions, events);
+        constexpr size_t action = 8, alternate = 9;
+        const bool runs = Field<uint8_t>(_this, 0xAD9) != 0;
+        const float first = std::exchange(actions[action], runs ? 1.0f : 0.0f), second = std::exchange(actions[alternate], 0.0f);
+        const int result = LookOnFoot(_this, elapsed, actions, events);
+        actions[action] = first;
+        actions[alternate] = second;
+        return result;
+    }
+
     // Toggled crouching: the crouch the player asked for, and a press the game hasn't acted on yet
     bool crouchWanted, crouchPressed;
 
@@ -136,7 +150,7 @@ namespace Camera
         if (!ToggleCrouch.load(std::memory_order_relaxed))
         {
             StandUp();
-            return LookOnFoot(_this, elapsed, actions, events);
+            return MoveOnFoot(_this, elapsed, actions, events);
         }
         constexpr size_t action = 14, alternate = 15;
         auto& crouched = Field<uint8_t>(_this, 0x1E4);
@@ -148,7 +162,7 @@ namespace Camera
             crouchPressed = false;
         const bool crouch = crouchWanted != crouchPressed;
         const float first = std::exchange(actions[action], crouch ? 1.0f : 0.0f), second = std::exchange(actions[alternate], 0.0f);
-        const int result = LookOnFoot(_this, elapsed, actions, events);
+        const int result = MoveOnFoot(_this, elapsed, actions, events);
         actions[action] = first;
         actions[alternate] = second;
         // A press that came too early, in a jump for example, counts for as long as the key stays down

@@ -125,6 +125,8 @@
   "ui.auto": "Auto",
   "fps.unlimited": "Illimité",
   "fps.monitor": "Fréquence de l’écran",
+  "MAIN.Vibration": "Vibration",
+  "MAIN.Vibration.description": "La manette vibre quand vous tirez, êtes touché, atterrissez après une chute, heurtez quelque chose en voiture ou dérapez.",
   "MAIN.ControllerLayout": "Configuration de la manette",
   "MAIN.ControllerLayout.description": "Moderne et Mafia II ajoutent des commandes de manette aux commandes clavier et souris enregistrées. Mafia II suit les commandes par défaut de Mafia II. Originale utilise les commandes enregistrées du jeu. Le jeu conserve sa lecture DirectInput native.",
   "controller.modern": "Moderne",

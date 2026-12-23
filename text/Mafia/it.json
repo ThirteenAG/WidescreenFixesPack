@@ -125,6 +125,8 @@
   "ui.auto": "Auto",
   "fps.unlimited": "Illimitato",
   "fps.monitor": "Frequenza del monitor",
+  "MAIN.Vibration": "Vibrazione",
+  "MAIN.Vibration.description": "Il controller vibra quando spari, vieni colpito, atterri dopo una caduta, urti qualcosa in auto o sbandi.",
   "MAIN.ControllerLayout": "Schema del controller",
   "MAIN.ControllerLayout.description": "Moderno e Mafia II aggiungono comandi del controller ai comandi salvati di tastiera e mouse. Mafia II segue i comandi predefiniti di Mafia II. Originale usa i comandi salvati del gioco. Il gioco mantiene la lettura DirectInput nativa.",
   "controller.modern": "Moderno",
