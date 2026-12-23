@@ -24,7 +24,7 @@
 - **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
 - **Controls Page in a Car** - the Player Controls page shows the same controller buttons in a car as on foot, and no longer lists saved controller assignments that the chosen layout replaces
 - **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard
-- **Weapons in a Car with a Controller** - D-pad Down changes the weapon while driving, as the mouse wheel does
+- **Weapons in a Car with a Controller** - with the Modern layout, D-pad Down changes the weapon while driving, as the mouse wheel does; with the Mafia II layout, the left stick click opens the inventory in a car too
 - **Walking with the Left Stick** - with the Modern and Mafia II layouts, tilting the left stick slightly walks and tilting it fully runs
 - **Skipping Videos with a Controller** - A, B or Start skips the start-up videos and the intro film, in every controller layout, as any key does on the keyboard
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
@@ -97,11 +97,11 @@ With Mafia II, on foot:
 | RT / LT | Fire / sniper aim |
 | RB / LB | Reload / jump and climb |
 | X or Y | Action, enter a car |
-| A | Walk while held |
+| A | Crouch |
 | B | Hide weapon |
-| Left stick click / right stick click | Crouch / objectives |
+| Left stick click / right stick click | Inventory / objectives |
 | D-pad Left / Right | Previous / next weapon |
-| D-pad Up / Down | Inventory / drop weapon |
+| D-pad Down | Drop weapon |
 | Back / Start | Map / pause |
 
 While driving:
@@ -114,9 +114,10 @@ While driving:
 | A / B | Speed limiter / handbrake |
 | X / Y | Horn / leave the car |
 | Right stick click | Change the camera |
-| RB / left stick click | Fire / reload |
+| RB | Fire |
+| Left stick click | Inventory, also changes the weapon |
 | D-pad Left / Right | Gear down / up |
-| D-pad Up / Down | Manual or automatic transmission / next weapon |
+| D-pad Up / Down | Manual or automatic transmission / reload |
 | Back / Start | Map / pause |
 
 **Check for Updates** is off by default. When enabled, an available update appears in the native Plugins menu.

@@ -86,19 +86,23 @@ export namespace MafiaPad
     }();
     // The default controller set of Mafia II. Its action and enter vehicle buttons are one action here, which takes
     // both of its bindings; actions it doesn't have are on the buttons it leaves free.
+    // The left stick walks and runs by itself, so its walk button crouches and its crouch button opens the inventory.
     constexpr Layout mafia2 = []()
     {
         auto layout = CommonLayout();
         auto& bindings = layout.bindings;
-        bindings[WalkRun] = Button(0); bindings[Use] = Button(2); bindings[Use + 1] = Button(3);
-        bindings[Crouch] = Button(10); bindings[Jump] = Button(4); bindings[Reload] = Button(5);
+        bindings[Use] = Button(2); bindings[Use + 1] = Button(3);
+        bindings[Crouch] = Button(0); bindings[Jump] = Button(4); bindings[Reload] = Button(5);
         bindings[NextWeapon] = Hat(2); bindings[PreviousWeapon] = Hat(8);
         bindings[HideWeapon] = Button(1); bindings[Objectives] = Button(11);
-        bindings[Inventory] = Hat(1); bindings[DropWeapon] = Hat(4);
+        bindings[Inventory] = Button(10); bindings[DropWeapon] = Hat(4);
         bindings[Handbrake] = Button(1); bindings[SpeedLimiter] = Button(0); bindings[Horn] = Button(2);
         bindings[LookLeft] = Button(4); bindings[LookRight] = Button(4); bindings[ChangeCamera] = Button(11);
         bindings[GearUp] = Hat(2); bindings[GearDown] = Hat(8); bindings[ManualGears] = Hat(1);
-        SetDriving(layout, Button(5), Button(10));
+        SetDriving(layout, Button(5), Hat(4));
+        // The inventory has the same button as on foot. It also changes the weapon
+        layout.driving[Inventory] = bindings[Inventory];
+        layout.driving[NextWeapon] = {};
         layout.driving[Use] = {}; // the horn's button
         return layout;
     }();
