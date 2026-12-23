@@ -118,6 +118,21 @@ namespace RestoredFeatures
         static auto lightHook = safetyhook::create_mid(pattern.get_first(), FreePrevious);
     }
 
+    // All particle effects share one vertex buffer with room for the effect it was created for. Setting the color of a
+    // larger one that has not been drawn yet wrote past its end, so a mission could crash while it loaded. The effect
+    // writes its color when it is drawn as well, after the buffer has grown.
+    export void InitParticleColors()
+    {
+        auto count = find_module_pattern(GetLS3DF(), "89 86 C0 02 00 00 39 05 ? ? ? ? 7D");
+        static auto capacity = *count.get_first<int*>(8);
+        auto color = find_module_pattern(GetLS3DF(), "A1 ? ? ? ? 85 C0 0F 84 ? ? ? ? F6 05 ? ? ? ? 04 0F 84 ? ? ? ? 8B 8E 20 03 00 00");
+        static auto colorHook = safetyhook::create_mid(color.get_first(5), [](SafetyHookContext& regs)
+        {
+            if (Field<int>(regs.esi, 0x2C0) > *capacity)
+                regs.eax = 0;
+        });
+    }
+
     export void InitProjectorOpacity()
     {
         if (!FixSettings().Bool("GRAPHICS.RestoreCarScratches"))

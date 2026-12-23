@@ -34,6 +34,7 @@ void InitLS3DF()
     InitDevicePointer();
     InitSceneViewports();
     RestoredFeatures::InitProjectorIndices();
+    RestoredFeatures::InitParticleColors();
     RestoredFeatures::InitProjectorOpacity();
     InitWindowMode();
     InitShadowZBias();
