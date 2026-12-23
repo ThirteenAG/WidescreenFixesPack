@@ -39,7 +39,7 @@ The Options screen (from the main menu and from the pause menu) has a **Plugins*
 - **Animated cutscene borders** — On by default: the bars slide in and out as in the original. Off shows them at once.
 - **Movie framing** — Original shows the whole video inside the game's centred 4:3 frame; Fill fits the whole video to the screen. Nothing is cut off or stretched.
 - **Field of view** — A multiplier (0.5–2.0, default 1.0) on the gameplay camera, limited to 150 degrees horizontally; applies at once. Story scenes keep their own.
-- **Mouse camera** — The mouse turns the camera around Nick on foot (normal, fight and stealth mode) and around the car while driving. After the adjustable return delay (5 seconds by default) without mouse movement, or when the right stick moves the camera, the game's camera takes over again. Looking back from the car, story scenes and mission cameras always show the game's view and end the mouse view. Like the game's camera it moves in front of walls, cars and other obstacles and stays above the ground. In guns mode and in precision targeting (the slow-motion crosshair, on foot and from the car) the mouse turns the aim directly at the mouse camera speed, without the original's cut on fast moves, so a quick flick turns as far as a slow move; the keyboard and the controller's left stick aim as in the original. The movement is read once per frame, so it stays smooth with high polling rates.
+- **Mouse camera** — The mouse turns the camera around Nick on foot (normal, fight and stealth mode) and around the car while driving. After the adjustable return delay (5 seconds by default) without mouse movement, or when the right stick moves the camera on foot, the game's camera takes over again. In a car the right stick turns the same camera. Looking back from the car, story scenes and mission cameras always show the game's view and end the mouse view. Like the game's camera it moves in front of walls, cars and other obstacles and stays above the ground. In guns mode and in precision targeting (the slow-motion crosshair, on foot and from the car) the mouse turns the aim directly at the mouse camera speed, without the original's cut on fast moves, so a quick flick turns as far as a slow move; the keyboard and the controller's left stick aim as in the original. The movement is read once per frame, so it stays smooth with high polling rates.
 - **Invert mouse look** — Reverses vertical mouse movement for the added camera and aiming controls; applies at once and leaves controller input unchanged.
 - **Mouse steering** — The game's own option, now off by default so the mouse turns the camera in cars; the fix keeps it in its settings instead of `TrueCrime.INI`, and the game's Controls menu still turns it on (the mouse then steers, as in the original). Changes apply while the game runs.
 - **Mouse camera speed** — A multiplier (0.1–5.0, default 1.0) on how fast the mouse turns the camera. Applies at once.
@@ -51,7 +51,7 @@ The Options screen (from the main menu and from the pause menu) has a **Plugins*
 
 ## Controller
 
-The left and right stick dead zones can be adjusted independently in FusionFixHub or the settings file. Right-stick camera response and vertical inversion can also be adjusted; these changes apply live. The right stick turns the camera and the aim in the direction it is pushed, faster the further it is tilted; outside gun mode, up and down move the camera closer and further away. In precision targeting (the slow-motion crosshair, on foot and from the car) both sticks aim, the right one faster. In a car the right stick doesn't move the camera: once firing has locked on to a target, it switches to another one.
+The left and right stick dead zones can be adjusted independently in FusionFixHub or the settings file. Right-stick camera response and vertical inversion can also be adjusted; these changes apply live. The right stick turns the camera and the aim in the direction it is pushed, faster the further it is tilted; outside gun mode, up and down move the camera closer and further away. In precision targeting (the slow-motion crosshair, on foot and from the car) both sticks aim, the right one faster. In a car the right stick turns the camera around the car like the mouse does, with the same return delay, and D-pad left and down switch between targets once firing has locked on to one.
 
 While the controller is in use, hints and help texts name its buttons (for example Press A to jump); keyboard or mouse input brings the key names back. **Controller buttons** picks Xbox, PlayStation or Nintendo names (Auto uses Xbox names).
 
@@ -60,7 +60,7 @@ The PC version only reads keyboard and mouse during play. The fix adds any XInpu
 | | On foot | In a car | Menus |
 |---|---|---|---|
 | Left stick | Move | Steer | Move the selection |
-| Right stick | Camera, aim | Switch the locked target, precision targeting | — |
+| Right stick | Camera, aim | Camera, precision targeting | — |
 | A | Jump | Handbrake | Confirm |
 | B | Kick | Horn | Back |
 | X | Punch | Siren | — |
@@ -71,7 +71,7 @@ The PC version only reads keyboard and mouse during play. The fix adds any XInpu
 | LB | Cover | Rear view | — |
 | Left stick click | Reload | — | — |
 | Right stick click | Centre camera | Car camera | — |
-| D-pad | Up flash badge, down arrest, left fight mode, right gun mode | Up flash badge, right next radio track | Move the selection |
+| D-pad | Up flash badge, down arrest, left fight mode, right gun mode | Up flash badge, right next radio track, left and down switch the locked target | Move the selection |
 | Start | Pause menu, skip scenes | Pause menu | — |
 | Back | City map | City map | — |
 

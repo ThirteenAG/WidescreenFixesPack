@@ -76,6 +76,8 @@ export namespace TrueCrimeGamepad
     {
         TrueCrimeFreeCamera::StickAimX.store(0, std::memory_order_relaxed);
         TrueCrimeFreeCamera::StickAimY.store(0, std::memory_order_relaxed);
+        TrueCrimeFreeCamera::StickTurnX.store(0.0f, std::memory_order_relaxed);
+        TrueCrimeFreeCamera::StickTurnY.store(0.0f, std::memory_order_relaxed);
         const auto window = TrueCrimeWindow::Window.load();
         if (TrueCrimeOverlay::BlocksInput() || (window && GetForegroundWindow() != window))
         {
@@ -114,7 +116,8 @@ export namespace TrueCrimeGamepad
             cameraY = -cameraY;
         if (InvertCameraY)
             cameraY = -cameraY;
-        if (TrueCrimeFreeCamera::IsPrecisionAiming(PlayerObject.get()))
+        const bool aiming = TrueCrimeFreeCamera::IsPrecisionAiming(PlayerObject.get());
+        if (aiming)
         {
             // The right stick aims, one degree an update at full tilt. The car cubes its axes: 704 is one degree there, and
             // the cube has to fit an int.
@@ -155,6 +158,14 @@ export namespace TrueCrimeGamepad
             if (down(XINPUT_GAMEPAD_RIGHT_THUMB)) held |= Flag::CarCamera;
             if (down(XINPUT_GAMEPAD_DPAD_RIGHT)) held |= Flag::SkipTrack;
             if (down(XINPUT_GAMEPAD_DPAD_UP)) held |= Flag::FlashBadge;
+            // The right stick turns the camera around the car. The game switches locked targets with its camera axis and
+            // keeps a lock after the shots, so that has its own buttons.
+            const auto [x, y] = Stick(g.sThumbRX, g.sThumbRY, RightDeadZone, 1024);
+            TrueCrimeFreeCamera::StickTurnX.store(float(x) / 1024.0f * CameraSpeed, std::memory_order_relaxed);
+            TrueCrimeFreeCamera::StickTurnY.store(float(InvertCameraY ? y : -y) / 1024.0f * CameraSpeed, std::memory_order_relaxed);
+            cameraX = cameraY = 0;
+            if (!aiming)
+                cameraX = (down(XINPUT_GAMEPAD_DPAD_LEFT) ? 127 : 0) - (down(XINPUT_GAMEPAD_DPAD_DOWN) ? 127 : 0);
         }
         else
         {
@@ -191,7 +202,7 @@ export namespace TrueCrimeGamepad
         take(state.moveX, moveX);
         if (std::abs(moveY) > std::abs(~state.moveY))
             state.moveY = ~moveY;
-        if (cameraX || cameraY)
+        if ((cameraX || cameraY) && TrueCrimeFreeCamera::PlayerMode() != 5)
             TrueCrimeFreeCamera::StickMoved.store(true, std::memory_order_relaxed);
         take(state.cameraX, cameraX);
         if (std::abs(cameraY) > std::abs(~state.cameraY))

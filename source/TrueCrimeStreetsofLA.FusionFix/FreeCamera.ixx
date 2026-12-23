@@ -12,11 +12,11 @@ import Cinema;
 import DeveloperOverlay;
 
 // Mouse look around the player on foot (normal, fight and stealth mode) and around the car while driving (when the
-// game's own Mouse Steering option is off). The mouse turns the camera around the point it looks at; after the return
-// delay without mouse movement, or when the right stick moves the camera, the game's camera takes over with a short
-// blend. Views the game forces keep priority and end the mouse view: looking back from the car, another camera
-// (missions, scenes); afterwards the game's camera stays until the mouse moves again. Guns mode keeps the game's mouse
-// aiming.
+// game's own Mouse Steering option is off). In the car the right stick turns the same camera. It turns around the point
+// it looks at; after the return delay without movement, or when the stick moves the game's camera on foot, the game's
+// camera takes over with a short blend. Views the game forces keep priority and end the free view: looking back from
+// the car, another camera (missions, scenes); afterwards the game's camera stays until the mouse or the stick moves
+// again. Guns mode keeps the game's mouse aiming.
 export namespace TrueCrimeFreeCamera
 {
     struct Vector
@@ -57,6 +57,13 @@ export namespace TrueCrimeFreeCamera
     // Right stick in precision aim, in the units of the game's aim axes (right and down are positive)
     inline std::atomic<int32_t> StickAimX{ 0 }, StickAimY{ 0 };
 
+    // Right stick around the car: tilt times camera speed (right and down are positive), radians a second at full tilt
+    inline std::atomic<float> StickTurnX{ 0.0f }, StickTurnY{ 0.0f };
+    inline constexpr float StickYawRate = 3.7f, StickPitchRate = 1.85f;
+
+    // The distance of the game's own camera behind a standing car
+    inline constexpr float CarDistance = 1.875f;
+
     inline constexpr float BlendSeconds = 0.4f;
 
     inline void UpdateMouseSettings()
@@ -96,8 +103,8 @@ export namespace TrueCrimeFreeCamera
         return player && *reinterpret_cast<const int*>(player + 0xD68) == 3;
     }
 
-    // Whether mouse movement goes to the camera instead of the game
-    inline bool TakesMouse()
+    // Whether the camera can be turned in the current view
+    inline bool CanTurn()
     {
         if (!CurrentCamera.is_initialized() || !CurrentCamera.get() || GameMode.get() >= 2 ||
             TrueCrimeCinema::Active() || TrueCrimeOverlay::BlocksInput())
@@ -106,9 +113,13 @@ export namespace TrueCrimeFreeCamera
         if (!player || IsPrecisionAiming(player))
             return false;
         const int mode = player[9];
-        if (mode == 5)
-            return !MouseSteering.get();
-        return mode == 1 || mode == 3 || mode == 4;
+        return mode == 1 || mode == 3 || mode == 4 || mode == 5;
+    }
+
+    // Whether mouse movement goes to the camera instead of the game
+    inline bool TakesMouse()
+    {
+        return CanTurn() && !(PlayerMode() == 5 && MouseSteering.get());
     }
 
     inline Vector Direction(float yaw, float pitch)
@@ -139,11 +150,12 @@ export namespace TrueCrimeFreeCamera
             ReadMouse();
         const int32_t dx = CountsX.exchange(0), dy = CountsY.exchange(0);
         const bool stick = StickMoved.exchange(false);
+        const float turnX = StickTurnX.load(std::memory_order_relaxed), turnY = StickTurnY.load(std::memory_order_relaxed);
         auto& state = Camera;
         auto& t = *reinterpret_cast<Transform*>(camera + 16);
-        const bool usable = !*reinterpret_cast<void**>(camera + 88) && TakesMouse() && PlayerObject.get();
+        const bool usable = !*reinterpret_cast<void**>(camera + 88) && CanTurn() && PlayerObject.get();
         const int mode = PlayerMode();
-        // A view the game forces ends the mouse view; the mouse is ignored while it lasts
+        // A view the game forces ends the free view; the mouse and the stick are ignored while it lasts
         const bool modeChanged = mode != state.mode;
         const bool forced = (mode == 5 && (HeldFlags.get() & RearView)) ||
             ((state.active || state.blend > 0.0f) && camera != state.camera);
@@ -155,7 +167,7 @@ export namespace TrueCrimeFreeCamera
         }
         if (!usable || forced || modeChanged)
             state.blend = 0.0f;
-        if (usable && !stick && !forced && (dx || dy))
+        if (usable && !stick && !forced && (dx || dy || turnX != 0.0f || turnY != 0.0f))
         {
             state.idle = 0.0f;
             state.mouseActive = true;
@@ -194,7 +206,8 @@ export namespace TrueCrimeFreeCamera
             }
             state.forwardSign = along < 0.0f ? -1.0f : 1.0f;
             const Vector view = z * state.forwardSign;
-            state.distance = std::abs(along);
+            // The game's camera can still be on its way to the car or close to a wall: the view then moves out from there
+            state.distance = mode == 5 ? std::max(std::abs(along), CarDistance) : std::abs(along);
             state.height = (t.p + z * along).y - player.p.y;
             state.pitch = std::asin(std::clamp(view.y, -1.0f, 1.0f));
             state.yaw = std::atan2(view.x, view.z);
@@ -205,18 +218,19 @@ export namespace TrueCrimeFreeCamera
             const Vector turn{ std::cos(state.yaw), 0.0f, -std::sin(state.yaw) };
             state.yawSign = turn.Dot(t.x) < 0.0f ? -1.0f : 1.0f;
             state.camera = camera;
-            state.reach = state.distance;
+            state.reach = std::abs(along);
             state.active = true;
             state.blend = 0.0f;
         }
 
         if (state.active)
         {
-            state.yaw += float(dx) * MouseScale * state.yawSign;
+            state.yaw += (float(dx) * MouseScale + turnX * StickYawRate * dt) * state.yawSign;
             // The world's y axis points down: a positive pitch looks down
             const float highest = mode == 5 ? -0.17f : -0.70f;
             const float lowest = mode == 5 ? 0.70f : 1.20f;
-            state.pitch = std::clamp(state.pitch + float(dy) * MouseScale * MouseVertical, highest, lowest);
+            state.pitch = std::clamp(state.pitch + float(dy) * MouseScale * MouseVertical + turnY * StickPitchRate * dt,
+                highest, lowest);
             const Vector view = Direction(state.yaw, state.pitch);
             const Vector look{ player.p.x, player.p.y + state.height, player.p.z };
             // Like the game's camera, the camera stays in front of walls, cars and the ground between it and the player
