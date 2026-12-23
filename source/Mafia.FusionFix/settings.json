@@ -52,6 +52,20 @@
   ],
   "settings": [
     {
+      "id": "CAMERA.FreeCameraOnFoot",
+      "type": "bool",
+      "default": false,
+      "label": "@CAMERA.FreeCameraOnFoot",
+      "description": "@CAMERA.FreeCameraOnFoot.description",
+      "page": "camera",
+      "apply": "live",
+      "presets": {
+        "vanilla": false,
+        "recommended": false,
+        "enhanced": true
+      }
+    },
+    {
       "id": "CAMERA.FreeCamera",
       "type": "bool",
       "default": true,

@@ -11,6 +11,7 @@ export module Camera;
 
 import ComVars;
 import DeveloperOverlay;
+import FootCamera;
 
 namespace Camera
 {
@@ -108,6 +109,15 @@ namespace Camera
 
     int LookOnFoot(uintptr_t _this, uint32_t elapsed, float* actions, float* events)
     {
+        if (FootSteers())
+            return TurnNative({}, 0.0f, 1.0f, 1.0f, [&](float, float)
+            {
+                const float x = std::exchange(actions[18], FootTurn() / 5.0f), y = std::exchange(actions[19], 0.0f);
+                const int result = shOnFoot.unsafe_thiscall<int>(_this, elapsed, actions, events);
+                actions[18] = x;
+                actions[19] = y;
+                return result;
+            });
         if (LookInput.stickX == 0.0f && LookInput.stickY == 0.0f)
             return shOnFoot.unsafe_thiscall<int>(_this, elapsed, actions, events);
         // The height is a share of half a turn
@@ -147,6 +157,7 @@ namespace Camera
     // in the air or in a scripted move, and no standing up under a low ceiling.
     int __fastcall ControlOnFoot(uintptr_t _this, void*, uint32_t elapsed, float* actions, float* events)
     {
+        const FootSteering steering(_this, elapsed, actions, events);
         if (!ToggleCrouch.load(std::memory_order_relaxed))
         {
             StandUp();
@@ -178,6 +189,7 @@ namespace Camera
     int __fastcall ResetPlayer(uintptr_t _this)
     {
         StandUp();
+        ResetFootCamera();
         return shResetPlayer.unsafe_thiscall<int>(_this);
     }
 
@@ -205,6 +217,7 @@ namespace Camera
             }
             cameraTick = now;
         }
+        RestoreCrosshair(_this);
         const int result = shUpdate.unsafe_thiscall<int>(_this, elapsed);
         const int mode = Field<int>(_this, 16);
         GameplayCamera = Field<uintptr_t>(_this, 4);
@@ -345,4 +358,5 @@ export void InitCamera()
     shOnFoot = safetyhook::create_inline(onFoot.get_first(), ControlOnFoot);
     auto resetPlayer = hook::pattern("53 56 8B F1 33 DB 83 C8 FF 68 FF FF 00 00 66 C7 86 9C 0A 00 00 FF FF");
     shResetPlayer = safetyhook::create_inline(resetPlayer.get_first(), ResetPlayer);
+    InitFootCamera();
 }
