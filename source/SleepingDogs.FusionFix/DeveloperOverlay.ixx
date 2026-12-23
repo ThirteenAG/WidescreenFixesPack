@@ -224,7 +224,7 @@ namespace
 
     uint8_t* (*Statistics)() = nullptr;
     int (*GetStatistic)(void* statistics, int stat) = nullptr;
-    void (*AddMoney)(void* object, int amount, int reason) = nullptr;
+    void (*AddMoney)(void* statistics, int amount) = nullptr;
 
     uint8_t* (*Police)() = nullptr;
     void (*SetHeatLevel)(void* police, int level, int reason) = nullptr;
@@ -233,6 +233,24 @@ namespace
     void (*CancelMission)() = nullptr;
     void (*RestartMission)() = nullptr;
     void (*RestoreCheckpoint)() = nullptr;
+
+    // While the message about a failed mission is open these three leave a black screen
+    uint8_t* (*Progression)() = nullptr;
+    constexpr size_t ProgressionState = 0x18;
+    bool MissionRunning()
+    {
+        constexpr int Running = 3;
+        return Engine::Field<int>(Progression(), ProgressionState) == Running;
+    }
+
+    void RequestMission(void (*action)())
+    {
+        Request([action]()
+        {
+            if (MissionRunning())
+                action();
+        });
+    }
 
     bool (*SetHealth)(void* health, int value, void* hit) = nullptr;
     constexpr size_t Health = 0x54;
@@ -283,9 +301,18 @@ namespace
         Spawn(&object, &properties, &transform, Unreferenced, nullptr, nullptr);
     }
 
+    GameRef<bool> bDrawHud;
+
     void DrawGame(asi_overlay::OverlayUI& ui)
     {
         auto player = PlayerObject();
+        if (ui.Section("Picture"))
+        {
+            bool drawHud = bDrawHud;
+            if (ui.Toggle("Show HUD", drawHud, "Off hides the HUD and the game's menus."))
+                bDrawHud = drawHud;
+        }
+
         if (ui.Section("Player"))
         {
             auto health = player ? Component(player, HealthIndex) : nullptr;
@@ -316,7 +343,7 @@ namespace
                 }
                 ui.Value("Money", std::format("HK$ {}", GetStatistic(Statistics(), Money)));
                 if (ui.Button("Add HK$ 10000", nullptr, "Add"))
-                    Request([]() { AddMoney(nullptr, 10000, 0); });
+                    Request([]() { AddMoney(Statistics(), 10000); });
             }
         }
 
@@ -330,12 +357,17 @@ namespace
 
         if (ui.Section("Mission"))
         {
-            if (ui.Button("Restart mission", "Starts the running mission again.", "Restart"))
-                Request(RestartMission);
-            if (ui.Button("Last checkpoint", "Goes back to the mission's last checkpoint.", "Load"))
-                Request(RestoreCheckpoint);
-            if (ui.Button("Cancel mission", "Ends the running mission and returns to a safehouse.", "Cancel"))
-                Request(CancelMission);
+            if (!MissionRunning())
+                ui.Value("Mission", "Not running");
+            else
+            {
+                if (ui.Button("Restart mission", "Starts the running mission again.", "Restart"))
+                    RequestMission(RestartMission);
+                if (ui.Button("Last checkpoint", "Goes back to the mission's last checkpoint.", "Load"))
+                    RequestMission(RestoreCheckpoint);
+                if (ui.Button("Cancel mission", "Ends the running mission.", "Cancel"))
+                    RequestMission(CancelMission);
+            }
         }
 
         if (player && ui.Section("Vehicles"))
@@ -427,12 +459,14 @@ export namespace DeveloperOverlay
 
         Statistics = pattern("40 53 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 8B 05 ? ? ? ? 48 8D 1D ? ? ? ? A8 01 75 ? 83 C8 01 89 05 ? ? ? ? 48 8B CB E8 ? ? ? ? 48 8D 0D ? ? ? ? E8 ? ? ? ? 90 48 8B 0D").get_first<uint8_t*()>();
         GetStatistic = pattern("48 8B 81 10 18 00 00 48 63 D2 8B 84 90 CC 02 00 00").get_first<int(void*, int)>();
-        AddMoney = pattern("40 57 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 40 48 89 74 24 58 41 8B F8").get_first<void(void*, int, int)>();
+        AddMoney = pattern("F6 81 48 18 00 00 01 75 68 48 8B 81 10 18 00 00 01 90 C4 03 00 00").get_first<void(void*, int)>();
 
         Police = pattern("40 53 48 83 EC 30 48 C7 44 24 20 FE FF FF FF 8B 0D ? ? ? ? 48 8D 1D ? ? ? ? F6 C1 01 75 ? 83 C9 01 89 0D ? ? ? ? 48 8B CB E8 ? ? ? ? 48 8D 0D ? ? ? ? E8 ? ? ? ? 90 48 89 1D ? ? ? ? 48 8B C3 48 83 C4 30 5B C3 CC 33 C0").get_first<uint8_t*()>();
         SetHeatLevel = pattern("48 89 5C 24 08 57 48 83 EC 30 8B 81 F0 00 00 00").get_first<void(void*, int, int)>();
 
+        bDrawHud.SetAddress(Engine::Operand<bool>(pattern("0F B6 05 ? ? ? ? 80 A3 63 03 00 00 01").get_first(3)));
         CancelMission = pattern("40 53 48 83 EC 20 E8 ? ? ? ? 48 8B C8 48 8B D8 E8 ? ? ? ? 48 85 C0 74 ? 83 B8 0C 01 00 00 02 74 ? 41 B9 03 00 00 00").get_first<void()>();
+        Progression = reinterpret_cast<uint8_t* (*)()>(injector::GetBranchDestination(reinterpret_cast<uint8_t*>(CancelMission) + 6).get<void>());
         RestartMission = pattern("40 53 48 83 EC 20 E8 ? ? ? ? 48 8B C8 48 8B D8 E8 ? ? ? ? 48 85 C0 74 ? 83 B8 0C 01 00 00 02 74 ? 48 8B D0").get_first<void()>();
         RestoreCheckpoint = pattern("48 83 EC 28 E8 ? ? ? ? 48 8B 88 F8 15 00 00").get_first<void()>();
         SetHealth = pattern("40 57 48 83 EC 40 48 C7 44 24 20 FE FF FF FF 48 89 5C 24 58 48 89 74 24 60 0F 29 74 24 30 48 8B D9").get_first<bool(void*, int, void*)>();
