@@ -274,6 +274,27 @@ namespace
     }
 }
 
+// AI cars ask for their paths through a queue that works on one of them per tick. A car that leaves the AI goes out of
+// all its lists but not out of this queue, which then writes to the memory of the car, or crashes when that is released
+// already (leaving a race). The request leaves the queue where the car leaves the other lists of the same AI systems.
+namespace
+{
+    // The game's own removal from a list: puts the nodes of the item back to the unused ones
+    void(__thiscall* RemoveFromList)(uintptr_t list, uintptr_t* item);
+
+    void RemovePathRequest(SafetyHookContext& regs)
+    {
+        auto request = regs.esi + 0x36EC;
+        auto& queued = *reinterpret_cast<bool*>(request + 0x224);
+        if (!queued)
+            return;
+
+        // ecx: the AI systems the car is taken out of, +0x30: their queue
+        RemoveFromList(*reinterpret_cast<uintptr_t*>(regs.ecx + 0x30) + 8, &request);
+        queued = false;
+    }
+}
+
 class Fixes
 {
 public:
@@ -338,6 +359,11 @@ public:
             FindMember = (decltype(FindMember))injector::GetBranchDestination(pattern.get_first(15)).as_int();
             pattern = hook::pattern("51 57 53 56 8D 4D F0 E8 ? ? ? ? 84 C0 74 08 8D 54 24 3C 89 54 24 68 83 7C 24 60 00");
             static auto SetMemberHook = safetyhook::create_mid(pattern.get_first(24), FindMemberAgain);
+
+            pattern = hook::pattern("8B 41 5C 85 C0 74 ? 57 8B 7C 24 08 85 FF 74 ? 56 8D 70 04 8D 44 24 0C 50 8D 4E 04 89 7C 24 10 E8");
+            RemoveFromList = (decltype(RemoveFromList))injector::GetBranchDestination(pattern.get_first(32)).as_int();
+            pattern = hook::pattern("8D 96 A0 05 00 00 52 E8 ? ? ? ? 8B 86 E8 02 00 00");
+            static auto RemoveCarHook = safetyhook::create_mid(pattern.get_first(), RemovePathRequest);
 
             // All sounds that play from the disk are read one after another, each read waiting for its data. Music is
             // read with low priority, after all textures and models that wait to be loaded, which holds up the reads of

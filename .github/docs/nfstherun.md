@@ -15,6 +15,7 @@
 - **Crash Fix** - fixes the random crashes during races, where the renderer met an object whose mesh streaming had already freed
 - **Effects crash** - fixes the crash when many effects play at once, as at the first explosion of Stage 8, Event 5
 - **Post-race crashes** - fixes crashes in the post-race and reward screens and when leaving a stage from the post-race screen
+- **Crash when leaving a race** - fixes a rare crash when quitting a race while other cars are still looking for their way
 - **Minimap Fix** - fixes parts of the road missing on the minimap
 - **Missing road** - the road no longer goes missing after a reset or on entering the next part of the route, with the car falling through it
 - **Car lighting** - tyre marks on the road no longer make parts of your car lit and motion blurred like the road
