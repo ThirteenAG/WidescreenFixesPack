@@ -21,6 +21,9 @@ import Timer;
 // - The radio station's name, the clouds' turning and spinning, the vehicles' spin damping, the car's and the bike's
 //   handbrake, the wheels' rolling resistance off the throttle and the script-moved objects (gates, lifts, doors of
 //   missions) are scaled by the time step.
+// - A bike that is wrecked or rolls without throttle is stopped when it moves slower than a fixed speed. Gravity adds
+//   less than that to the speed of a short frame, so a bike at the top of its jump stayed in the air: the vertical
+//   speed is scaled by the time step.
 // - Sounds that fade out as they end (the releasing sounds) lose volume and frames 30 times per second.
 // - The horn of vehicles with a siren counts its presses in 30 fps frames, so a tap switches the siren and a longer
 //   press sounds the horn.
@@ -47,6 +50,7 @@ namespace
     float CloudsSpin = 0.3f, CloudsSpinBase = 0.3f;
     float WheelFriction = 0.0f;
     float* WheelFrictionBase = nullptr;
+    float StopSpeed = 0.005f, StopSpeedBase = 0.005f;
 
     void UpdateSteps()
     {
@@ -76,6 +80,7 @@ namespace
         CloudsSpin = CloudsSpinBase * StepScale;
         if (WheelFrictionBase)
             WheelFriction = *WheelFrictionBase * StepScale;
+        StopSpeed = StopSpeedBase * std::min(StepScale, 1.0f);
     }
 
     // The five horn presses that the emergency vehicles read: a press of up to three of the game's 30 fps frames
@@ -266,6 +271,11 @@ public:
             {
                 *reinterpret_cast<float*>(regs.esp + 0xA8) *= StepScale;
             });
+
+            // CBike::ProcessControl: the vertical speed under which a wreck or a bike off the throttle is stopped
+            auto stop = hook::pattern("D9 84 24 C8 01 00 00 D8 1D ? ? ? ? DF E0 59 80 E4 05");
+            StopSpeedBase = StopSpeed = **stop.get_first<float*>(0x5B);
+            injector::WriteMemory(stop.get_first(0x5B), &StopSpeed, true);
 
             // CVehicle::ProcessWheel and ProcessBikeWheel: the rolling resistance off the throttle (the handling's
             // wheel friction, read nowhere else), per frame

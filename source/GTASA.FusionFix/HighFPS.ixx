@@ -20,6 +20,9 @@ import Timer;
 // - The lightning of storms rolls its dice 30 times per second and measures its bursts in 30 fps frames, so it
 //   strikes as often and its thunder follows as late as at 30 fps.
 // - The spin damping of vehicles, peds and objects is scaled by the time step.
+// - A bike that is wrecked or rolls without throttle is stopped when it moves slower than a fixed speed. Gravity adds
+//   less than that to the speed of a short frame, so a bike at the top of its jump stayed in the air: the vertical
+//   speed is scaled by the time step.
 // - The script-moved objects (gates, doors, lifts of missions) move their step per 30 fps frame.
 // - The horn of vehicles with a siren counts its presses in 30 fps frames, so a tap switches the siren and a longer
 //   press sounds the horn.
@@ -46,6 +49,7 @@ namespace
     float Carry30 = 0.0f;
 
     float TurnDamping = 0.99f, TurnDampingBase = 0.99f;
+    float StopSpeed = 0.005f, StopSpeedBase = 0.005f;
 
     // Whole milliseconds of this frame plus the fractions carried over, as a time step that the timers' truncation
     // of step * 0.02 * 1000 turns into exactly them
@@ -85,6 +89,7 @@ namespace
             Frames30 = Every32Gate = *FrameCounter;
             Frames30Passed = 1;
             TurnDamping = TurnDampingBase;
+            StopSpeed = StopSpeedBase;
             return;
         }
 
@@ -98,6 +103,7 @@ namespace
         Frames30 += Frames30Passed;
 
         TurnDamping = std::pow(TurnDampingBase, step / FrameStep30);
+        StopSpeed = StopSpeedBase * std::min(step / FrameStep30, 1.0f);
     }
 
     // CTimer::Update, then this frame's steps
@@ -316,6 +322,11 @@ public:
                 TurnDampingBase = TurnDamping = *constant;
                 Redirect(damping.get_first<uint8_t>(), damping.get_first<uint8_t>(0x2A), constant, &TurnDamping, { { 0xD8, 0x0D } });
             }
+
+            // CBike::ProcessControl: the vertical speed under which a wreck or a bike off the throttle is stopped
+            auto stop = hook::pattern("D9 07 D9 E1 D8 1D ? ? ? ? DF E0 F6 C4 05");
+            StopSpeedBase = StopSpeed = **stop.get_first<float*>(0x2E);
+            injector::WriteMemory(stop.get_first(0x2E), &StopSpeed, true);
 
             // CPad::Update: the horn's history, for the siren of the emergency vehicles
             auto horn = hook::pattern("88 84 19 11 01 00 00");

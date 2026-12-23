@@ -21,6 +21,9 @@ import Timer;
 // - The radio station's name, the clouds' turning and spinning, the car's spin damping, the handbrake, the wheels'
 //   rolling resistance off the throttle, the water's texture drift and the script-moved objects (gates, lifts, doors
 //   of missions) are scaled by the time step.
+// - A wreck, or a car rolling without throttle, is stopped when it moves slower than a fixed speed. Gravity adds less
+//   than that to the speed of a short frame, so a car at the top of its jump stayed in the air: the vertical speed is
+//   scaled by the time step.
 // - Sounds that fade out as they end (the releasing sounds) lose volume and frames 30 times per second.
 // - The menu's help text fades as at 30 fps.
 // - The horn of vehicles with a siren counts its presses in 30 fps frames, so a tap switches the siren and a longer
@@ -48,6 +51,7 @@ namespace
     float CloudsSpin = 0.3f, CloudsSpinBase = 0.3f;
     float WheelFriction = 0.0f;
     float* WheelFrictionBase = nullptr;
+    float StopSpeed = 0.005f, StopSpeedBase = 0.005f;
 
     void UpdateSteps()
     {
@@ -77,6 +81,7 @@ namespace
         CloudsSpin = CloudsSpinBase * StepScale;
         if (WheelFrictionBase)
             WheelFriction = *WheelFrictionBase * StepScale;
+        StopSpeed = StopSpeedBase * std::min(StepScale, 1.0f);
     }
 
     // The five horn presses that the emergency vehicles read: a press of up to three of the game's 30 fps frames
@@ -263,6 +268,11 @@ public:
                 if (*reinterpret_cast<uint8_t*>(regs.ebp + 0x1F5) & 0x20)
                     *reinterpret_cast<float*>(regs.esp + 0x58) *= StepScale;
             });
+
+            // CAutomobile::ProcessControl: the vertical speed under which a wreck or a car off the throttle is stopped
+            auto stop = hook::pattern("83 F8 05 0F 85 ? ? ? ? D9 45 78 D9 E1 D9 9C 24");
+            StopSpeedBase = StopSpeed = **stop.get_first<float*>(0x75);
+            injector::WriteMemory(stop.get_first(0x75), &StopSpeed, true);
 
             // CVehicle::ProcessWheel: the rolling resistance off the throttle (the wheel friction), per frame
             auto rolling = hook::pattern("3D 83 00 00 00 75 19 D9 05 ? ? ? ? D8 0D ? ? ? ? 8B 83 28 01 00 00 EB 11 ? ? ? ? ? D9 05 ? ? ? ? 8B 83 28 01 00 00 D8 70 04");
