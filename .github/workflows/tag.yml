@@ -207,6 +207,7 @@ env:
   truecrimenyc: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_FusionFix /p:Configuration=Release && msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_PCSX2F_FusionFix /p:Configuration=Release
   truecrimesola: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TrueCrimeStreetsofLA_FusionFix /p:Configuration=Release
   usm: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:UltimateSpiderMan_FusionFix /p:Configuration=Release
+  sleepingdogs: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:SleepingDogs_FusionFix /p:Configuration=Release
   watchdogs: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogs_FusionFix /p:Configuration=Release
   watchdogs2: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogs2_FusionFix /p:Configuration=Release
   watchdogslegion: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:WatchDogsLegion_FusionFix /p:Configuration=Release

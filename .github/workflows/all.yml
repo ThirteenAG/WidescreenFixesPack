@@ -302,6 +302,14 @@ jobs:
         tag: usm
         artifacts: data/Archives/UltimateSpiderMan.FusionFix.zip
 
+    - name: Sleeping Dogs Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: sleepingdogs
+        artifacts: data/Archives/SleepingDogs.FusionFix.zip
+
     - name: Watch Dogs Fusion Fix
       uses: ./.github/workflows/release_tag
       with:

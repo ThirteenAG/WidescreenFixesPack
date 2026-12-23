@@ -1,0 +1,6 @@
+SETTINGS ASISETTINGS "settings.json"
+en ASISETTINGS_TEXT "../../text/SleepingDogs/en.json"
+fr ASISETTINGS_TEXT "../../text/SleepingDogs/fr.json"
+de ASISETTINGS_TEXT "../../text/SleepingDogs/de.json"
+it ASISETTINGS_TEXT "../../text/SleepingDogs/it.json"
+es ASISETTINGS_TEXT "../../text/SleepingDogs/es.json"

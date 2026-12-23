@@ -1183,6 +1183,18 @@
       "unmanagedAssets": []
     },
     {
+      "tag": "sleepingdogs",
+      "name": "Sleeping Dogs Fusion Fix",
+      "packages": [
+        "SleepingDogs.FusionFix"
+      ],
+      "platforms": [
+        "Win64"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
       "tag": "watchdogs",
       "name": "Watch Dogs Fusion Fix",
       "packages": [

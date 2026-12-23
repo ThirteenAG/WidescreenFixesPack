@@ -3860,6 +3860,27 @@
       ]
     },
     {
+      "id": "SleepingDogs.FusionFix",
+      "producers": [
+        {
+          "project": "SleepingDogs.FusionFix",
+          "solution": "Win64",
+          "source": "data/SleepingDogs.FusionFix/plugins/SleepingDogs.FusionFix.asi",
+          "destination": "plugins/SleepingDogs.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x64",
+          "member": "*.dll",
+          "destination": "dinput8.dll"
+        }
+      ]
+    },
+    {
       "id": "WatchDogs.FusionFix",
       "producers": [
         {
