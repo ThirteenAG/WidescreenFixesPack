@@ -96,7 +96,8 @@ With Mafia II, on foot:
 | Left stick / right stick | Move (slightly tilted: walk) / look |
 | RT / LT | Fire / sniper aim |
 | RB / LB | Reload / jump and climb |
-| X or Y | Action, enter a car |
+| X | Whistle |
+| Y | Action, enter a car |
 | A | Crouch |
 | B | Hide weapon |
 | Left stick click / right stick click | Inventory / objectives |

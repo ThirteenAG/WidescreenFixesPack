@@ -84,14 +84,14 @@ export namespace MafiaPad
         SetDriving(layout, Button(5), Button(11));
         return layout;
     }();
-    // The default controller set of Mafia II. Its action and enter vehicle buttons are one action here, which takes
-    // both of its bindings; actions it doesn't have are on the buttons it leaves free.
+    // The default controller set of Mafia II. Its enter vehicle button does every action here. Its action button only
+    // whistles, which the game binds together with the horn. Actions it doesn't have are on the buttons it leaves free.
     // The left stick walks and runs by itself, so its walk button crouches and its crouch button opens the inventory.
     constexpr Layout mafia2 = []()
     {
         auto layout = CommonLayout();
         auto& bindings = layout.bindings;
-        bindings[Use] = Button(2); bindings[Use + 1] = Button(3);
+        bindings[Use] = Button(3);
         bindings[Crouch] = Button(0); bindings[Jump] = Button(4); bindings[Reload] = Button(5);
         bindings[NextWeapon] = Hat(2); bindings[PreviousWeapon] = Hat(8);
         bindings[HideWeapon] = Button(1); bindings[Objectives] = Button(11);
@@ -103,7 +103,6 @@ export namespace MafiaPad
         // The inventory has the same button as on foot. It also changes the weapon
         layout.driving[Inventory] = bindings[Inventory];
         layout.driving[NextWeapon] = {};
-        layout.driving[Use] = {}; // the horn's button
         return layout;
     }();
     uintptr_t profileBindings = 0, labelUpdate = 0;
