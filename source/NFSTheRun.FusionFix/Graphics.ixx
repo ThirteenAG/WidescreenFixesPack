@@ -167,14 +167,6 @@ public:
                 static auto ShadowResolutionHook = safetyhook::create_mid(pattern.get_first(), SetShadowResolution);
             }
 
-            // The sun's shadow is pushed away from surfaces by the distance divided by this value. Scenes use 100 where
-            // races use 300 or more, which lifts the shadows off the ground and off faces, so scenes get at least 300.
-            pattern = hook::pattern("F3 0F 10 80 90 00 00 00 F2 0F 10 0D");
-            static auto ShadowBiasHook = safetyhook::create_mid(pattern.get_first(8), [](SafetyHookContext& regs)
-            {
-                regs.xmm0.f32[0] = std::max(regs.xmm0.f32[0], 300.0f);
-            });
-
             // Detailed models are loaded in the order of their size on screen, a few at a time. The game loads while it
             // waits for the next frame, so with less waiting than at 30 frames per second this takes longer. When a scene
             // starts, the world around it asks for dozens of models at once, and the scene's cars keep their plain ones,
