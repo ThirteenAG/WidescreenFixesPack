@@ -20,6 +20,7 @@
 - **Story scenes** — Scenes with the game's black bars keep their original framing on any screen.
 - **Videos** — The startup videos keep their proportions.
 - **Alt+Tab** — Switching away and back works in every window mode. In fullscreen the game lets go of the screen while it is in the background and takes it back when you return.
+- **Lost display** — The picture no longer stays frozen or black after another program takes over the screen. The game waits, reloads its graphics and continues once the screen is available again.
 - **Closing the window** — The game quits when its window is closed, as with Exit in the main menu.
 - **High polling rate mice** — The game's message loop no longer stalls on thousands of mouse reports a second.
 - **Display scaling** — The game gets the full resolution on scaled desktops.

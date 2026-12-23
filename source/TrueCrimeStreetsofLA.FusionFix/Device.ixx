@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "Shared/D3D9Options.hpp"
 #include "FixSettings.hpp"
 #include <d3d9.h>
 #include <atomic>
@@ -9,6 +10,7 @@ module;
 
 export module Device;
 
+import ComVars;
 import Window;
 
 export namespace TrueCrimeDevice
@@ -28,6 +30,9 @@ export namespace TrueCrimeDevice
     // clear their slots in the world's freed texture table, so they go before the world
     inline GameRef<uintptr_t> Vehicles;
     inline SafetyHookMid WorldShutdownHook;
+    // The display was taken away (another program's fullscreen mode, a driver restart). The game never checks for it.
+    inline bool Lost = false;
+    inline SafetyHookMid LoopHook;
     // The back buffer size the game asks for (its resolution choice)
     inline void (*Resolution)(int, int) = nullptr;
 
@@ -87,7 +92,36 @@ export namespace TrueCrimeDevice
         else
             next = 0;
         previous = limit;
-        return PresentHook.stdcall<HRESULT>(device, source, destination, window, dirty);
+        const auto result = PresentHook.stdcall<HRESULT>(device, source, destination, window, dirty);
+        if (result == D3DERR_DEVICELOST)
+            Lost = true;
+        return result;
+    }
+
+    inline bool Quitting()
+    {
+        return Controller.get() && *reinterpret_cast<const int*>(Controller.get() + 0x370);
+    }
+
+    // At the top of the game's loop. Its states: 3 runs, 0 releases the device and becomes 1, 1 idles, 2 creates the
+    // device again and becomes 3.
+    inline void Recover()
+    {
+        while (Lost && EngineState == 3 && !Quitting())
+        {
+            if (CreatedGameDevice.load()->TestCooperativeLevel() != D3DERR_DEVICELOST)
+            {
+                EngineState = 0;
+                TrueCrimeWindow::Recreate = true;
+            }
+            else if (!D3D9Options::detail::WaitForDevice())
+                return;
+        }
+        if (TrueCrimeWindow::Recreate && EngineState == 1)
+        {
+            TrueCrimeWindow::Recreate = false;
+            EngineState = 2;
+        }
     }
 
     inline std::pair<int, int> Parameters(D3DPRESENT_PARAMETERS* parameters)
@@ -134,9 +168,17 @@ export namespace TrueCrimeDevice
         if (!gameWindow || (window != gameWindow && (!parameters || parameters->hDeviceWindow != gameWindow)))
             return CreateDeviceHook.stdcall<HRESULT>(d3d, adapter, type, window, behavior, parameters, device);
         const auto [width, height] = Parameters(parameters);
-        const auto result = CreateDeviceHook.stdcall<HRESULT>(d3d, adapter, type, window, behavior, parameters, device);
+        auto result = CreateDeviceHook.stdcall<HRESULT>(d3d, adapter, type, window, behavior, parameters, device);
+        // The game can't go on without a device: it waits for the display, or ends here when its window is closed
+        while (result == D3DERR_DEVICELOST)
+        {
+            if (!D3D9Options::detail::WaitForDevice() || Quitting())
+                ExitProcess(0);
+            result = CreateDeviceHook.stdcall<HRESULT>(d3d, adapter, type, window, behavior, parameters, device);
+        }
         if (SUCCEEDED(result) && device && *device)
         {
+            Lost = false;
             CreatedGameDevice.store(*device);
             if (Resolution)
                 Resolution(width, height);
@@ -166,6 +208,9 @@ export namespace TrueCrimeDevice
         // The renderer stores its current Direct3D 8 device just before clearing and presenting it.
         auto native = hook::pattern("8B 0D ? ? ? ? E8 ? ? ? ? 85 C0 A3 ? ? ? ? 0F 84 ? ? ? ? 68 ? ? ? ? 50 6A 01 B9 ? ? ? ? E8");
         NativeDevice.SetAddress(*native.get_first<IUnknown**>(14));
+        // After the loop has handled its window messages, before it reads its state
+        LoopHook = safetyhook::create_mid(hook::pattern("55 8B EC 83 E4 F0 83 EC 64 A1 ? ? ? ? 8B 88 70 03 00 00 53 33 DB 3B CB 56 57 0F 85 ? ? ? ? E8 ? ? ? ? A1").get_first(38),
+            [](SafetyHookContext&) { Recover(); });
         ReleaseHook = safetyhook::create_mid(hook::pattern("A0 ? ? ? ? 84 C0 75 ? E8 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? 6A 00 B9").get_first(),
             [](SafetyHookContext&)
         {

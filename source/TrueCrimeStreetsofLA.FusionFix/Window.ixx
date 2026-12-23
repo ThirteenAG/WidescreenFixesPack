@@ -18,6 +18,8 @@ export namespace TrueCrimeWindow
     
     inline int Mode{}, Width{}, Height{};
     inline bool PausedByFix = false, ReleasedByFix = false;
+    // The released device is to be created again once the loop is idle
+    inline bool Recreate = false;
 
     inline std::atomic_bool PauseOnFocusLoss{ true };
     inline std::mutex CursorOptions;
@@ -138,22 +140,17 @@ export namespace TrueCrimeWindow
             // and idles in state 0 and creates it again in state 2.
             if (Mode == 0)
             {
-                if (!wParam && state == 3)
+                if (!wParam && (state == 3 || Recreate))
                 {
-                    EngineState = 0;
+                    if (state == 3)
+                        EngineState = 0;
                     ReleasedByFix = true;
+                    Recreate = false;
                 }
                 else if (wParam && ReleasedByFix)
                 {
-                    // Not released yet: back once the loop is idle
-                    if (state == 0)
-                        PostMessageW(window, WM_ACTIVATEAPP, TRUE, 0);
-                    else
-                    {
-                        if (state == 1)
-                            EngineState = 2;
-                        ReleasedByFix = false;
-                    }
+                    ReleasedByFix = false;
+                    Recreate = true;
                 }
                 return 0;
             }
