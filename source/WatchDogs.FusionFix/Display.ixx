@@ -8,6 +8,7 @@ module;
 export module Display;
 
 import Engine;
+import Filtering;
 #ifdef ASI_OVERLAY
 import DeveloperOverlay;
 #endif
@@ -233,6 +234,7 @@ namespace Factory
         auto result = CreateSwapChain(factory, device, desc, swapChain);
         if (SUCCEEDED(result))
         {
+            Filtering::Attach(device);
 #ifdef ASI_OVERLAY
             DeveloperOverlay::Attach(*swapChain);
 #endif

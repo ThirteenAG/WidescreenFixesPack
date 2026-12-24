@@ -1,6 +1,10 @@
 {
   "plugin.name": "Watch Dogs Fusion Fix",
+  "page.graphics": "Grafik",
   "page.game": "Spiel",
+  "AnisotropicFiltering": "Anisotrope Filterung",
+  "AnisotropicFiltering.0": "Spiel",
+  "AnisotropicFiltering.description": "Hält Texturen auf schräg gesehenen Flächen wie Gehwegen, Straßen und Wänden bei jeder Texturqualität scharf. Spiel behält die Filterung des Spiels, die sich von Fläche zu Fläche unterscheidet. Neustart erforderlich.",
   "SkipIntro": "Intro überspringen",
   "SkipIntro.description": "Geht vom Ladebildschirm direkt zum Titelbildschirm, ohne das Logo-Video von Ubisoft; die rechtlichen Hinweise werden nur kurz ein- und ausgeblendet. Aus zeigt sie wie im Originalspiel. Erfordert einen Neustart.",
   "SkipMenu": "Menü überspringen",

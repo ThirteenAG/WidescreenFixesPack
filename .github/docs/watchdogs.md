@@ -26,6 +26,7 @@
 
 ## Options
 
+- **Anisotropic filtering** — 16x by default: textures stay sharp on every surface seen at an angle, such as pavements, roads and walls, at any texture quality. The game filters each kind of surface differently, and many not at all, so they turn blurry a short distance away. 4x and 8x raise every surface to at least that degree; Game keeps the game's own filtering. Needs a restart.
 - **Skip intro** — On by default: the game goes from the loading screen straight to the title screen, past the Ubisoft logo movie, and the legal screen only fades in and out. Off shows them as in the original game. Needs a restart.
 - **Skip menu** — Off by default: the game shows the title screen and the main menu. On passes the title screen by itself and continues the last save, as the Continue button does. Without a save the main menu is shown. Needs a restart.
 
@@ -33,7 +34,7 @@
 
 ## Settings and hub
 
-The fix creates `bin/plugins/WatchDogs.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io change its settings. Vanilla shows the logo movie and the legal screen; Recommended and Enhanced skip them. Only Enhanced skips the title screen and the main menu. Texts are available in English, French, German, Italian and Spanish.
+The fix creates `bin/plugins/WatchDogs.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io change its settings. Vanilla keeps the game's own texture filtering and shows the logo movie and the legal screen; Recommended and Enhanced use 16x anisotropic filtering and skip them. Only Enhanced skips the title screen and the main menu. Texts are available in English, French, German, Italian and Spanish.
 
 ## Installation
 
