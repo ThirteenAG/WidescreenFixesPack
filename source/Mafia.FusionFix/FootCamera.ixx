@@ -10,6 +10,7 @@ module;
 export module FootCamera;
 
 import ComVars;
+import Controller;
 
 // Free camera on foot: the view turns around the player, who walks where he is steered relative to it. While he aims,
 // shoots or fights he faces where the view does, with the game's own strafing, and with a weapon in hand the camera
@@ -54,6 +55,8 @@ namespace FootCamera
     // How far the view is the free one and how far it is over the shoulder, 0 to 1
     float weight, shoulder;
     float distance;
+    // How fast the view turns after a player steered to the side, in radians per second
+    float follow;
     bool locked, facing, shotWaiting, returning, crosshairHidden;
     // Of the control flags
     constexpr uint8_t NoControl = 1, Crosshair = 0x20;
@@ -155,7 +158,15 @@ namespace FootCamera
         shoulder = Move(shoulder, locked && ranged ? 1.0f : 0.0f, time * 5.0f);
 
         const float ahead = held(Forwards) - held(Backwards), side = held(Right) - held(Left);
-        const bool moving = std::hypot(ahead, side) > 0.25f;
+        const float tilt = std::hypot(ahead, side);
+        const bool moving = tilt > 0.25f;
+        // With a controller the view turns after a player who walks to the side, so he goes around a corner with one
+        // stick. Looking around, aiming and turning the view behind him come first
+        constexpr float followSpeed = 1.3f;
+        const bool following = moving && MafiaPad::padLastUsed && !locked && !returning && LookInput.stickX == 0.0f && LookInput.mouseX == 0.0f;
+        const float wanted = following ? followSpeed * std::min(tilt, 1.0f) * side / tilt : 0.0f;
+        follow = following ? std::lerp(follow, wanted, Approach(6.0f, time)) : 0.0f;
+        yaw = Wrap(yaw + follow * time);
         float heading = actorYaw;
         if (locked)
             heading = yaw;
@@ -347,6 +358,7 @@ public:
         if (!active)
         {
             shoulder = 0.0f;
+            follow = 0.0f;
             steering = shotWaiting = locked = facing = false;
             return;
         }
@@ -406,7 +418,7 @@ export void ResetFootCamera()
     using namespace FootCamera;
     camera = player = 0;
     steering = locked = facing = shotWaiting = returning = crosshairHidden = false;
-    weight = shoulder = 0.0f;
+    weight = shoulder = follow = 0.0f;
 }
 
 export void InitFootCamera()
