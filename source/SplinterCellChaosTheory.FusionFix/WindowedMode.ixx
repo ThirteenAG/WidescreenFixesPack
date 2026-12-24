@@ -250,7 +250,9 @@ export void InitWindowedMode()
     if (nFullScreenRefreshRateInHz > 0)
     {
         pattern = hook::pattern("89 9E C8 46 00 00 EB");
-        static auto RefreshRateHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
+        // In place of the write; the windowed path starts two bytes after it
+        injector::MakeNOP(pattern.get_first(), 6, true);
+        static auto RefreshRateHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
         {
             const auto d3d = *reinterpret_cast<IDirect3D9**>(regs.esi + 0x4D40);
             const auto adapter = *reinterpret_cast<UINT*>(regs.esi + 0x46AC);
