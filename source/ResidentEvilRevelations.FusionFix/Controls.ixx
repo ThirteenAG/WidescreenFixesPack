@@ -168,8 +168,10 @@ namespace
         auto type = Field<int>(control, 16);
         if (type == 6 && !aiming)
         {
-            view.lookX += Field<float>(ch, 4416) * dt;
-            view.lookY += Field<float>(ch, 4420) * dt;
+            // The turn of a mouse movement is this product, at every frame rate
+            const auto step = Field<float>(ch, 28) / 30.0f;
+            view.lookX += Field<float>(ch, 4416) * step;
+            view.lookY += Field<float>(ch, 4420) * step;
         }
         else
             view.lookX = view.lookY = 0.0f;

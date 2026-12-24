@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Mouse** — Looking and aiming follow the mouse exactly. The game treats the mouse as a stick: slow and short movements were lost, fast ones were cut off, and the turn depended on the frame rate.
 - **Resolution list** — Every display mode of the monitor, including widths the game leaves out, such as 1366x768.
 - **Refresh rate** — Every refresh rate the selected resolution has can be chosen. The game offered only the first ones of the monitor's list, for some resolutions a single one like 40 Hz.
 - **Display changes** — Changing the refresh rate in windowed or borderless mode no longer stops the game with "ERR09 : Unsupported function".
@@ -45,6 +46,8 @@ Open **Options → Plugins → Resident Evil Revelations Fusion Fix** (the last 
 | Hide damage overlay | Hides the low-health overlay; live | Off |
 | Hide input change message | Hides the message shown when you switch between controller and keyboard; live | Off |
 | Logitech RGB lighting | Shows the player's health on supported Logitech keyboards; restart | On |
+| Raw mouse input | Reads the mouse directly for looking and aiming, so slow movements and mice with a high polling rate lose nothing; restart | On |
+| Mouse sensitivity | 0.1–5.0, multiplies the mouse speed set in the game’s own options; live | 1.0 |
 | Modern controls | Free shoulder camera, camera-relative movement, walking while aiming, side/back dodges; offline only; live | Off |
 | Knife parry | A well-timed knife swing parries ordinary Ooze melee attacks; offline only; live | Off |
 | Check for updates | Off makes no network request; live | Off |

@@ -86,5 +86,9 @@
   "cutsceneborders.pillarbox": "Pillarbox",
   "cutsceneborders.description": "Zwischensequenzen sind für 16:9 gestaltet. Pillarbox behält diesen Ausschnitt auf breiteren Bildschirmen mit schwarzen Balken an den Seiten; Aus zeigt das breitere Bild. Änderungen gelten sofort.",
   "pauseonfocusloss": "Pause im Hintergrund",
-  "pauseonfocusloss.description": "Pausiert, während ein anderes Fenster aktiv ist. Aus lässt das Spiel im Fenster- und randlosen Modus im Hintergrund weiterlaufen; im Vollbild pausiert es immer. Gilt sofort."
+  "pauseonfocusloss.description": "Pausiert, während ein anderes Fenster aktiv ist. Aus lässt das Spiel im Fenster- und randlosen Modus im Hintergrund weiterlaufen; im Vollbild pausiert es immer. Gilt sofort.",
+  "RawInputMouse": "Direkte Mauseingabe",
+  "RawInputMouse.description": "Liest die Maus zum Umsehen und Zielen direkt aus. Langsame Bewegungen und Mäuse mit hoher Abfragerate verlieren nichts.",
+  "MouseSensitivity": "Mausempfindlichkeit",
+  "MouseSensitivity.description": "Multipliziert die in den Spieloptionen eingestellte Mausgeschwindigkeit beim Umsehen und Zielen."
 }

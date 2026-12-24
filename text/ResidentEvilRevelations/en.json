@@ -86,5 +86,9 @@
   "cutsceneborders.pillarbox": "Pillarbox",
   "cutsceneborders.description": "Cutscenes are framed for 16:9. Pillarbox keeps that framing on wider screens with black bars at the sides; Off shows the wider view. Changes apply at once.",
   "pauseonfocusloss": "Pause When Unfocused",
-  "pauseonfocusloss.description": "Pause while another window is active. Turn off to keep the game running in the background in windowed and borderless modes; fullscreen always pauses. Applies immediately."
+  "pauseonfocusloss.description": "Pause while another window is active. Turn off to keep the game running in the background in windowed and borderless modes; fullscreen always pauses. Applies immediately.",
+  "RawInputMouse": "Raw Mouse Input",
+  "RawInputMouse.description": "Reads the mouse directly for looking and aiming, so slow movements and mice with a high polling rate lose nothing.",
+  "MouseSensitivity": "Mouse Sensitivity",
+  "MouseSensitivity.description": "Multiplies the mouse speed set in the game’s options, for looking and aiming."
 }

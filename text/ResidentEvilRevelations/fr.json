@@ -86,5 +86,9 @@
   "cutsceneborders.pillarbox": "Pillarbox",
   "cutsceneborders.description": "Les cinématiques sont cadrées pour le 16:9. Pillarbox garde ce cadrage sur les écrans plus larges avec des bandes noires sur les côtés ; Désactivé montre l'image plus large. Les changements s'appliquent immédiatement.",
   "pauseonfocusloss": "Pause en arrière-plan",
-  "pauseonfocusloss.description": "Met le jeu en pause quand une autre fenêtre est active. Désactivez pour qu’il continue en arrière-plan en mode fenêtré ou sans bordure ; le plein écran se met toujours en pause. Effet immédiat."
+  "pauseonfocusloss.description": "Met le jeu en pause quand une autre fenêtre est active. Désactivez pour qu’il continue en arrière-plan en mode fenêtré ou sans bordure ; le plein écran se met toujours en pause. Effet immédiat.",
+  "RawInputMouse": "Entrée souris brute",
+  "RawInputMouse.description": "Lit directement la souris pour la vue et la visée : aucun mouvement n’est perdu, même lent ou avec une souris à fréquence élevée.",
+  "MouseSensitivity": "Sensibilité de la souris",
+  "MouseSensitivity.description": "Multiplie la vitesse de la souris réglée dans les options du jeu, pour la vue et la visée."
 }

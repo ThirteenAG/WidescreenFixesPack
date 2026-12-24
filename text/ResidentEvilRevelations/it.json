@@ -86,5 +86,9 @@
   "cutsceneborders.pillarbox": "Pillarbox",
   "cutsceneborders.description": "I filmati sono inquadrati per il 16:9. Pillarbox mantiene questa inquadratura sugli schermi più larghi con bande nere ai lati; Disattivato mostra l'immagine più larga. Le modifiche si applicano subito.",
   "pauseonfocusloss": "Pausa in secondo piano",
-  "pauseonfocusloss.description": "Mette in pausa quando è attiva un’altra finestra. Disattivato, il gioco continua in background in finestra e senza bordi; a schermo intero va sempre in pausa. Effetto immediato."
+  "pauseonfocusloss.description": "Mette in pausa quando è attiva un’altra finestra. Disattivato, il gioco continua in background in finestra e senza bordi; a schermo intero va sempre in pausa. Effetto immediato.",
+  "RawInputMouse": "Input mouse diretto",
+  "RawInputMouse.description": "Legge direttamente il mouse per la visuale e la mira: nessun movimento va perso, nemmeno se lento o con mouse ad alta frequenza.",
+  "MouseSensitivity": "Sensibilità del mouse",
+  "MouseSensitivity.description": "Moltiplica la velocità del mouse impostata nelle opzioni del gioco, per la visuale e la mira."
 }

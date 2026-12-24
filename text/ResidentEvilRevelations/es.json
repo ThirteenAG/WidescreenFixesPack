@@ -86,5 +86,9 @@
   "cutsceneborders.pillarbox": "Pillarbox",
   "cutsceneborders.description": "Las cinemáticas están encuadradas para 16:9. Pillarbox mantiene ese encuadre en pantallas más anchas con bandas negras a los lados; Desactivado muestra la imagen más ancha. Los cambios se aplican al momento.",
   "pauseonfocusloss": "Pausa en segundo plano",
-  "pauseonfocusloss.description": "Pausa mientras otra ventana está activa. Desactivado, el juego sigue en segundo plano en modo ventana y sin bordes; en pantalla completa siempre se pausa. Se aplica al instante."
+  "pauseonfocusloss.description": "Pausa mientras otra ventana está activa. Desactivado, el juego sigue en segundo plano en modo ventana y sin bordes; en pantalla completa siempre se pausa. Se aplica al instante.",
+  "RawInputMouse": "Entrada directa del ratón",
+  "RawInputMouse.description": "Lee directamente el ratón para mirar y apuntar: no se pierde ningún movimiento, ni lento ni con ratones de alta tasa de sondeo.",
+  "MouseSensitivity": "Sensibilidad del ratón",
+  "MouseSensitivity.description": "Multiplica la velocidad del ratón ajustada en las opciones del juego, al mirar y al apuntar."
 }
