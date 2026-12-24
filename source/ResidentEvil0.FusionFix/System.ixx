@@ -180,6 +180,18 @@ public:
                 regs.xmm0.f32[0] = last - stored;   // exact: the game's add then gives the rounded sum
             });
 
+            // The dial of the combination lock turns by 4 degrees per 1/30 s, cut down to whole degrees each frame. Above
+            // 120 FPS that is no turn at all, and the lock waits for it. Use the exact step.
+            static float** mainSystem = *hook::pattern("A1 ? ? ? ? 56 F3 0F 10 40 68 F3 0F 59 05 ? ? ? ? 8B F1").get_first<float**>(1);
+            static constexpr auto DialStep = [](SafetyHookContext& regs)
+            {
+                regs.xmm0.f32[0] = (*mainSystem)[0x68 / 4] * 4.0f;
+            };
+            static SafetyHookMid DialForwardHook = safetyhook::create_mid(
+                hook::pattern("0F B7 C0 66 0F 6E C0 0F 5B C0 76 04 F3 0F 58 C2").get_first(10), DialStep);
+            static SafetyHookMid DialBackHook = safetyhook::create_mid(
+                hook::pattern("0F B7 C0 66 0F 6E C0 0F 5B C0 77 08 F3 0F 10 0D").get_first(10), DialStep);
+
             // The logo scene (aLogo) waits (state 0), shows the division and copyright logos (state 1) and then changes
             // to the title scene (state 2). Starting it at state 2 goes to the title at once.
             if (settings.Bool("MAIN.SkipIntro"))

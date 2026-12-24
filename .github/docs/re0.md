@@ -13,6 +13,7 @@
 ## Fixes
 
 - **Noise filter at high resolutions** — The film grain, scanlines and rolling bar of the noise filter are drawn in screen pixels, so they shrank at 1440p and above. They are scaled by whole multiples of the screen height over 1080; 1080p and below look as before.
+- **Combination lock dial** — The dial turns at its original speed at any frame rate. Above 120 FPS it turned very slowly or not at all, so the combination could not be entered.
 
 ## Options
 
