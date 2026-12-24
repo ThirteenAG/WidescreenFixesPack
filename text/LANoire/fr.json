@@ -1,10 +1,13 @@
 {
   "plugin.name": "L.A. Noire Fusion Fix",
   "page.game": "Jeu",
+  "page.controls": "Commandes",
   "SkipIntro": "Passer l'intro",
   "SkipIntro.description": "Démarre directement à l'écran de chargement, sans la vidéo des logos ni l'écran des mentions légales. Désactivé, ils s'affichent comme dans le jeu d'origine. Nécessite un redémarrage.",
   "SkipMenu": "Passer le menu",
   "SkipMenu.description": "Reprend directement votre dernière sauvegarde au lieu d'afficher le menu principal. Sans sauvegarde, le menu principal s'affiche pour lancer une nouvelle partie. Désactivé, le menu principal s'affiche. Nécessite un redémarrage.",
   "InterrogationLines": "Répliques des interrogatoires",
-  "InterrogationLines.description": "Affiche la première réplique de l’inspecteur à côté de chaque choix si elle est disponible. Redémarrage requis."
+  "InterrogationLines.description": "Affiche la première réplique de l’inspecteur à côté de chaque choix si elle est disponible. Redémarrage requis.",
+  "MouseSensitivity": "Sensibilité de la souris",
+  "MouseSensitivity.description": "Multiplie la vitesse de la souris réglée dans les options du jeu, pour la vue et la visée."
 }
