@@ -19,9 +19,8 @@ import ComVars;
 //   The factor is applied to the FOV of the camera's state, before the game blends it: the states of the player's
 //   camera (uCameraQFPS) and the cameras of the controller (uCameraCtrl) change over the time the game's camera data
 //   gives, and the scaled FOV changes with them.
-// - Dashing has its own, wider view. The factor widens the normal view, and the dash adds the game's own difference of
-//   the tangents to it, so a wide view doesn't grow further than the original does. Below 1.0 the difference is scaled
-//   too, which keeps the original's proportion.
+// - Dashing has its own, wider view. Above 1.0 it widens the raised normal view only while that is narrower than the
+//   game's dash view. Below 1.0 both are scaled, which keeps the original's proportion.
 
 namespace
 {
@@ -82,8 +81,9 @@ namespace
 
     float ScaleDashFOV(uintptr_t camera, float fov)
     {
-        const float normal = HalfTangent(GetNormalFOV(camera));
-        return LimitFOV(normal * *pFOVFactor + (HalfTangent(fov) - normal) * std::min(*pFOVFactor, 1.0f), fov);
+        if (*pFOVFactor < 1.0f)
+            return ScaleFOV(fov);
+        return LimitFOV(std::max(HalfTangent(GetNormalFOV(camera)) * *pFOVFactor, HalfTangent(fov)), fov);
     }
 
     SafetyHookInline shSetPerspective = {};

@@ -110,12 +110,20 @@ export namespace RE6Menu
 
 namespace RE6MenuGeometry
 {
-    inline int HitRow(float x, float y, float width, float height, int count)
+    // From the picture to the menu's 1280x720 layout. The game takes the cursor's place in the window as a place in the
+    // picture, also when Windows made the window smaller than the picture
+    inline bool ToLayout(float& x, float& y, float width, float height)
     {
-        if (width <= 0 || height <= 0 || count <= 0 || count > 13 || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(width) || !std::isfinite(height)) return -1;
+        if (width <= 0 || height <= 0 || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(width) || !std::isfinite(height)) return false;
         const float scale = (std::min)(width / 1280.0f, height / 720.0f);
         x = (x - (width - 1280.0f * scale) / 2) / scale;
         y = (y - (height - 720.0f * scale) / 2) / scale;
+        return true;
+    }
+
+    inline int HitRow(float x, float y, float width, float height, int count)
+    {
+        if (count <= 0 || count > 13 || !ToLayout(x, y, width, height)) return -1;
         if (x < 207 || x >= 1176 || y < 163 || y >= 163 + count * 40) return -1;
         const int row = static_cast<int>((y - 163) / 40);
         return row < count && y < 195 + row * 40 ? row : -1;
@@ -158,7 +166,7 @@ export namespace RE6Menu
         return false;
     }
 
-    inline std::vector<std::string> Wrap(const std::string& text)
+    inline std::vector<std::string> Wrap(const std::string& text, size_t width = 64)
     {
         std::vector<std::string> lines;
         std::string line;
@@ -167,7 +175,7 @@ export namespace RE6Menu
         {
             const auto first = static_cast<uint8_t>(text[i]);
             const size_t length = first < 0x80 ? 1 : first < 0xE0 ? 2 : first < 0xF0 ? 3 : 4;
-            if (text[i] == '\n' || characters == 64)
+            if (text[i] == '\n' || characters == width)
             {
                 const auto space = line.find_last_of(' ');
                 if (text[i] != '\n' && space != std::string::npos)
@@ -317,6 +325,25 @@ export namespace RE6Menu
     constexpr uint32_t GlowColor = 0x40D04008;
     constexpr int GlowOffsets[8][2]{ { -3, 0 }, { 3, 0 }, { 0, -3 }, { 0, 3 }, { -2, -2 }, { 2, -2 }, { -2, 2 }, { 2, 2 } };
 
+    // The game's entry: spaced capitals in its size, white when selected and its grey otherwise. The selected entry glows
+    // blue around its white letters.
+    inline void Entry(void* owner, const std::string& text, int x, int y, bool selected)
+    {
+        if (selected)
+            for (const auto& offset : GlowOffsets)
+                Text(owner, text, x + offset[0], y + offset[1], 21, GlowColor, RowSpacing, RowWidth);
+        Text(owner, text, x, y, 21, selected ? 0xFFFFFFFF : 0xFF757575, RowSpacing, RowWidth);
+    }
+
+    // The Camera screen: its rows are higher than those of the Options list, with the names in the second column and
+    // the values centered between the arrows
+    constexpr int CameraScreen = 14;
+    constexpr int CameraTextTop = 138;
+    constexpr int CameraLabelX = 376;
+    constexpr int CameraValueX = 962;
+    constexpr int CameraCharacterWidth = 13;
+    inline std::string cameraValue;
+
     inline int __fastcall RenderLabel(void* object, void*, int row, unsigned part, float* position, int transform, int color)
     {
         if (row >= 0 && row < 13)
@@ -324,15 +351,17 @@ export namespace RE6Menu
             const auto id = Read<int>(object, 612 + row * 24);
             if (id >= MessageBase && id < MessageBase + static_cast<int>(messages.size()))
             {
-                // The Plugins row and the fix's pages read like the game's own entries: spaced capitals in its size,
-                // white when selected and its grey otherwise
                 const auto label = Caption(messages[id - MessageBase], false);
                 const bool selected = Read<int>(object, 556) == row;
-                // The selected entry glows blue around its white letters, like the game's
-                if (selected)
-                    for (int i = 0; i < 8; ++i)
-                        Text(object, label, 207 + GlowOffsets[i][0], 187 + row * 40 + GlowOffsets[i][1], 21, GlowColor, RowSpacing, RowWidth);
-                Text(object, label, 207, 187 + row * 40, 21, selected ? 0xFFFFFFFF : 0xFF757575, RowSpacing, RowWidth);
+                if (Read<int>(object, 544) == CameraScreen)
+                {
+                    const auto value = Caption(cameraValue, false);
+                    const int y = CameraTextTop + row * 40;
+                    Entry(object, label, CameraLabelX, y, selected);
+                    Entry(object, value, CameraValueX - static_cast<int>(value.size()) * CameraCharacterWidth / 2, y, selected);
+                }
+                else
+                    Entry(object, label, 207, 187 + row * 40, selected);
                 return 0;
             }
         }
@@ -354,14 +383,13 @@ export namespace RE6Menu
             const auto ui = Read<void*>(object, 0x4550);
             const auto window = RE6Input::window.load();
             POINT point{};
-            RECT client{};
-            if (ui && window && GetCursorPos(&point) && ScreenToClient(window, &point) && GetClientRect(window, &client))
+            if (ui && window && GetCursorPos(&point) && ScreenToClient(window, &point))
             {
                 for (const auto& [owner, host] : hosts)
                 {
                     if (Read<uint8_t>(owner, 56) != 2) continue;
                     const int row = RE6MenuGeometry::HitRow(static_cast<float>(point.x), static_cast<float>(point.y),
-                        static_cast<float>(client.right), static_cast<float>(client.bottom), Read<int>(ui, 552));
+                        static_cast<float>(GetResX()), static_cast<float>(GetResY()), Read<int>(ui, 552));
                     if (host.open) return host.details ? -1 : row;
                     if (row == host.count) return row;
                 }
@@ -741,7 +769,7 @@ export namespace RE6CameraMenu
     {
         const auto manager = pMenuManager.get();
         const auto ui = manager ? RE6Menu::Read<void*>(manager, 0x4550) : nullptr;
-        return ui && RE6Menu::Read<int>(ui, 544) == 14 ? ui : nullptr;
+        return ui && RE6Menu::Read<int>(ui, 544) == RE6Menu::CameraScreen ? ui : nullptr;
     }
 
     inline void HelpVisibility(Host& host, bool hide)
@@ -809,9 +837,13 @@ export namespace RE6CameraMenu
         if (host.details) { RE6Menu::Count(0); return; }
         if (const auto row = Row(host))
         {
-            RE6Menu::messages[11] = host.model.Label(*row) + "  " + host.model.Value(*row);
+            RE6Menu::messages[11] = host.model.Label(*row);
+            RE6Menu::cameraValue = host.model.Value(*row);
+            // The arrows the game draws: 1 = left, 2 = right
+            const float value = FixSettings().Float("MAIN.FOVFactor");
+            const int arrows = (value > row->setting->min ? 1 : 0) | (value < row->setting->max ? 2 : 0);
             RE6Menu::Count(NativeRows + 1);
-            RE6Menu::setLabel(pMenuManager.get(), NativeRows, RE6Menu::MessageBase + 11, -1, -1, 0);
+            RE6Menu::setLabel(pMenuManager.get(), NativeRows, RE6Menu::MessageBase + 11, -1, arrows, 0);
         }
     }
 
@@ -853,21 +885,26 @@ export namespace RE6CameraMenu
         return navigateHook.unsafe_stdcall<unsigned>(selected, count, player, mask, first, mode);
     }
 
+    // The game finds its own rows by their name and by the arrows. It has no name to find on the added row, and rows
+    // under the help page must not react. -2: the game decides
     inline int Hover(void* manager)
     {
         if (manager != pMenuManager.get()) return -2;
         const auto ui = RE6Menu::Read<void*>(manager, 0x4550);
-        if (!ui || RE6Menu::Read<int>(ui, 544) != 14) return -2;
+        if (!ui || RE6Menu::Read<int>(ui, 544) != RE6Menu::CameraScreen) return -2;
         const auto window = RE6Input::window.load();
-        POINT point{}; RECT client{};
-        if (!window || !GetCursorPos(&point) || !ScreenToClient(window, &point) || !GetClientRect(window, &client)) return -2;
+        POINT point{};
+        if (!window || !GetCursorPos(&point) || !ScreenToClient(window, &point)) return -2;
         for (const auto& [object, host] : hosts)
         {
             if (RE6Menu::Read<uint8_t>(object, 56) != 2) continue;
             if (host.details) return -1;
-            const int row = RE6MenuGeometry::HitRow(static_cast<float>(point.x), static_cast<float>(point.y),
-                static_cast<float>(client.right), static_cast<float>(client.bottom), NativeRows + 1);
-            if (row == NativeRows) return row;
+            float x = static_cast<float>(point.x);
+            float y = static_cast<float>(point.y);
+            constexpr float Middle = RE6Menu::CameraTextTop + NativeRows * 40.0f;
+            if (Row(host) && RE6MenuGeometry::ToLayout(x, y, static_cast<float>(GetResX()), static_cast<float>(GetResY())) &&
+                x >= RE6Menu::CameraLabelX - 16 && x < 700.0f && std::abs(y - Middle) < 14.0f)
+                return NativeRows;
         }
         return -2;
     }
@@ -885,9 +922,11 @@ export namespace RE6CameraMenu
         }
         else if (RE6Menu::Read<int>(object, 72) == NativeRows)
         {
-            const auto help = RE6Menu::Wrap(host.model.Help(*row));
-            if (!help.empty()) RE6Menu::Text(object, help.front(), 104, 650, 16);
-            RE6Menu::Text(object, host.model.Text("menu.helphint"), 1000, 100, 16);
+            const auto help = RE6Menu::Wrap(host.model.Help(*row), 100);
+            for (size_t i = 0; i < help.size() && i < 2; ++i)
+                RE6Menu::Text(object, help[i], 104, 632 + static_cast<int>(i) * 22, 16);
+            if (help.size() > 2)
+                RE6Menu::Text(object, host.model.Text("menu.helphint"), 1000, 100, 16);
         }
         if (RE6Menu::RestartRequired(host.model)) RE6Menu::Text(object, host.model.Text("menu.restartwarning"), 104, 680, 16);
     }
@@ -936,9 +975,14 @@ export namespace RE6CameraMenu
             }
             else
             {
-                if (RE6Menu::accept(-1, 1))
+                // As on the game's own rows: a move to another row (keys, pad, mouse), else a change of the value, which
+                // includes a click on one of the row's arrows
+                const auto selected = RE6Menu::navigate(NativeRows, NativeRows + 1, -1, 0, 0, 0);
+                if (selected != NativeRows)
                 {
-                    if (host.model.Change(*row, 0, false)) RE6Menu::Play(RE6Menu::SoundValue, object);
+                    RE6Menu::Write(object, 72, static_cast<int>(selected));
+                    RE6Menu::setSelection(pMenuManager.get(), static_cast<int>(selected), 1);
+                    RE6Menu::Play(RE6Menu::SoundMove, object);
                 }
                 else
                 {
@@ -946,14 +990,6 @@ export namespace RE6CameraMenu
                     RE6Menu::change(&direction, 3, -1, 0);
                     if (direction != 1 && host.model.Change(*row, direction > 1 ? 1 : -1, false))
                         RE6Menu::Play(RE6Menu::SoundValue, object);
-                }
-                // The game's move to another row, as on its own rows
-                const auto selected = RE6Menu::navigate(NativeRows, NativeRows + 1, -1, 0, 0, 0);
-                if (selected != NativeRows)
-                {
-                    RE6Menu::Write(object, 72, static_cast<int>(selected));
-                    RE6Menu::setSelection(pMenuManager.get(), static_cast<int>(selected), 1);
-                    RE6Menu::Play(RE6Menu::SoundMove, object);
                 }
             }
             Labels(object);
