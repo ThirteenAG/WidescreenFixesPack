@@ -2263,12 +2263,7 @@
         {
           "id": "loader-x86",
           "member": "*.dll",
-          "destination": "system/msacm32.dll"
-        },
-        {
-          "id": "loader-x86",
-          "member": "*.dll",
-          "destination": "system/msvfw32.dll"
+          "destination": "system/winmm.dll"
         },
         {
           "id": "xidi",
@@ -2512,12 +2507,7 @@
         {
           "id": "loader-x86",
           "member": "*.dll",
-          "destination": "System/msacm32.dll"
-        },
-        {
-          "id": "loader-x86",
-          "member": "*.dll",
-          "destination": "System/msvfw32.dll"
+          "destination": "System/winmm.dll"
         },
         {
           "id": "xidi",
@@ -2826,12 +2816,7 @@
         {
           "id": "loader-x86",
           "member": "*.dll",
-          "destination": "SCDA-Offline/System/msacm32.dll"
-        },
-        {
-          "id": "loader-x86",
-          "member": "*.dll",
-          "destination": "SCDA-Offline/System/msvfw32.dll"
+          "destination": "SCDA-Offline/System/winmm.dll"
         },
         {
           "id": "xidi",
@@ -2940,12 +2925,7 @@
         {
           "id": "loader-x86",
           "member": "*.dll",
-          "destination": "system/msacm32.dll"
-        },
-        {
-          "id": "loader-x86",
-          "member": "*.dll",
-          "destination": "system/msvfw32.dll"
+          "destination": "system/winmm.dll"
         },
         {
           "id": "xidi",
