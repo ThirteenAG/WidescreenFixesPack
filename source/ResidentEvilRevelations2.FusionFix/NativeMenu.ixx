@@ -31,6 +31,7 @@ export namespace Rev2Menu
     inline void* (__thiscall* findWidget)(void*, int, int){};
     inline void (__thiscall* showWidget)(void*, int){};
     inline void (__thiscall* animateWidget)(void*, int){};
+    inline void (__thiscall* playMoveSound)(void*){};
     inline uint32_t* typeTable{};
     inline std::array<uint32_t, 5> originalType{};
     inline std::array<Definition, Capacity> originalRows{}, rows{};
@@ -379,7 +380,9 @@ export namespace Rev2Menu
             const int direction = repeated & 0x80080 ? -1 : repeated & 0x20020 ? 1 : 0;
             if (direction && item.kind == Kind::Setting)
             {
-                model.Change(*item.row, direction, false);
+                // The game's own option pages play this sound when a value changes
+                if (model.Change(*item.row, direction, false))
+                    playMoveSound(object);
                 if (currentObject != object || !model.IsOpen()) return;
                 Populate(object, selection);
             }
@@ -439,6 +442,7 @@ export namespace Rev2Menu
         showWidget = reinterpret_cast<decltype(showWidget)>(injector::GetBranchDestination(visibility + 13).as_int());
         auto select = hook::pattern("FF 34 85 ? ? ? ? 8B CF E8 ? ? ? ? 85 C0 74 ? 6A 04 8B C8 E8 ? ? ? ? 8B 87 40 04 00 00").get_first<uint8_t>();
         animateWidget = reinterpret_cast<decltype(animateWidget)>(injector::GetBranchDestination(select + 22).as_int());
+        playMoveSound = reinterpret_cast<decltype(playMoveSound)>(hook::pattern("80 B9 FA 03 00 00 00 74 ? 6A 00 51 8B 0D ? ? ? ? 68 59 02 00 00").get_first());
         auto messageCall = hook::pattern("E8 ? ? ? ? 8B D0 85 D2 75 13 8B 07 8B CF FF 50 60 56 FF 15 ? ? ? ? 5E 5F C2 0C 00 8B CA 53 8D 59 01 8D A4 24");
         messageHook = safetyhook::create_inline(injector::GetBranchDestination(messageCall.get_first()).as_int(), Message);
         optionsHook = safetyhook::create_inline(hook::pattern("83 EC 08 57 8B F9 E8 ? ? ? ? 8B 87 60 02 00 00 83 F8 05 0F 87").get_first(), Options);
