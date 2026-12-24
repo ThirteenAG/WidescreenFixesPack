@@ -250,7 +250,7 @@ void InitGtaOverlay()
             regs.eax &= 0xffff0000;
         }
     });
-    static auto tick = safetyhook::create_mid(hook::pattern("84 C0 74 0A B9 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? 80 3D ? ? ? ? 01 74 05 E8").get_first(14), Tick);
+    static auto tick = safetyhook::create_mid(hook::pattern("84 C0 74 0A B9 ? ? ? ? E8 ? ? ? ? E8 ? ? ? ? 80 3D ? ? ? ? 01 74 05 E8").get_first(19), Tick);
     asi_debug::Menu::SetTime({ [] { return hours; }, [](float h) { pending.hours = h; } });
     asi_debug::Menu::SetSpeed({ [] { return speed; }, [](float s) { pending.speed = s; }, 0.05f });
     asi_debug::Menu::SetWeather({ { "Sunny", "Cloudy", "Rainy", "Foggy", "Extra sunny", "Hurricane", "Set by the game" },
