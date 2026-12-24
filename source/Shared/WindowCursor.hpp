@@ -155,6 +155,8 @@ namespace WindowCursor
 
     inline void Shutdown()
     {
+        if (CursorConfinement::ProcessExiting())
+            return;
         const std::lock_guard lock(ServiceMutex);
         ClearPending();
         RetireOnOwner(Window.exchange(nullptr));

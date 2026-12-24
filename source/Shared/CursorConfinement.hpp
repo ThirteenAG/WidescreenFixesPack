@@ -220,8 +220,18 @@ namespace CursorConfinement
         AdoptNativeClip();
     }
 
+    // Windows is ending the process and frees the cursor itself. Overlays that hooked the cursor functions may already be
+    // unloaded then, so those functions must not be called any more.
+    inline bool ProcessExiting()
+    {
+        const auto exiting = reinterpret_cast<BOOLEAN(NTAPI*)()>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "RtlDllShutdownInProgress"));
+        return exiting && exiting();
+    }
+
     inline void Shutdown()
     {
+        if (ProcessExiting())
+            return;
         Detach();
         Window.store(nullptr);
         if (NativeSlot && *NativeSlot == NativeClip)
