@@ -54,17 +54,6 @@ export namespace GodfatherControllerCamera
             *y = vertical * (invert ? -multiplier : multiplier);
     }
 
-    bool MouseMotion()
-    {
-        auto input = GodfatherInputSlot.is_initialized() ? GodfatherInputSlot.get() : nullptr;
-        if (!input)
-            return false;
-        const auto bytes = static_cast<const uint8_t*>(input);
-        const auto x = *reinterpret_cast<const float*>(bytes + 1276);
-        const auto y = *reinterpret_cast<const float*>(bytes + 1280);
-        return bytes[1349] && (x != 0.0f || y != 0.0f);
-    }
-
     void* __fastcall Axes(void* self, void*, int pair, float* x, float* y, float horizontalDeadzone, float verticalDeadzone)
     {
         pending = {};
@@ -74,7 +63,7 @@ export namespace GodfatherControllerCamera
         if (updating && pair == 1 && (multiplier != 1.0f || invert))
         {
             const auto slot = *reinterpret_cast<const int*>(static_cast<const uint8_t*>(self) + 60);
-            if (slot >= 0 && slot <= 8 && Pad(unsigned(slot)) && !MouseMotion())
+            if (slot >= 0 && slot <= 8 && Pad(unsigned(slot)))
             {
                 Godfather::FloatingPointScope floatingPoint;
                 if (invert)

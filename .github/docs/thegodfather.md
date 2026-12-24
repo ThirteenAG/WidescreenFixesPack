@@ -28,6 +28,8 @@ Cutscene Borders offers Off, Letterbox, Pillarbox and Both. Both shows the origi
 
 Movie Framing offers Original Aspect, which shows the whole movie inside the game's centred 4:3 frame, and Fill, which fits the whole movie to the screen. Skip Intro controls the startup logo sequence.
 
+Looking around, aiming and the view from behind a wall follow the mouse exactly: the same movement always turns the view by the same angle, at any hand speed and frame rate. The mouse sensitivity and the inverted axis in the game's options keep working. Raw Mouse Input (on by default) reads the mouse directly, so a mouse with a high polling rate loses nothing; it needs a restart. Mouse Sensitivity multiplies the speed set in the game's options, from 0.1 to 5.
+
 Controller Icons offers Automatic (Xbox), Xbox, PlayStation and Nintendo artwork. Keyboard and mouse keep their own prompts. Controller Camera Speed scales right-stick camera turning (1.0 is the original speed), Invert Controller Y Axis reverses vertical right-stick camera motion, and Vibration turns controller rumble on or off; rumble stops while the game is paused or in the background.
 
 Pause When Unfocused stops simulation while the game is inactive. Confine Cursor (on by default) keeps the cursor inside the active game window and releases it while the game is in the background.

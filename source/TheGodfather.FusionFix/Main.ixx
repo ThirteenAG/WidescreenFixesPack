@@ -26,6 +26,7 @@ import HudModels;
 import Updates;
 import Movies;
 import Input;
+import Mouse;
 import NativeMenu;
 import Overlay;
 import ControllerIcons;
@@ -61,6 +62,7 @@ public:
                 GodfatherDebug::Init();
             GodfatherIcons::Init();
             GodfatherControllerCamera::Init();
+            GodfatherMouse::Init();
             GodfatherVibration::Init();
 
             GodfatherHudPatches::Install();
