@@ -179,7 +179,12 @@ export namespace LARushHud
         auto meter = hook::pattern("55 57 E8 ? ? ? ? 8B 46 38 8B 0C 85 ? ? ? ? 8B 15");
         auto meterEnd = hook::pattern("5F 5D 5B 5E 83 C4 3C C2 08 00");
         MeterBegin = safetyhook::create_mid(meter.get_first(), [](SafetyHookContext&) { DrawingSpeedometer = true; DrawingMeter = true; });
-        MeterEnd = safetyhook::create_mid(meterEnd.get_first(), [](SafetyHookContext&) { DrawingMeter = false; DrawingSpeedometer = false; });
+        // After the registers are restored: the function's early exits jump between those instructions
+        MeterEnd = safetyhook::create_mid(meterEnd.get_first(4), [](SafetyHookContext&)
+        {
+            if (DrawingMeter)
+                DrawingMeter = DrawingSpeedometer = false;
+        });
         auto glyph = hook::pattern("8B 4C 24 04 85 C9 74 ? 8B 41 64 8B 49 40 F3 0F 10 44 24 08");
         auto money1 = hook::pattern("E8 ? ? ? ? 8B 54 24 38 52 8D 44 24 24 57 50");
         auto money2 = hook::pattern("E8 ? ? ? ? 83 C4 08 5F 8B C3 5E 83 C4 20 C2 08 00");
