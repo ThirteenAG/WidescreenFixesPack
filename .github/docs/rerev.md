@@ -15,7 +15,7 @@
 - **Resolution list** — Every display mode of the monitor, including widths the game leaves out, such as 1366x768.
 - **Refresh rate** — Every refresh rate the selected resolution has can be chosen. The game offered only the first ones of the monitor's list, for some resolutions a single one like 40 Hz.
 - **Display changes** — Changing the refresh rate in windowed or borderless mode no longer stops the game with "ERR09 : Unsupported function".
-- **Display loss** — When the display is off or asleep, the game waits until it is back instead of stopping with an error.
+- **Display loss** — In windowed and borderless mode the game waits while the display is off or asleep, instead of stopping with an error.
 - **Ultrawide and narrow screens** — The game renders at the screen's own aspect with the same vertical view (Hor+). Menus, the file viewer and other 2D screens keep their 16:9 shape in the middle of the screen. The darkening behind the pause, options and item menus covers the whole screen.
 - **HUD** — The objective, the minimap and the equipment panels sit at the screen edges; button prompts and messages stay centered.
 - **Genesis scanner** — Black side panels extend the scanner's bezel across ultrawide displays while the scanner is raised.

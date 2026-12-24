@@ -23,6 +23,8 @@
 //   full screen): CreateDevice and Reset wait until it can be reset and try again, a new device lost before the game
 //   used it is reset at once, and a Present that finds it lost returns only once it can be reset, so the game resets it
 //   before it draws or creates anything again. The window stays responsive while it waits.
+// - waitInFullScreen: false for a game that handles a lost full-screen device itself. Losing the focus loses the device
+//   there, and a thread held in the wait can keep the game from getting it back.
 // Set them before installing: a method is hooked only when its option is on. The hooks are on the methods' code, not
 // on a device's method table, which the runtime keeps per device and may replace; they stay for later devices.
 // - HookCreation(): before the game creates its device; the devices created afterwards get the options.
@@ -37,6 +39,7 @@ namespace D3D9Options
     inline void (*beforeReset)(IDirect3DDevice9*) = nullptr;
     inline void (*afterReset)(IDirect3DDevice9*) = nullptr;
     inline bool waitForDevice = false;
+    inline bool waitInFullScreen = true;
 
     namespace detail
     {
@@ -113,6 +116,24 @@ namespace D3D9Options
 
         inline bool WaitForDevice();
 
+        inline bool Waits(const D3DPRESENT_PARAMETERS* params)
+        {
+            return waitForDevice && (waitInFullScreen || (params && params->Windowed));
+        }
+
+        inline bool Waits(IDirect3DDevice9* device)
+        {
+            if (!waitForDevice || waitInFullScreen)
+                return waitForDevice;
+            IDirect3DSwapChain9* chain = nullptr;
+            if (FAILED(device->GetSwapChain(0, &chain)) || !chain)
+                return false;
+            D3DPRESENT_PARAMETERS params{};
+            const HRESULT hr = chain->GetPresentParameters(&params);
+            chain->Release();
+            return SUCCEEDED(hr) && params.Windowed;
+        }
+
         inline HRESULT STDMETHODCALLTYPE Present(IDirect3DDevice9* device, const RECT* source, const RECT* dest, HWND window, const RGNDATA* dirty)
         {
 #ifdef ASI_OVERLAY
@@ -123,7 +144,7 @@ namespace D3D9Options
             if (!limitDevice || limitDevice(device))
                 Limit();
             const HRESULT hr = present.unsafe_stdcall<HRESULT>(device, source, dest, window, dirty);
-            if (waitForDevice && hr == D3DERR_DEVICELOST)
+            if (hr == D3DERR_DEVICELOST && Waits(device))
             {
                 while (device->TestCooperativeLevel() == D3DERR_DEVICELOST && WaitForDevice())
                 {
@@ -133,27 +154,27 @@ namespace D3D9Options
         }
 
         // One wait step while the device is lost: handles the thread's window messages, then sleeps. False when the
-        // game is quitting (the quit message stays queued for it).
+        // game is quitting (the quit message stays queued for it), and when one of those messages made the game draw
+        // again: a second wait inside the first would keep the window from getting the messages that bring the device back.
         inline bool WaitForDevice()
         {
             thread_local bool waiting = false;
-            if (!waiting)
+            if (waiting)
+                return false;
+            waiting = true;
+            MSG message;
+            while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
             {
-                waiting = true;
-                MSG message;
-                while (PeekMessageW(&message, nullptr, 0, 0, PM_REMOVE))
+                if (message.message == WM_QUIT)
                 {
-                    if (message.message == WM_QUIT)
-                    {
-                        PostQuitMessage(static_cast<int>(message.wParam));
-                        waiting = false;
-                        return false;
-                    }
-                    TranslateMessage(&message);
-                    DispatchMessageW(&message);
+                    PostQuitMessage(static_cast<int>(message.wParam));
+                    waiting = false;
+                    return false;
                 }
-                waiting = false;
+                TranslateMessage(&message);
+                DispatchMessageW(&message);
             }
+            waiting = false;
             Sleep(100);
             return true;
         }
@@ -166,7 +187,7 @@ namespace D3D9Options
                 presentParameters(params, nullptr);
             HRESULT hr = reset.unsafe_stdcall<HRESULT>(device, params);
             // Lost again before or during the reset: wait until the device can be reset
-            while (waitForDevice && hr == D3DERR_DEVICELOST && WaitForDevice())
+            while (hr == D3DERR_DEVICELOST && Waits(params) && WaitForDevice())
             {
                 if (device->TestCooperativeLevel() != D3DERR_DEVICELOST)
                     hr = reset.unsafe_stdcall<HRESULT>(device, params);
@@ -230,12 +251,12 @@ namespace D3D9Options
             if (presentParameters && params)
                 presentParameters(params, window);
             HRESULT hr = createDevice.unsafe_stdcall<HRESULT>(d3d, adapter, type, window, flags, params, device);
-            while (waitForDevice && hr == D3DERR_DEVICELOST && WaitForDevice())
+            while (hr == D3DERR_DEVICELOST && Waits(params) && WaitForDevice())
                 hr = createDevice.unsafe_stdcall<HRESULT>(d3d, adapter, type, window, flags, params, device);
             if (SUCCEEDED(hr) && device)
                 HookDevice(*device);
             // Lost before the game created anything on it: reset now, while that needs nothing released
-            if (waitForDevice && SUCCEEDED(hr) && device && *device && params)
+            if (SUCCEEDED(hr) && device && *device && params && Waits(params))
             {
                 auto created = *device;
                 HRESULT state;
