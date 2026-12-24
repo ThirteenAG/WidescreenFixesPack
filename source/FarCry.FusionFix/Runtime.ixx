@@ -225,7 +225,8 @@ export namespace FarCryRuntime
 
     inline void Frame(IDirect3DDevice9* device)
     {
-        if (device != Device.load())
+        // Not compared with Device: the renderer can hold another library's wrapper around the device that presents here
+        if (!Device.load())
             return;
         static std::once_flag once;
         std::call_once(once, []() { WFP::onGameInitEvent().executeAll(); });
@@ -293,9 +294,9 @@ export namespace FarCryRuntime
     inline void Init()
     {
         D3D9Options::frame = Frame;
-        D3D9Options::limitDevice = [](IDirect3DDevice9* device)
+        D3D9Options::limitDevice = [](IDirect3DDevice9*)
         {
-            return device == Device.load() && D3D9Options::frameLimit > 0;
+            return D3D9Options::frameLimit > 0;
         };
         FarCryWindow::OnFrame = Bind;
         // The renderer gives up when its device can't be made: with the display off or asleep, or another program
@@ -322,10 +323,9 @@ export namespace FarCryRuntime
                     }
                 }
             });
-            D3D9Options::beforeReset = [](IDirect3DDevice9* device)
+            D3D9Options::beforeReset = [](IDirect3DDevice9*)
             {
-                if (device == Device.load())
-                    Overlay.BeforeReset();
+                Overlay.BeforeReset();
             };
             FarCryWindow::OnMessage = Message;
             FarCryPad::SetOverlayInput(BlocksInput, [](const XINPUT_GAMEPAD& pad) { PadInput::ToOverlay(Overlay, pad); });
