@@ -1,6 +1,7 @@
 module;
 
 #include <stdafx.h>
+#include "rawinput.hpp"
 
 export module Performance;
 
@@ -17,6 +18,9 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            // The thread empties its message queue before its other work; a fast mouse (8 kHz) keeps the queue filled
+            MessagePumpGuard::Install(GetModuleHandleW(nullptr));
+
             // bl = quit
             auto pattern = hook::pattern("0F 94 C3 84 DB 74 ? FF 15 ? ? ? ? 8B CE E8 ? ? ? ? 84 DB 74");
             static auto WindowThreadHook = safetyhook::create_mid(pattern.get_first(7), [](SafetyHookContext& regs)

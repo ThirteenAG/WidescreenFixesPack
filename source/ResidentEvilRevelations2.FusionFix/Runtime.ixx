@@ -21,6 +21,7 @@ import DeveloperOverlay;
 import NativeMenu;
 import ControllerIcons;
 import LightSync;
+import RawMouse;
 
 namespace Rev2Runtime
 {
@@ -102,10 +103,13 @@ namespace Rev2Runtime
                 original = &inputStateHooks.at((*reinterpret_cast<void***>(device))[9]);
             }
             const auto result = original->unsafe_stdcall<HRESULT>(device, size, data);
+            const bool mouse = size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2);
+            if (SUCCEEDED(result) && data && mouse)
+                Rev2Mouse::Read(*static_cast<DIMOUSESTATE*>(data));
             if (SUCCEEDED(result) && data && Rev2Overlay::BlocksInput())
             {
                 // The keyboard goes through raw input without window messages; the free camera turns with the mouse here
-                if ((size == sizeof(DIMOUSESTATE) || size == sizeof(DIMOUSESTATE2)) && asi_debug::FreeCamera::BlocksGameInput())
+                if (mouse && asi_debug::FreeCamera::BlocksGameInput())
                     asi_debug::FreeCamera::AddMouse(static_cast<DIMOUSESTATE*>(data)->lX, static_cast<DIMOUSESTATE*>(data)->lY);
                 std::memset(data, 0, size);
             }

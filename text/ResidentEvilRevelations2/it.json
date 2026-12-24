@@ -100,5 +100,12 @@
   "pauseonfocusloss": "Pausa in secondo piano",
   "pauseonfocusloss.description": "Mette in pausa quando è attiva un’altra finestra. Disattivato, il gioco continua in background in finestra e senza bordi; a schermo intero va sempre in pausa. Effetto immediato.",
   "ConfineCursor": "Limita cursore",
-  "ConfineCursor.description": "Mantiene il cursore nella finestra di gioco mentre è attiva."
+  "ConfineCursor.description": "Mantiene il cursore nella finestra di gioco mentre è attiva.",
+  "page.controls": "Comandi",
+  "RawInputMouse": "Input mouse diretto",
+  "RawInputMouse.description": "Legge direttamente il mouse per la visuale e la mira: nessun movimento va perso, nemmeno se lento o con mouse ad alta frequenza.",
+  "MouseSmoothing": "Smoothing del mouse",
+  "MouseSmoothing.description": "Calcola la media dei movimenti del mouse su 30 fotogrammi, come il gioco originale. Disattivato, la telecamera segue esattamente il mouse.",
+  "MouseSensitivity": "Sensibilità del mouse",
+  "MouseSensitivity.description": "Moltiplica la velocità del mouse impostata nelle opzioni del gioco, per la visuale e la mira."
 }

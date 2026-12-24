@@ -13,6 +13,7 @@
 ## Fixes
 
 - **Performance** — The game's window thread no longer keeps a whole processor core busy. This lowers the processor load, and on processors with few cores it reduces stutter and frame rate drops.
+- **Mouse** — Looking and aiming follow the mouse exactly. The game averages mouse movement over 30 frames, so the camera turned too far or not far enough when the speed of the mouse changed, and needed several frames to follow it.
 - **Resolution list** — Every display mode of the monitor, including widths the game leaves out, such as 1366x768; screens narrower than 16:9 get a 16:9 picture.
 - **Display recovery** — If Direct3D temporarily loses the device during a display change, the game retries the reset once the device is ready.
 - **Ultrawide** — The game renders at the screen's own aspect with the same vertical view (Hor+). Menus and other 2D screens keep their 16:9 shape in the middle of the screen.
@@ -39,6 +40,9 @@ Open **Options → Plugins → Resident Evil Revelations 2 Fusion Fix** (the las
 | Window mode | Windowed or Borderless when the game's own Full Screen option is off; restart | Borderless |
 | Pause when unfocused | On pauses in the background; off keeps the game running in windowed modes; live | On |
 | Confine cursor | Keeps the cursor inside the game window while it is active; live | On |
+| Raw mouse input | Reads the mouse directly for looking and aiming, so slow movements and mice with a high polling rate lose nothing; restart | On |
+| Mouse smoothing | On averages mouse movement over 30 frames, as the original game does; off turns the camera exactly with the mouse; live | Off |
+| Mouse sensitivity | 0.1–5.0, multiplies the mouse speed set in the game’s own options; live | 1.0 |
 | Skip intro | Skips the logos and the OK-only startup notices; restart | On |
 | Skip title prompt | Continues past the first press-start prompt; restart | On |
 | Split screen layout | Top and bottom or Side by side give each player half of the screen in local co-op; Original keeps the game's two smaller staggered views; applies during local co-op | Top and bottom |
@@ -49,7 +53,7 @@ Open **Options → Plugins → Resident Evil Revelations 2 Fusion Fix** (the las
 | Logitech RGB lighting | Shows both players' health on supported Logitech keyboards; restart | On |
 | Check for updates | Off makes no network request; live | Off |
 
-Vanilla shows the logos, startup notices and title prompt and cutscenes without side bars; Recommended skips the startup screens and adds the cutscene side bars. Texts are available in English, French, German, Italian and Spanish.
+Vanilla shows the logos, startup notices and title prompt and cutscenes without side bars, and keeps the original mouse smoothing; Recommended skips the startup screens, adds the cutscene side bars and turns the mouse smoothing off. Texts are available in English, French, German, Italian and Spanish.
 
 With **Check for updates** on, the Plugins list shows a notice when a newer version is available; FusionFixHub opens after the game exits when it is installed in the game folder.
 
@@ -58,7 +62,7 @@ The game supports Xbox controllers natively; the fix leaves its controller input
 ## Known limits
 
 - The game's own Full Screen option uses exclusive full screen; window sizes follow the game's resolution list.
-- The mouse uses the game's own input and settings.
+- **Fast Mouse** in the game's own options also applies to the fix's mouse input; turn it off there for movement without acceleration.
 
 ## Installation
 

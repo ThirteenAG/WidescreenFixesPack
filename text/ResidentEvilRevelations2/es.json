@@ -100,5 +100,12 @@
   "pauseonfocusloss": "Pausa en segundo plano",
   "pauseonfocusloss.description": "Pausa mientras otra ventana está activa. Desactivado, el juego sigue en segundo plano en modo ventana y sin bordes; en pantalla completa siempre se pausa. Se aplica al instante.",
   "ConfineCursor": "Limitar cursor",
-  "ConfineCursor.description": "Mantiene el cursor dentro de la ventana del juego mientras está activa."
+  "ConfineCursor.description": "Mantiene el cursor dentro de la ventana del juego mientras está activa.",
+  "page.controls": "Controles",
+  "RawInputMouse": "Entrada directa del ratón",
+  "RawInputMouse.description": "Lee directamente el ratón para mirar y apuntar: no se pierde ningún movimiento, ni lento ni con ratones de alta tasa de sondeo.",
+  "MouseSmoothing": "Suavizado del ratón",
+  "MouseSmoothing.description": "Promedia el movimiento del ratón durante 30 fotogramas, como el juego original. Desactivado, la cámara sigue exactamente al ratón.",
+  "MouseSensitivity": "Sensibilidad del ratón",
+  "MouseSensitivity.description": "Multiplica la velocidad del ratón ajustada en las opciones del juego, al mirar y al apuntar."
 }

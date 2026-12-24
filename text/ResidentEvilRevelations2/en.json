@@ -100,5 +100,12 @@
   "pauseonfocusloss": "Pause When Unfocused",
   "pauseonfocusloss.description": "Pause while another window is active. Turn off to keep the game running in the background in windowed and borderless modes; fullscreen always pauses. Applies immediately.",
   "ConfineCursor": "Confine Cursor",
-  "ConfineCursor.description": "Keeps the cursor inside the game window while it is active."
+  "ConfineCursor.description": "Keeps the cursor inside the game window while it is active.",
+  "page.controls": "Controls",
+  "RawInputMouse": "Raw Mouse Input",
+  "RawInputMouse.description": "Reads the mouse directly for looking and aiming, so slow movements and mice with a high polling rate lose nothing.",
+  "MouseSmoothing": "Mouse Smoothing",
+  "MouseSmoothing.description": "Averages mouse movement over 30 frames, as the original game does. Off turns the camera exactly with the mouse.",
+  "MouseSensitivity": "Mouse Sensitivity",
+  "MouseSensitivity.description": "Multiplies the mouse speed set in the game’s options, for looking and aiming."
 }

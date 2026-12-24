@@ -100,5 +100,12 @@
   "pauseonfocusloss": "Pause en arrière-plan",
   "pauseonfocusloss.description": "Met le jeu en pause quand une autre fenêtre est active. Désactivez pour qu’il continue en arrière-plan en mode fenêtré ou sans bordure ; le plein écran se met toujours en pause. Effet immédiat.",
   "ConfineCursor": "Limiter le curseur",
-  "ConfineCursor.description": "Garde le curseur dans la fenêtre du jeu tant qu’elle est active."
+  "ConfineCursor.description": "Garde le curseur dans la fenêtre du jeu tant qu’elle est active.",
+  "page.controls": "Commandes",
+  "RawInputMouse": "Entrée souris brute",
+  "RawInputMouse.description": "Lit directement la souris pour la vue et la visée : aucun mouvement n’est perdu, même lent ou avec une souris à fréquence élevée.",
+  "MouseSmoothing": "Lissage de la souris",
+  "MouseSmoothing.description": "Fait la moyenne des mouvements de la souris sur 30 images, comme le jeu d’origine. Désactivé, la caméra suit exactement la souris.",
+  "MouseSensitivity": "Sensibilité de la souris",
+  "MouseSensitivity.description": "Multiplie la vitesse de la souris réglée dans les options du jeu, pour la vue et la visée."
 }
