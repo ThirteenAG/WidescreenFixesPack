@@ -437,12 +437,16 @@ public:
                 }
             });
 
-            // Right after the transform is written: edx = the constants; the viewport's size in the layout space:
-            // right at esp+0x30, left at esp+0x0C, bottom at esp+0x10
-            pattern = hook::pattern("83 66 4C FD 8B 45 08 F3 0F 10 44 24 38");
+            // The transform's last value (xmm1) is about to be written: edx = the constants; the viewport's size in the
+            // layout space: right at esp+0x30, left at esp+0x0C, bottom at esp+0x10. The instruction after it is where the
+            // game goes on without constants, so the hook can't be there.
+            pattern = hook::pattern("F3 0F 11 4A 0C 83 66 4C FD 8B 45 08 F3 0F 10 44 24 38");
             static auto TransformHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
-                AdjustTransform((float*)regs.edx, *(int32_t*)(regs.esp + 0x30) - *(int32_t*)(regs.esp + 0x0C), *(int32_t*)(regs.esp + 0x10));
+                const auto c = (float*)regs.edx;
+                c[3] = regs.xmm1.f32[0];
+                AdjustTransform(c, *(int32_t*)(regs.esp + 0x30) - *(int32_t*)(regs.esp + 0x0C), *(int32_t*)(regs.esp + 0x10));
+                regs.xmm1.f32[0] = c[3];
             });
 
             pattern = hook::pattern("A1 ? ? ? ? 53 8B D1 56 80 BA 90 00 00 00 00");

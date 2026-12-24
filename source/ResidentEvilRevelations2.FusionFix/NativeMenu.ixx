@@ -376,7 +376,7 @@ export namespace Rev2Menu
             const auto item = items[selection];
             auto table = *reinterpret_cast<uintptr_t**>(object);
             const auto repeated = reinterpret_cast<uint32_t(__thiscall*)(void*)>(table[0xe4 / 4])(object);
-            const int direction = repeated & 0x20020 ? -1 : repeated & 0x80080 ? 1 : 0;
+            const int direction = repeated & 0x80080 ? -1 : repeated & 0x20020 ? 1 : 0;
             if (direction && item.kind == Kind::Setting)
             {
                 model.Change(*item.row, direction, false);
