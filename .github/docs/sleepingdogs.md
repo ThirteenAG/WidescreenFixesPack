@@ -29,6 +29,8 @@ The sticks react earlier. The game ignored more than a third of their way; full 
 
 The picture has the size of the window in real pixels on screens with a higher DPI, and a window as large as the screen is no longer squeezed to fit above the taskbar.
 
+The resolution list in the display options has every refresh rate of the monitor. The game only offered the highest one for each resolution.
+
 ## Options
 
 They are in the game's menu under **Options → Plugins**.

@@ -180,6 +180,94 @@ namespace Frame
     }
 }
 
+// The game kept one mode per resolution, the one with the highest refresh rate, so a screen's lower rates were missing
+// in the options and couldn't be used from the settings file either.
+namespace RefreshRates
+{
+    struct DisplayMode
+    {
+        uint32_t width;
+        uint32_t height;
+        uint32_t rateNumerator;
+        uint32_t rateDenominator;
+        uint32_t adapter;
+        uint32_t monitor;
+        int32_t scaling;
+        int32_t scanline;
+    };
+
+    enum class Rates
+    {
+        Highest, // the game's own rule
+        All,     // the list in the options
+        Exact,   // a chosen or saved mode
+    };
+
+    thread_local Rates rates = Rates::Highest;
+
+    // The nearest whole number: 59.94 and 60 Hz are one mode, the faster of the two
+    uint32_t Hertz(const uint32_t* rational)
+    {
+        return rational[1] ? (rational[0] + rational[1] / 2) / rational[1] : 0;
+    }
+
+    SafetyHookInline shDisplayModes{};
+    uint32_t DisplayModes(const DisplayMode* filter, DisplayMode* modes, bool select)
+    {
+        auto find = [&](Rates wanted)
+        {
+            rates = wanted;
+            const auto count = shDisplayModes.unsafe_call<uint32_t>(filter, modes, select);
+            rates = Rates::Highest;
+            return count;
+        };
+
+        if (Hertz(&filter->rateNumerator))
+        {
+            // A saved rate the screen doesn't have gives the highest one
+            if (const auto count = find(Rates::Exact))
+                return count;
+            return find(Rates::Highest);
+        }
+        return find(select ? Rates::Highest : Rates::All);
+    }
+
+    void Init()
+    {
+        auto displayModes = hook::pattern("44 88 44 24 18 48 89 54 24 10 53 56 41 54 41 55 41 56 48 83 EC 30");
+        shDisplayModes = safetyhook::create_inline(displayModes.get_first(), DisplayModes);
+
+        // Each mode of the screen (rdx) against the filter (r13)
+        static auto nextMode = uintptr_t(hook::pattern("48 8B 44 24 78 41 FF C4").get_first());
+        auto filterMode = hook::pattern("41 8B 45 00 85 C0 74 08 3B 02 0F 85");
+        static auto shFilterMode = safetyhook::create_mid(filterMode.get_first(), [](SafetyHookContext& regs)
+        {
+            const auto filter = reinterpret_cast<const DisplayMode*>(regs.r13);
+            const auto rate = reinterpret_cast<const uint32_t*>(regs.rdx + 8);
+            if (rates == Rates::Exact && Hertz(rate) != Hertz(&filter->rateNumerator))
+                regs.rip = nextMode;
+        });
+
+        // A mode that has the resolution of one already in the list (rcx - 12: its rate)
+        static auto nextListed = uintptr_t(hook::pattern("41 FF C0 49 FF C1 48 83 C1 1C 44 3B C3 72 86").get_first());
+        auto sameResolution = hook::pattern("8B 42 08 0F 57 C0 0F 57 D2 0F 57 C9 F3 48 0F 2A D0");
+        static auto shSameResolution = safetyhook::create_mid(sameResolution.get_first(), [](SafetyHookContext& regs)
+        {
+            const auto rate = reinterpret_cast<const uint32_t*>(regs.rdx + 8);
+            const auto listed = reinterpret_cast<const uint32_t*>(regs.rcx - 12);
+            if (rates == Rates::All && Hertz(rate) != Hertz(listed))
+                regs.rip = nextListed;
+        });
+
+        // The options cut the rate down to a whole number: 239 for 239.96 Hz
+        auto label = hook::pattern("F7 F1 8B C8 0F 57 F6 F3 48 0F 2A F1");
+        static auto shLabel = safetyhook::create_mid(label.get_first(), [](SafetyHookContext& regs)
+        {
+            regs.rax += uint32_t(regs.rcx) / 2;
+        });
+    }
+}
+
 class Display
 {
 public:
@@ -203,6 +291,8 @@ public:
             auto readConfine = []() { CursorConfinement::SetEnabled(FixSettings().Bool("MAIN.ConfineCursor")); };
             readConfine();
             FixSettings().OnChange("MAIN.ConfineCursor", readConfine);
+
+            RefreshRates::Init();
 
             auto initWindow = hook::pattern("4C 8B DC 49 89 5B 08 49 89 73 10 57 48 81 EC D0 00 00 00");
             Window::shInitWindow = safetyhook::create_inline(initWindow.get_first(), Window::InitWindow);
