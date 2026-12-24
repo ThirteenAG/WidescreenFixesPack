@@ -20,8 +20,8 @@ namespace
 
     SafetyHookMid FixedEndsHook;
 
-    // The fixed cascade ends of a view were copied to the stack for the cascade setup: ebx = the view,
-    // esp + 0x70 = the copied ends
+    // The fixed cascade ends of a view are copied to the stack for the cascade setup: ebx = the view, xmm0 = the last
+    // of the three ends, about to be written
     // view + 0x14A80: the number of cascades
     void RaiseLastCascade(SafetyHookContext& regs)
     {
@@ -29,8 +29,7 @@ namespace
         if (*reinterpret_cast<uint32_t*>(regs.ebx + 0x14A80) != FixedEndCount)
             return;
 
-        auto& last = reinterpret_cast<float*>(regs.esp + 0x70)[FixedEndCount - 1];
-        last = std::max(last, FarShadowDistance);
+        regs.xmm0.f32[0] = std::max(regs.xmm0.f32[0], FarShadowDistance);
     }
 
     void Apply()
@@ -46,8 +45,8 @@ public:
     {
         WFP::onInitEvent() += []()
         {
-            // Only reached for views with fixed cascade ends
-            auto pattern = hook::pattern("8D 44 24 70 8B BF 84 89 00 00");
+            // Only reached for views with fixed cascade ends; the others go on two instructions later
+            auto pattern = hook::pattern("F3 0F 11 44 24 78 8D 44 24 70 8B BF 84 89 00 00");
             FixedEndsHook = safetyhook::create_mid(pattern.get_first(), RaiseLastCascade, SafetyHookMid::StartDisabled);
 
             Apply();
