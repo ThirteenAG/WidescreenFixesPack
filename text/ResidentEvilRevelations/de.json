@@ -22,6 +22,8 @@
   "windowmode.borderless": "Randlos",
   "DisableDamageOverlay": "Schadensanzeige ausblenden",
   "DisableDamageOverlay.description": "Blendet die Bildschirmüberlagerung bei niedriger Gesundheit aus.",
+  "HideInputMessage": "Meldung zum Eingabewechsel ausblenden",
+  "HideInputMessage.description": "Blendet die Meldung beim Wechsel zwischen Controller und Tastatur aus.",
   "page.display": "Anzeige",
   "page.graphics": "Grafik",
   "page.camera": "Kamera",

@@ -226,6 +226,16 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.HideInputMessage",
+      "type": "bool",
+      "default": 0,
+      "label": "@HideInputMessage",
+      "description": "@HideInputMessage.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
       "id": "MAIN.LightSyncRGB",
       "type": "bool",
       "default": 1,

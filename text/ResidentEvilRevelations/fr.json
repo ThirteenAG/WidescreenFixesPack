@@ -22,6 +22,8 @@
   "windowmode.borderless": "Sans bordure",
   "DisableDamageOverlay": "Masquer l'effet de dégâts",
   "DisableDamageOverlay.description": "Masque l'effet affiché quand la santé est basse.",
+  "HideInputMessage": "Masquer le message de changement de commandes",
+  "HideInputMessage.description": "Masque le message affiché lors du passage entre manette et clavier.",
   "page.display": "Affichage",
   "page.graphics": "Graphismes",
   "page.camera": "Caméra",

@@ -67,10 +67,12 @@ public:
             if (settings.Bool("MAIN.SkipPressStart"))
             {
                 auto press = hook::pattern("E8 ? ? ? ? 84 C0 74 ? 83 BE 78 02 00 00 00 75 ? 84 DB 75 ? 8B CE E8");
-                static SafetyHookMid PressStartHook = safetyhook::create_mid(press.get_first(18), [](SafetyHookContext& regs)
+                // At the check of the title's state (esi+278): the checks before and after it jump past the ones that follow,
+                // so a hook on those would be entered in the middle.
+                static SafetyHookMid PressStartHook = safetyhook::create_mid(press.get_first(9), [](SafetyHookContext& regs)
                 {
                     static bool skipped = false;
-                    if (skipped)
+                    if (skipped || *reinterpret_cast<const int32_t*>(regs.esi + 0x278) != 0)
                         return;
                     if (regs.ebx & 0xFF)
                     {

@@ -22,6 +22,8 @@
   "windowmode.borderless": "Sin bordes",
   "DisableDamageOverlay": "Ocultar el efecto de daño",
   "DisableDamageOverlay.description": "Oculta el efecto que se muestra con poca salud.",
+  "HideInputMessage": "Ocultar el aviso de cambio de control",
+  "HideInputMessage.description": "Oculta el aviso que aparece al cambiar entre mando y teclado.",
   "page.display": "Pantalla",
   "page.graphics": "Gráficos",
   "page.camera": "Cámara",

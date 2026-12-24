@@ -12,7 +12,9 @@
 
 ## Fixes
 
-- **Resolution list** — Every display mode of the monitor.
+- **Resolution list** — Every display mode of the monitor, including widths the game leaves out, such as 1366x768.
+- **Refresh rate** — Every refresh rate the selected resolution has can be chosen. The game offered only the first ones of the monitor's list, for some resolutions a single one like 40 Hz.
+- **Display changes** — Changing the refresh rate in windowed or borderless mode no longer stops the game with "ERR09 : Unsupported function".
 - **Display loss** — When the display is off or asleep, the game waits until it is back instead of stopping with an error.
 - **Ultrawide and narrow screens** — The game renders at the screen's own aspect with the same vertical view (Hor+). Menus, the file viewer and other 2D screens keep their 16:9 shape in the middle of the screen.
 - **HUD** — The objective, the minimap and the equipment panels sit at the screen edges; button prompts and messages stay centered.
@@ -41,6 +43,7 @@ Open **Options → Plugins → Resident Evil Revelations Fusion Fix** (the last 
 | Skip title prompt | Continues past the first press-start prompt; restart | On |
 | HUD aspect ratio | Auto for the whole screen width, or 4:3, 16:9, 21:9, 32:9 or another ratio for a centered box; live | Auto |
 | Hide damage overlay | Hides the low-health overlay; live | Off |
+| Hide input change message | Hides the message shown when you switch between controller and keyboard; live | Off |
 | Logitech RGB lighting | Shows the player's health on supported Logitech keyboards; restart | On |
 | Modern controls | Free shoulder camera, camera-relative movement, walking while aiming, side/back dodges; offline only; live | Off |
 | Knife parry | A well-timed knife swing parries ordinary Ooze melee attacks; offline only; live | Off |

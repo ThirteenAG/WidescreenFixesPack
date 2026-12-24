@@ -233,6 +233,26 @@ namespace
         RevHudLayout::Transform(c, mode, GetAspectRatio(), RevHudLayout::Aspect.load());
     }
 
+    // The same at the write of the last of the four values: eax = the constants, xmm3 = the value
+    void AdjustWrittenTransform(SafetyHookContext& regs, Mode mode)
+    {
+        const auto c = reinterpret_cast<float*>(regs.eax);
+        c[3] = regs.xmm3.f32[0];
+        AdjustTransform(c, mode);
+        regs.xmm3.f32[0] = c[3];
+    }
+
+    // MAIN.HideInputMessage: the message that the controls changed to the controller or the keyboard is not shown
+    SafetyHookInline shShowInputMessage;
+    void __fastcall ShowInputMessage(void*, void*)
+    {
+    }
+
+    void ApplyInputMessage()
+    {
+        (void)(FixSettings().Bool("MAIN.HideInputMessage") ? shShowInputMessage.enable() : shShowInputMessage.disable());
+    }
+
     // World-map icons use a separate transform, with the same placement as the minimap.
     void(__cdecl* DrawRadarBlip)(void* context) = nullptr;
     void __cdecl DrawRadarBlipHook(void* context)
@@ -269,11 +289,17 @@ public:
             update();
             InitializeMapContext();
 
-            auto pattern = hook::pattern("83 EC 34 8B 44 24 38 53 55 56 8B 70 04");
+            auto pattern = hook::pattern("56 8B F1 83 BE 78 02 00 00 00 74 ? A1 ? ? ? ? 83 B8 74 08 00 00 00 6A 03");
+            shShowInputMessage = safetyhook::create_inline(pattern.get_first(), ShowInputMessage, SafetyHookInline::StartDisabled);
+            ApplyInputMessage();
+            settings.OnChange("MAIN.HideInputMessage", ApplyInputMessage);
+
+            pattern = hook::pattern("83 EC 34 8B 44 24 38 53 55 56 8B 70 04");
             shDrawGUI = safetyhook::create_inline(pattern.get_first(), DrawGUI);
 
-            // Right after the transform is written: eax = the constants
-            pattern = hook::pattern("83 66 4C FD 4D 74 17 4D 74 0B");
+            // The transform's last value (xmm3) is about to be written: eax = the constants. The instruction after it is
+            // where the game goes on without constants, so the hook can't be there.
+            pattern = hook::pattern("F3 0F 11 58 0C 83 66 4C FD 4D 74 17 4D 74 0B");
             static auto TransformHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 // Full-screen layers draw several quads (the blurred picture, then its dark tint): all of them
@@ -281,18 +307,18 @@ public:
                 const auto mode = nCurrentMode;
                 if (mode != Mode::Vanilla)
                     nCurrentMode = Mode::Center;
-                AdjustTransform((float*)regs.eax, mode);
+                AdjustWrittenTransform(regs, mode);
             });
 
             pattern = hook::pattern("E8 ? ? ? ? 8B 86 ? ? ? ? 8B 0D ? ? ? ? 83 C4 04");
             DrawRadarBlip = (decltype(DrawRadarBlip))injector::GetBranchDestination(pattern.get_first()).as_int();
             injector::MakeCALL(pattern.get_first(), DrawRadarBlipHook, true);
 
-            pattern = hook::pattern("83 66 4C FD 8B CE E8 ? ? ? ? 8B 44 24 20");
+            pattern = hook::pattern("F3 0F 11 58 0C 83 66 4C FD 8B CE E8 ? ? ? ? 8B 44 24 20");
             static auto RadarBlipTransformHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 if (bRadarBlip)
-                    AdjustTransform((float*)regs.eax, IsMinimap() ? Mode::Right : Mode::Center);
+                    AdjustWrittenTransform(regs, IsMinimap() ? Mode::Right : Mode::Center);
             });
         };
     }

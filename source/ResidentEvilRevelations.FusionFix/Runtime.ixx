@@ -83,6 +83,13 @@ public:
                 RevIcons::BeforeReset();
                 RevOverlay::BeforeReset(device);
             };
+            // After a change of the refresh rate the game resets the device with the new rate in a window too, where only
+            // 0 is allowed: it stopped with "ERR09 : Unsupported function."
+            D3D9Options::presentParameters = [](D3DPRESENT_PARAMETERS* params, HWND)
+            {
+                if (params->Windowed)
+                    params->FullScreen_RefreshRateInHz = 0;
+            };
             // A display that is off or asleep loses the device: wait for it instead of the game's fatal error
             D3D9Options::waitForDevice = true;
             D3D9Options::HookCreation();

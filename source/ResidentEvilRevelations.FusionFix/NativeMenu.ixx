@@ -702,7 +702,7 @@ export namespace RevMenu
         host->helpHeld = helpHeld;
         if (host->plugins)
         {
-            const int change = repeated & 0x20020 ? -1 : repeated & 0x80080 ? 1 : 0;
+            const int change = repeated & 0x80080 ? -1 : repeated & 0x20020 ? 1 : 0;
             if (change)
                 Activate(host, change);
             else if (accept && (!(pressed & 0x1000000) || hover >= 0))

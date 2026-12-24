@@ -22,6 +22,8 @@
   "windowmode.borderless": "Borderless",
   "DisableDamageOverlay": "Hide Damage Overlay",
   "DisableDamageOverlay.description": "Hide the overlay shown at low health.",
+  "HideInputMessage": "Hide Input Change Message",
+  "HideInputMessage.description": "Hide the message shown when you switch between controller and keyboard.",
   "page.display": "Display",
   "page.graphics": "Graphics",
   "page.camera": "Camera",

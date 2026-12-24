@@ -22,6 +22,8 @@
   "windowmode.borderless": "Senza bordi",
   "DisableDamageOverlay": "Nascondi l'effetto danno",
   "DisableDamageOverlay.description": "Nasconde l'effetto mostrato quando la salute è bassa.",
+  "HideInputMessage": "Nascondi il messaggio di cambio comandi",
+  "HideInputMessage.description": "Nasconde il messaggio mostrato quando passi dal controller alla tastiera e viceversa.",
   "page.display": "Schermo",
   "page.graphics": "Grafica",
   "page.camera": "Telecamera",
