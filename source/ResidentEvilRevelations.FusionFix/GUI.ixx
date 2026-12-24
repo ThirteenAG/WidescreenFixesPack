@@ -167,6 +167,7 @@ namespace
     // GUI objects are drawn on several threads at once: the class being drawn is kept per thread.
     thread_local Mode nCurrentMode = Mode::Center;
     thread_local bool bRadarBlip = false;
+    thread_local bool bKeepLayers = false;
 
     Mode GetClassMode(void* object)
     {
@@ -207,6 +208,14 @@ namespace
         return name && (std::string_view(name) == "uGUI_Damage" || std::string_view(name) == "uGUI_DamageChoke");
     }
 
+    // The title screen and the main menu are pictures of their own, with black beside them
+    bool IsTitleScreen(void* object)
+    {
+        // object + 0xF0: its file, + 8 = the path
+        const auto file = *reinterpret_cast<const uintptr_t*>(static_cast<uint8_t*>(object) + 0xF0);
+        return file && std::string_view(reinterpret_cast<const char*>(file + 8)).find("20_title") != std::string_view::npos;
+    }
+
     SafetyHookInline shDrawGUI = {};
     void __fastcall DrawGUI(void* object, void* edx, void* context)
     {
@@ -221,9 +230,22 @@ namespace
                 scannerDrawn.store(true, std::memory_order_relaxed);
         }
         const auto previous = nCurrentMode;
+        const auto previousKeepLayers = bKeepLayers;
         nCurrentMode = mode;
+        bKeepLayers = mode == Mode::Vanilla || IsTitleScreen(object);
         shDrawGUI.unsafe_fastcall(object, edx, context);
         nCurrentMode = previous;
+        bKeepLayers = previousKeepLayers;
+    }
+
+    // Some layers (the rain behind the main menu) are laid out in screen pixels instead of the 1280x720 of their file. The
+    // game fits them in at 16:9 from the left edge, so on wider screens they end before the others do.
+    // object + 0x148: flags, 4 = the layout has the size of the file
+    SafetyHookInline shDrawLayout = {};
+    void __fastcall DrawLayout(void* object, void* edx, void* context)
+    {
+        *reinterpret_cast<uint32_t*>(static_cast<uint8_t*>(object) + 0x148) |= 4;
+        shDrawLayout.unsafe_fastcall(object, edx, context);
     }
 
     // The transform the game just computed: constants c[0..3] = scale x, scale y, offset x, offset y (clip space).
@@ -240,6 +262,27 @@ namespace
         c[3] = regs.xmm3.f32[0];
         AdjustTransform(c, mode);
         regs.xmm3.f32[0] = c[3];
+    }
+
+    // Dark layers behind menus are polygons over the whole 1280x720 layout, often one for each half. The centered layout
+    // would end them at its sides: those over the whole height that reach a side go on to the edge of the screen,
+    // but not on the title screen.
+    // edi = the polygon, + 0x40 = its position; xmm3 and xmm4 = its left and right side, xmm1 and xmm2 = top and bottom,
+    // from the position
+    void WidenLayer(SafetyHookContext& regs)
+    {
+        const float wider = GetAspectRatio() / defaultAspectRatio;
+        if (bKeepLayers || !(wider > 1.0f))
+            return;
+        const auto position = reinterpret_cast<const float*>(regs.edi + 0x40);
+        const float top = position[1] + std::min(regs.xmm1.f32[0], regs.xmm2.f32[0]);
+        const float bottom = position[1] + std::max(regs.xmm1.f32[0], regs.xmm2.f32[0]);
+        if (top > 0.0f || bottom < 720.0f)
+            return;
+        if (position[0] + regs.xmm3.f32[0] <= 0.0f)
+            regs.xmm3.f32[0] = 640.0f - 640.0f * wider - position[0];
+        if (position[0] + regs.xmm4.f32[0] >= 1280.0f)
+            regs.xmm4.f32[0] = 640.0f + 640.0f * wider - position[0];
     }
 
     // MAIN.HideInputMessage: the message that the controls changed to the controller or the keyboard is not shown
@@ -296,6 +339,15 @@ public:
 
             pattern = hook::pattern("83 EC 34 8B 44 24 38 53 55 56 8B 70 04");
             shDrawGUI = safetyhook::create_inline(pattern.get_first(), DrawGUI);
+
+            pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC E4 02 00 00 53 56 8B F1 83 BE F4 00 00 00 00 57");
+            shDrawLayout = safetyhook::create_inline(pattern.get_first(), DrawLayout);
+
+            pattern = hook::pattern("84 9F CF 00 00 00 74 0E 8B 81 B0 00 00 00 03 87 C8 00 00 00 EB 02 33 C0 8B 8F D8 00 00 00");
+            static auto WidenLayerHook = safetyhook::create_mid(pattern.get_first(), WidenLayer);
+            // The corners are only computed again after a change of the polygon; the screen can change too
+            pattern = hook::pattern("0F 84 ? ? ? ? 8B 97 A0 00 00 00 0F 57 C0 F3 0F 10 35 ? ? ? ? F3 0F 10 3D");
+            injector::MakeNOP(pattern.get_first(), 6, true);
 
             // The transform's last value (xmm3) is about to be written: eax = the constants. The instruction after it is
             // where the game goes on without constants, so the hook can't be there.
