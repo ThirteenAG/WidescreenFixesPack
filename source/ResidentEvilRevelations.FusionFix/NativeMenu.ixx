@@ -56,6 +56,27 @@ export namespace RevMenuNative
     inline void (__thiscall* AnimateReference)(void*, int, uint8_t){};
     inline void (__thiscall* AnimateWidget)(void*, int){};
     inline uint8_t (__cdecl* HasNetwork)(){};
+    inline void (__thiscall* PlaySound)(void*, int, void*){};
+    inline void (__thiscall* PlayBackSound)(void*, int){};
+    inline GameRef<void*> pGameSystem;
+
+    // The sounds of the game's own lists
+    enum Sound
+    {
+        SoundRefused = 2,
+        SoundMove = 3,
+        SoundAccept = 6,
+        SoundValue = 38,
+        SoundBack = 120
+    };
+
+    inline void Play(void* object, Sound sound)
+    {
+        if (sound == SoundBack)
+            PlayBackSound(pGameSystem.get(), sound);
+        else
+            PlaySound(pGameSystem.get(), sound, object);
+    }
 
     inline void* Find(const char* signature)
     {
@@ -77,6 +98,10 @@ export namespace RevMenuNative
         AnimateReference = reinterpret_cast<decltype(AnimateReference)>(Find("8B 44 24 04 56 8B F1 8B 4E 04 39 41 0C 75 ? 80 7C 24 0C 01 75 ? 8B 0E 8B 01 8B 50 64 FF D2 EB ? 6A 00 50 E8 ? ? ? ?"));
         AnimateWidget = reinterpret_cast<decltype(AnimateWidget)>(Find("56 8B F1 8B 8E EC 00 00 00 85 C9 74 ? 8B 81 94 00 00 00 85 C0 74 ? 8B 00 EB ? 83 C8 FF 8B 54 24 08 3B C2 74 ? 52 E8 ? ? ? ?"));
         HasNetwork = reinterpret_cast<decltype(HasNetwork)>(Find("A1 ? ? ? ? 85 C0 74 ? 8B 48 70 85 C9 75 ? 32 C0 C3"));
+        PlaySound = reinterpret_cast<decltype(PlaySound)>(Find("56 57 8B 3D ? ? ? ? 8B F1 85 FF 74 ? 8B 8E 90 00 00 00 85 C9 74 ? 53 8B 5C 24 10 8B 04 9D"));
+        PlayBackSound = reinterpret_cast<decltype(PlayBackSound)>(Find("56 8B F1 8B 8E 84 00 00 00 85 C9 74 ? 53 8B 5C 24 0C 8B 04 9D ? ? ? ? 57 8B 3D"));
+        const auto system = static_cast<uint8_t*>(Find("8B 0D ? ? ? ? 6A 78 E8 ? ? ? ? C6 86 B4 02 00 00 01"));
+        pGameSystem.SetAddress(*reinterpret_cast<void***>(system + 2));
         const auto input = static_cast<uint8_t*>(Find("A1 ? ? ? ? 8B 88 70 08 00 00 66 0F 6E 80 00 06 00 00 69 C9 CC 02 00 00 8B 94 01 A0 01 00 00"));
         const auto help = static_cast<uint8_t*>(Find("8B 04 B5 ? ? ? ? 8B 0D ? ? ? ? 8D 56 F9 F7 DA 1B D2 83 E2 E3 83 C2 21 52 50 E8 ? ? ? ?"));
         pInputManager.SetAddress(*reinterpret_cast<uintptr_t**>(input + 1));
@@ -487,7 +512,8 @@ export namespace RevMenu
         switch (item.kind)
         {
         case Kind::Setting:
-            host->model.Change(*item.row, direction, false);
+            if (host->model.Change(*item.row, direction, false))
+                Native::Play(host->object, Native::SoundValue);
             break;
         case Kind::Plugin:
         {
@@ -496,6 +522,7 @@ export namespace RevMenu
             const auto page = host->model.Enter(*item.row);
             if (page == SIZE_MAX)
                 return;
+            Native::Play(host->object, Native::SoundAccept);
             host->page = page;
             host->selected = 1;
             break;
@@ -503,6 +530,7 @@ export namespace RevMenu
         case Kind::Details:
             if (direction || host->previewHelp.empty())
                 return;
+            Native::Play(host->object, Native::SoundAccept);
             host->helpTitle = host->previewTitle;
             host->help = Wrap(host->previewHelp);
             host->helpFirst = 0;
@@ -512,7 +540,10 @@ export namespace RevMenu
             break;
         case Kind::Back:
             if (!direction)
+            {
+                Native::Play(host->object, Native::SoundBack);
                 Back(*host);
+            }
             return;
         default:
             return;
@@ -550,7 +581,11 @@ export namespace RevMenu
         const size_t selection = host.logical;
         const int action = host.actions[selection];
         if (action == 7 && Native::HasNetwork() && !Native::Read<uint8_t>(host.object, 693))
+        {
+            Native::Play(host.object, Native::SoundRefused);
             return false;
+        }
+        Native::Play(host.object, Native::SoundAccept);
         Restore(host, selection);
         auto object = static_cast<uint8_t*>(host.object);
         Native::AnimateReference(object + Native::Header, 3, 1);
@@ -635,6 +670,7 @@ export namespace RevMenu
         {
             if (host->plugins)
             {
+                Native::Play(object, Native::SoundBack);
                 Back(*host);
                 return false;
             }
@@ -642,6 +678,12 @@ export namespace RevMenu
             host->transition = true;
             return inputHook.unsafe_thiscall<uint8_t>(object);
         }
+        const auto position = [&]()
+        {
+            return std::tuple(host->logical, host->selected, host->helpFirst,
+                host->plugins && !host->details ? List(*host).Selected() : 0);
+        };
+        const auto before = position();
         const int hover = mouseMoved || (pressed & 0x1000000) ? Hover(*host, x, y) : -1;
         if (hover >= 0)
         {
@@ -682,6 +724,8 @@ export namespace RevMenu
             step(notches > 0 ? -1 : 1);
         if (const int direction = repeated & 0x10010 ? -1 : repeated & 0x40040 ? 1 : 0)
             step(direction);
+        if (position() != before)
+            Native::Play(object, Native::SoundMove);
         DWORD foregroundProcess = 0;
         GetWindowThreadProcessId(GetForegroundWindow(), &foregroundProcess);
         const bool helpHeld = foregroundProcess == GetCurrentProcessId() && (GetAsyncKeyState(VK_F1) & 0x8000);
@@ -691,6 +735,7 @@ export namespace RevMenu
             const auto text = item.kind == Kind::Details ? host->previewHelp : Description(*host, item);
             if (!text.empty())
             {
+                Native::Play(object, Native::SoundAccept);
                 host->helpTitle = item.kind == Kind::Details ? host->previewTitle : item.kind == Kind::Setting ? host->model.Label(*item.row) : item.label;
                 host->help = Wrap(text);
                 host->helpFirst = 0;
@@ -716,6 +761,7 @@ export namespace RevMenu
         {
             if (host->logical < host->slots)
                 return NativeAction(*host);
+            Native::Play(object, Native::SoundAccept);
             OpenModel(*host);
             host->plugins = true;
             host->details = false;
