@@ -247,6 +247,8 @@ inline HWND CreateRawInputWindow(const wchar_t* className, WNDPROC procedure)
 // PeekMessage and GetMessage imports: after one mouse move the loop ends (the next peek says the queue is empty), the frame
 // runs and the next pass takes the rest of the queue. Windows merges the moves in between, the latest position comes with the
 // next one. Loops that peek without removing and then take the message with GetMessage end the same way.
+// The import table of a packed executable lists only the packer's own imports; the addresses the game calls through were
+// filled in by the packer. When the table has none of the functions, they are looked up at the start of the sections.
 class MessagePumpGuard
 {
 public:
@@ -255,8 +257,6 @@ public:
         auto base = reinterpret_cast<uint8_t*>(module);
         auto nt = reinterpret_cast<IMAGE_NT_HEADERS*>(base + reinterpret_cast<IMAGE_DOS_HEADER*>(base)->e_lfanew);
         const auto& dir = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
-        if (!dir.VirtualAddress)
-            return;
         const struct
         {
             const char* name;
@@ -270,7 +270,8 @@ public:
             { "GetMessageW", reinterpret_cast<void*>(&GetW), reinterpret_cast<void**>(&OriginalGetW) },
         };
         const auto user32 = GetModuleHandleW(L"user32.dll");
-        for (auto imp = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); imp->Name; ++imp)
+        bool found = false;
+        for (auto imp = reinterpret_cast<IMAGE_IMPORT_DESCRIPTOR*>(base + dir.VirtualAddress); dir.VirtualAddress && imp->Name; ++imp)
         {
             if (_stricmp(reinterpret_cast<const char*>(base + imp->Name), "user32.dll"))
                 continue;
@@ -287,7 +288,10 @@ public:
                 for (const auto& hook : hooks)
                 {
                     if (slots[i] == hook.hook)
+                    {
+                        found = true;
                         continue;
+                    }
                     if (name ? strcmp(name, hook.name) != 0 : slots[i] != reinterpret_cast<void*>(GetProcAddress(user32, hook.name)))
                         continue;
                     *hook.original = slots[i];
@@ -295,10 +299,47 @@ public:
                     VirtualProtect(&slots[i], sizeof(void*), PAGE_READWRITE, &protect);
                     slots[i] = hook.hook;
                     VirtualProtect(&slots[i], sizeof(void*), protect, &protect);
+                    found = true;
                     break;
                 }
             }
         }
+        if (found)
+            return;
+
+        constexpr DWORD ScanSize = 0x1000; // the first page of each section
+        void* addresses[std::size(hooks)];
+        for (size_t i = 0; i < std::size(hooks); ++i)
+            addresses[i] = reinterpret_cast<void*>(GetProcAddress(user32, hooks[i].name));
+        auto section = IMAGE_FIRST_SECTION(nt);
+        for (WORD i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section)
+        {
+            const auto size = std::min<DWORD>(section->Misc.VirtualSize, ScanSize);
+            auto slots = reinterpret_cast<void**>(base + section->VirtualAddress);
+            DWORD protect;
+            if (!size || !VirtualProtect(slots, size, PAGE_EXECUTE_READWRITE, &protect))
+                continue;
+            for (size_t j = 0; j < size / sizeof(void*); ++j)
+            {
+                for (size_t k = 0; k < std::size(hooks); ++k)
+                {
+                    if (slots[j] == hooks[k].hook)
+                        found = true;
+                    else if (slots[j] && slots[j] == addresses[k])
+                    {
+                        *hooks[k].original = slots[j];
+                        slots[j] = hooks[k].hook;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            VirtualProtect(slots, size, protect, &protect);
+        }
+#ifdef DEBUG
+        if (!found)
+            OutputDebugStringA("WFP: message pump guard found no PeekMessage or GetMessage to replace.\n");
+#endif
     }
 
 private:

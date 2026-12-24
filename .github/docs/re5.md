@@ -26,6 +26,7 @@
 - **Dying screen** — With a changed field of view the dying screen effect keeps its look and covers the whole screen.
 - **Movies above 30 fps** — Replaced movies with 60 fps could keep cutting to black, and the opening's subtitles and credits ran at double speed over them. The picture no longer cuts to black, and the text comes at the right time.
 - **Display lost error** — When another program took over the screen or the display mode changed while the game was restoring its picture (after alt-tab, for example), the game could quit with a "D3DERR_DEVICELOST : getDevice()->Reset" error. It now waits until the picture can be restored and carries on.
+- **High polling rate mice** — With a 4000 or 8000 Hz mouse the frame rate dropped to a few frames per second, or the picture froze, while the mouse moved. The game now runs at its full frame rate, and mouse look keeps exactly the same speed.
 
 ## Options
 
