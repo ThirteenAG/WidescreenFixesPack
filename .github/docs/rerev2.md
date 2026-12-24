@@ -12,7 +12,8 @@
 
 ## Fixes
 
-- **Resolution list** — Every display mode of the monitor; screens narrower than 16:9 get a 16:9 picture.
+- **Performance** — The game's window thread no longer keeps a whole processor core busy. This lowers the processor load, and on processors with few cores it reduces stutter and frame rate drops.
+- **Resolution list** — Every display mode of the monitor, including widths the game leaves out, such as 1366x768; screens narrower than 16:9 get a 16:9 picture.
 - **Display recovery** — If Direct3D temporarily loses the device during a display change, the game retries the reset once the device is ready.
 - **Ultrawide** — The game renders at the screen's own aspect with the same vertical view (Hor+). Menus and other 2D screens keep their 16:9 shape in the middle of the screen.
 - **HUD** — Item pickup notices follow the left edge of the HUD box. Equipment, objectives and the minimap follow its right edge. Markers on items, enemies and partners stay on their targets. Fades and damage overlays cover the whole screen.

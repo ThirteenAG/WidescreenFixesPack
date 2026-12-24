@@ -28,6 +28,17 @@ public:
             injector::MakeNOP(pattern.get_first(0), 2);
             injector::MakeNOP(pattern.get_first(7), 2);
 
+            // It also leaves out widths that aren't a multiple of 8 (1366x768). Its table has room for 256 modes and
+            // isn't checked, so of a longer list the lowest resolutions are left out: edx = the width, edi = the mode's
+            // number, ebx = the number of modes
+            auto modes = hook::pattern("F6 C2 07 75 ? 81 FA 80 02 00 00 72");
+            injector::MakeNOP(modes.get_first(), 5, true);
+            static auto ModeHook = safetyhook::create_mid(modes.get_first(5), [](SafetyHookContext& regs)
+            {
+                if (regs.edi + 256 < regs.ebx)
+                    regs.edx = 0;
+            });
+
             // The render resolution. The game's Aspect option fits a fixed aspect into the screen; the fix always uses
             // the screen's own (the option's DEFAULT). Screens narrower than 16:9 get a 16:9 image (the HUD and menus
             // are laid out for 16:9 and would be cut off otherwise).

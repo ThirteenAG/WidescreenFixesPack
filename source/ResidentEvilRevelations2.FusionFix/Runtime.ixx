@@ -259,6 +259,13 @@ namespace Rev2Runtime
         gamePadState = reinterpret_cast<decltype(gamePadState)>(padImports.at("XInputGetState@2").get());
         D3D9Options::frame = Frame;
         D3D9Options::beforeReset = BeforeReset;
+        // Switching to a window together with a new refresh rate resets the device with that rate, where only 0 is
+        // allowed in a window: the game would stop with "ERR09 : Unsupported function."
+        D3D9Options::presentParameters = [](D3DPRESENT_PARAMETERS* params, HWND)
+        {
+            if (params->Windowed)
+                params->FullScreen_RefreshRateInHz = 0;
+        };
         D3D9Options::HookCreation();
         Rev2Overlay::InstallDebug();
     }
