@@ -35,7 +35,7 @@ namespace FootCamera
     // The player
     constexpr size_t PlayerPosition = 36, PlayerDirection = 48, PlayerVehicle = 152, PlayerPassengerOf = 156, PlayerWeaponRaised = 485,
         PlayerWeaponKind = 488, PlayerPitch = 568, PlayerState = 1036,
-        PlayerRaisedTime = 2772;
+        PlayerRecoil = 2768, PlayerRaisedTime = 2772;
     constexpr int Standing = 1, Walking = 2, Turning = 9;
     // Weapon kinds: firearms below, melee weapons above
     constexpr int Thrown = 4;
@@ -56,6 +56,8 @@ namespace FootCamera
     // How far the view is the free one and how far it is over the shoulder, 0 to 1
     float weight, shoulder;
     float distance;
+    // How far the recoil lifts the view, as a share of half a turn
+    float kick;
     // How fast the view turns after a player steered to the side, in radians per second
     float follow;
     bool locked, facing, shotWaiting, returning, crosshairHidden;
@@ -300,6 +302,14 @@ namespace FootCamera
         }
         auto& cut = Field<uint8_t>(_this, CameraCut);
         const float nativeYaw = std::atan2(view->x, view->z);
+        const auto layout = Field<const float*>(_this, CameraLayout);
+        // The game smooths its view, so the recoil lifts it and lets it sink softly. A cut leaves that out: here only
+        // the recoil is smoothed, by the same amount, and looking around stays direct
+        const float recoil = Field<float>(player, PlayerRecoil) * 0.1f;
+        if (cut || weight == 0.0f)
+            kick = recoil;
+        else
+            kick += (recoil - kick) * std::min(time * 40.0f, 1.0f) * layout[9];
         if (cut)
         {
             weight = active ? 1.0f : 0.0f;
@@ -314,8 +324,7 @@ namespace FootCamera
 
         const float share = Smooth(weight), side = Smooth(shoulder);
         const float angle = nativeYaw + Wrap(yaw - nativeYaw) * share;
-        const auto direction = ViewDirection(angle, Field<float>(_this, CameraPitch));
-        const auto layout = Field<const float*>(_this, CameraLayout);
+        const auto direction = ViewDirection(angle, Field<float>(_this, CameraPitch) + recoil - kick);
         const float nativeDistance = 5.0f - 10.0f * layout[4], nativeHeight = 5.0f * layout[2];
         const float length = std::lerp(nativeDistance, std::lerp(3.6f, 1.6f, side), share);
         const float height = std::lerp(nativeHeight, std::lerp(0.1f, 0.2f, side), share), aside = 0.45f * side * share;
