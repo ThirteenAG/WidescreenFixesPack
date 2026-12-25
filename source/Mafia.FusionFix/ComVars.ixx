@@ -37,6 +37,7 @@ export struct LookInput
 export bool bWidescreenMap;
 export bool bNoCutsceneBorderAnimation;
 export int nCutsceneBorders;
+export bool bIncreasedCutsceneFov;
 export bool bChangeDrawDistance;
 export float fDrawDistance, fDrawDistanceMin, fDrawDistanceMax;
 export float fCreditsTextX, fMapPlayerWidth, fMenuOffset, fMovieAspect = 1.0f;

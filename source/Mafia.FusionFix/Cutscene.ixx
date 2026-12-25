@@ -119,7 +119,7 @@ export bool IsCutsceneCamera()
 
 export float GetCameraFovScale()
 {
-    if (Cutscene::IsActive())
+    if (Cutscene::IsActive() && !bIncreasedCutsceneFov)
     {
         const auto rect = Cutscene::GetContentRect();
         const float nativeVisible = 801.0f * Cutscene::aspect / 600.0f;

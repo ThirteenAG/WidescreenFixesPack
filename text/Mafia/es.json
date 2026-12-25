@@ -93,6 +93,8 @@
   "hudconstraint.description": "Auto coloca el HUD lateral en los bordes de pantalla. Un formato lo limita a un recuadro centrado. Menús, imágenes y texto centrado conservan su encuadre.",
   "fovfactor": "Multiplicador del campo de visión",
   "fovfactor.description": "Multiplica el campo de visión de juego. 1 conserva el encuadre previsto; valores mayores lo amplían. Las escenas no cambian.",
+  "increasedcutscenefov": "FOV ampliado en cinemáticas",
+  "increasedcutscenefov.description": "Las cinemáticas muestran más a los lados, arriba y abajo que el encuadre original.",
   "skipintro": "Saltar introducción",
   "skipintro.description": "Empieza en el menú principal, sin los vídeos de los logotipos.",
   "windowmode": "Modo de ventana",

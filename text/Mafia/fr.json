@@ -93,6 +93,8 @@
   "hudconstraint.description": "Auto place le HUD latéral au bord de l'écran. Un format le limite à un cadre centré. Menus, images et textes centrés gardent leur cadrage.",
   "fovfactor": "Multiplicateur du champ de vision",
   "fovfactor.description": "Multiplie le champ de vision en jeu. 1 garde le cadrage prévu ; plus élevé élargit la vue. Les cinématiques restent inchangées.",
+  "increasedcutscenefov": "FOV élargi en cinématique",
+  "increasedcutscenefov.description": "Les cinématiques montrent plus sur les côtés, en haut et en bas que le cadrage d'origine.",
   "skipintro": "Passer l'introduction",
   "skipintro.description": "Démarre au menu principal, sans les vidéos des logos.",
   "windowmode": "Mode fenêtre",

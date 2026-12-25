@@ -618,6 +618,20 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.IncreasedCutsceneFOV",
+      "type": "bool",
+      "default": false,
+      "label": "@increasedcutscenefov",
+      "description": "@increasedcutscenefov.description",
+      "page": "camera",
+      "apply": "live",
+      "presets": {
+        "vanilla": false,
+        "recommended": false,
+        "enhanced": false
+      }
+    },
+    {
       "id": "MAIN.SkipIntro",
       "type": "bool",
       "default": true,

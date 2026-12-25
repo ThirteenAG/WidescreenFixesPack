@@ -93,6 +93,8 @@
   "hudconstraint.description": "Auto colloca l'HUD laterale ai bordi dello schermo. Un formato lo limita a un riquadro centrato. Menu, immagini e testo centrato mantengono l'inquadratura.",
   "fovfactor": "Moltiplicatore campo visivo",
   "fovfactor.description": "Moltiplica il campo visivo di gioco. 1 conserva l'inquadratura prevista; valori maggiori la ampliano. Le scene restano invariate.",
+  "increasedcutscenefov": "FOV ampliato nei filmati",
+  "increasedcutscenefov.description": "I filmati mostrano di più ai lati, sopra e sotto rispetto all'inquadratura originale.",
   "skipintro": "Salta l'introduzione",
   "skipintro.description": "Parte dal menu principale, senza i video dei loghi.",
   "windowmode": "Modalità finestra",

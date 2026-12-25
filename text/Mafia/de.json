@@ -93,6 +93,8 @@
   "hudconstraint.description": "Auto verankert das seitliche HUD am Bildschirmrand. Ein Format begrenzt es auf einen mittigen Bereich. Menüs, Bilder und mittiger Text behalten ihren Ausschnitt.",
   "fovfactor": "Sichtfeldmultiplikator",
   "fovfactor.description": "Multipliziert das Sichtfeld im Spiel. 1 behält den vorgesehenen Ausschnitt; höhere Werte erweitern ihn. Zwischensequenzen bleiben unverändert.",
+  "increasedcutscenefov": "Erhöhtes Zwischensequenz-FOV",
+  "increasedcutscenefov.description": "Zwischensequenzen zeigen an den Seiten sowie oben und unten mehr als der ursprüngliche Bildausschnitt.",
   "skipintro": "Intro überspringen",
   "skipintro.description": "Startet im Hauptmenü, ohne die Logo-Videos.",
   "windowmode": "Fenstermodus",

@@ -93,6 +93,8 @@
   "hudconstraint.description": "Auto uses the screen edges; a ratio keeps the HUD in a centered box.",
   "fovfactor": "Gameplay FOV Multiplier",
   "fovfactor.description": "Widens or narrows the on-foot and car camera. 1.0 = intended view.",
+  "increasedcutscenefov": "Increased Cutscene FOV",
+  "increasedcutscenefov.description": "Cutscenes show more at the sides, above and below than the original framing.",
   "skipintro": "Skip Intro Logos",
   "skipintro.description": "Skips the logo screens at startup.",
   "windowmode": "Window Mode",

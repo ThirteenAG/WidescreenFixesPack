@@ -65,6 +65,7 @@ export void InitializePresentation(int width, int height)
     {
         const auto borders = FixSettings().Get("MAIN.CutsceneBorders");
         nCutsceneBorders = std::clamp(std::atoi(borders.c_str()), 0, 3);
+        bIncreasedCutsceneFov = FixSettings().Get("MAIN.IncreasedCutsceneFOV") == "1";
         bNoCutsceneBorderAnimation = FixSettings().Get("MAIN.AnimatedCutsceneBorders") == "0";
     }
     if (installed && resized)
@@ -96,7 +97,7 @@ export void InitWidescreenFix()
 {
     bWidescreenMap = FixSettings().Bool("WIDESCREEN.WidescreenMap") != 0;
     FixSettings().OnChange("MAIN.HudAspectRatioConstraint", []() { hudChanged.store(true); });
-    for (const char* id : { "MAIN.CutsceneBorders", "MAIN.AnimatedCutsceneBorders" })
+    for (const char* id : { "MAIN.CutsceneBorders", "MAIN.IncreasedCutsceneFOV", "MAIN.AnimatedCutsceneBorders" })
         FixSettings().OnChange(id, []() { cutsceneChanged.store(true); });
     bChangeDrawDistance = FixSettings().Bool("DRAW_DISTANCE.Enable");
     fDrawDistance = FixSettings().Float("GRAPHICS.DrawDistance");
