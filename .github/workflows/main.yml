@@ -63,6 +63,8 @@ jobs:
         $run = "repos/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID/artifacts?per_page=100"
         $artifacts = @(gh api --paginate $run --jq '.artifacts[] | "\(.id) \(.name)"')
         if ($LASTEXITCODE) { throw 'The list of packages is unavailable.' }
+        # A part that ran again uploaded its packages again: the newest of each name
+        $artifacts = @($artifacts | Group-Object { ($_ -split ' ', 2)[1] } | ForEach-Object { $_.Group | Sort-Object { [long]($_ -split ' ', 2)[0] } | Select-Object -Last 1 })
         $artifacts | ForEach-Object -ThrottleLimit 8 -Parallel {
             $id, $name = $_ -split ' ', 2
             foreach ($try in 1..3) {
