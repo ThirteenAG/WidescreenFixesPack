@@ -33,9 +33,9 @@ public:
         WFP::onInitEvent() += []()
         {
             // The timer: the jump past the message when it has run out, its count down, then the message's draw
-            auto pattern = hook::pattern("F3 0F 10 81 58 03 00 00 33 F6 0F 2F C1 8D 7E 01 0F 86 ? ? ? ? 8B 15 ? ? ? ? F3 0F 5C 82 34 02 01 00 8B C1 F3 0F 11 80 58 03 00 00");
-            AfterDraw = injector::ReadRelativeOffset(pattern.get_first(18), 4, true).as_int();
-            DrawHook = safetyhook::create_mid(pattern.get_first(46), [](SafetyHookContext& regs)
+            auto pattern = hook::pattern("0F 86 ? ? ? ? 8B 15 ? ? ? ? F3 0F 5C 82 34 02 01 00 8B C1 F3 0F 11 80 58 03 00 00");
+            AfterDraw = injector::ReadRelativeOffset(pattern.get_first(2), 4, true).as_int();
+            DrawHook = safetyhook::create_mid(pattern.get_first(30), [](SafetyHookContext& regs)
             {
                 regs.eip = AfterDraw;
             }, SafetyHookMid::StartDisabled);
