@@ -31,6 +31,7 @@
 - **Quick saves** — Quick saves are no longer deleted after several loading screens, F8 loads quick saves made in another level, and Continue finds the newest save of the profile.
 - **Switching away from the game** — Alt-Tab, minimizing and resolution changes no longer end in a black screen or a crash, also with the minimap open and during saves and videos.
 - **Crash in the prison mission** — Fix a random crash while the first prison level loads.
+- **Water** — Pools and other water no longer flash black.
 - **Background sounds** — Ambient sounds no longer go silent when another object with a sound disappears, and a rare crash from the same cause is fixed.
 - **Loading screens** — The loading picture is shown whole with black bars. On screens wider than 16:9, loading videos and their caption strips keep the 16:9 layout in the middle of the screen.
 - **Startup crash** — Fix the crash on startup that otherwise needs the `-ll` command line switch.

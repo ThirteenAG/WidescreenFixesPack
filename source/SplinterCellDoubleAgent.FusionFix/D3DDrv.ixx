@@ -194,6 +194,14 @@ void* __fastcall sub_100B9860(void* _this, void* edx, int a2, int a3, int a4, in
     return shsub_100B9860.unsafe_fastcall<void*>(_this, edx, a2, a3, a4, a5, a6);
 }
 
+bool __fastcall HasMultisampledHDR(uint8_t* renderInterface)
+{
+    const uint8_t* device = *reinterpret_cast<uint8_t**>(renderInterface + 0x304);
+    const bool ati = device[0x5D65] != 0;
+    const bool antialiasing = device[0x5D5D] != 0;
+    return ati || antialiasing;
+}
+
 export void InitD3DDrv()
 {
 
@@ -602,6 +610,26 @@ export void InitD3DDrv()
     //
     //pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "E8 ? ? ? ? 68 ? ? ? ? 68 ? ? ? ? 68 ? ? ? ? 68 ? ? ? ? 6A ? 8B C8 E8 ? ? ? ? 8B 47");
     //hbsub_10077470.fun = injector::MakeCALL(pattern.get_first(0), VideoContent, true).get();
+
+    // Raise the HDR flag before the scene's render target is bound, or everything drawn before the next target change is lost
+    pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "C7 05 ? ? ? ? 00 00 00 00 8B 16 C7 46 1C 01 00 00 00");
+    injector::WriteMemory<uint32_t>(pattern.get_first(6), 1, true);
+
+    // The later build creates the antialiased HDR target on ATI cards only but binds it on every card.
+    // The earlier build has neither the target nor the check.
+    pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8B 81 04 03 00 00 8A 80 65 5D 00 00 C3");
+    pattern.for_each_result([](hook::pattern_match match)
+    {
+        auto device = GetModuleHandle(L"D3DDrv");
+        injector::MakeJMP(match.get<void>(), HasMultisampledHDR, true);
+        injector::MakeNOP(hook::module_pattern(device, "80 BE 65 5D 00 00 01 75 5C").get_first(7), 2, true);
+        injector::MakeNOP(hook::module_pattern(device, "80 BE 65 5D 00 00 01 75 08").get_first(7), 2, true);
+    });
+
+    // The water refraction is never multisampled, so it uses the depth buffer of the reflection instead of the scene's
+    auto reflectionDepth = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8B 97 88 5B 00 00 8B 45 EC").get_first<uint32_t>(2);
+    pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8B 97 F8 59 00 00 8B 45 EC");
+    injector::WriteMemory<uint32_t>(pattern.get_first(2), *reflectionDepth, true);
 
     InitPostFX();
     InitVisionTransitionRenderer();
