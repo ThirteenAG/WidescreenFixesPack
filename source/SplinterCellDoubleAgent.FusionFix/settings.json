@@ -450,14 +450,14 @@
     {
       "id": "GRAPHICS.ConsoleGamma",
       "type": "bool",
-      "default": false,
+      "default": true,
       "label": "@GRAPHICS.ConsoleGamma",
       "description": "@GRAPHICS.ConsoleGamma.description",
       "page": "graphics",
       "apply": "restart",
       "presets": {
         "vanilla": false,
-        "recommended": false,
+        "recommended": true,
         "enhanced": true
       }
     },

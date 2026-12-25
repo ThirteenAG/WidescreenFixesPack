@@ -41,7 +41,7 @@
 - **Shadows** — Increase shadow resolution, and keep dynamic shadows and lights visible four times farther away than the game's highest setting.
 - **Glow, bloom and reflections** — Increase the resolution of glow, bloom and reflection effects.
 - **Blur** — The picture behind lock picking, keypads and other close-ups is blurred as strongly as on Xbox 360, or stays sharp.
-- **Console gamma** — Apply a gamma curve approximating the Xbox 360 version.
+- **Console gamma** — The darker, higher-contrast picture of the Xbox 360 version. On by default.
 - **Vision mode transitions** — Switching night, thermal and electronic vision wipes across the screen as on Xbox 360.
 - **Separate scope vision** — The SC20K scope has its own vision mode as on Xbox 360: switch it while aiming and the picture around the scope keeps its mode.
 - **Anisotropic filtering** — Keep textures sharp at steep viewing angles, up to 16x.
