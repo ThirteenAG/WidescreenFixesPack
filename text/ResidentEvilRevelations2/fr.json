@@ -23,6 +23,8 @@
   "SplitScreenSwapTopBottom.description": "Inverse les vues des deux joueurs en coop locale à écran partagé. S'applique pendant la coop locale.",
   "DisableDamageOverlay": "Masquer l'effet de dégâts",
   "DisableDamageOverlay.description": "Masque l'effet affiché quand la santé est basse.",
+  "PreloadShaders": "Précharger les shaders",
+  "PreloadShaders.description": "Prépare tous les shaders d’un niveau pendant le chargement. Réduit les brefs blocages lorsqu’un élément apparaît pour la première fois, surtout sur les processeurs à peu de cœurs. Le premier chargement de chaque niveau dure jusqu’à une minute de plus.",
   "DisableFilmGrain": "Masquer le grain",
   "DisableFilmGrain.description": "Masque le grain et son vignettage.",
   "DisableFade": "Désactiver les fondus",

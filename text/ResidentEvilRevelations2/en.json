@@ -23,6 +23,8 @@
   "SplitScreenSwapTopBottom.description": "Swap the two players' views in local split-screen co-op. Applies during local co-op.",
   "DisableDamageOverlay": "Hide Damage Overlay",
   "DisableDamageOverlay.description": "Hide the overlay shown at low health.",
+  "PreloadShaders": "Preload Shaders",
+  "PreloadShaders.description": "Prepares all shaders of a level while it loads. Reduces short freezes when something appears for the first time, mainly on processors with few cores. The first loading of each level takes up to a minute longer.",
   "DisableFilmGrain": "Hide Film Grain",
   "DisableFilmGrain.description": "Hide the film grain and its vignette.",
   "DisableFade": "Disable Screen Fades",

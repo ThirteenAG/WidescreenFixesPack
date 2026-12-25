@@ -23,6 +23,8 @@
   "SplitScreenSwapTopBottom.description": "Scambia le viste dei due giocatori nella cooperativa locale a schermo diviso. Si applica durante la cooperativa locale.",
   "DisableDamageOverlay": "Nascondi l'effetto danno",
   "DisableDamageOverlay.description": "Nasconde l'effetto mostrato quando la salute è bassa.",
+  "PreloadShaders": "Precarica shader",
+  "PreloadShaders.description": "Prepara tutti gli shader di un livello durante il caricamento. Riduce i brevi blocchi quando qualcosa appare per la prima volta, soprattutto sui processori con pochi core. Il primo caricamento di ogni livello dura fino a un minuto in più.",
   "DisableFilmGrain": "Nascondi la grana",
   "DisableFilmGrain.description": "Nasconde la grana e la sua vignettatura.",
   "DisableFade": "Disattiva le dissolvenze",

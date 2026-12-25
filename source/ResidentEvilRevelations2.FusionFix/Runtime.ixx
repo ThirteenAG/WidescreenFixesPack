@@ -22,6 +22,7 @@ import NativeMenu;
 import ControllerIcons;
 import LightSync;
 import RawMouse;
+import ShaderPreload;
 
 namespace Rev2Runtime
 {
@@ -174,6 +175,7 @@ namespace Rev2Runtime
                 chain->Release();
             }
         }
+        Rev2ShaderPreload::Frame(device);
         IDirect3DSurface9* backBuffer = nullptr;
         if (SUCCEEDED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)) && backBuffer)
         {
@@ -209,6 +211,7 @@ namespace Rev2Runtime
     void BeforeReset(IDirect3DDevice9* device)
     {
         windowedState.store(-1);
+        Rev2ShaderPreload::BeforeReset();
         Rev2Icons::BeforeReset();
         Rev2Overlay::BeforeReset(device);
     }
@@ -252,6 +255,7 @@ namespace Rev2Runtime
         };
         Rev2Menu::Init();
         Rev2Icons::Init();
+        Rev2ShaderPreload::Init();
         auto imports = IATHook::Replace(GetModuleHandleW(nullptr), "DINPUT8.DLL",
             std::forward_as_tuple("DirectInput8Create", reinterpret_cast<void*>(CreateInput)));
         inputCreate = reinterpret_cast<decltype(inputCreate)>(imports.at("DirectInput8Create").get());

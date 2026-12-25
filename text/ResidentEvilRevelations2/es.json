@@ -23,6 +23,8 @@
   "SplitScreenSwapTopBottom.description": "Intercambia las vistas de los dos jugadores en el cooperativo local a pantalla dividida. Se aplica durante el cooperativo local.",
   "DisableDamageOverlay": "Ocultar el efecto de daño",
   "DisableDamageOverlay.description": "Oculta el efecto que se muestra con poca salud.",
+  "PreloadShaders": "Precargar sombreadores",
+  "PreloadShaders.description": "Prepara todos los sombreadores de un nivel durante la carga. Reduce las breves congelaciones cuando algo aparece por primera vez, sobre todo en procesadores con pocos núcleos. La primera carga de cada nivel tarda hasta un minuto más.",
   "DisableFilmGrain": "Ocultar el grano",
   "DisableFilmGrain.description": "Oculta el grano y su viñeta.",
   "DisableFade": "Desactivar los fundidos",

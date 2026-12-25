@@ -347,6 +347,16 @@
       "apply": "live"
     },
     {
+      "id": "MAIN.PreloadShaders",
+      "type": "bool",
+      "default": 0,
+      "label": "@PreloadShaders",
+      "description": "@PreloadShaders.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
       "id": "MAIN.DisableFilmGrain",
       "type": "bool",
       "default": 0,

@@ -48,6 +48,7 @@ Open **Options → Plugins → Resident Evil Revelations 2 Fusion Fix** (the las
 | Split screen layout | Top and bottom or Side by side give each player half of the screen in local co-op; Original keeps the game's two smaller staggered views; applies during local co-op | Top and bottom |
 | Swap co-op views | Swaps the two players' views; applies during local co-op | Off |
 | Hide damage overlay | Hides the low-health overlay; live | Off |
+| Preload shaders | On prepares all shaders of a level while it loads. This reduces short freezes when something appears for the first time, mainly on processors with few cores. The first loading of each level after starting the game takes up to a minute longer; applies from the next level load | Off |
 | Hide film grain | Hides the film grain and its vignette; restart | Off |
 | Title logo | The title screen's logo: by language, Biohazard or one of the Resident Evil logos; restart | By language |
 | Logitech RGB lighting | Shows both players' health on supported Logitech keyboards; restart | On |

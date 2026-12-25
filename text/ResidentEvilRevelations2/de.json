@@ -23,6 +23,8 @@
   "SplitScreenSwapTopBottom.description": "Tauscht die Ansichten der beiden Spieler im lokalen Splitscreen-Koop. Gilt während des lokalen Koop-Spiels.",
   "DisableDamageOverlay": "Schadensanzeige ausblenden",
   "DisableDamageOverlay.description": "Blendet die Bildschirmüberlagerung bei niedriger Gesundheit aus.",
+  "PreloadShaders": "Shader vorladen",
+  "PreloadShaders.description": "Bereitet alle Shader eines Levels beim Laden vor. Verringert kurze Hänger, wenn etwas zum ersten Mal zu sehen ist, vor allem auf Prozessoren mit wenigen Kernen. Das erste Laden jedes Levels dauert bis zu einer Minute länger.",
   "DisableFilmGrain": "Filmkorn ausblenden",
   "DisableFilmGrain.description": "Blendet das Filmkorn und seine Vignette aus.",
   "DisableFade": "Überblendungen aus",
