@@ -20,6 +20,7 @@
 - **Focus and cursor** — Optional pause while unfocused and cursor confinement while the game is active. In windowed mode, the Windows pointer follows the game’s cursor visibility.
 - **Frame limiter** — A live limit from 30 to 1000 FPS, Unlimited, or the monitor's refresh rate.
 - **Skip intro** — Skip publisher, middleware and legal movies; story movies still play.
+- **Mouse** — The same mouse movement always turns the view equally far, at any speed and frame rate, and the camera follows at once. Raw input reads the mouse directly, and a sensitivity setting adjusts looking and aiming.
 - **Controller** — An Xbox-style controller works without setup, laid out like the console version, and prompts show its buttons while it is in use.
 - **Updates** — An optional update notice in the native Plugins menu. Update checks are off by default.
 
@@ -40,6 +41,8 @@ The page has one Preset row: Vanilla, Recommended or Enhanced. Vanilla keeps the
 | Resolution width / height | Desktop | Restart |
 | Confine cursor | On | Live |
 | Pause when unfocused | On | Live |
+| Raw mouse input | On | Restart |
+| Mouse sensitivity | 1.0 | Live |
 | Controller buttons | Auto (Xbox) | Live |
 | Frame limit | 60 FPS | Live |
 | Check for updates | Off | Live |
