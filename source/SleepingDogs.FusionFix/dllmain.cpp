@@ -11,6 +11,7 @@ import Cutscenes;
 import DeveloperOverlay;
 #endif
 import Display;
+import Filtering;
 import Gamepad;
 import Hud;
 import Intro;

@@ -39,6 +39,7 @@ They are in the game's menu under **Options → Plugins**.
 - **HUD Aspect Ratio** — Auto uses the whole screen; a ratio keeps the HUD in a centred area of that shape.
 - **Cutscene Borders** — Cutscenes stay 16:9 on wider screens, or fill the whole screen.
 - **Window Mode** — Borderless or Windowed while the game's Fullscreen option is off.
+- **Anisotropic Filtering** — 16x by default: roads, pavements and walls stay sharp at flat angles. Game follows the overall graphics quality. Needs a restart.
 - **Frame Rate Limit** — Unlimited by default; a number, or the refresh rate of the monitor.
 - **Skip Intro** — On by default: no logo video and no notice about automatic saving at start-up. Needs a restart.
 - **Skip Title Prompt** — On by default: the title goes on to the main menu. Needs a restart.
