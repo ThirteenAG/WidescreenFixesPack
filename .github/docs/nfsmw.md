@@ -122,9 +122,8 @@ The added in-game settings use English when Russian is selected.
 
 1. Download the `.zip` from this release.
 2. Extract the contents directly into the game folder - the same folder as `speed.exe`. Keep `Xidi.32.dll` and `Xidi.ini` next to it for gamepad support (`dinput8.dll` loads Xidi).
-3. Remove NFS XtendedInput if it is installed; the fix replaces it.
-4. Launch the game once to create `scripts\NFSMostWanted.FusionFix.cfg`. The modern gamepad layout is set up the first time a controller is used; **Reset to defaults** in the controller settings restores it.
-5. Change the settings in the game's Options menu (video options and Plugins), in FusionFixHub, or on fusionfix.io. Restart the game when an option requires it.
+3. Launch the game once to create `scripts\NFSMostWanted.FusionFix.cfg`. The modern gamepad layout is set up the first time a controller is used; **Reset to defaults** in the controller settings restores it.
+4. Change the settings in the game's Options menu (video options and Plugins), in FusionFixHub, or on fusionfix.io. Restart the game when an option requires it.
 
 | Gamepad | Race / free roam | Front end |
 |:---|:---|:---|

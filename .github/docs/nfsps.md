@@ -120,9 +120,8 @@ Shadow Resolution can keep the game’s original quality-dependent sizes with Or
 
 1. Download the `.zip` from this release.
 2. Extract the contents directly into the game folder - the same folder as `nfsps.exe`. Keep `Xidi.32.dll` and `Xidi.ini` next to it for gamepad support (`dinput8.dll` loads Xidi).
-3. Remove NFS XtendedInput if it is installed; the fix replaces it.
-4. Launch the game once to create `scripts\NFSProStreet.FusionFix.cfg`.
-5. Change the settings in the game's Options menu under Plugins (and next to the game's own options), in FusionFixHub, or on fusionfix.io. Restart the game when an option requires it.
+3. Launch the game once to create `scripts\NFSProStreet.FusionFix.cfg`.
+4. Change the settings in the game's Options menu under Plugins (and next to the game's own options), in FusionFixHub, or on fusionfix.io. Restart the game when an option requires it.
 
 <details>
   <summary> Contributors (click to expand) </summary>

@@ -127,9 +127,8 @@ The driving FOV multiplier keeps the original field of view at 1.0 and adjusts t
 
 1. Download the `.zip` from this release.
 2. Extract the contents directly into the game folder - the same folder as `speed2.exe`. Keep `Xidi.32.dll` and `Xidi.ini` next to it for gamepad support (`dinput8.dll` loads Xidi).
-3. Remove NFSU XtendedInput if it is installed; the fix replaces it.
-4. Launch the game once to create `scripts\NFSUnderground2.FusionFix.cfg`. With a gamepad, use **Reset Keys To Default** in the joypad controls menu once to get the modern layout.
-5. Change the settings in the game's Options menu under Plugins (and Display), in FusionFixHub, or on fusionfix.io. Restart the game when an option requires it.
+3. Launch the game once to create `scripts\NFSUnderground2.FusionFix.cfg`. With a gamepad, use **Reset Keys To Default** in the joypad controls menu once to get the modern layout.
+4. Change the settings in the game's Options menu under Plugins (and Display), in FusionFixHub, or on fusionfix.io. Restart the game when an option requires it.
 
 | Gamepad | Race / free roam | Front end |
 |:---|:---|:---|
