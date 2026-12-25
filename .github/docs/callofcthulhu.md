@@ -23,6 +23,7 @@
 - **High resolutions** — Menus and pictures draw correctly on screens wider than 3276 pixels, where the game's own 2D drawing ran out of range.
 - **Crash fix** — The heal menu's cursor fix no longer writes into the game's read-only data (a crash at startup).
 - **Display scaling** — The game gets the full resolution on scaled desktops.
+- **Mouse** — The same mouse movement always turns the view by the same angle, at any frame rate and with any polling rate. In the original, the turn grew with the length of the frame: twice as far at 30 FPS as at 60.
 - **Controller** — The included Xidi turns an XInput controller into the game's default keys and mouse, so the keyboard, the mouse and the in-game key configuration keep working alongside it.
 
 ## Options
@@ -38,6 +39,8 @@ Open **Options → Plugins → Call of Cthulhu Fusion Fix** from the title scree
 | Cutscene borders | Off, Letterbox, Pillarbox, Both | Both | while playing |
 | Frame rate limit | Unlimited, monitor refresh rate, 30–1000 FPS | 60 | while playing |
 | Confine cursor | On, Off | On | while playing |
+| Raw mouse input | On, Off | On | after a restart |
+| Mouse sensitivity | 0.1–5.0 | 1.0 | while playing |
 | Pause on focus loss | On, Off | On | while playing |
 | Skip intro | On, Off | On | after a restart |
 | Check for updates | On, Off | Off | while playing |
