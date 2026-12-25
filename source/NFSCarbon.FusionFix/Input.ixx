@@ -150,6 +150,13 @@ namespace
         return kind;
     }
 
+    // The XInput slot of a pad, which Xidi puts into its instance GUID, or -1
+    int GetPadSlot(IDirectInputDevice8A* device)
+    {
+        DIDEVICEINSTANCEA info = { sizeof(DIDEVICEINSTANCEA) };
+        return GetPadKind(device) == PadKind::Xidi && SUCCEEDED(device->GetDeviceInfo(&info)) ? int(info.guidInstance.Data1 >> 16) - 1 : -1;
+    }
+
     IDirectInputDevice8A* GetJoystick(int index)
     {
         if (!Joysticks || index < 0 || index >= MaxJoysticks)
@@ -178,6 +185,7 @@ namespace
 {
     using SteadyClock = std::chrono::steady_clock;
     std::atomic<SteadyClock::rep> LastPadInput = 0;
+    std::atomic<IDirectInputDevice8A*> LastPad = nullptr;
     std::atomic<SteadyClock::rep> LastKeyboardMouseInput = 0;
 
     void MarkInput(std::atomic<SteadyClock::rep>& time)
@@ -238,6 +246,30 @@ export namespace Input
     bool UsingGamepad()
     {
         return LastInputWasPad();
+    }
+
+    bool IsXidiPad(IDirectInputDevice8A* device)
+    {
+        return GetPadKind(device) == PadKind::Xidi;
+    }
+
+    bool IsXidiPad(int joystick)
+    {
+        return IsXidiPad(GetJoystick(joystick));
+    }
+
+    // The XInput slot of the pad used last, or -1
+    int PadSlot()
+    {
+        static IDirectInputDevice8A* pad = nullptr;
+        static int slot = -1;
+        IDirectInputDevice8A* lastPad = LastPad;
+        if (pad != lastPad)
+        {
+            pad = lastPad;
+            slot = GetPadSlot(pad);
+        }
+        return slot;
     }
 
     // While the title screen is shown, "accept" is pressed twice a second, so that it continues by itself.
@@ -426,6 +458,7 @@ namespace
         { "PC_KEY_1",           "XBOX_KEY_1",           "PS_KEY_1"           },
         { "PC_KEY_2",           "XBOX_KEY_2",           "PS_KEY_2"           },
         { "PC_KEY_3",           "XBOX_KEY_3",           "PS_KEY_3"           },
+        { "PC_KEY_4",           "XBOX_KEY_4",           "PS_KEY_4"           },
         { "PC_KEY_SPC",         "XBOX_KEY_SPC",         "PS_KEY_SPC"         },
         { "PC_KEY_SPC_CZECH",   "XBOX_KEY_SPC_CZECH",   "PS_KEY_SPC_CZECH"   },
         { "PC_KEY_SPC_DANISH",  "XBOX_KEY_SPC_DANISH",  "PS_KEY_SPC_DANISH"  },
@@ -692,7 +725,10 @@ public:
                 for (int i = 0; i < PadButtonCount && !active; ++i)
                     active = (state->rgbButtons[i] & 0x80) != 0;
                 if (active)
+                {
+                    LastPad = device;
                     MarkInput(LastPadInput);
+                }
 
                 // The right stick of the pad in use turns the camera; other pads at rest don't reset it
                 static IDirectInputDevice8A* lookDevice = nullptr;
