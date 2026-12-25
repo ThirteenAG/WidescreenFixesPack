@@ -29,6 +29,14 @@ import DeveloperOverlay;
 // but while the mouse turns the camera those are switched off or left out: the cursor stayed on the screen after a menu
 // until the mouse was moved. The window's thread now changes the cursor too, right after the game asked for it.
 //
+// The game frees the cursor of an inactive window with the next cursor message as well, and with the Raw Mouse option off
+// it got none any more: the cursor stayed locked in the window after a change to another one. It is now freed and confined
+// together with the change.
+//
+// The game hides the cursor when it leaves the menu, but a dialog shows it again: the notice about loading when it opens,
+// and the question before that when it closes, because it restores the cursor of the menu. It stayed on the loading screen
+// until the world was there. It is now hidden when the loading starts and when the last dialog closes outside the menu.
+//
 // The camera on foot also limits the mouse: movement beyond a small amount is held back and let through over the next
 // frames, and what doesn't fit is lost. The limit is raised beyond any movement of a hand.
 
@@ -233,29 +241,6 @@ namespace RawMouse
         shHandleMessage.unsafe_call<int64_t>(move.window, UINT(WM_MOUSEMOVE), move.wParam, move.lParam);
     }
 
-    int64_t HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
-    {
-        if (message == WM_INPUT)
-        {
-            ReadReport(reinterpret_cast<HRAWINPUT>(lParam));
-            return DefWindowProcA(window, message, wParam, lParam);
-        }
-        if (message == WM_MOUSEMOVE)
-        {
-            pendingMove = { window, wParam, lParam };
-            return 0;
-        }
-        if (message == WM_MOUSELEAVE && Active())
-        {
-            bAwaitingLeave = uint8_t(0);
-            return 0;
-        }
-        // A click counts where the cursor is
-        if (message > WM_MOUSEMOVE && message <= WM_MOUSELAST)
-            PassMove();
-        return shHandleMessage.unsafe_call<int64_t>(window, message, wParam, lParam);
-    }
-
     GameRef<bool> bHideCursor;
     std::atomic<bool> bCursorChanged = false;
 
@@ -278,6 +263,59 @@ namespace RawMouse
             ApplyCursor();
         else
             bCursorChanged = true;
+    }
+
+    // For a pad and for the keyboard, in a window and in fullscreen
+    using SetHideCursorFn = void (*)(bool pad, bool keyboard, bool padFullscreen, bool keyboardFullscreen);
+    SetHideCursorFn SetHideCursor = nullptr;
+    GameRef<int> nKeptCursors;
+
+    void HideCursorInGame()
+    {
+        SetHideCursor(true, true, true, true);
+        bHideCursor = true;
+        UpdateCursor(Engine::hWindow);
+    }
+
+    SafetyHookInline shRestoreCursor{};
+    void RestoreCursor()
+    {
+        shRestoreCursor.unsafe_call<void>();
+        if (!nKeptCursors && bRelative)
+            HideCursorInGame();
+    }
+
+    SafetyHookInline shStartLoading{};
+    void StartLoading(void* state, float delta)
+    {
+        shStartLoading.unsafe_call<void>(state, delta);
+        HideCursorInGame();
+    }
+
+    int64_t HandleMessage(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
+    {
+        if (message == WM_INPUT)
+        {
+            ReadReport(reinterpret_cast<HRAWINPUT>(lParam));
+            return DefWindowProcA(window, message, wParam, lParam);
+        }
+        if (message == WM_MOUSEMOVE)
+        {
+            pendingMove = { window, wParam, lParam };
+            return 0;
+        }
+        if (message == WM_MOUSELEAVE && Active())
+        {
+            bAwaitingLeave = uint8_t(0);
+            return 0;
+        }
+        // A click counts where the cursor is
+        if (message > WM_MOUSEMOVE && message <= WM_MOUSELAST)
+            PassMove();
+        const auto result = shHandleMessage.unsafe_call<int64_t>(window, message, wParam, lParam);
+        if (message == WM_ACTIVATE)
+            UpdateCursor(window);
+        return result;
     }
 
     void SetReportsOnly(bool enable)
@@ -440,6 +478,14 @@ public:
             auto updateCursor = hook::pattern("48 89 5C 24 08 57 48 83 EC 40 48 8B F9 48 8D 4C 24 20 C7 44 24 20");
             bHideCursor.SetAddress(Engine::Operand<bool>(updateCursor.get_first(0xE9), 1));
             shUpdateCursor = safetyhook::create_inline(updateCursor.get_first(), UpdateCursor);
+
+            auto startGame = hook::pattern("44 0F B6 CF 0F B6 CA 44 0F B6 C7 E8 ? ? ? ? 48 8B 5C 24 30 40 88 3D");
+            SetHideCursor = reinterpret_cast<SetHideCursorFn>(injector::GetBranchDestination(startGame.get_first(11)).as_int());
+            auto restoreCursor = hook::pattern("8B 0D ? ? ? ? 48 8D 15 ? ? ? ? FF C9 48 63 C1 FF C9 0F B6 04 10 88 05");
+            nKeptCursors.SetAddress(Engine::Operand<int>(restoreCursor.get_first(2)));
+            shRestoreCursor = safetyhook::create_inline(restoreCursor.get_first(), RestoreCursor);
+            auto startLoading = hook::pattern("48 8B C4 57 48 81 EC B0 00 00 00 48 C7 40 90 FE FF FF FF 48 89 58 10 48 89 70 20 0F 29 70 E8");
+            shStartLoading = safetyhook::create_inline(startLoading.get_first(), StartLoading);
 
             WFP::onGameProcessEvent() += []() { PassFrame(); };
 
