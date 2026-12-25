@@ -16,6 +16,8 @@
 - **Aspect ratio and field of view** — Correct widescreen projection for gameplay, cutscenes and the 3D menus, with the original tuned framing; it follows a resolution change.
 - **Menus** — The menus stay in their 4:3 frame in the middle of the screen.
 - **Display scaling** — The game gets the full resolution on scaled desktops.
+- **Mouse** — Looking and aiming follow the mouse exactly: the same movement always turns the view by the same angle, in the same frame, at any speed and frame rate, and slow movements are no longer lost. This applies to the view behind the player, to first person and to aiming; when the aim reaches the edge of its range, the player turns with the mouse. After looking up or down, the camera behind the player returns to its height, as in the original game. With a wall close behind it, the camera still gives way as in the original game. The mouse sensitivity in the game's options still applies.
+- **Frame rate** — The game no longer drops to a few frames per second when the PC has been running for many days.
 - **Controller** — The PC version reads only the keyboard and mouse. The fix comes with Xidi, which turns an Xbox-compatible controller into the game's default keys and mouse: left stick move, right stick look, RT fire, LT aim, A, B, X, Y, LB, RB and the D-pad on the console buttons' keys, stick clicks crouch and zoom, Start the in-game menu. The layout is in `Xidi.ini`; keep the game's default controls for it.
 
 ## Options
@@ -28,6 +30,8 @@
 - **Field of view** — A multiplier (0.5–2.0, default 1.0) on the gameplay camera, limited to 150 degrees horizontally; applies at once. Cutscenes keep their own.
 - **Skip intro** — On by default: the game starts at the title screen, past the logo videos and the copyright screen. Needs a restart.
 - **Pause in background** — In a window mode, On pauses the game while another window is active. Off keeps it running. Applies at once. Closing the window while the game is paused quits it.
+- **Raw mouse input** — On by default. Reads the mouse directly, so slow movements and mice with a high polling rate lose nothing. Off reads it through DirectInput. Needs a restart.
+- **Mouse sensitivity** — A multiplier (0.1–5.0, default 1.0) on the mouse speed set in the game's options, for looking and aiming. Applies at once.
 - **Confine cursor** — Keeps the mouse cursor inside the game window while the game is active.
 - **Check for updates** — Off by default. When on, the fix asks fusionfix.io once per start whether a newer version is out and names it in one line under the game's logo on the title screen; FusionFixHub opens when you close the game.
 - **Resolution width / height** — Only in the cfg and FusionFixHub's text editor: override the resolution chosen in the game. 0 uses the game's choice.
@@ -45,7 +49,6 @@ The settings-language choice in FusionFixHub or the settings file selects the la
 ## Known limits
 
 - Button prompts name the keyboard keys also when a controller is used.
-- The mouse is read through DirectInput without Windows pointer acceleration, so no raw input option is needed.
 - The menu logo may still sit partly above the top edge in some views.
 - Wider views (field of view above 1.0) can show through-wall rendering in some locations.
 
