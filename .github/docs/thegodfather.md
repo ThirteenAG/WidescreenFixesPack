@@ -16,7 +16,7 @@ Extract the release beside the game executable, preserving its folders. The fix 
 
 Open **Options → Video → Plugins → The Godfather Fusion Fix**. On the Video page, press Y on an Xbox-layout controller to open Plugins. Each list scrolls with Up and Down, Page Up/Page Down (LB/RB on a controller), Home/End or the mouse wheel; categories open their own list, and Escape or B returns to the row you came from. F1 opens the complete help for the selected option. Escape on the plugins list returns to the same Video page and selection. Vanilla, Recommended and Enhanced presets retain essential corrections. A restart notice identifies options that need a new game session.
 
-The native Video Resolution list includes all supported 32-bit display modes, sorted by width and height. Duplicate dimensions use the highest supported refresh rate. Select a mode and use the game's own OK button to apply it. Window Mode offers Fullscreen, Windowed and Borderless. A framed window follows the selected startup render size, including on a scaled desktop. Resizing the window by dragging its border changes the render size at once, in menus and in gameplay.
+The native Video Resolution list includes all supported 32-bit display modes, sorted by width and height. Duplicate dimensions use the highest supported refresh rate. Select a mode and use the game's own OK button to apply it. Window Mode offers Fullscreen, Windowed and Borderless. A framed window follows the selected startup render size, including on a scaled desktop. Resizing the window by dragging its border changes the render size at once, in menus and in gameplay. The size is kept for the next start. The shadow under the character stays intact after a resize or after switching to another program.
 
 Frame Rate Limit supports 30–1000 FPS, Unlimited (0) and Monitor Refresh Rate (-1). Vertical Synchronization requires a restart and can cap the frame rate at the display refresh rate; turn it off to use a higher limit. Recommended uses 60 FPS with VSync off.
 
@@ -32,6 +32,8 @@ Looking around, aiming and the view from behind a wall follow the mouse exactly:
 
 Controller Icons offers Automatic (Xbox), Xbox, PlayStation and Nintendo artwork. Keyboard and mouse keep their own prompts. Controller Camera Speed scales right-stick camera turning (1.0 is the original speed), Invert Controller Y Axis reverses vertical right-stick camera motion, and Vibration turns controller rumble on or off; rumble stops while the game is paused or in the background.
 
+The game no longer crashes when another program takes over the screen; it continues as soon as the screen is available again. Closing the window ends the game at once, and a save that is being written is finished first.
+
 Pause When Unfocused stops simulation while the game is inactive. Confine Cursor (on by default) keeps the cursor inside the active game window and releases it while the game is in the background.
 
 Check for Updates is off by default. When on, the fix checks once for a newer version and shows a notice in Plugins; FusionFixHub opens after the game exits when it is installed.
@@ -39,7 +41,6 @@ Check for Updates is off by default. When on, the fix checks once for a newer ve
 ## Known limits
 
 - Restart after changing Window Mode.
-- Right after the window is resized during gameplay, some ground decals can show noise for a moment.
 - A small part of the original tab border remains visible on Plugins pages.
 
 The game keeps its native multisampling.

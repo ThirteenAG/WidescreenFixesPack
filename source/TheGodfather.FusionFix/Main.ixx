@@ -51,6 +51,7 @@ public:
             {
                 onResChange().executeAll(width, height);
             };
+            GodfatherWindow::quit = GodfatherUpdates::Exit;
             GodfatherWindow::Init(Screen.nWidth, Screen.nHeight);
             GodfatherTiming::Init();
             GodfatherFocus::Init();

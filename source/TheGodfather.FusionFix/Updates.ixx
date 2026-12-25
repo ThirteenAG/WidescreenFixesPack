@@ -11,7 +11,7 @@ import NativeMenu;
 
 namespace GodfatherUpdates
 {
-    void WINAPI Exit(UINT code)
+    export void WINAPI Exit(UINT code)
     {
         RWGTA::UpdateCheck::OnExit();
         ExitProcess(code);

@@ -20,8 +20,10 @@ export namespace GodfatherWindow
     SafetyHookInline createWindowHook, createD3DHook, createDeviceHook, resetHook, presentHook;
     SafetyHookInline beginSceneHook, endSceneHook;
     SafetyHookInline swapHook;
-    SafetyHookMid poolAcquireHook, poolReleaseHook;
+    SafetyHookMid poolAcquireHook, poolReleaseHook, closeHook, mainLoopEndHook, stageStatesHook, storeSizeHook;
     GameRef<uint32_t*> VertexPool;
+    GameRef<uint8_t> QuitRequested;
+    GameRef<int32_t> StageStates, DeviceStageStates;
     void* poolReleaseSkip{};
     void* createReturn{};
     int mode = 0;
@@ -38,6 +40,7 @@ export namespace GodfatherWindow
     std::function<void()> pace;
     std::function<void()> beforeReset;
     std::function<void()> service;
+    std::function<void(UINT)> quit;
     std::atomic<bool> sizing{}, toggleRequested{};
     std::atomic<bool> confineCursor{ true };
     bool altEnterDown{};
@@ -267,6 +270,25 @@ export namespace GodfatherWindow
             resized(width, height);
     }
 
+    // When the device is lost again between the game's check and its Reset, the Reset fails and no resource can be created
+    // until one succeeds. The game went on drawing and loading without its buffers and textures and crashed. It waits
+    // here for the device; the window's messages are handled meanwhile, and closing the window ends the game.
+    void WaitForDevice(IDirect3DDevice9* target)
+    {
+        while (target->TestCooperativeLevel() == D3DERR_DEVICELOST)
+        {
+            MsgWaitForMultipleObjects(0, nullptr, FALSE, 50, QS_ALLINPUT);
+            MSG pending{};
+            while (PeekMessageA(&pending, nullptr, 0, 0, PM_REMOVE))
+            {
+                TranslateMessage(&pending);
+                DispatchMessageA(&pending);
+            }
+            if (QuitRequested)
+                quit(0);
+        }
+    }
+
     HRESULT WINAPI Reset(IDirect3DDevice9* target, D3DPRESENT_PARAMETERS* parameters)
     {
         if (target == device && parameters)
@@ -276,7 +298,12 @@ export namespace GodfatherWindow
                 beforeReset();
             Parameters(*parameters, window);
         }
-        const auto result = resetHook.unsafe_stdcall<HRESULT>(target, parameters);
+        auto result = resetHook.unsafe_stdcall<HRESULT>(target, parameters);
+        while (result == D3DERR_DEVICELOST && target == device)
+        {
+            WaitForDevice(target);
+            result = resetHook.unsafe_stdcall<HRESULT>(target, parameters);
+        }
         if (SUCCEEDED(result) && target == device && parameters)
             Size(*parameters);
         return result;
@@ -461,6 +488,51 @@ export namespace GodfatherWindow
         GodfatherWindowClass.SetAddress(*classSite.get_first<const char**>(2));
         createWindowHook = safetyhook::create_inline(GetProcAddress(user, "CreateWindowExA"), CreateEngineWindow);
         createD3DHook = safetyhook::create_inline(GetProcAddress(d3d, "Direct3DCreate9"), CreateD3D);
+
+        // Closing the window destroyed it first. The game still runs 30 frames before it quits, which finish a save, and
+        // it reset the device in each of them without a window: that took ten seconds and more. Closing now quits like
+        // Exit in the main menu does, with the window still open.
+        auto loop = hook::pattern("38 1D ? ? ? ? 74 ? 83 3D ? ? ? ? 1E 0F 8D ? ? ? ? 6A 03");
+        QuitRequested.SetAddress(*loop.get_first<uint8_t*>(2));
+        auto close = hook::pattern("8B 74 24 4C 56 E8 ? ? ? ? 83 C4 04 56 FF 15 ? ? ? ? 33 C0 5E");
+        injector::MakeNOP(close.get_first(13), 7, true);
+        closeHook = safetyhook::create_mid(close.get_first(13), [](SafetyHookContext&)
+        {
+            QuitRequested = 1;
+        });
+
+        // After those frames the game freed everything piece by piece, and during play that crashed. Nothing is saved any
+        // more, so the process ends here.
+        mainLoopEndHook = safetyhook::create_mid(injector::ReadRelativeOffset(loop.get_first(17)).get<void*>(), [](SafetyHookContext& regs)
+        {
+            quit(UINT(regs.esi));
+        });
+
+        // On closing, the game stored the size of the window with its frame and used it as the resolution of the next start,
+        // so a framed window grew every time.
+        auto store = hook::pattern("FF 15 ? ? ? ? 85 C0 0F 84 ? ? ? ? 53 56 57 33 DB 6A 04 BE 0F 00 00 00");
+        storeSizeHook = safetyhook::create_mid(store.get_first(6), [](SafetyHookContext& regs)
+        {
+            auto& rectangle = reinterpret_cast<WINDOWPLACEMENT*>(regs.esp + 0xA8)->rcNormalPosition;
+            rectangle.right = rectangle.left + width;
+            rectangle.bottom = rectangle.top + height;
+        });
+
+        // After a device reset the renderer forgot all texture stage states and kept -1 for each. The game's effects save
+        // such a state, change it and put it back, so the device got -1: the shadow under the character turned into a
+        // square of noise. The table now starts with the states the device really has.
+        auto stages = hook::pattern("56 57 B9 08 01 00 00 83 C8 FF BF ? ? ? ? F3 AB B9 ? ? ? ? BE 08 00 00 00");
+        DeviceStageStates.SetAddress(*stages.get_first<int32_t*>(11));
+        StageStates.SetAddress(*stages.get_first<int32_t*>(18) - 1);
+        stageStatesHook = safetyhook::create_mid(stages.get_first(66), [](SafetyHookContext&)
+        {
+            for (int i = 0; i < 8 * 33; ++i)
+            {
+                DWORD value = 0;
+                if (SUCCEEDED(device->GetTextureStageState(i / 33, D3DTEXTURESTAGESTATETYPE(i % 33), &value)))
+                    StageStates.get_ptr()[i * 2] = DeviceStageStates.get_ptr()[i] = int32_t(value);
+            }
+        });
 
         // The renderer's dynamic vertex buffer pool releases every buffer when the device is lost and recreates them
         // after the reset. A creation that fails while the window is being resized leaves a free entry without a buffer,
