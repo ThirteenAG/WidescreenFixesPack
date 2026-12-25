@@ -24,7 +24,7 @@
 - **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
 - **Controls Page in a Car** - the Player Controls page shows the same controller buttons in a car as on foot, and no longer lists saved controller assignments that the chosen layout replaces
 - **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard
-- **Weapons in a Car with a Controller** - with the Modern layout, D-pad Down changes the weapon while driving, as the mouse wheel does; with the Mafia II layout, the left stick click opens the inventory in a car too
+- **Weapons in a Car with a Controller** - with the Modern layout, D-pad Down changes the weapon while driving, as the mouse wheel does; with the Mafia II layout, D-pad Left and Right change the weapon in a car as they do on foot while the transmission is automatic, and the left stick click opens the inventory
 - **Walking with the Left Stick** - with the Modern and Mafia II layouts, tilting the left stick slightly walks and tilting it fully runs
 - **Skipping Videos with a Controller** - A, B or Start skips the start-up videos and the intro film, in every controller layout, as any key does on the keyboard
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
@@ -119,7 +119,7 @@ While driving:
 | Right stick click | Change the camera |
 | RB | Fire |
 | Left stick click | Inventory, also changes the weapon |
-| D-pad Left / Right | Gear down / up |
+| D-pad Left / Right | Automatic transmission: previous / next weapon. Manual transmission: gear down / up |
 | D-pad Up / Down | Manual or automatic transmission / reload |
 | Back / Start | Map / pause |
 

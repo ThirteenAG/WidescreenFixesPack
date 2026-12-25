@@ -41,10 +41,11 @@ export namespace MafiaPad
     constexpr Binding Button(uint16_t index) { return { 0, 3, static_cast<uint16_t>(0x100 + index), 0 }; }
     constexpr Binding Axis(uint16_t index, uint32_t direction) { return { direction, 3, index, 0 }; }
     constexpr Binding Hat(uint16_t direction) { return { 0, 3, static_cast<uint16_t>(0x200 + direction), 0 }; }
-    // Pad bindings of all actions as the menus and hints show them, also in use on foot, and the ones in use in a car
+    // Pad bindings of all actions as the menus and hints show them, also in use on foot, and the ones in use in a car with
+    // the automatic and with the manual transmission
     struct Layout
     {
-        std::array<Binding, ActionCount> bindings{}, driving{};
+        std::array<Binding, ActionCount> bindings{}, driving{}, shifting{};
     };
     // The sticks and the triggers are the same in every layout. RT is also the Z axis and LT the Z rotation (Xidi.ini)
     constexpr Layout CommonLayout()
@@ -82,6 +83,7 @@ export namespace MafiaPad
         bindings[Horn] = Button(10); bindings[Clutch] = Button(4);
         bindings[SpeedLimiter] = Hat(1); bindings[ManualGears] = Hat(8); bindings[ChangeCamera] = Hat(2);
         SetDriving(layout, Button(5), Button(11));
+        layout.shifting = layout.driving;
         return layout;
     }();
     // The default controller set of Mafia II. Its enter vehicle button does every action here. Its action button only
@@ -100,9 +102,14 @@ export namespace MafiaPad
         bindings[LookLeft] = Button(4); bindings[LookRight] = Button(4); bindings[ChangeCamera] = Button(11);
         bindings[GearUp] = Hat(2); bindings[GearDown] = Hat(8); bindings[ManualGears] = Hat(1);
         SetDriving(layout, Button(5), Hat(4));
-        // The inventory has the same button as on foot. It also changes the weapon
         layout.driving[Inventory] = bindings[Inventory];
+        // Left and right change gears with the manual transmission, and the weapon as on foot with the automatic one.
+        // The inventory also changes it
         layout.driving[NextWeapon] = {};
+        layout.shifting = layout.driving;
+        layout.driving[NextWeapon] = bindings[NextWeapon];
+        layout.driving[PreviousWeapon] = bindings[PreviousWeapon];
+        layout.driving[GearUp] = layout.driving[GearDown] = {};
         return layout;
     }();
     uintptr_t profileBindings = 0, labelUpdate = 0;
@@ -458,7 +465,7 @@ export namespace MafiaPad
         // player's original table is restored before any profile/UI consumer.
         for (size_t index = 0; index < ActionCount; ++index)
             if (extra[index].type == 3) extra[index] = {};
-        const auto& mapped = GameplayDriving ? layout->driving : layout->bindings;
+        const auto& mapped = GameplayShifting ? layout->shifting : GameplayDriving ? layout->driving : layout->bindings;
         std::copy(mapped.begin(), mapped.end(), extra.begin() + ActionCount);
         const auto savedBindings = bindings, savedValues = values, savedPressed = pressed;
         struct Restore

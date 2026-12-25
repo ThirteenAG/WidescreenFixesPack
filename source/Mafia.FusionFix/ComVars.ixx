@@ -22,6 +22,8 @@ export uintptr_t GameplayCamera = 0;
 export uintptr_t ReflectionCamera = 0;
 export bool GameplayFovEnabled = false;
 export bool GameplayDriving = false;
+// In a car with the manual transmission
+export bool GameplayShifting = false;
 export std::array<bool, 60> ModernPadActions{};
 // The left stick is tilted only slightly, which walks
 export bool StickWalk = false;

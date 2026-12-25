@@ -31,7 +31,7 @@ namespace FootCamera
         CameraCut = 100, CameraSeatAim = 148;
     // Its frame in the scene
     constexpr size_t FramePosition = 128, FrameFlags = 172;
-    constexpr int BehindPlayer = 1, Scope = 5;
+    constexpr int BehindPlayer = 1;
     // The player
     constexpr size_t PlayerPosition = 36, PlayerDirection = 48, PlayerVehicle = 152, PlayerPassengerOf = 156, PlayerWeaponRaised = 485,
         PlayerWeaponKind = 488, PlayerPitch = 568, PlayerState = 1036,
@@ -41,6 +41,7 @@ namespace FootCamera
     constexpr int Thrown = 4;
 
     SafetyHookInline shPlace, shLookAt, shAimAt;
+    SafetyHookMid crosshairHook;
     int(__thiscall* Sweep)(uintptr_t world, const Vector* start, const Vector* path, float radius, Vector* end, Vector* normal, int, int);
     char(__thiscall* RaiseWeapon)(uintptr_t player, char raise);
     uintptr_t world;
@@ -59,7 +60,7 @@ namespace FootCamera
     float follow;
     bool locked, facing, shotWaiting, returning, crosshairHidden;
     // Of the control flags
-    constexpr uint8_t NoControl = 1, Crosshair = 0x20;
+    constexpr uint8_t NoControl = 1;
 
     float Wrap(float angle)
     {
@@ -336,9 +337,7 @@ namespace FootCamera
         if (Vector stop, wall; Sweep(world, &inside, &reach, 0.25f, &stop, &wall, 0x102, 0x100000))
             place = stop;
         // The crosshair is for aiming; in the free view it would be on his back
-        crosshairHidden = active && !locked && (nControlFlags & Crosshair);
-        if (crosshairHidden)
-            nControlFlags = nControlFlags & ~Crosshair;
+        crosshairHidden = active && !locked;
         cut = 1;
         const int result = shPlace.unsafe_thiscall<int>(_this, target, &place, &direction, time);
         Correct(_this, *target, place);
@@ -400,16 +399,10 @@ export float FootTurn()
     return FootCamera::turn;
 }
 
-// Before the game places its camera: the crosshair is shown again unless the free view hides it once more. A scope has
-// its own.
-export void RestoreCrosshair(uintptr_t camera)
+// Before the game places its camera: the crosshair is the game's again unless the free view hides it once more
+export void ReleaseCrosshair()
 {
-    using namespace FootCamera;
-    if (!std::exchange(crosshairHidden, false) || Field<int>(camera, CameraMode) == Scope) return;
-    const auto actor = Field<uintptr_t>(camera, CameraPlayer);
-    const int weapon = actor ? Field<int>(actor, PlayerWeaponKind) : 0;
-    if (weapon >= 1 && weapon <= 3)
-        nControlFlags = nControlFlags | Crosshair;
+    FootCamera::crosshairHidden = false;
 }
 
 // A level or a saved game starts
@@ -440,4 +433,12 @@ export void InitFootCamera()
     shLookAt = safetyhook::create_inline(lookAt.get_first(), LookAt);
     auto aimAt = hook::pattern("81 EC B4 00 00 00 55 8B E9 56 8B 85 9C 00 00 00 85 C0 74 0D");
     shAimAt = safetyhook::create_inline(aimAt.get_first(), AimAt);
+    // The game decides itself when there is a crosshair, on foot and in a car: only its drawing is left out
+    auto crosshair = hook::pattern("F6 85 ? ? 00 00 20 0F 84 ? ? 00 00 A1 ? ? ? ? 8B 48 24 8B 51 64 C1 EA 03");
+    crosshairHook = safetyhook::create_mid(crosshair.get_first(7), [](SafetyHookContext& regs)
+    {
+        constexpr uintptr_t zero = 0x40;
+        if (crosshairHidden)
+            regs.eflags |= zero;
+    });
 }

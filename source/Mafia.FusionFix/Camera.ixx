@@ -193,6 +193,13 @@ namespace Camera
         return shResetPlayer.unsafe_thiscall<int>(_this);
     }
 
+    // Whether the player drives with the manual transmission
+    bool ShiftsGears(uintptr_t player)
+    {
+        constexpr size_t vehicle = 152, seat = 172, manual = 0xADB;
+        return player && Field<uintptr_t>(player, vehicle) && !Field<int>(player, seat) && Field<uint8_t>(player, manual);
+    }
+
     int __fastcall UpdateCamera(uintptr_t _this, void*, uint32_t elapsed)
     {
         dt = std::min(elapsed, 83u) * 0.001f;
@@ -217,12 +224,13 @@ namespace Camera
             }
             cameraTick = now;
         }
-        RestoreCrosshair(_this);
+        ReleaseCrosshair();
         const int result = shUpdate.unsafe_thiscall<int>(_this, elapsed);
         const int mode = Field<int>(_this, 16);
         GameplayCamera = Field<uintptr_t>(_this, 4);
         // The car is set in every car view, the road, hood and wheel views included
         GameplayDriving = Field<uintptr_t>(_this, 12) && !Field<uint8_t>(_this, 32);
+        GameplayShifting = GameplayDriving && ShiftsGears(Field<uintptr_t>(_this, 8));
         if (GameplayDriving) StandUp();
         GameplayFovEnabled = GameplayCamera && !(nControlFlags & 1) &&
             (mode == 1 || (mode >= 7 && mode <= 9)) && !Field<uint8_t>(_this, 32) &&
