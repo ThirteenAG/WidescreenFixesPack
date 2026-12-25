@@ -41,7 +41,7 @@
   "GRAPHICS.ConsoleGamma": "Konsolen-Gamma",
   "GRAPHICS.ConsoleGamma.description": "Aktiviert das Gamma der Xbox 360. Zusammen mit Konsolenbeleuchtung ergibt das das Bild der Xbox 360. Neustart erforderlich.",
   "GRAPHICS.ConsoleLighting": "Konsolenbeleuchtung",
-  "GRAPHICS.ConsoleLighting.description": "Lichter sind so hell wie auf der Xbox 360 und Level verlieren den Blaustich der PC-Version. Aus behält die PC-Beleuchtung. Zusammen mit Konsolen-Gamma ergibt das das Bild der Xbox 360. Neustart erforderlich.",
+  "GRAPHICS.ConsoleLighting.description": "Lichter, Farbtöne, Leuchteffekte und Nebel sind die der Xbox-360-Version, und Level verlieren den Blaustich der PC-Version. Aus behält das PC-Bild. Zusammen mit Konsolen-Gamma ergibt das das Bild der Xbox 360. Neustart erforderlich.",
   "GRAPHICS.VisionTransitions": "Übergänge der Sichtmodi",
   "GRAPHICS.VisionTransitions.description": "Zeigt beim Aufsetzen, Umschalten und Absetzen der Brille die Übergänge der Xbox-360-Version.",
   "GRAPHICS.ScopeVisionMode": "Eigener Sichtmodus im Zielfernrohr",

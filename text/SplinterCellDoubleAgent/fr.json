@@ -41,7 +41,7 @@
   "GRAPHICS.ConsoleGamma": "Gamma console",
   "GRAPHICS.ConsoleGamma.description": "Active le gamma de la Xbox 360. Avec Éclairage console, l’image est celle de la Xbox 360. Redémarrage requis.",
   "GRAPHICS.ConsoleLighting": "Éclairage console",
-  "GRAPHICS.ConsoleLighting.description": "Les lumières sont aussi vives que sur Xbox 360 et les niveaux perdent la teinte bleue de la version PC. Désactivé conserve l’éclairage PC. Avec Gamma console, l’image est celle de la Xbox 360. Redémarrage requis.",
+  "GRAPHICS.ConsoleLighting.description": "Les lumières, les tons, les halos et le brouillard sont ceux de la version Xbox 360, et les niveaux perdent la teinte bleue de la version PC. Désactivé conserve l’image PC. Avec Gamma console, l’image est celle de la Xbox 360. Redémarrage requis.",
   "GRAPHICS.VisionTransitions": "Transitions des modes de vision",
   "GRAPHICS.VisionTransitions.description": "Affiche les transitions de la version Xbox 360 quand les lunettes sont mises, changent de mode ou sont retirées.",
   "GRAPHICS.ScopeVisionMode": "Mode de vision propre à la lunette",

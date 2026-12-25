@@ -41,7 +41,7 @@
   "GRAPHICS.ConsoleGamma": "Console Gamma",
   "GRAPHICS.ConsoleGamma.description": "Enables Xbox 360 gamma. Together with Console lighting, this gives the Xbox 360 picture. Restart required.",
   "GRAPHICS.ConsoleLighting": "Console lighting",
-  "GRAPHICS.ConsoleLighting.description": "Lights are as bright as on Xbox 360 and levels lose the blue tint of the PC version. Off keeps the PC lighting. Together with Console Gamma, this gives the Xbox 360 picture. Restart required.",
+  "GRAPHICS.ConsoleLighting.description": "Lights, tones, glow and fog are those of the Xbox 360 version, and levels lose the blue tint of the PC version. Off keeps the PC look. Together with Console Gamma, this gives the Xbox 360 picture. Restart required.",
   "GRAPHICS.VisionTransitions": "Vision mode transitions",
   "GRAPHICS.VisionTransitions.description": "Plays the Xbox 360 version's transitions when the goggles are put on, switched to another vision mode or taken off.",
   "GRAPHICS.ScopeVisionMode": "Separate scope vision mode",
