@@ -10,6 +10,7 @@ module;
 export module Camera;
 
 import ComVars;
+import Controller;
 import DeveloperOverlay;
 import FootCamera;
 
@@ -165,8 +166,9 @@ namespace Camera
         }
         constexpr size_t action = 14, alternate = 15;
         auto& crouched = Field<uint8_t>(_this, 0x1E4);
-        // The game ended the crouch
-        if (!crouched) crouchWanted = false;
+        // The game ended the crouch. Every menu does that too, but a held key would crouch again after it.
+        const bool menuShown = std::exchange(MafiaPad::menuShown, false);
+        if (!crouched && !menuShown) crouchWanted = false;
         if (events[action] != 0.0f || events[alternate] != 0.0f)
             crouchPressed = true;
         else if (actions[action] <= 0.25f && actions[alternate] <= 0.25f)

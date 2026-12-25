@@ -11,6 +11,7 @@ import ComVars;
 import LS3DF;
 import HUD;
 import Menu;
+import LoadingScreen;
 import DrawDistance;
 import UI;
 import Cutscene;
@@ -29,6 +30,7 @@ void SetHooks()
     InitMap();
     InitText();
     InitMenu();
+    InitLoadingScreen();
     InitMovie();
     if (bChangeDrawDistance) InitDrawDistance();
     InitUnderline();

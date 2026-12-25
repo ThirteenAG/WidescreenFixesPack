@@ -84,6 +84,9 @@ export namespace MafiaPad
         bindings[SpeedLimiter] = Hat(1); bindings[ManualGears] = Hat(8); bindings[ChangeCamera] = Hat(2);
         SetDriving(layout, Button(5), Button(11));
         layout.shifting = layout.driving;
+        // The clutch does nothing with the automatic transmission, so its button changes the weapon as on foot
+        layout.driving[Clutch] = {};
+        layout.driving[PreviousWeapon] = bindings[PreviousWeapon];
         return layout;
     }();
     // The default controller set of Mafia II. Its enter vehicle button does every action here. Its action button only
@@ -124,6 +127,11 @@ export namespace MafiaPad
     DWORD menuSlot = XUSER_MAX_COUNT;
     bool waitForNeutral = true;
     uint32_t previousButtons = 0;
+    // The buttons pressed in a menu, or to skip a video, and still held, and the actions they'd start in the game
+    uint32_t menuButtons = 0;
+    std::array<bool, ActionCount> menuActions{};
+    // A menu in the last frame, and one since the player last moved on foot
+    bool previousMenu = false, menuShown = false;
     int previousDirection = 0;
     DWORD repeatTick = 0, pauseTick = 0;
     bool ready = false, pauseRequested = false;
@@ -278,6 +286,40 @@ export namespace MafiaPad
             FixSettings().OnChange(id, update);
         update();
     }
+    // The triggers, as buttons above the ones of XInput
+    constexpr uint32_t LeftTrigger = 0x10000, RightTrigger = 0x20000;
+    uint32_t Buttons(const XINPUT_GAMEPAD& pad)
+    {
+        return pad.wButtons | (pad.bLeftTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD ? LeftTrigger : 0) |
+            (pad.bRightTrigger > XINPUT_GAMEPAD_TRIGGER_THRESHOLD ? RightTrigger : 0);
+    }
+    // The buttons of a binding, none for an axis: the sticks and the pedals keep working
+    uint32_t Buttons(const Binding& binding)
+    {
+        constexpr std::array<uint32_t, 12> buttons{ XINPUT_GAMEPAD_A, XINPUT_GAMEPAD_B, XINPUT_GAMEPAD_X, XINPUT_GAMEPAD_Y,
+            XINPUT_GAMEPAD_LEFT_SHOULDER, XINPUT_GAMEPAD_RIGHT_SHOULDER, LeftTrigger, RightTrigger, XINPUT_GAMEPAD_BACK,
+            XINPUT_GAMEPAD_START, XINPUT_GAMEPAD_LEFT_THUMB, XINPUT_GAMEPAD_RIGHT_THUMB };
+        constexpr std::array<uint32_t, 4> hat{ XINPUT_GAMEPAD_DPAD_UP, XINPUT_GAMEPAD_DPAD_RIGHT, XINPUT_GAMEPAD_DPAD_DOWN,
+            XINPUT_GAMEPAD_DPAD_LEFT };
+        if (binding.type != 3) return 0;
+        if (binding.code >= 0x100 && binding.code < 0x100 + buttons.size()) return buttons[binding.code - 0x100];
+        uint32_t result = 0;
+        for (size_t direction = 0; binding.code >= 0x200 && direction < hat.size(); ++direction)
+            if (binding.code & (1u << direction)) result |= hat[direction];
+        return result;
+    }
+    // A button that chose something in a menu or closed it does nothing in the game until it is pressed again.
+    // One held since before the menu keeps its action.
+    void HoldMenuButtons(const Binding* bindings, float* values, float* events)
+    {
+        if (InMenu()) return;
+        for (size_t index = 0; index < ActionCount; ++index)
+        {
+            auto& held = menuActions[index];
+            held = (menuButtons & Buttons(bindings[index])) || (held && (values[index] != 0.0f || events[index] != 0.0f));
+            if (held) values[index] = events[index] = 0.0f;
+        }
+    }
     DWORD ReadMenuPads(decltype(&XInputGetState) getState, ULONGLONG now)
     {
         DWORD pressed = XUSER_MAX_COUNT, idle = XUSER_MAX_COUNT;
@@ -311,6 +353,8 @@ export namespace MafiaPad
         ResetPending();
         // Menu navigation and Start pause work with either layout
         if (!ready) return;
+        const bool menu = InMenu(), menuBefore = std::exchange(previousMenu, menu);
+        if (menu) menuShown = true;
         const DWORD active = ReadMenuPads(PadInput::XInput().getState, GetTickCount64());
         if (active != menuSlot)
         {
@@ -319,6 +363,7 @@ export namespace MafiaPad
             previousDirection = 0;
             pauseRequested = false;
             MafiaMenu::padKey = 0;
+            menuButtons = 0;
         }
         if (active == XUSER_MAX_COUNT)
         {
@@ -326,7 +371,7 @@ export namespace MafiaPad
             return;
         }
         const auto& pad = menuPads[active].state.Gamepad;
-        const uint32_t buttons = pad.wButtons;
+        const uint32_t buttons = Buttons(pad);
         constexpr int threshold = 19660;
         int direction = 0;
         if (buttons & XINPUT_GAMEPAD_DPAD_UP) direction = 200;
@@ -337,6 +382,8 @@ export namespace MafiaPad
         else if (std::abs(pad.sThumbLX) >= threshold) direction = pad.sThumbLX < 0 ? 203 : 205;
         const uint32_t before = std::exchange(previousButtons, buttons);
         const uint32_t pressed = buttons & ~before;
+        // The press that closed the menu may come first in the frame after it
+        menuButtons = (menuButtons | (menu || menuBefore || movieLoop ? pressed : 0)) & buttons;
         if (!window || GetForegroundWindow() != window || (MafiaMenu::blocksInput && MafiaMenu::blocksInput()))
         {
             previousDirection = 0;
@@ -402,14 +449,16 @@ export namespace MafiaPad
         return std::abs(value) > (pad ? 0.3f : look ? 0.1f : 0.5f);
     }
     // Original layout: each action has one binding, so its type tells the device
-    void TrackDevice(uintptr_t object)
+    void UpdateOriginal(uintptr_t object)
     {
         const auto& bindings = Field<Vector>(object, InputBindingsOffset);
         const auto& values = Field<Vector>(object, InputBindingsOffset + 16);
-        if (!bindings.begin || !values.begin || bindings.end - bindings.begin != ActionCount * sizeof(Binding) ||
-            values.end - values.begin != ActionCount * sizeof(float)) return;
+        const auto& events = Field<Vector>(object, InputBindingsOffset + 32);
+        if (!bindings.begin || !values.begin || !events.begin || bindings.end - bindings.begin != ActionCount * sizeof(Binding) ||
+            values.end - values.begin != ActionCount * sizeof(float) || events.end - events.begin != ActionCount * sizeof(float)) return;
         const auto* binding = reinterpret_cast<const Binding*>(bindings.begin);
-        const auto* value = reinterpret_cast<const float*>(values.begin);
+        auto* value = reinterpret_cast<float*>(values.begin);
+        HoldMenuButtons(binding, value, reinterpret_cast<float*>(events.begin));
         for (size_t index = 0; index < ActionCount; ++index)
         {
             if (!binding[index].type) continue;
@@ -444,7 +493,7 @@ export namespace MafiaPad
         if (!layout)
         {
             const auto result = read();
-            TrackDevice(object);
+            UpdateOriginal(object);
             return result;
         }
         const size_t bindingsOffset = InputBindingsOffset;
@@ -481,6 +530,7 @@ export namespace MafiaPad
         };
         bindings = temporary(extra); values = temporary(state); pressed = temporary(events);
         const auto result = read();
+        HoldMenuButtons(mapped.data(), state.data() + ActionCount, events.data() + ActionCount);
         UpdateStickWalk(state.data() + ActionCount);
         const float cameraSpeed = lookSpeed.load(std::memory_order_relaxed);
         const bool invertY = invertCameraY.load(std::memory_order_relaxed);

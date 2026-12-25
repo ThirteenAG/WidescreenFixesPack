@@ -18,13 +18,14 @@
 - **FMVs** - videos keep their own shape: with **Videos: Fill** they are as large as the screen allows, with **Original Aspect** they appear as in the original game, inside a centered 4:3 picture
 - **Shadow Flickering** - fixed the z-fighting of shadows
 - **Map / Text / Menus** - scaled to match the active aspect ratio, with centered 4:3 or widescreen map layouts
+- **Loading Screens** - replaced loading pictures (TGA or BMP) keep the proportions of their image at every resolution: a 16:9 picture fills a 16:9 screen, and the mission name, the logo and the progress bar stay in their places on it. The original pictures look as before
 - **Cutscenes** - restores the original 4:3 shot composition and fits its visible image to the screen; borders can be off, letterbox, pillarbox, or both, with optional sliding animations
 - **Selected Menu Row** - the line under the selected row is thick and bright red, as on PlayStation 2, at every resolution
 - **UI Scaling** - radar blips, crosshair details and the cursor scale with resolution
 - **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
 - **Controls Page in a Car** - the Player Controls page shows the same controller buttons in a car as on foot, and no longer lists saved controller assignments that the chosen layout replaces
-- **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard
-- **Weapons in a Car with a Controller** - with the Modern layout, D-pad Down changes the weapon while driving, as the mouse wheel does; with the Mafia II layout, D-pad Left and Right change the weapon in a car as they do on foot while the transmission is automatic, and the left stick click opens the inventory
+- **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard. A button that chooses something in the inventory or another menu, or closes it, does nothing else in the game until it is pressed again, so that choosing a weapon with A doesn't crouch or jump
+- **Weapons in a Car with a Controller** - with the Modern layout, D-pad Down changes to the next weapon while driving, as the mouse wheel does, and LB to the previous one while the transmission is automatic; with the Mafia II layout, D-pad Left and Right change the weapon in a car as they do on foot while the transmission is automatic, and the left stick click opens the inventory
 - **Walking with the Left Stick** - with the Modern and Mafia II layouts, tilting the left stick slightly walks and tilting it fully runs
 - **Skipping Videos with a Controller** - A, B or Start skips the start-up videos and the intro film, in every controller layout, as any key does on the keyboard
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
@@ -50,7 +51,7 @@
 - **FPS Limit** - live gameplay and race frame pacing, with a default of 60 FPS; choose a limit, Monitor refresh rate, or Unlimited
 - **Portable engine settings** - Mafia reads its initial engine configuration from Setup.exe and saves subsequent engine settings in the fix's configuration file.
 - **Window Mode** - fullscreen, framed window or borderless; the chosen mode applies at startup. Alt+Enter switches between fullscreen and the last window mode and keeps the framed window's position. The framed window keeps the chosen resolution on high-DPI displays
-- **Toggle Crouch** - press the crouch control once to crouch and again to stand up, instead of holding it. Works with the keyboard, mouse buttons and the controller, with whatever control you assigned. Under a low ceiling you stand up as soon as there is room. Off by default
+- **Toggle Crouch** - press the crouch control once to crouch and again to stand up, instead of holding it. Works with the keyboard, mouse buttons and the controller, with whatever control you assigned. Under a low ceiling you stand up as soon as there is room, and the inventory or the pause menu doesn't end the crouch. Off by default
 - **Vibration** - the controller vibrates as in the Xbox version: when you shoot, are hit, land after a fall, crash a car or slide with it. Works with every controller layout and is on by default
 - **Stick Deadzones** - configurable deadzones for the left and right stick (otherwise the camera just spins on its own)
 - **Xbox 360 Gamma** - a custom gamma curve that produces a higher-contrast image with deeper colors
@@ -89,7 +90,7 @@ With Modern, the left stick moves (a slight tilt walks, a full tilt runs), the r
 
 For the Modern and Mafia II layouts, Gamepad Camera Speed adjusts the right stick independently of mouse sensitivity. With Original, the right stick follows the game's Aiming sensitivity sliders. Invert Gamepad Y reverses the stick's vertical look relative to the game's own inversion setting. Both apply immediately.
 
-While driving, RT accelerates and LT brakes, both by how far they are pressed, and the left stick steers. A uses the handbrake, X/B change gears, the left stick click sounds the horn and LB operates the clutch. RB fires and the right stick click reloads. D-pad Up toggles the speed limiter, Down changes the weapon, Left changes manual/automatic transmission and Right changes the camera.
+While driving, RT accelerates and LT brakes, both by how far they are pressed, and the left stick steers. A uses the handbrake, X/B change gears and the left stick click sounds the horn. LB changes to the previous weapon with the automatic transmission and operates the clutch with the manual one. RB fires and the right stick click reloads. D-pad Up toggles the speed limiter, Down changes to the next weapon, Left changes manual/automatic transmission and Right changes the camera.
 
 With Mafia II, on foot:
 
