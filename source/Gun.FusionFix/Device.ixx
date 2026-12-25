@@ -17,6 +17,7 @@ import ComVars;
 import Display;
 import Cutscene;
 import Movie;
+import Mouse;
 
 #pragma comment(lib, "version.lib")
 
@@ -232,6 +233,7 @@ export namespace GunDevice
         const auto result = StateHooks[N].stdcall<HRESULT>(device, size, data);
         if (SUCCEEDED(result) && data)
         {
+            GunMouse::Read(size, data);
             // Debug builds: the mouse turns the free camera
             if (WFP::DeveloperOverlay && (size == 16 || size == 20) && asi_debug::FreeCamera::Active() && !Overlay.BlocksInput())
                 asi_debug::FreeCamera::AddMouse(static_cast<const LONG*>(data)[0], static_cast<const LONG*>(data)[1]);

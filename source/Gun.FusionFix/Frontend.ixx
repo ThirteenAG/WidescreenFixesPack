@@ -390,6 +390,7 @@ export namespace GunMenu
         {
             if (c == L'\n') result += '\n';
             else if (c >= 32 && c <= 255 && c != L'\\') result += static_cast<char>(c);
+            else if (c == L'\x2019') result += '\'';
             else if (c == L'\\') result += "\\\\\\";
             else result += '?';
         }

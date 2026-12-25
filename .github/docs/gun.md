@@ -26,6 +26,8 @@ Each list scrolls: Up and Down move through it, and the mouse wheel, Page Up/Pag
 | Video mode | Original aspect shows the whole frame with its black bars; Fill enlarges the movie past the black bars around the picture until the picture fits the screen, nothing is cut off; live | Fill |
 | Pause when unfocused | On pauses while another window is active; live | On |
 | Confine cursor | On keeps the cursor inside the active game window; live | On |
+| Raw input | Reads the mouse directly for looking and aiming; restart | On |
+| Mouse sensitivity | 0.1–5.0, multiplies the mouse speed set in the game’s own options; live | 1.0 |
 | Gamepad icons | Automatic (Xbox), Xbox, PlayStation or Nintendo button pictures in prompts while the controller is in use; live | Automatic |
 | Skip intro | Skip publisher and studio logos while preserving the game's intro; restart | On |
 | Check for updates | Off makes no network request; live | Off |
@@ -39,6 +41,8 @@ In windowed and borderless modes the window keeps its exact size and is not mini
 With **Check for updates** on, a notice appears in the Plugins page when a newer version is available; FusionFixHub opens after the game exits when it is installed in the game folder.
 
 The HUD keeps its proportions. With **HUD aspect ratio** on Auto, the weapon and health panel sits at the left edge of the screen and the map and instructions at the right edge; a ratio keeps them in a centered box of that shape. Objectives, messages, dialogue and menus stay centered.
+
+Mouse: looking and aiming follow the mouse exactly. The same hand movement always turns the view by the same angle, slow or fast, and mice with a high polling rate no longer slow the game down. The game’s own mouse sensitivity and invert options apply as usual.
 
 Controllers: the game reads gamepads through DirectInput; the bundled Xidi presents an Xbox 360 controller to it, and the game's own Xbox 360 control layout is used out of the box. **Options → Controls** changes the bindings. While the controller is in use, prompts show its buttons; using the keyboard or moving the mouse brings back the key names. A prompt changes when the game shows it again.
 
