@@ -28,8 +28,6 @@ namespace UD3DRenderDevice
 export void InitPostFX()
 {
     CPostFX::bConsoleGammaEnabled = FixSettings().Int("GRAPHICS.ConsoleGamma") != 0;
-    CPostFX::bBlurEnabled = FixSettings().Int("GRAPHICS.BlurEnabled") != 0;
-    CPostFX::fBlurStrength = FixSettings().Float("GRAPHICS.BlurStrength");
     CPostFX::bRenderToBackBuffer = true;
 
     auto pattern = find_module_pattern(GetModuleHandle(L"D3DDrv"), "8B 8F ? ? ? ? ? ? 53");
@@ -41,19 +39,5 @@ export void InitPostFX()
     {
         CPostFX::Shutdown();
         CPostFX::OnDeviceReset();
-    });
-
-    static void* UD3DRenderDevice = nullptr;
-    pattern = find_module_pattern(GetModuleHandle(L"D3DDrv"), "0F 85 ? ? ? ? 8B AF");
-    static auto RenderBlurHook1 = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-    {
-        UD3DRenderDevice = (void*)regs.edi;
-    });
-
-    pattern = find_module_pattern(GetModuleHandle(L"D3DDrv"), "8B 8C 24 ? ? ? ? 5F 5E 5D 5B 64 89 0D ? ? ? ? 81 C4 8C 00 00 00");
-    static auto RenderBlurHook2 = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-    {
-        auto device = *(IDirect3DDevice9**)((uintptr_t)UD3DRenderDevice + UD3DRenderDevice::pDeviceOffset);
-        CPostFX::RenderBlur(device);
     });
 }

@@ -44,7 +44,7 @@ export namespace DAMenu
     inline void (__fastcall* addCursor)(void*, void*, void*) = nullptr;
     inline const wchar_t* (__fastcall* fullName)(void*, void*, wchar_t*) = nullptr;
     inline const wchar_t* (__cdecl* gameLanguage)() = nullptr;
-    inline SafetyHookInline displayHook, tickHook, uninitializeHook, destroyHook, defaultsHook, navigateHook;
+    inline SafetyHookInline displayHook, tickHook, uninitializeHook, destroyHook, defaultsHook, navigateHook, pressHook;
     inline bool busy = false;
     struct BusyGuard
     {
@@ -655,17 +655,37 @@ export namespace DAMenu
         if (binding.row == BackButton) return Interactive(*host) && Queue(host, Action::Cancel);
         return Interactive(*host) && Queue(host, Action::Activate, binding.row);
     }
+    // Every button of the Options page answers Escape itself: the added ones do what Display does
+    inline uint8_t LeavePage(Host& host)
+    {
+        auto video = findNode(host.parent, nullptr, Id("B_Video"));
+        if (!video) return 0;
+        auto first = Read<void**>(video, 68), last = Read<void**>(video, 72);
+        while (last != first)
+        {
+            auto handler = *--last;
+            auto cancel = reinterpret_cast<uint8_t(__fastcall*)(void*, void*, void*)>(Read<void**>(handler, 0)[5]);
+            if (Read<uint8_t>(handler, 8) && cancel(handler, nullptr, video)) return 1;
+        }
+        return 0;
+    }
     inline uint8_t __fastcall Cancel(void* handler, void*, void*)
     {
         auto at = bindings.find(handler);
-        if (at == bindings.end() || at->second.entry || at->second.joined || busy) return 0;
+        if (at == bindings.end() || busy) return 0;
         auto host = at->second.host.lock();
-        return host && Interactive(*host) && Queue(host, Action::Cancel);
+        if (!host) return 0;
+        if (at->second.entry || at->second.joined) return LeavePage(*host);
+        return Interactive(*host) && Queue(host, Action::Cancel);
     }
     inline uint8_t __fastcall Key(void* handler, void*, void*, void* key)
     {
+        // The game's menu codes for the pad's buttons
+        constexpr uint32_t PadB = 111, PadRB = 118, PadLB = 119;
         auto at = bindings.find(handler);
-        if (at == bindings.end() || at->second.entry || busy || !key) return 0;
+        if (at == bindings.end() || busy || !key) return 0;
+        if (Read<uint32_t>(key, 0) == PadB) return Cancel(handler, nullptr, nullptr);
+        if (at->second.entry) return 0;
         auto host = at->second.host.lock();
         if (!host || (at->second.joined ? !JoinedInteractive(*host) : !Interactive(*host))) return 0;
         auto code = Read<uint32_t>(key, 0);
@@ -676,8 +696,8 @@ export namespace DAMenu
             {
                 case VK_UP: return Queue(host, Action::Move, 0, -1);
                 case VK_DOWN: return Queue(host, Action::Move, 0, 1);
-                case VK_PRIOR: return Queue(host, Action::Page, 0, -1);
-                case VK_NEXT: return Queue(host, Action::Page, 0, 1);
+                case VK_PRIOR: case PadLB: return Queue(host, Action::Page, 0, -1);
+                case VK_NEXT: case PadRB: return Queue(host, Action::Page, 0, 1);
                 case VK_HOME: return Queue(host, Action::Edge, 0, -1);
                 case VK_END: return Queue(host, Action::Edge, 0, 1);
                 default: break;
@@ -1691,6 +1711,18 @@ export namespace DAMenu
             QueuePage(manager, page);
         return result;
     }
+    // The game's own buttons of the Options page have no action for the pad's B: it leaves the page like Escape
+    inline int __fastcall Press(void* object, void*, int key, float delta)
+    {
+        constexpr int JoyB = 201;
+        if (key == JoyB && !busy && menusManager && interaction(menusManager, nullptr) == object && !Modal(menusManager))
+        {
+            auto at = hosts.find(topMenu(menusManager, nullptr));
+            if (at != hosts.end() && Live(*at->second) && !at->second->open)
+                return LeavePage(*at->second);
+        }
+        return pressHook.thiscall<int>(object, key, delta);
+    }
     inline void __fastcall Tick(void* object, void*, float delta)
     {
         tickHook.thiscall<void>(object, delta);
@@ -1844,6 +1876,7 @@ export namespace DAMenu
         {
             throw std::runtime_error("Native menu lifetime or tick hook failed");
         }
+        pressHook = safetyhook::create_inline(exported("?ProcessInputPressState@USCMagmaInteraction@@MAEHW4EInputKey@@M@Z"), Press);
         navigateHook = safetyhook::create_inline(find(Contracts::Navigate), NavigateFocus);
         displayHook = safetyhook::create_inline(exported("?DisplayMenu@CMenusManager@@QAE_NPAVPage@magma@@_N1W4EMENUPRIORITY@@@Z"), Display);
         if (!displayHook)

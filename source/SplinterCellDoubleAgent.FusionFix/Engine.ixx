@@ -123,11 +123,6 @@ export void InitEngine()
     InitWidescreenHUD();
 
     bool bSingleCoreAffinity = FixSettings().Int("MAIN.SingleCoreAffinity") != 0;
-    bDisablePreCache = FixSettings().Int("MAIN.DisablePreCache") != 0;
-
-    #if _DEBUG
-    bDisablePreCache = true;
-    #endif
 
     static bool bIsOPSAT = false;
     static bool bIsVideoPlaying = false;
@@ -374,19 +369,6 @@ export void InitEngine()
         AActor::shGetShadowTurnOffRatio = safetyhook::create_inline(GetProcAddress(GetModuleHandle(L"Engine"), "?GetShadowTurnOffRatio@AActor@@UAEMXZ"), AActor::GetShadowTurnOffRatio);
     }
 
-    // Helper for video skipping
-    pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "FF D7 83 C4 08 68 ? ? ? ? 68 ? ? ? ? FF D7 83 C4 08");
-    static auto UGameEngineLoadMapHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-    {
-        bVideoStartedFromLoadMap = true;
-    });
-
-    pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "FF 90 ? ? ? ? B0 01 5E");
-    static auto UGameEnginePostLoadMapHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-    {
-        bVideoStartedFromLoadMap = false;
-    });
-
     // AActor::MakeNoise patch - fixes AI hearing issue, should be safe as the xbox 360 code doesn't have that check
     pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "0F 87 ? ? ? ? E8");
     injector::MakeNOP(pattern.get_first(0), 6, true);
@@ -402,35 +384,6 @@ export void InitEngine()
         if (ECoopPlayerControllerState == L"s_CrackSafe" || ECoopPlayerControllerState == L"s_Ledge")
             regs.xmm0.f32[0] = 1.0f;
     });
-
-    pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "DC 0A DC 64 24");
-    static auto LoadscreenAudioThreadHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-    {
-        if (!IsGameForeground())
-            return;
-        #ifndef _DEBUG
-        if (GetAsyncKeyState(VK_ESCAPE) & 0x8000 || GetAsyncKeyState(VK_RETURN) & 0x8000)
-            #endif
-        {
-            *(double*)(regs.esp + 0x38) = 0.0f;
-        }
-    });
-
-    //Remove precache for faster loading
-    if (bDisablePreCache)
-    {
-        pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "C6 05 ? ? ? ? ? C6 05 ? ? ? ? ? C6 05 ? ? ? ? ? C6 05 ? ? ? ? ? C6 05");
-        injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(6), 1, true);
-        injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(13), 0, true);
-        injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(20), 0, true);
-        injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(27), 1, true);
-        injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(34), 1, true);
-
-        static auto UGameEngineLoadMapHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-        {
-            bLoadMapWasCalled = true;
-        });
-    }
 
     //ScopeLens
     pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "76 ? 8B 48 ? 8B 81");

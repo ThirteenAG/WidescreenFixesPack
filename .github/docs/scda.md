@@ -25,7 +25,13 @@
 - **Gamepad** — Support controllers through [Xidi](https://github.com/samuelgr/Xidi).
 - **Audio** — Restore EAX support through [DSOAL](https://github.com/kcat/dsoal).
 - **AI hearing** — Fix the [AI hearing issue](https://www.youtube.com/watch?v=uX_FcPvM64c).
-- **Loading videos** — Press Enter to skip loading screens that are playing a video.
+- **Loading videos** — A loading video ends as soon as the level is ready. Spoken briefings play on: press Enter, Space, Esc or A on the controller to end them, also while the level is still loading.
+- **Story movies** — The movie after the first mission and the credits can also be skipped with Enter, Space, or A and B on the controller.
+- **Faster loading** — Levels start without the long wait after the loading video.
+- **Quick saves** — Quick saves are no longer deleted after several loading screens, F8 loads quick saves made in another level, and Continue finds the newest save of the profile.
+- **Switching away from the game** — Alt-Tab, minimizing and resolution changes no longer end in a black screen or a crash, also with the minimap open and during saves and videos.
+- **Crash in the prison mission** — Fix a random crash while the first prison level loads.
+- **Background sounds** — Ambient sounds no longer go silent when another object with a sound disappears, and a rare crash from the same cause is fixed.
 - **Loading screens** — The loading picture is shown whole with black bars. On screens wider than 16:9, loading videos and their caption strips keep the 16:9 layout in the middle of the screen.
 - **Startup crash** — Fix the crash on startup that otherwise needs the `-ll` command line switch.
 
@@ -33,8 +39,10 @@
 
 - **Shadows** — Increase shadow resolution, and keep dynamic shadows and lights visible four times farther away than the game's highest setting.
 - **Glow, bloom and reflections** — Increase the resolution of glow, bloom and reflection effects.
-- **Blur** — Turn the game's blur effect off, or change its strength.
+- **Blur** — The picture behind lock picking, keypads and other close-ups is blurred as strongly as on Xbox 360, or stays sharp.
 - **Console gamma** — Apply a gamma curve approximating the Xbox 360 version.
+- **Vision mode transitions** — Switching night, thermal and electronic vision wipes across the screen as on Xbox 360.
+- **Separate scope vision** — The SC20K scope has its own vision mode as on Xbox 360: switch it while aiming and the picture around the scope keeps its mode.
 - **Anisotropic filtering** — Keep textures sharp at steep viewing angles, up to 16x.
 
 ### Startup and frame rate
@@ -49,7 +57,7 @@
 - **Goggles** — Keep the original lights, which change with your visibility, or pick one of the Splinter Cell Blacklist suit light colors: Classic Green, Topaz, Voron Red, Navy, Pink, Violet, White, Gold, Amber or Ghost Blue.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Suit indicators** — Use Blacklist-style indicators that respond to the player's visibility.
-- **Brighter lights** — Double the brightness of dynamic lights.
+- **Console lighting** — Lights are as bright as on Xbox 360, twice the strength of the PC version, and levels lose the blue tint the PC version puts over them. Together with **Console gamma**, this gives the Xbox 360 picture.
 
 ---
 

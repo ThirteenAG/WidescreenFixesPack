@@ -149,13 +149,41 @@
       }
     },
     {
-      "id": "GRAPHICS.BrighterLights",
+      "id": "GRAPHICS.ConsoleLighting",
       "type": "bool",
       "default": true,
-      "label": "@GRAPHICS.BrighterLights",
-      "description": "@GRAPHICS.BrighterLights.description",
+      "label": "@GRAPHICS.ConsoleLighting",
+      "description": "@GRAPHICS.ConsoleLighting.description",
       "page": "graphics",
       "apply": "restart",
+      "presets": {
+        "vanilla": false,
+        "recommended": true,
+        "enhanced": true
+      }
+    },
+    {
+      "id": "GRAPHICS.VisionTransitions",
+      "type": "bool",
+      "default": true,
+      "label": "@GRAPHICS.VisionTransitions",
+      "description": "@GRAPHICS.VisionTransitions.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": false,
+        "recommended": true,
+        "enhanced": true
+      }
+    },
+    {
+      "id": "GRAPHICS.ScopeVisionMode",
+      "type": "bool",
+      "default": true,
+      "label": "@GRAPHICS.ScopeVisionMode",
+      "description": "@GRAPHICS.ScopeVisionMode.description",
+      "page": "graphics",
+      "apply": "live",
       "presets": {
         "vanilla": false,
         "recommended": true,
@@ -396,16 +424,6 @@
       }
     },
     {
-      "id": "MAIN.DisablePreCache",
-      "type": "bool",
-      "default": false,
-      "label": "@MAIN.DisablePreCache",
-      "description": "@MAIN.DisablePreCache.description",
-      "page": "compatibility",
-      "apply": "restart",
-      "visibility": "editor"
-    },
-    {
       "id": "MAIN.SkipIntro",
       "type": "bool",
       "default": true,
@@ -450,31 +468,11 @@
       "label": "@GRAPHICS.BlurEnabled",
       "description": "@GRAPHICS.BlurEnabled.description",
       "page": "graphics",
-      "apply": "restart",
+      "apply": "live",
       "presets": {
         "vanilla": true,
         "recommended": true,
         "enhanced": true
-      }
-    },
-    {
-      "id": "GRAPHICS.BlurStrength",
-      "type": "float",
-      "default": 5,
-      "label": "@GRAPHICS.BlurStrength",
-      "description": "@GRAPHICS.BlurStrength.description",
-      "page": "graphics",
-      "apply": "restart",
-      "min": 0,
-      "max": 10,
-      "step": 0.05,
-      "control": [
-        "stepper"
-      ],
-      "presets": {
-        "vanilla": 5,
-        "recommended": 5,
-        "enhanced": 5
       }
     },
     {

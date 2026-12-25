@@ -11,8 +11,10 @@ export module D3DDrv;
 import ComVars;
 import Window;
 import PostFX;
-import Shaders;
+import DeviceCreation;
 import DeviceLoss;
+import VisionTransition;
+import ViewBlur;
 
 injector::hook_back<void* (__fastcall*)(float*, void*, uintptr_t, float, float, float, float, float, float, float, float)> hbsub_10077470;
 // Loading videos with caption strips: the video is fitted between a strip above and below it. On screens wider than
@@ -181,7 +183,6 @@ namespace SuitLights
     }
 }
 
-int nGlowResolutionMultiplier = 0;
 SafetyHookInline shsub_100B9860 = {};
 void* __fastcall sub_100B9860(void* _this, void* edx, int a2, int a3, int a4, int a5, int a6)
 {
@@ -249,6 +250,8 @@ export void InitD3DDrv()
         pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8D 4C 24 ? FF 15 ? ? ? ? 8B 54 24");
         static auto GlowResolutionHook0 = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
         {
+            if (nGlowResolutionMultiplier == 1)
+                return;
             *(float*)(regs.esp + 0x3C) = 1.0f + (1.0f / Screen.fWidth);
             *(float*)(regs.esp + 0x38) = 1.0f / Screen.fWidth;
             *(float*)(regs.esp + 0x2C) = 1.0f + (1.0f / (64.0f * (float)nGlowResolutionMultiplier));
@@ -303,6 +306,8 @@ export void InitD3DDrv()
         pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8D 8C 24 ? ? ? ? 89 BC 24 ? ? ? ? FF 15 ? ? ? ? 8B 54 24");
         static auto VisionResolutionHook0 = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
         {
+            if (nGlowResolutionMultiplier == 1)
+                return;
             *(float*)(regs.esp + 0x3C) = 1.0f + (1.0f / Screen.fWidth);
             *(float*)(regs.esp + 0x38) = 1.0f / Screen.fWidth;
             *(float*)(regs.esp + 0x2C) = 1.0f + (1.0f / (64.0f * (float)nGlowResolutionMultiplier));
@@ -481,6 +486,7 @@ export void InitD3DDrv()
                             pTex->GetDevice(&ppDevice);
                             if (D3DXCreateTextureFromFileW(ppDevice, Screen.LoadscreenPicture.c_str(), &pTexLoadscreenCustom) == D3D_OK)
                                 regs.edi = (uint32_t)pTexLoadscreenCustom;
+                            ppDevice->Release();
                         }
                         else
                             regs.edi = (uint32_t)pTexLoadscreenCustom;
@@ -563,38 +569,6 @@ export void InitD3DDrv()
         }; injector::MakeInline<FullScreen_RefreshRateInHzHook>(pattern.get_first(0), pattern.get_first(9));
     }
 
-    {
-        pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8B 4F ? 3B C1");
-        static auto VideoSkipHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-        {
-            if (bVideoStartedFromLoadMap && IsGameForeground())
-            {
-                #ifndef _DEBUG
-                if (GetAsyncKeyState(VK_ESCAPE) & 0x8000 || GetAsyncKeyState(VK_RETURN) & 0x8000)
-                    #endif
-                {
-                    auto& bink_Frames = *(uint32_t*)(regs.edi + 0x8);
-                    auto& bink_FrameNum = *(uint32_t*)(regs.edi + 0xC);
-                    bink_FrameNum = bink_Frames;
-                }
-            }
-        });
-    }
-
-    // Brighter lights
-    if (FixSettings().Bool("GRAPHICS.BrighterLights"))
-    {
-        constexpr float fLightsMultiplier = 2.0f;
-
-        static float f4 = 4.0f * fLightsMultiplier;
-        pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "F3 0F 10 1D ? ? ? ? F3 0F 10 66 ? F3 0F 59 64 24 ? 8B 8C 24");
-        injector::WriteMemory<float*>(pattern.get_first<float*>(4), &f4, true);
-
-        static float f8 = 8.0f * fLightsMultiplier;
-        pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "F3 0F 10 25 ? ? ? ? 0F 28 C8 F3 0F 59 0D ? ? ? ? F3 0F 58 0D ? ? ? ? F3 0F 59 C8 F3 0F 10 47");
-        injector::WriteMemory<float*>(pattern.get_first<float*>(4), &f8, true);
-    }
-
     // Video Loadscreens scaling
     pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "E8 ? ? ? ? 68 ? ? ? ? 68 ? ? ? ? 68 ? ? ? ? 68 ? ? ? ? 6A ? 8B C8 E8 ? ? ? ? 8B 9E");
     hbsub_10077470.fun = injector::MakeCALL(pattern.get_first(0), VideoTopOverlay, true).get();
@@ -630,6 +604,8 @@ export void InitD3DDrv()
     //hbsub_10077470.fun = injector::MakeCALL(pattern.get_first(0), VideoContent, true).get();
 
     InitPostFX();
-    InitShaders();
+    InitVisionTransitionRenderer();
+    InitViewBlur();
+    InitDeviceCreation();
     InitDeviceLoss();
 }

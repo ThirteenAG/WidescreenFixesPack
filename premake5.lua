@@ -886,7 +886,6 @@ project "SplinterCellDoubleAgent.FusionFix"
    files { "textures/SCDA/icon.rc" }
    defines { "IDR_SCDAICON=200" }
    defines { "IDR_POSTFX=201" }
-   defines { "IDR_SHADER_BB6378E1=202" }
    defines { "IDR_AREATEX=203" }
    defines { "IDR_SEARCHTEX=204" }
    setpaths("SPLINTER_CELL_DOUBLE_AGENT_DIR", "SCDA-Offline/System/SplinterCell4.exe", "SCDA-Offline/System/scripts/")

@@ -87,16 +87,31 @@ namespace AEPattern
     }
 }
 
+namespace ALight
+{
+    // Lamps use every light in their list as an ELight, but some levels put plain lights there. Both sizes round up
+    // to the same memory block, the rest of the block has to be cleared for the ELight members to start empty.
+    constexpr size_t Size = 0x7B4;
+    constexpr size_t ELightSize = 0x7D4;
+
+    void* Class = nullptr;
+    SafetyHookInline shConstructor = {};
+    void* __fastcall Constructor(void* light, void* edx)
+    {
+        if (static_cast<void**>(light)[9] == Class)
+            std::memset(static_cast<uint8_t*>(light) + Size, 0, ELightSize - Size);
+
+        return shConstructor.unsafe_fastcall<void*>(light, edx);
+    }
+}
+
 export void InitEchelon()
 {
+    ALight::Class = GetProcAddress(GetModuleHandle(L"Engine"), "?PrivateStaticClass@ALight@@0VUClass@@A");
+    ALight::shConstructor = safetyhook::create_inline(GetProcAddress(GetModuleHandle(L"Engine"), "??0ALight@@QAE@XZ"), ALight::Constructor);
 
     gBlacklistIndicators = FixSettings().Int("BONUS.BlacklistIndicators");
     auto bEnableRunDuringForcedWalk = FixSettings().Int("MISC.EnableRunDuringForcedWalk") != 0;
-    bDisablePreCache = FixSettings().Int("MAIN.DisablePreCache") != 0;
-
-    #if _DEBUG
-    bDisablePreCache = true;
-    #endif
 
     if (gBlacklistIndicators || bLightSyncRGB)
     {
@@ -159,19 +174,5 @@ export void InitEchelon()
     {
         auto pattern = hook::module_pattern(GetModuleHandle(L"Echelon"), "75 ? ? ? ? ? ? ? ? ? ? DF E0 F6 C4 ? 7A ? C7 45 ? ? ? ? ? EB");
         injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(), 0xEB, true); //jz -> jmp
-    }
-
-    if (bDisablePreCache)
-    {
-        auto pattern = hook::module_pattern(GetModuleHandle(L"Echelon"), "F7 80 ? ? ? ? ? ? ? ? 74 ? 6A ? E9");
-        static auto loc_10156B76 = (uintptr_t)pattern.get_first(12);
-        static auto AEAIManagerUpdateMusicHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
-        {
-            if (bLoadMapWasCalled)
-            {
-                bLoadMapWasCalled = false;
-                regs.eip = loc_10156B76;
-            }
-        });
     }
 }

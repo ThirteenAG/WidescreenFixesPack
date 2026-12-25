@@ -7,6 +7,7 @@ module;
 export module EchelonMenus;
 
 import ComVars;
+import DeviceLoss;
 
 export void InitEchelonMenus()
 {
@@ -115,4 +116,35 @@ export void InitEchelonMenus()
             }
         }; injector::MakeInline<EquipmentEntryHook>(equip.get_first(0), equip.get_first(14));
     }
+
+    // The map of the hud is only set up when its name changes. After the device was reset it is set up again.
+    pattern = hook::module_pattern(GetModuleHandle(L"EchelonMenus"), "8B 95 ? ? ? ? 81 C2 ? ? ? ? 89 95 ? ? ? ? 8D 85");
+    static const auto HudMapName = *pattern.get_first<int32_t>(8);
+    static auto HudMapHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
+    {
+        if (std::exchange(HudMapLost, false))
+            *reinterpret_cast<char*>(regs.edx + HudMapName) = '\0';
+    });
+
+    // The movie after the first mission and the credits only ended with Esc. The other buttons that end a loading movie do
+    // it too now, and B on the controller. The release of the button that opened the movie isn't one for it.
+    pattern = hook::module_pattern(GetModuleHandle(L"EchelonMenus"), "83 3A 1B 75 ? 8B 45 ? 0F B6 88 EC 0E 00 00");
+    static const auto MoviePlaying = *pattern.get_first<int32_t>(11);
+    static uint32_t MovieKey = 0;
+    static auto MovieKeyUpHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+    {
+        static const uint32_t escape = VK_ESCAPE;
+        const auto key = *reinterpret_cast<uint32_t*>(regs.edx);
+        if (key && std::exchange(MovieKey, 0) == key)
+            regs.edx = reinterpret_cast<uintptr_t>(&escape);
+    });
+    pattern = hook::module_pattern(GetModuleHandle(L"EchelonMenus"), "55 8B EC 83 EC 14 89 4D EC C7 45 FC 00 00 00 00 8B 45 EC 8B 88 84 00 00 00");
+    static auto MovieKeyDownHook = safetyhook::create_mid(pattern.get_first(6), [](SafetyHookContext& regs)
+    {
+        // The game's menu codes for the buttons
+        constexpr uint32_t PadA = 110, PadB = 111;
+        const auto key = **reinterpret_cast<uint32_t**>(regs.ebp + 0xC);
+        const bool skips = key == VK_RETURN || key == VK_SPACE || key == PadA || key == PadB;
+        MovieKey = skips && *reinterpret_cast<uint8_t*>(regs.ecx + MoviePlaying) ? key : 0;
+    });
 }
