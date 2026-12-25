@@ -17,7 +17,7 @@
 <td width="58%" valign="middle">
 
 - **Aspect Ratio** - corrected for all rendered elements
-- **HUD** - repositioned and scaled to match the active aspect ratio; optional constraint (Auto, 4:3, 16:9, 21:9, 32:9, or custom); configurable scale for HUD, radar and subtitles; the weapon icon and other HUD pictures show no stray line at their edges at any HUD size or resolution
+- **HUD** - repositioned and scaled to match the active aspect ratio; optional constraint (Auto, 4:3, 16:9, 21:9, 32:9, or custom), also for rampage counters and the replay text; configurable scale for HUD, radar and subtitles; the weapon icon and other HUD pictures show no stray line at their edges at any HUD size or resolution
 - **Field of View** - corrected for widescreen
 - **Resolution List** - every video mode of 640x480 and more is listed, whatever video memory the game detects
 - **Default Resolution** - a first start (no settings file) uses the desktop resolution in 32-bit colour, also with Windows display scaling above 100%

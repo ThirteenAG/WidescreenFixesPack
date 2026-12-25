@@ -21,6 +21,23 @@ export namespace CHud
     });
 }
 
+namespace CReplay
+{
+    SafetyHookInline shDisplay = {};
+    void Display()
+    {
+        CFont::DrawFonts();
+        g_wantsToMoveHudRight = false;
+        g_wantsToMoveHudLeft = true;
+
+        shDisplay.unsafe_ccall();
+
+        CFont::DrawFonts();
+        g_wantsToMoveHudRight = false;
+        g_wantsToMoveHudLeft = false;
+    }
+}
+
 class Hud
 {
 public:
@@ -108,6 +125,26 @@ public:
                 g_wantsToMoveHudRight = false;
                 g_wantsToMoveHudLeft = false;
             });
+
+            // Rampage time and kills
+            pattern = hook::pattern("83 3D ? ? ? ? ? 59 0F 8C ? ? ? ? A1 ? ? ? ? 8B 1D");
+            static auto RampageDraw1 = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                CFont::DrawFonts();
+                g_wantsToMoveHudRight = true;
+                g_wantsToMoveHudLeft = false;
+            });
+
+            pattern = hook::pattern("83 C4 ? 83 C4 28 5D 5B C3");
+            static auto RampageDraw2 = safetyhook::create_mid(pattern.get_first(3), [](SafetyHookContext& regs)
+            {
+                CFont::DrawFonts();
+                g_wantsToMoveHudRight = false;
+                g_wantsToMoveHudLeft = false;
+            });
+
+            pattern = hook::pattern("83 EC 10 80 3D ? ? ? ? ? 75 ? C6 05 ? ? ? ? ? C7 05 ? ? ? ? ? ? ? ? 80 3D");
+            CReplay::shDisplay = safetyhook::create_inline(pattern.get_first(), CReplay::Display);
 
             pattern = hook::pattern("0F B7 0D ? ? ? ? 0F BF C7");
             static auto RenderPickUpText = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
