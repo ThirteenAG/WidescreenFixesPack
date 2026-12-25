@@ -206,6 +206,7 @@ namespace
 {
     using SteadyClock = std::chrono::steady_clock;
     SteadyClock::time_point LastPadInput = {};
+    DWORD LastPadSlot = XUSER_MAX_COUNT;    // the XInput slot of the pad in use
     SteadyClock::time_point LastKeyboardMouseInput = {};
 
     bool LastInputWasPad()
@@ -272,6 +273,22 @@ export namespace Input
     bool UsingGamepad()
     {
         return LastInputWasPad();
+    }
+
+    bool IsXidiPad(int joystick)
+    {
+        return GetPadKind(GetJoystick(joystick)) == PadKind::Xidi;
+    }
+
+    // The XInput slot of the pad in use, or -1 when it doesn't come through Xidi
+    int PadSlot()
+    {
+        for (int i = 0; LastPadSlot < XUSER_MAX_COUNT && i < MaxJoysticks; ++i)
+        {
+            if (IsXidiPad(i))
+                return int(LastPadSlot);
+        }
+        return -1;
     }
 
     // While enabled, presses "select" in the front end twice a second, like Enter. Screens such as the
@@ -815,7 +832,7 @@ namespace
     void UpdatePad()
     {
         static std::array<XINPUT_GAMEPAD, XUSER_MAX_COUNT> previous{};
-        static DWORD owner = XUSER_MAX_COUNT;
+        DWORD& owner = LastPadSlot;
         std::array<XINPUT_GAMEPAD, XUSER_MAX_COUNT> pads{};
         DWORD firstConnected = XUSER_MAX_COUNT;
         DWORD moved = XUSER_MAX_COUNT;
