@@ -344,12 +344,20 @@ public:
     }
 };
 
-std::array<SafetyHookInline, 7> HudDrawHooks;
+std::array<SafetyHookInline, 10> HudDrawHooks;
 template<size_t Index, bool Left>
 void __cdecl DrawHudElement()
 {
     HudDrawScope scope(Left ? -fWidescreenHudOffset : fWidescreenHudOffset);
     HudDrawHooks[Index].unsafe_ccall();
+}
+
+// CReplay::Display prints its text at a tenth of the screen's width: a tenth of the box's width from the box's edge
+SafetyHookInline shDisplayReplay = {};
+void __cdecl DisplayReplay()
+{
+    HudDrawScope scope(-fWidescreenHudOffset * 0.8f);
+    shDisplayReplay.unsafe_ccall();
 }
 
 // CHud::DrawWeaponIcon draws the weapon's icon as a sprite at a pixel position, not through the HUD's offset: the
@@ -540,6 +548,17 @@ public:
             HudDrawHooks[5] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<5, false>);
             pattern = hook::pattern("A0 ? ? ? ? 81 EC F0 00 00 00 84 C0 74 0D A0");
             HudDrawHooks[6] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<6, false>);
+            // CHud::DrawWanted
+            pattern = hook::pattern("83 EC 4C 53 55 56 57 6A FF E8 ? ? ? ? 8B 68 2C");
+            HudDrawHooks[7] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<7, false>);
+            // CHud::DrawMissionTitle
+            pattern = hook::pattern("51 A0 ? ? ? ? 84 C0 0F 84 ? ? ? ? D9 05 ? ? ? ? 6A 00 D8 1D");
+            HudDrawHooks[8] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<8, false>);
+            // CDarkel::DrawMessages: a rampage's time and count
+            pattern = hook::pattern("A0 ? ? ? ? 83 EC 10 3C 01 0F 84 ? ? ? ? 0F B7 05");
+            HudDrawHooks[9] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<9, false>);
+            pattern = hook::pattern("51 A0 ? ? ? ? 84 C0 0F 84 ? ? ? ? A1 ? ? ? ? 40 25 FF FF 00 00");
+            shDisplayReplay = safetyhook::create_inline(pattern.get_first(), DisplayReplay);
             // SkyUI replaces DrawTripSkip's entry. Hook its caller instead,
             // preserving the live callee without requiring the original prologue.
             pattern = hook::pattern("E8 ? ? ? ? A0 ? ? ? ? 84 C0 75 ? 6A 00 6A 00 6A 01 68 ? ? ? ? B9 ? ? ? ? E8 ? ? ? ? 50 E8");
