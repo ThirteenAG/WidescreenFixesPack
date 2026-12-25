@@ -128,6 +128,13 @@ namespace
         return kind;
     }
 
+    // The XInput slot of a pad, which Xidi puts into its instance GUID, or -1
+    int GetPadSlot(IDirectInputDevice8A* device)
+    {
+        DIDEVICEINSTANCEA info = { sizeof(DIDEVICEINSTANCEA) };
+        return GetPadKind(device) == PadKind::Xidi && SUCCEEDED(device->GetDeviceInfo(&info)) ? int(info.guidInstance.Data1 >> 16) - 1 : -1;
+    }
+
     // By the device name the game keeps: Windows names its Xbox pads "Controller (... Xbox ...)"
     PadKind GetJoystickPadKind(int index)
     {
@@ -160,6 +167,7 @@ namespace
 {
     using SteadyClock = std::chrono::steady_clock;
     SteadyClock::time_point LastPadInput = {};
+    IDirectInputDevice8A* LastPad = nullptr;
     SteadyClock::time_point LastKeyboardMouseInput = {};
 
     bool LastInputWasPad()
@@ -227,6 +235,24 @@ export namespace Input
     bool UsingGamepad()
     {
         return LastInputWasPad();
+    }
+
+    bool IsXidiPad(IDirectInputDevice8A* device)
+    {
+        return GetPadKind(device) == PadKind::Xidi;
+    }
+
+    // The XInput slot of the pad used last, or -1
+    int PadSlot()
+    {
+        static IDirectInputDevice8A* pad = nullptr;
+        static int slot = -1;
+        if (pad != LastPad)
+        {
+            pad = LastPad;
+            slot = GetPadSlot(pad);
+        }
+        return slot;
     }
 
     // Whether a driving action is bound to the vertical axis of a pad's right stick, such as shifting
@@ -582,7 +608,10 @@ public:
                 for (int i = 0; i < PadButtonCount && !active; ++i)
                     active = (state->rgbButtons[i] & 0x80) != 0;
                 if (active)
+                {
+                    LastPad = device;
                     LastPadInput = SteadyClock::now();
+                }
             });
 
             // Mouse: deltas at ebp-0x14

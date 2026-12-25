@@ -230,6 +230,15 @@
       ]
     },
     {
+      "id": "MAIN.Vibration",
+      "type": "bool",
+      "default": true,
+      "label": "@WFP_VIBRATION",
+      "description": "@WFP_DESC_VIBRATION",
+      "page": "controls",
+      "apply": "live"
+    },
+    {
       "id": "MAIN.GamepadIcons",
       "type": "choice",
       "default": 0,

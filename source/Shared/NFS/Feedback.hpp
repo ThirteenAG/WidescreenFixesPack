@@ -172,8 +172,9 @@ namespace NFSFeedback
         void* vehicle = nullptr;
         CollisionSide own{ GetVelocity(body), isFirst ? info->firstContact : info->secondContact };
         CollisionSide other{ otherBody ? GetVelocity(otherBody) : Vector{}, isFirst ? info->secondContact : info->firstContact };
-        PlayerEffects.ReportCollision(CollisionWith(info->with), own, other, otherBody != nullptr,
-            otherBody && Game.FindVehicle(otherBody, &vehicle), info->firstContact);
+        auto with = CollisionWith(info->with);
+        PlayerEffects.ReportCollision(with, own, other, otherBody != nullptr,
+            with == CollisionWith::Object && otherBody && Game.FindVehicle(otherBody, &vehicle), info->firstContact);
     }
 
     inline void Stop()
@@ -210,28 +211,36 @@ namespace NFSFeedback
             Stop();
     }
 
-    // Fills in the feedback interface. The position of the collision function differs between the games.
-    inline void Install(uintptr_t* functions, int collisionFunction, uintptr_t* wheelFunctions)
+    template<typename Function>
+    void Replace(uintptr_t* functions, int index, Function function)
+    {
+        injector::WriteMemory(&functions[index], function, true);
+    }
+
+    // Fills in what all of the games have in the feedback interface
+    inline void InstallCommon(uintptr_t* functions, uintptr_t* wheelFunctions)
     {
         Game.StopWheelEffects = reinterpret_cast<decltype(Game.StopWheelEffects)>(functions[FeedbackPause]);
         Game.WheelManager.SetAddress(*reinterpret_cast<uintptr_t**>(wheelFunctions[WheelIsConnected] + 4));
-        injector::WriteMemory(&wheelFunctions[WheelIsConnected], IsWheelConnected, true);
+        Replace(wheelFunctions, WheelIsConnected, IsWheelConnected);
 
-        auto replace = [functions](int index, auto function)
-        {
-            injector::WriteMemory(&functions[index], function, true);
-        };
-        replace(FeedbackPause, Pause);
-        replace(FeedbackResume, Resume);
-        replace(FeedbackReset, Reset);
-        replace(FeedbackBeginUpdate, BeginUpdate);
-        replace(FeedbackRoadNoise, UpdateSurface<Surface::RoadNoise, SurfaceRoadNoise>);
-        replace(FeedbackTireSkid, UpdateSurface<Surface::TireSkid, SurfaceTireSkid>);
-        replace(FeedbackTireSlip, UpdateSurface<Surface::TireSlip, SurfaceTireSlip>);
-        replace(FeedbackShiftPotential, UpdateShiftPotential);
-        replace(FeedbackNitrous, UpdateNitrous);
-        replace(FeedbackEngineBlown, UpdateEngineBlown);
-        replace(FeedbackShifting, UpdateShifting);
-        replace(collisionFunction, ReportCollision);
+        Replace(functions, FeedbackPause, Pause);
+        Replace(functions, FeedbackResume, Resume);
+        Replace(functions, FeedbackReset, Reset);
+        Replace(functions, FeedbackBeginUpdate, BeginUpdate);
+        Replace(functions, FeedbackNitrous, UpdateNitrous);
+    }
+
+    // The interface of Most Wanted and Carbon. The position of the collision function differs between them.
+    inline void Install(uintptr_t* functions, int collisionFunction, uintptr_t* wheelFunctions)
+    {
+        InstallCommon(functions, wheelFunctions);
+        Replace(functions, FeedbackRoadNoise, UpdateSurface<Surface::RoadNoise, SurfaceRoadNoise>);
+        Replace(functions, FeedbackTireSkid, UpdateSurface<Surface::TireSkid, SurfaceTireSkid>);
+        Replace(functions, FeedbackTireSlip, UpdateSurface<Surface::TireSlip, SurfaceTireSlip>);
+        Replace(functions, FeedbackShiftPotential, UpdateShiftPotential);
+        Replace(functions, FeedbackEngineBlown, UpdateEngineBlown);
+        Replace(functions, FeedbackShifting, UpdateShifting);
+        Replace(functions, collisionFunction, ReportCollision);
     }
 }

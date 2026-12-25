@@ -186,6 +186,13 @@ namespace NFSVibration
             collision.to = 0.0f;
         }
 
+        // A hard hit of a shock absorber, on the side of its wheel
+        void UpdateShockAbsorber(bool rightSide, float strength)
+        {
+            if (enabled)
+                (rightSide ? shockRight : shockLeft) = { 0.3f, 0.3f, std::clamp(strength, 0.0f, 1.0f), 0.1f };
+        }
+
         // Advances the effects by a time in seconds
         void Run(float seconds)
         {
@@ -209,9 +216,10 @@ namespace NFSVibration
                 left = std::max(left, strength);
                 right = std::max(right, strength);
             }
-            for (auto fade : { &collision, &nitrous, &engineLeft })
+            for (auto fade : { &collision, &nitrous, &engineLeft, &shockLeft })
                 left = std::max(left, fade->Run(seconds));
-            right = std::max(right, engineRight.Run(seconds));
+            for (auto fade : { &engineRight, &shockRight })
+                right = std::max(right, fade->Run(seconds));
 
             left = std::min(left, 1.0f);
             right = std::min(right, 1.0f);
@@ -260,6 +268,8 @@ namespace NFSVibration
         Fade engineLeft;
         Fade engineRight;
         Fade shifting;
+        Fade shockLeft;
+        Fade shockRight;
         int shiftPotential = 0;
         bool nitrousActive = false;
         bool engineBlown = false;
