@@ -33,6 +33,7 @@
 - **Dialogue** - speech no longer stops in the middle of a line while the game is loading in the background
 - **Smooth Reflections** - the car reflections move with the car on every frame instead of 30 times a second
 - **Controllers** - Xbox controllers always have the right buttons and working triggers, on any controller slot and when connected during the game; the game uses the controller you pressed last
+- **Vibration** - works again after the controller was disconnected and reconnected, and stops while another window is active
 - **Button prompts** - show controller or keyboard icons for the device you used last, in menus and races
 
 ---

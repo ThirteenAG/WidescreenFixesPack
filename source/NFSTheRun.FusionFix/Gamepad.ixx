@@ -61,6 +61,7 @@ namespace
     constexpr size_t XInputSlot = 0x254;
     constexpr size_t XInputConnected = 0x258;           // slot + 1, 0 while disconnected
     constexpr size_t XInputState = 0x25C;
+    constexpr size_t XInputVibration = 0x28C;           // false = the motors are stopped
 
     // Field of the game's keyboard: state by scan code, bit 0 = down
     constexpr size_t KeyboardKeys = 0x64;
@@ -275,6 +276,9 @@ namespace
             }
 
             SelectSlot(pad, nPadSlot);
+            // The game switched the vibration off with the first disconnect and never on again, and left the motors
+            // running while another window was active
+            pad->At<bool>(XInputVibration) = hWnd == GetForegroundWindow();
             if (used || !started || (xinputPad && selected && !selected->IsXInput() && IsPadLike(selected)))
                 selected = pad;
             if (used)
