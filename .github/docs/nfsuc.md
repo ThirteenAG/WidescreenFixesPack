@@ -50,6 +50,7 @@
 <img src="https://thirteenag.github.io/screens/nfsuc/race3.jpg" width="360" align="right" style="margin: 0 0 0 24px;" alt="Shadows">
 
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
+- **Vibration** - the controller vibrates as in the Xbox 360 version: collisions, landing, nitrous and rough road surfaces such as cobblestone. Can be turned off with the game's own Vibration option (Options > Controls)
 - **Field of View** - multiplies the driving camera field of view from 0.5 to 2.0 (default 1.0) and applies while the game runs; native angle limits still apply
 - **Check for Updates** - off by default; when on, the fix asks fusionfix.io once per start whether a newer version is out and tells you in the game's own message box the next time you open Options
 - **Custom Save Directory** - redirect user files to any subfolder in the game directory

@@ -173,9 +173,14 @@ namespace NFSVibration
                     strength = (impact - 1.0f) / 3.0f;
                     break;
             }
+            Collide(strength);
+        }
 
+        // The strength is also the duration in seconds; the stronger of two overlapping collisions counts
+        void Collide(float strength)
+        {
             strength = std::min(strength, 1.0f);
-            if (strength <= 0.0f)
+            if (!enabled || strength <= 0.0f)
                 return;
 
             if (collision.time <= 0.0f)

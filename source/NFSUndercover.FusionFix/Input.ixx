@@ -244,6 +244,7 @@ namespace
     {
         bool gamepad = false;   // DI8DEVTYPE_GAMEPAD
         bool xinput = false;    // an XInput controller: right stick on Rx/Ry, triggers together on Z
+        int slot = -1;          // its XInput slot, known with Xidi
     };
 
     PadKind GetPadKind(IDirectInputDevice8A* device)
@@ -264,6 +265,8 @@ namespace
         bool xidi = valid && memcmp(info.guidInstance.Data4, "XIDIVC", 6) == 0;
         kind.gamepad = valid && (GET_DIDEVICE_TYPE(info.dwDevType) == DI8DEVTYPE_GAMEPAD || xidi);
         kind.xinput = xidi;
+        if (xidi)
+            kind.slot = int(info.guidInstance.Data1 >> 16) - 1;
 
         // XInput controllers have "IG_" in their device path
         DIPROPGUIDANDPATH path = {};
@@ -280,6 +283,8 @@ namespace
         cache[device] = kind;
         return kind;
     }
+
+    int LastPadSlot = -1;
 
     // The game's case-insensitive name hash of a controller (sub_4B3F30 steam)
     uint32_t DeviceNameHash(const char* name)
@@ -323,6 +328,27 @@ namespace
             deviceName.starts_with("Xidi Virtual Controller") || deviceName.starts_with("Xidi-")))
             return Xbox360ControllerHash;
         return result;
+    }
+}
+
+export namespace Input
+{
+    bool IsXidiPad(IDirectInputDevice8A* device)
+    {
+        return GetPadKind(device).slot >= 0;
+    }
+
+    // By the game's number of the controller
+    bool IsXidiPad(int joystick)
+    {
+        auto device = joystick >= 0 && joystick < JoystickSlots ? JoystickDevices[joystick] : 0;
+        return device && device != uintptr_t(-4) && IsXidiPad(*reinterpret_cast<IDirectInputDevice8A**>(device + 0x468));
+    }
+
+    // The XInput slot of the pad used last, or -1
+    int PadSlot()
+    {
+        return LastPadSlot;
     }
 }
 
@@ -442,6 +468,17 @@ public:
                 WFPStickDeadzone::Apply(state->lX, state->lY, leftDeadzone);
                 if (kind.xinput)
                     WFPStickDeadzone::Apply(state->lRx, state->lRy, rightDeadzone);
+
+                if (kind.slot >= 0)
+                {
+                    auto moved = [](LONG axis) { return std::abs(axis - 32767) > 16000; };
+                    if (moved(state->lX) || moved(state->lY) || moved(state->lZ) || moved(state->lRx) || moved(state->lRy) ||
+                        LOWORD(pov) != 0xFFFF || overlayButtons != 0)
+                    {
+                        LastPadSlot = kind.slot;
+                        LastPadInput = SteadyClock::now();
+                    }
+                }
             });
 
             // The controller type, for the default controls of newer XInput controllers

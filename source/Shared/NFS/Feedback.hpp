@@ -68,6 +68,11 @@ namespace NFSFeedback
         bool (*IsPad)(IDirectInputDevice8A* device) = nullptr;
         void (__thiscall* StopWheelEffects)(void* self) = nullptr;
         GameRef<uintptr_t> WheelManager;
+        IDirectInputDevice8A* (*GetWheelDevice)(uintptr_t manager, int index) = [](uintptr_t manager, int index)
+        {
+            return *reinterpret_cast<IDirectInputDevice8A**>(manager + 0x4470 + index * 4);
+        };
+        int VelocityFunction = 26;
     };
 
     inline GameFunctions Game;
@@ -85,14 +90,14 @@ namespace NFSFeedback
     inline Vector GetVelocity(void* body)
     {
         Vector velocity = {};
-        (*reinterpret_cast<void(__thiscall***)(void*, Vector*)>(body))[26](body, &velocity);
+        (*reinterpret_cast<void(__thiscall***)(void*, Vector*)>(body))[Game.VelocityFunction](body, &velocity);
         return velocity;
     }
 
     // A device with force feedback that isn't a pad
     inline bool IsWheel(int index)
     {
-        auto device = Game.WheelManager ? *reinterpret_cast<IDirectInputDevice8A**>(Game.WheelManager + 0x4470 + index * 4) : nullptr;
+        auto device = Game.WheelManager ? Game.GetWheelDevice(Game.WheelManager, index) : nullptr;
         return device && !Game.IsPad(device);
     }
 
