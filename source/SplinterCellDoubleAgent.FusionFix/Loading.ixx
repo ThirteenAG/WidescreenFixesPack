@@ -47,6 +47,23 @@ export void InitLoading()
     auto finished = hook::module_pattern(engine, "EB 0E C6 05 ? ? ? ? 00 C6 05 ? ? ? ? 01 8B");
     injector::MakeJMP(pattern.get_first(), finished.get_first(9), true);
 
+    // The first frames of a level still show every character with spread arms, and most levels cover them with the page of
+    // their first save right after. The last picture of the loading screen stays on during these frames.
+    pattern = hook::module_pattern(engine, "80 3D ? ? ? ? 00 0F 84 ? ? ? ? 8B 0D ? ? ? ? 83 39 00");
+    static const auto levelLoaded = *pattern.get_first<uint8_t*>(2);
+    pattern = hook::module_pattern(engine, "F6 86 24 02 00 00 01 8B ? 34 8B 88 04 02 00 00");
+    static auto PresentHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+    {
+        static int hiddenFrames = 0;
+        if (*levelLoaded)
+            hiddenFrames = 5;
+        if (hiddenFrames)
+        {
+            --hiddenFrames;
+            *reinterpret_cast<uint8_t*>(regs.esi + 0x224) &= ~1; // nothing to present
+        }
+    });
+
     // Every new device or resolution started all of that again in the middle of a level: loading screen, pause and a
     // first picture with nothing but the sky.
     injector::MakeRET(GetProcAddress(engine, "?ResetPreCachePoint@FRenderInterface@@QAEXXZ"));

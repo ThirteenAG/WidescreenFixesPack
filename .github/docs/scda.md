@@ -27,7 +27,7 @@
 - **AI hearing** — Fix the [AI hearing issue](https://www.youtube.com/watch?v=uX_FcPvM64c).
 - **Loading videos** — A loading video ends as soon as the level is ready. Spoken briefings play on: press Enter, Space, Esc or A on the controller to end them, also while the level is still loading.
 - **Story movies** — The movie after the first mission and the credits can also be skipped with Enter, Space, or A and B on the controller.
-- **Faster loading** — Levels start without the long wait after the loading video.
+- **Faster loading** — Levels start without the long wait after the loading video, and no longer flash on screen before they begin.
 - **Quick saves** — Quick saves are no longer deleted after several loading screens, F8 loads quick saves made in another level, and Continue finds the newest save of the profile.
 - **Switching away from the game** — Alt-Tab, minimizing and resolution changes no longer end in a black screen or a crash, also with the minimap open and during saves and videos.
 - **Crash in the prison mission** — Fix a random crash while the first prison level loads.
