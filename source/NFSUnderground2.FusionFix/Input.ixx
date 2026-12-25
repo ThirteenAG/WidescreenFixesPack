@@ -144,6 +144,13 @@ namespace
         return kind;
     }
 
+    // The XInput slot of a pad, which Xidi puts into its instance GUID, or -1
+    int GetPadSlot(IDirectInputDevice8A* device)
+    {
+        DIDEVICEINSTANCEA info = { sizeof(DIDEVICEINSTANCEA) };
+        return GetPadKind(device) == PadKind::Xidi && SUCCEEDED(device->GetDeviceInfo(&info)) ? int(info.guidInstance.Data1 >> 16) - 1 : -1;
+    }
+
     bool IsGamepad(IDirectInputDevice8A* device)
     {
         return GetPadKind(device) != PadKind::None;
@@ -191,6 +198,7 @@ namespace
 {
     using SteadyClock = std::chrono::steady_clock;
     SteadyClock::time_point LastPadInput = {};
+    IDirectInputDevice8A* LastPad = nullptr;
     SteadyClock::time_point LastKeyboardMouseInput = {};
 
     bool LastInputWasPad()
@@ -231,6 +239,7 @@ namespace
         {
             before = now;
             LastPadInput = SteadyClock::now();
+            LastPad = GetJoystick(index);
         }
     }
 }
@@ -314,6 +323,24 @@ export namespace Input
     bool UsingGamepad()
     {
         return LastInputWasPad();
+    }
+
+    bool IsXidiPad(int joystick)
+    {
+        return GetPadKind(GetJoystick(joystick)) == PadKind::Xidi;
+    }
+
+    // The XInput slot of the pad used last, or -1
+    int PadSlot()
+    {
+        static IDirectInputDevice8A* pad = nullptr;
+        static int slot = -1;
+        if (pad != LastPad)
+        {
+            pad = LastPad;
+            slot = GetPadSlot(pad);
+        }
+        return slot;
     }
 }
 

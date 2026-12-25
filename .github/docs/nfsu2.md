@@ -59,6 +59,7 @@ Menu Text Language is on fusionfix.io and in FusionFixHub, on the Compatibility 
 - **FPS Limit** - uncapped, fixed value, or synced to monitor refresh rate (including 2×); applies at once
 - **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with analog triggers, controller button names in the controls menu, console-style button icons in front end prompts, and gamepad buttons for all front end actions (Xbox or PlayStation names, Xbox in Auto, PlayStation when chosen in the menu; Off keeps the original game's prompts and controls menu names); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out); in the joypad controls menu every action can also be bound to a stick pushed up or down or to a trigger, for example shifting with the right stick
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
+- **Vibration** - the controller vibrates as in the console versions: collisions, nitrous, drifting, wheel spin, rough ground, revving at the start and engine heat. The game's own Feedback option in the player settings turns it on or off
 - **Field of View** - multiplies the driving camera field of view from 0.5 to 2.0 (default 1.0) and applies while the game runs; native angle limits still apply
 <br clear="both">
 
