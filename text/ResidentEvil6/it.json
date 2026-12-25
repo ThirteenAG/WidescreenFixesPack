@@ -37,6 +37,8 @@
   "DisableObjectiveIndicator.description": "Nasconde l'indicatore 3D dell'obiettivo.",
   "InputChangeMessage": "Messaggio di cambio dispositivo",
   "InputChangeMessage.description": "Mostra il messaggio al centro dello schermo quando si passa tra controller e mouse e tastiera. Disattivato lo nasconde; le indicazioni dei tasti seguono comunque il dispositivo in uso.",
+  "MouseSmoothing": "Smoothing del mouse",
+  "MouseSmoothing.description": "La telecamera segue il mouse con un breve ritardo, come nel gioco originale. Disattivato, ruota subito con il mouse. I controller non sono interessati.",
   "LightSyncRGB": "Illuminazione RGB Logitech",
   "LightSyncRGB.description": "Mostra la salute di entrambi i giocatori sulle tastiere Logitech compatibili (Logitech G HUB).",
   "page.display": "Schermo",

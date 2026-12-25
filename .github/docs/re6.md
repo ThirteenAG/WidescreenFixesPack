@@ -41,6 +41,7 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 - **Responsive menus** — Menu pages and transitions open almost instantly: the fades between pages and the blink of a chosen row take a few frames, and menu sounds and music play as before.
 - **Controller icons** — Xbox (Auto), PlayStation or Nintendo button icons.
 - **Input change message** — Off (default) hides the message in the middle of the screen that the game shows when you switch between a controller and mouse and keyboard. The button prompts still change to the device you use.
+- **Mouse smoothing** — On (default) lets the camera follow the mouse with a short delay, as in the original game; off turns it at once with the mouse, also while aiming. The controller camera stays the same. Applies at once.
 - **Shadow resolution** — Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024, and the lamps' shadows grow with them. Needs a restart.
 - **Split screen layout** — Top and bottom (default) or side by side, which on a 32:9 screen gives each player a 16:9 view; the two views can be swapped.
 - **Low health / dying effects, objective marker** — Can be hidden.
@@ -51,7 +52,7 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 
 ## Settings and hub
 
-The fix creates `scripts/ResidentEvil6.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla keeps the original cutscene bars, the intro, the videos in the game's 16:9 frame and the game's shadow size; Recommended and Enhanced skip the intro, fit the story videos to the screen, use both cutscene borders and sharper shadows (2048 and 4096); Enhanced also makes the menus responsive. Vanilla shows the input change message; Recommended and Enhanced hide it. Window and controller settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
+The fix creates `scripts/ResidentEvil6.FusionFix.cfg` on first start; FusionFixHub and fusionfix.io can change it, also while the game runs. Vanilla keeps the original cutscene bars, the intro, the videos in the game's 16:9 frame and the game's shadow size; Recommended and Enhanced skip the intro, fit the story videos to the screen, use both cutscene borders and sharper shadows (2048 and 4096); Enhanced also makes the menus responsive. Vanilla shows the input change message; Recommended and Enhanced hide it. Window, controller and mouse smoothing settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
 
 ## Known limits
 

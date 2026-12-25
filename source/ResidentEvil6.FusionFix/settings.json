@@ -315,6 +315,21 @@
       }
     },
     {
+      "id": "MAIN.MouseSmoothing",
+      "type": "bool",
+      "default": 1,
+      "label": "@MouseSmoothing",
+      "description": "@MouseSmoothing.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 1,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.LightSyncRGB",
       "type": "bool",
       "default": 1,

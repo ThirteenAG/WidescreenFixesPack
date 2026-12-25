@@ -37,6 +37,8 @@
   "DisableObjectiveIndicator.description": "Blendet die 3D-Zielmarkierung aus.",
   "InputChangeMessage": "Meldung bei Gerätewechsel",
   "InputChangeMessage.description": "Zeigt die Meldung in der Bildschirmmitte, wenn zwischen Controller und Maus und Tastatur gewechselt wird. Aus blendet sie aus; die Tastenhinweise wechseln weiterhin zum verwendeten Gerät.",
+  "MouseSmoothing": "Mausglättung",
+  "MouseSmoothing.description": "Die Kamera folgt der Maus wie im Originalspiel mit kurzer Verzögerung. Aus dreht sie sofort mit der Maus. Controller sind nicht betroffen.",
   "LightSyncRGB": "Logitech-RGB-Beleuchtung",
   "LightSyncRGB.description": "Zeigt die Gesundheit beider Spieler auf unterstützten Logitech-Tastaturen (Logitech G HUB).",
   "page.display": "Anzeige",

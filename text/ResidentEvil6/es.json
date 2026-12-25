@@ -37,6 +37,8 @@
   "DisableObjectiveIndicator.description": "Oculta el marcador de objetivo en 3D.",
   "InputChangeMessage": "Mensaje de cambio de dispositivo",
   "InputChangeMessage.description": "Muestra el mensaje en el centro de la pantalla al cambiar entre mando y ratón y teclado. Desactivado lo oculta; los indicadores de botones siguen cambiando al dispositivo en uso.",
+  "MouseSmoothing": "Suavizado del ratón",
+  "MouseSmoothing.description": "La cámara sigue al ratón con un breve retraso, como en el juego original. Desactivado, gira al instante con el ratón. No afecta a los mandos.",
   "LightSyncRGB": "Iluminación RGB de Logitech",
   "LightSyncRGB.description": "Muestra la salud de ambos jugadores en los teclados Logitech compatibles (Logitech G HUB).",
   "page.display": "Pantalla",
