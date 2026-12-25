@@ -24,6 +24,11 @@ import DeveloperOverlay;
 // When the cursor leaves the window the game puts it to the middle, and with raw reports the camera took that position for
 // a movement: it jumped by half the window. The message is left out while the mouse turns the camera.
 //
+// The game shows and hides the cursor from its main thread. Windows counts that for each thread and goes by the thread of
+// the window, so the cursor only changes with the next cursor message. Windows sends one even if the mouse doesn't move,
+// but while the mouse turns the camera those are switched off or left out: the cursor stayed on the screen after a menu
+// until the mouse was moved. The window's thread now changes the cursor too, right after the game asked for it.
+//
 // The camera on foot also limits the mouse: movement beyond a small amount is held back and let through over the next
 // frames, and what doesn't fit is lost. The limit is raised beyond any movement of a hand.
 
@@ -251,6 +256,30 @@ namespace RawMouse
         return shHandleMessage.unsafe_call<int64_t>(window, message, wParam, lParam);
     }
 
+    GameRef<bool> bHideCursor;
+    std::atomic<bool> bCursorChanged = false;
+
+    // Exactly shown or hidden: the game counts once more with each message while the cursor is over another window
+    void ApplyCursor()
+    {
+        const int wanted = bHideCursor ? -1 : 0;
+        int count = ShowCursor(wanted == 0);
+        while (count > wanted)
+            count = ShowCursor(FALSE);
+        while (count < wanted)
+            count = ShowCursor(TRUE);
+    }
+
+    SafetyHookInline shUpdateCursor{};
+    void UpdateCursor(HWND window)
+    {
+        shUpdateCursor.unsafe_call<void>(window);
+        if (GetWindowThreadProcessId(window, nullptr) == GetCurrentThreadId())
+            ApplyCursor();
+        else
+            bCursorChanged = true;
+    }
+
     void SetReportsOnly(bool enable)
     {
         UINT count = 0;
@@ -330,6 +359,8 @@ namespace RawMouse
 
     void PassFrame()
     {
+        if (bCursorChanged.exchange(false))
+            ApplyCursor();
         if (bReportsOnly || !buttonChanges.empty())
             PassButtons();
         PassMove();
@@ -405,6 +436,10 @@ public:
             ProtectedGameRef<SetCursorPosFn> setCursorPos{ Engine::Operand<SetCursorPosFn>(placeCursor.get_first(2)) };
             PlaceCursor = setCursorPos;
             setCursorPos = PlaceGameCursor;
+
+            auto updateCursor = hook::pattern("48 89 5C 24 08 57 48 83 EC 40 48 8B F9 48 8D 4C 24 20 C7 44 24 20");
+            bHideCursor.SetAddress(Engine::Operand<bool>(updateCursor.get_first(0xE9), 1));
+            shUpdateCursor = safetyhook::create_inline(updateCursor.get_first(), UpdateCursor);
 
             WFP::onGameProcessEvent() += []() { PassFrame(); };
 
