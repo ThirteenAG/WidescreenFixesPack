@@ -57,7 +57,8 @@ public:
     {
         WFP::onInitEvent() += []()
         {
-            shadingRateHook = safetyhook::create_inline(hook::pattern("80 3D ? ? ? ? 00 74 6D 4C 8B 89 D0 01 00 00 49 83 79 48 00 74 5F 45 0F B6 C0").get_first(), SetShadingRate);
+            // Found by the end of the function: other plugins patch its start.
+            shadingRateHook = safetyhook::create_inline(hook::pattern("0F B6 D2 41 89 00 89 91 34 3B 00 00 49 8B 49 48 48 8B 01 48 FF A0 68 02 00 00").get_first(-0x5C), SetShadingRate);
             // DE's auxiliary views repeatedly alternate the requested height.
             // UE's grow-to-fit policy retains the largest allocation instead
             // of destroying and recreating the scene targets on every switch.
