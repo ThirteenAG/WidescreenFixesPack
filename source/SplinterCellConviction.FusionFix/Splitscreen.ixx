@@ -106,6 +106,7 @@ namespace Splitscreen
     // Pads are found with DirectInput (UWindowsViewport joystick init, sub_8F3E00), each one read with XInput or DirectInput,
     // only XInput is remapped: XInput for every pad
     uint32_t* padXInput = nullptr;  // dword_1431E34[2]
+    uint32_t* padType = nullptr;
 
     // the player whose HUD (FlashHud) is being updated in split screen, -1 outside of it
     int32_t hudPlayer = -1;
@@ -396,13 +397,18 @@ namespace Splitscreen
         }
         if (localSplitscreenPlaying && player && (viewport == firstViewport || viewport == secondViewport))
         {
-            padXInput[0] = padXInput[1] = 1;
             auto vtable = *reinterpret_cast<uintptr_t**>(player);
             int32_t index = viewport == firstViewport ? 0 : 1;
             if (std::exchange(index == 0 ? viewportPlayer1 : viewportPlayer2, viewport) != viewport)
                 controllerPlayers.clear();
             if (reinterpret_cast<int32_t(__thiscall*)(uintptr_t)>(vtable[0xA4 / 4])(player) != index)
                 reinterpret_cast<void(__thiscall*)(uintptr_t, int32_t)>(vtable[0xA8 / 4])(player, index);
+
+            // The button table still uses the DirectInput device type even for XInput events.
+            const auto type = std::exchange(padType[index], 5u);
+            const auto result = shReadInput.fastcall<int>(viewport, edx, a2, player, delta);
+            padType[index] = type;
+            return result;
         }
         return shReadInput.fastcall<int>(viewport, edx, a2, player, delta);
     }
@@ -424,11 +430,23 @@ namespace Splitscreen
 
         pattern = hook::pattern("89 BE ? ? ? ? 89 3D ? ? ? ? EB 06 89 9E ? ? ? ? 83 C6 04 83 FE 08 0F 8C ? ? ? ? 5F 5E 5B C9 C3");
         padXInput = *pattern.get_first<uint32_t*>(2) - 2; // dword_1431E3C - 8
+        // The viewport checks the DirectInput device at the player's index before reading XInput.
+        // Enumeration order, device count and focus can all differ from the selected XInput slots.
+        if (localSplitscreen)
+        {
+            padType = padXInput - 9;
+            static const auto readState = reinterpret_cast<uintptr_t>(hook::get_pattern("33 C0 8D 7D 84 AB AB AB AB 8D 45 84 50 FF 75 A8 E8"));
+            static auto readSlot = safetyhook::create_mid(hook::get_pattern("39 9A ? ? ? ? 89 55 B8 0F 84 ? ? ? ? 8B CE E8", 9), [](SafetyHookContext& regs)
+            {
+                if (localSplitscreenPlaying)
+                    regs.eip = readState;
+            });
+            return;
+        }
+
         padsFound.SetAddress(*pattern.get_first<uint32_t*>(8));
         static auto PadsFoundHook = safetyhook::create_mid(pattern.get_first(32), [](SafetyHookContext& regs)
         {
-            if (!bEnableSplitscreen)
-                return;
             // an instance without a pad doesn't find any
             if ((bInstance1 ? padInstance1 : padInstance2) <= 0)
                 padsFound = 0;
@@ -441,9 +459,7 @@ namespace Splitscreen
         canReadPadReturn = reinterpret_cast<uintptr_t>(pattern.get_first(37));
         static auto CanReadPadHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
         {
-            if (!bEnableSplitscreen && !localSplitscreenPlaying)
-                return;
-            // without focus and for both viewports
+            // Both instances read their pad without focus.
             regs.eax = padsFound != 0;
             regs.eip = canReadPadReturn;
         });
