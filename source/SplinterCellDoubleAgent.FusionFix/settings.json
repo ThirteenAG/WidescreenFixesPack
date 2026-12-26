@@ -113,6 +113,30 @@
       ]
     },
     {
+      "id": "GRAPHICS.AntiAliasing",
+      "type": "choice",
+      "default": 1,
+      "label": "@GRAPHICS.AntiAliasing",
+      "description": "@GRAPHICS.AntiAliasing.description",
+      "page": "graphics",
+      "apply": "restart",
+      "choices": [
+        {
+          "value": 0,
+          "label": "@GRAPHICS.AntiAliasing.0"
+        },
+        {
+          "value": 1,
+          "label": "SMAA"
+        }
+      ],
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.AnisotropicFiltering",
       "type": "choice",
       "default": 16,
@@ -160,6 +184,20 @@
         "vanilla": false,
         "recommended": true,
         "enhanced": true
+      }
+    },
+    {
+      "id": "GRAPHICS.SoftNightVision",
+      "type": "bool",
+      "default": false,
+      "label": "@GRAPHICS.SoftNightVision",
+      "description": "@GRAPHICS.SoftNightVision.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": false,
+        "recommended": false,
+        "enhanced": false
       }
     },
     {

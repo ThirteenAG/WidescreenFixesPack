@@ -60,6 +60,16 @@ float4 ConsoleGammaPS(in float2 uv : TEXCOORD0) : COLOR0
 }
 
 // -------------------------------------------------------------
+// A gamma table as the graphics card applies it in fullscreen: gamma, scale, offset
+float3 GammaRamp;
+
+float4 GammaRampPS(in float2 uv : TEXCOORD0) : COLOR0
+{
+    float3 color = tex2D(InputTex, uv).rgb;
+    return float4(saturate(pow(abs(color), GammaRamp.x) * GammaRamp.y + GammaRamp.z), 1.0);
+}
+
+// -------------------------------------------------------------
 // 9-tap Gaussian blur
 static const float offsets[9] = { -4, -3, -2, -1, 0, 1, 2, 3, 4 };
 static const float weights[9] =
@@ -111,6 +121,22 @@ technique ConsoleGamma
     {
         VertexShader = compile vs_3_0 FullscreenVS();
         PixelShader = compile ps_3_0 ConsoleGammaPS();
+        ZEnable = 0;
+        ZWriteEnable = false;
+        AlphaBlendEnable = false;
+        AlphaTestEnable = false;
+        StencilEnable = false;
+        CullMode = None;
+        ScissorTestEnable = False;
+    }
+}
+
+technique GammaRampTable
+{
+    pass P0
+    {
+        VertexShader = compile vs_3_0 FullscreenVS();
+        PixelShader = compile ps_3_0 GammaRampPS();
         ZEnable = 0;
         ZWriteEnable = false;
         AlphaBlendEnable = false;

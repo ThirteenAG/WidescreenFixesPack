@@ -15,6 +15,7 @@ import DeviceCreation;
 import DeviceLoss;
 import VisionTransition;
 import ViewBlur;
+import WidescreenHUD;
 
 injector::hook_back<void* (__fastcall*)(float*, void*, uintptr_t, float, float, float, float, float, float, float, float)> hbsub_10077470;
 // Loading videos with caption strips: the video is fitted between a strip above and below it. On screens wider than
@@ -194,6 +195,110 @@ void* __fastcall sub_100B9860(void* _this, void* edx, int a2, int a3, int a4, in
     return shsub_100B9860.unsafe_fastcall<void*>(_this, edx, a2, a3, a4, a5, a6);
 }
 
+// The vision modes use the glow buffers too, but their glow is made for the original sizes: larger buffers make it
+// brighter and narrower. While a vision mode is drawn, every buffer is swapped for one of the original size.
+namespace VisionGlow
+{
+    constexpr size_t RendererDevice = 0x304;
+    constexpr size_t DeviceGlowBuffers = 0x5A6C;
+    constexpr size_t DeviceGlowSurfaces = 0x5A90;
+    constexpr size_t GlowBufferCount = 5;
+
+    // {A3F1D7B4-0C62-4E8B-B1B5-6D2E7F90C813}
+    constexpr GUID OriginalSize = { 0xA3F1D7B4, 0x0C62, 0x4E8B, { 0xB1, 0xB5, 0x6D, 0x2E, 0x7F, 0x90, 0xC8, 0x13 } };
+
+    struct GlowBuffer
+    {
+        void* vtable;
+        IDirect3DTexture9* texture;
+        IDirect3DSurface9* surface;
+    };
+
+    // The small texture belongs to the large one and is released with it
+    IDirect3DTexture9* GetOriginalSize(IDirect3DTexture9* texture)
+    {
+        IDirect3DTexture9* original = nullptr;
+        DWORD size = sizeof(original);
+        if (SUCCEEDED(texture->GetPrivateData(OriginalSize, &original, &size)))
+            return original;
+
+        D3DSURFACE_DESC desc{};
+        texture->GetLevelDesc(0, &desc);
+        IDirect3DDevice9* device = nullptr;
+        texture->GetDevice(&device);
+        device->CreateTexture(desc.Width / nGlowResolutionMultiplier, desc.Height / nGlowResolutionMultiplier, 1, D3DUSAGE_RENDERTARGET, desc.Format, D3DPOOL_DEFAULT, &original, nullptr);
+        device->Release();
+        texture->SetPrivateData(OriginalSize, original, sizeof(IUnknown*), D3DSPD_IUNKNOWN);
+        return original;
+    }
+
+    class OriginalSizes
+    {
+        GlowBuffer** buffers = nullptr;
+        IDirect3DSurface9** surfaces = nullptr;
+        std::array<GlowBuffer, GlowBufferCount> large{};
+        int multiplier = 0;
+
+    public:
+        explicit OriginalSizes(uint8_t* renderer)
+            : multiplier{ nGlowResolutionMultiplier }
+        {
+            const auto device = *reinterpret_cast<uint8_t**>(renderer + RendererDevice);
+            buffers = reinterpret_cast<GlowBuffer**>(device + DeviceGlowBuffers);
+            surfaces = reinterpret_cast<IDirect3DSurface9**>(device + DeviceGlowSurfaces);
+
+            for (size_t i = 0; i < GlowBufferCount; ++i)
+            {
+                large[i] = *buffers[i];
+                buffers[i]->texture = GetOriginalSize(large[i].texture);
+                buffers[i]->texture->GetSurfaceLevel(0, &buffers[i]->surface);
+                surfaces[i] = buffers[i]->surface;
+            }
+
+            nGlowResolutionMultiplier = 1;
+        }
+
+        ~OriginalSizes()
+        {
+            nGlowResolutionMultiplier = multiplier;
+
+            for (size_t i = 0; i < GlowBufferCount; ++i)
+            {
+                buffers[i]->surface->Release();
+                buffers[i]->texture->Release();
+                *buffers[i] = large[i];
+                surfaces[i] = large[i].surface;
+            }
+        }
+    };
+
+    template<size_t Mode, typename... Args>
+    struct Effect
+    {
+        static inline SafetyHookInline hook{};
+
+        static void __fastcall Draw(uint8_t* renderer, void* edx, Args... args)
+        {
+            const OriginalSizes originalSizes{ renderer };
+            hook.unsafe_fastcall(renderer, edx, args...);
+        }
+
+        static void Init(std::string_view bytes)
+        {
+            auto pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), bytes);
+            hook = safetyhook::create_inline(pattern.get_first(), Draw);
+        }
+    };
+
+    void Init()
+    {
+        Effect<0, int, int, int>::Init("6A FF 68 ? ? ? ? 64 A1 ? ? ? ? 50 64 89 25 ? ? ? ? 81 EC 28 01 00 00 56");
+        Effect<1, int, int, int>::Init("6A FF 68 ? ? ? ? 64 A1 ? ? ? ? 50 64 89 25 ? ? ? ? 81 EC 7C 01 00 00 F6");
+        Effect<2, int>::Init("81 EC 54 01 00 00 53 55 56 8B F1 8B 86");
+        Effect<3, int>::Init("81 EC CC 02 00 00 56 8B F1 8B 86 04 03 00 00");
+    }
+}
+
 bool __fastcall HasMultisampledHDR(uint8_t* renderInterface)
 {
     const uint8_t* device = *reinterpret_cast<uint8_t**>(renderInterface + 0x304);
@@ -360,6 +465,9 @@ export void InitD3DDrv()
             *(int*)(regs.esp + 0x0C) *= nGlowResolutionMultiplier;
             *(int*)(regs.esp + 0x08) *= nGlowResolutionMultiplier;
         });
+
+        if (nGlowResolutionMultiplier > 1)
+            VisionGlow::Init();
     }
 
     //Minimap aka FilmStrip
@@ -441,21 +549,7 @@ export void InitD3DDrv()
                 FixSettings().Set("MAIN.ResY", std::to_string(desktop ? 0 : height));
             }
 
-            Screen.fWidescreenHudOffset = -CalculateWidescreenOffset(Screen.fWidth, Screen.fHeight, 800.0f, 600.0f);
-            Screen.FilmstripOffset = static_cast<int32_t>((((Screen.fWidth / 2.0f) - ((Screen.fHeight * (Screen.fAspectRatio)) / 2.0f)) * 2.0f) + ((float)Screen.FilmstripScaleX / 5.25f));
-
-            if (Screen.fHudAspectRatioConstraint.has_value())
-            {
-                float value = Screen.fHudAspectRatioConstraint.value();
-                if (value < 0.0f || value > (32.0f / 9.0f))
-                    Screen.fWidescreenHudOffset = value;
-                else
-                {
-                    value = ClampHudAspectRatio(value, Screen.fAspectRatio);
-                    Screen.fWidescreenHudOffset = -CalculateWidescreenOffset(Screen.fHeight * value, Screen.fHeight, 800.0f, 600.0f);
-                    Screen.FilmstripOffset = static_cast<int32_t>((((Screen.fWidth / 2.0f) - ((Screen.fHeight * ((Screen.fHeight * value) / Screen.fHeight)) / 2.0f)) * 2.0f) + ((float)Screen.FilmstripScaleX / 5.25f));
-                }
-            }
+            RefreshHudConstraint();
 
             if (PresentParams->Windowed && window)
                 PlaceGameWindow(window, width, height);

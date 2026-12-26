@@ -53,6 +53,7 @@ private:
     static inline IDirect3DTexture9* pAreaTex = nullptr;
     static inline IDirect3DTexture9* pSearchTex = nullptr;
     static constexpr DWORD SMAA_SAMPLERS = 3; // the most one of its passes uses
+    static constexpr UINT SMAA_VERTEX_CONSTANTS = 4; // the most one of its passes uses
 
     // Blur
     static inline IDirect3DTexture9* pBlurIntermediateTex = nullptr;
@@ -426,6 +427,63 @@ private:
         return *ppBB;
     }
 
+    static void RenderFullscreen(IDirect3DDevice9* dev, D3DXHANDLE technique)
+    {
+        IDirect3DSurface9* currentRT = nullptr;
+        if (FAILED(dev->GetRenderTarget(0, &currentRT)) || !currentRT) return;
+
+        if (!UpdateSceneTex(dev, currentRT))
+        {
+            currentRT->Release();
+            return;
+        }
+
+        IDirect3DSurface9* pBB = nullptr;
+        IDirect3DSurface9* pOutput = GetOutputSurface(dev, currentRT, &pBB);
+        if (!pOutput)
+        {
+            SafeRelease(pBB);
+            currentRT->Release();
+            return;
+        }
+
+        IDirect3DVertexBuffer9* oldVB = nullptr;
+        IDirect3DVertexDeclaration9* oldDecl = nullptr;
+        UINT oldOffset = 0, oldStride = 0;
+        DWORD oldFVF = 0;
+
+        SaveVertexState(dev, oldVB, oldDecl, oldOffset, oldStride, oldFVF);
+        dev->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
+
+        if (pOutput != currentRT)
+            dev->SetRenderTarget(0, pOutput);
+
+        pEffect->SetTexture(hInputTex2D, pSceneTex);
+        pEffect->SetTechnique(technique);
+        pEffect->CommitChanges();
+
+        UINT passes = 0;
+        if (SUCCEEDED(pEffect->Begin(&passes, 0)))
+        {
+            if (SUCCEEDED(pEffect->BeginPass(0)))
+            {
+                DrawScreenQuad(dev);
+                pEffect->EndPass();
+            }
+            pEffect->End();
+        }
+
+        if (pOutput != currentRT)
+            dev->SetRenderTarget(0, currentRT);
+
+        RestoreVertexState(dev, oldVB, oldDecl, oldOffset, oldStride, oldFVF);
+
+        SafeRelease(oldVB);
+        SafeRelease(oldDecl);
+        SafeRelease(pBB);
+        currentRT->Release();
+    }
+
 public:
     static void RenderSMAA(IDirect3DDevice9* dev)
     {
@@ -464,6 +522,10 @@ public:
         DWORD oldSRGBWrite = FALSE, oldSRGBTexture[SMAA_SAMPLERS]{};
         SaveSRGBState(dev, oldSRGBWrite, oldSRGBTexture);
 
+        // The effect doesn't put all of its vertex shader constants back
+        float oldConstants[SMAA_VERTEX_CONSTANTS][4]{};
+        const bool bConstantsSaved = SUCCEEDED(dev->GetVertexShaderConstantF(0, oldConstants[0], SMAA_VERTEX_CONSTANTS));
+
         float metrics[] = { 1.0f / (float)backBufferInfo.width, 1.0f / (float)backBufferInfo.height, (float)backBufferInfo.width, (float)backBufferInfo.height };
         pEffect->SetFloatArray(hSMAARTMetrics, metrics, 4);
 
@@ -486,6 +548,9 @@ public:
 
         RestoreSRGBState(dev, oldSRGBWrite, oldSRGBTexture);
 
+        if (bConstantsSaved)
+            dev->SetVertexShaderConstantF(0, oldConstants[0], SMAA_VERTEX_CONSTANTS);
+
         if (pOutput != currentRT)
             dev->SetRenderTarget(0, currentRT);
 
@@ -505,36 +570,6 @@ public:
         if (!InitShaderAndStaticResources(dev)) return;
         if (!CreateTextures(dev)) return;
 
-        IDirect3DSurface9* currentRT = nullptr;
-        if (FAILED(dev->GetRenderTarget(0, &currentRT)) || !currentRT) return;
-
-        if (!UpdateSceneTex(dev, currentRT))
-        {
-            currentRT->Release();
-            return;
-        }
-
-        IDirect3DSurface9* pBB = nullptr;
-        IDirect3DSurface9* pOutput = GetOutputSurface(dev, currentRT, &pBB);
-        if (!pOutput)
-        {
-            SafeRelease(pBB);
-            currentRT->Release();
-            return;
-        }
-
-        IDirect3DVertexBuffer9* oldVB = nullptr;
-        IDirect3DVertexDeclaration9* oldDecl = nullptr;
-        UINT oldOffset = 0, oldStride = 0;
-        DWORD oldFVF = 0;
-
-        SaveVertexState(dev, oldVB, oldDecl, oldOffset, oldStride, oldFVF);
-        dev->SetFVF(D3DFVF_XYZRHW | D3DFVF_TEX1);
-
-        if (pOutput != currentRT)
-            dev->SetRenderTarget(0, pOutput);
-
-        pEffect->SetTexture(hInputTex2D, pSceneTex);
         D3DXHANDLE hTech = hGammaTechnique;
         if (szTechniqueOverride)
         {
@@ -542,29 +577,20 @@ public:
             if (hCustom)
                 hTech = hCustom;
         }
-        pEffect->SetTechnique(hTech);
-        pEffect->CommitChanges();
+        RenderFullscreen(dev, hTech);
+    }
 
-        UINT passes = 0;
-        if (SUCCEEDED(pEffect->Begin(&passes, 0)))
-        {
-            if (SUCCEEDED(pEffect->BeginPass(0)))
-            {
-                DrawScreenQuad(dev);
-                pEffect->EndPass();
-            }
-            pEffect->End();
-        }
+    // The table IDirect3DDevice9::SetGammaRamp would set, which Direct3D 9 ignores in a window:
+    // pow(color, exponent) * scale + offset
+    static void RenderGammaRamp(IDirect3DDevice9* dev, float exponent, float scale, float offset)
+    {
+        if (!dev) return;
+        if (!InitShaderAndStaticResources(dev)) return;
+        if (!CreateTextures(dev)) return;
 
-        if (pOutput != currentRT)
-            dev->SetRenderTarget(0, currentRT);
-
-        RestoreVertexState(dev, oldVB, oldDecl, oldOffset, oldStride, oldFVF);
-
-        SafeRelease(oldVB);
-        SafeRelease(oldDecl);
-        SafeRelease(pBB);
-        currentRT->Release();
+        const float ramp[] = { exponent, scale, offset };
+        pEffect->SetFloatArray("GammaRamp", ramp, 3);
+        RenderFullscreen(dev, "GammaRampTable");
     }
 
     static void RenderBlur(IDirect3DDevice9* dev)

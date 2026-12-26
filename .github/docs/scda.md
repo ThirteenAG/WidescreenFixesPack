@@ -42,6 +42,7 @@
 - **Glow, bloom and reflections** — Increase the resolution of glow, bloom and reflection effects.
 - **Blur** — The picture behind lock picking, keypads and other close-ups is blurred as strongly as on Xbox 360, or stays sharp.
 - **Console gamma** — The darker, higher-contrast picture of the Xbox 360 version. On by default.
+- **Brightness in a window** — The brightness setting and the gamma of each level also work in a window, so the picture is the same as in fullscreen.
 - **Vision mode transitions** — Switching night, thermal and electronic vision wipes across the screen as on Xbox 360.
 - **Separate scope vision** — The SC20K scope has its own vision mode as on Xbox 360: switch it while aiming and the picture around the scope keeps its mode.
 - **Anisotropic filtering** — Keep textures sharp at steep viewing angles, up to 16x.
@@ -58,7 +59,10 @@
 - **Goggles** — Keep the original lights, which change with your visibility, or pick one of the Splinter Cell Blacklist suit light colors: Classic Green, Topaz, Voron Red, Navy, Pink, Violet, White, Gold, Amber or Ghost Blue.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Suit indicators** — Use Blacklist-style indicators that respond to the player's visibility.
-- **Console lighting** — Lights are as bright as on Xbox 360, twice the strength of the PC version, and levels lose the blue tint the PC version puts over them. Each area has the tones, glow and fog of the Xbox 360 version, clouds, glass, smoke and the view under water included: New York is no longer nearly black, and Kinshasa is not washed out. Together with **Console gamma**, this gives the Xbox 360 picture.
+- **Console lighting** — Lights are as bright as on Xbox 360, twice the strength of the PC version, and levels lose the blue tint the PC version puts over them. Each area has the tones, glow and fog of the Xbox 360 version, clouds, glass, smoke and the view under water included: New York is no longer nearly black, and Kinshasa is not washed out. Together with **Console gamma**, this gives the Xbox 360 picture. Night vision has the brightness and tones of the Xbox 360 version, without the grey haze.
+- **Antialiasing (SMAA)** — Smooths jagged edges on railings, cables and characters. Text and the HUD stay sharp. Has no effect while the game's own antialiasing is on.
+- **Night vision softness** — Optionally gives night vision the soft, blurred picture of the Xbox 360 version. Works together with **Console lighting**.
+- **Thermal vision grain** — The grain has the size and strength it has on Xbox 360, instead of almost disappearing at high resolutions.
 
 ---
 
