@@ -27,6 +27,7 @@ import VisionTransition;
 import ScopeVision;
 import ConsoleLighting;
 import ZonePicture;
+import SceneTones;
 import NativeMenu;
 import Updates;
 
@@ -144,8 +145,8 @@ CEXP void InitializeASI()
         asi_settings::LiveLink::Start();
         CallbackHandler::RegisterCallbackAtGetSystemTimeAsFileTime(Init, hook::pattern("74 ? 68 ? ? ? ? 53 FF D7"));
         CallbackHandler::RegisterCallback(L"Window.dll", InitWindow);
-        CallbackHandler::RegisterCallback(L"Engine.dll", [] { InitEngineConfigReads(); InitEngine(); InitSaves(); InitLoading(); InitVisionTransition(); InitScopeVision(); InitConsoleLights(); InitZonePicture(); });
-        CallbackHandler::RegisterCallback(L"D3DDrv.dll", [] { InitD3DDrv(); InitLoadingMovies(); InitConsoleColors(); InitZonePictureTechnique(); });
+        CallbackHandler::RegisterCallback(L"Engine.dll", [] { InitEngineConfigReads(); InitEngine(); InitSaves(); InitLoading(); InitVisionTransition(); InitScopeVision(); InitConsoleLights(); InitZonePicture(); InitSceneTones(); });
+        CallbackHandler::RegisterCallback(L"D3DDrv.dll", [] { InitD3DDrv(); InitLoadingMovies(); InitConsoleColors(); InitZonePictureTechnique(); InitSceneMetering(); InitUnderwaterGlow(); });
         CallbackHandler::RegisterCallback(L"DareAudio.dll", InitAudio);
         CallbackHandler::RegisterCallback(L"gear_RD.dll", InitGear);
         CallbackHandler::RegisterCallback(L"EchelonMenus.dll", [] { InitEchelonMenus(); DAMenu::Init(); NativeWindowsMenuHelp = DAMenu::WindowsHelp; NativeWindowsMenuWheel = DAMenu::WindowsWheel; });

@@ -58,7 +58,7 @@
 - **Goggles** — Keep the original lights, which change with your visibility, or pick one of the Splinter Cell Blacklist suit light colors: Classic Green, Topaz, Voron Red, Navy, Pink, Violet, White, Gold, Amber or Ghost Blue.
 - **RGB lighting** — Support [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Suit indicators** — Use Blacklist-style indicators that respond to the player's visibility.
-- **Console lighting** — Lights are as bright as on Xbox 360, twice the strength of the PC version, and levels lose the blue tint the PC version puts over them. Each area has the tones, glow and fog of the Xbox 360 version: New York is no longer nearly black, and Kinshasa is not washed out. Together with **Console gamma**, this gives the Xbox 360 picture.
+- **Console lighting** — Lights are as bright as on Xbox 360, twice the strength of the PC version, and levels lose the blue tint the PC version puts over them. Each area has the tones, glow and fog of the Xbox 360 version, clouds, glass, smoke and the view under water included: New York is no longer nearly black, and Kinshasa is not washed out. Together with **Console gamma**, this gives the Xbox 360 picture.
 
 ---
 
