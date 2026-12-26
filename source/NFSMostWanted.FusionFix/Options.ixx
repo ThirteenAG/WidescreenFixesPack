@@ -1980,13 +1980,14 @@ public:
                 static auto showDialog = reinterpret_cast<decltype(ShowDialog)>(injector::GetBranchDestination(dialog.get_first(0xD)).as_int());
                 static void** feng = *lookup.get_first<void**>(0xA);
                 static auto findPackage = reinterpret_cast<decltype(FindPackage)>(injector::GetBranchDestination(lookup.get_first(0xF)).as_int());
+                Input::AtMainMenu = []()
+                {
+                    auto package = [](const char* name) { return *feng && findPackage(*feng, nullptr, name) != nullptr; };
+                    return IsFrontEnd() && !MoviePlayerInstance.get() && package(NFSMWUpdateNotice::MainMenu) &&
+                        !package("Dialog.fng") && !package("MainMenu_Sub.fng");
+                };
                 if (NFSMWUpdateNotice::Install(FixSettings(),
-                    []()
-                    {
-                        auto package = [](const char* name) { return *feng && findPackage(*feng, nullptr, name) != nullptr; };
-                        return IsFrontEnd() && !MoviePlayerInstance.get() && package(NFSMWUpdateNotice::MainMenu) &&
-                            !package("Dialog.fng") && !package("MainMenu_Sub.fng");
-                    },
+                    Input::AtMainMenu,
                     [](const std::string& text)
                     {
                         // The dialog formats the text of the hash with the arguments and keeps a copy

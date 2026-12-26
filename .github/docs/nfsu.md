@@ -125,7 +125,7 @@ Menu Text Language (the language of the Plugins menu) is on fusionfix.io and in 
 | X | Look back | Performance |
 | Y | Change camera | Default / stock |
 | RB / LB | Shift up / down | Next / previous |
-| View | Reset car | Customize |
+| View | Reset car | Quit at the profile and main menus, customize elsewhere |
 | Menu | Pause | Select |
 | LS / RS | Toggle HUD / - | Tutorial / Delete |
 | LS + RS | | Quit |

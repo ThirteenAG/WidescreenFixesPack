@@ -187,6 +187,8 @@ namespace
 
 export namespace Input
 {
+    bool (*AtMainMenu)() = nullptr;
+
     // The icon style setting changed
     void RefreshIconStyle()
     {
@@ -536,22 +538,15 @@ namespace
     void** FEngInstance = nullptr;
     uint32_t QuitMessage = 0;
 
-    struct PadState
-    {
-        bool quitCombo = false;
-    } Pad;
+    std::atomic<bool> QuitRequested = false;
 
     SafetyHookInline shPollActions = {};
     void __fastcall PollActions(uintptr_t poll, void* edx)
     {
         shPollActions.unsafe_fastcall(poll, edx);
 
-        // LS + RS quits the game from the main menu, like Q
-        if (Pad.quitCombo && IsFrontEnd() && QueueMessage && FEngInstance && *FEngInstance)
-        {
-            Pad.quitCombo = false;
+        if (QuitRequested.exchange(false) && Input::AtMainMenu())
             reinterpret_cast<void(__thiscall*)(void*, uint32_t, const char*, uint32_t)>(QueueMessage)(*FEngInstance, QuitMessage, nullptr, 0xFF);
-        }
     }
 }
 
@@ -654,11 +649,12 @@ public:
                     LastPad = device;
                 }
 
-                static bool bWasCombo = false;
-                bool combo = (state->rgbButtons[PadLS] & 0x80) && (state->rgbButtons[PadRS] & 0x80);
-                if (combo && !bWasCombo)
-                    Pad.quitCombo = true;
-                bWasCombo = combo;
+                static std::map<IDirectInputDevice8A*, bool> quitHeld;
+                bool pressed = (state->rgbButtons[PadBack] & 0x80) ||
+                    ((state->rgbButtons[PadLS] & 0x80) && (state->rgbButtons[PadRS] & 0x80));
+                if (pressed && !quitHeld[device])
+                    QuitRequested = true;
+                quitHeld[device] = pressed;
             });
 
             // Mouse: deltas at ebp-0x14

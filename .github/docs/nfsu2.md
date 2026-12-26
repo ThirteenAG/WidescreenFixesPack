@@ -140,7 +140,7 @@ The driving FOV multiplier keeps the original field of view at 1.0 and adjusts t
 | X | Engage (events, shops) | Customize, delete, GPS |
 | Y | Change camera | Reset to default |
 | RB / LB | Shift up / down | Next / previous |
-| View | World map | Help |
+| View | World map | Quit at the main menu, help elsewhere |
 | Menu | Pause | |
 | LS / RS | Look back / Reset car | |
 | LS + RS | | Quit |

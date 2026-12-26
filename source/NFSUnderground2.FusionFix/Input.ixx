@@ -247,6 +247,8 @@ namespace
 // Right stick and mouse, used by the camera
 export namespace Input
 {
+    bool (*AtMainMenu)() = nullptr;
+
     // The stick dead zones changed in the options menu
     void ApplyStickDeadzone()
     {
@@ -395,7 +397,7 @@ namespace
 // draws them again.
 namespace
 {
-    constexpr int PromptQuit = -1; // both stick clicks
+    constexpr uint32_t PromptQuit = 0x1C101778;
 
     struct Prompt
     {
@@ -405,7 +407,7 @@ namespace
 
     constexpr Prompt Prompts[] =
     {
-        { 0x1C101778, PromptQuit }, // Quit Game
+        { PromptQuit, PadBack }, // Quit Game
         { 0x9F1B2C7A, PadA },       // Continue
         { 0xDE02CF84, PadA },
         { 0x1335F0, PadB },         // Back
@@ -485,12 +487,12 @@ namespace
         if (!prompt)
             return nullptr;
 
-        // Both stick clicks don't work while a dialog is shown, such as the quit dialog with its own "Quit Game"
-        if (prompt->button == PromptQuit && CurrentDialog != 0)
+        // The quit dialog uses the same text as the menu hotkey.
+        if (prompt->hash == PromptQuit && CurrentDialog != 0)
             return nullptr;
 
         const auto& icons = CurrentIconStyle == IconStyle::PlayStation ? PlayStationIcons : XboxIcons;
-        const char* icon = prompt->button == PromptQuit ? "BUTTON_QUIT" : icons[prompt->button];
+        const char* icon = icons[prompt->button];
 
         static std::wstring result;
         result = L"$";
@@ -793,15 +795,13 @@ namespace
     }
 }
 
-// Both stick clicks do what the Q key does. The PC front end reads its Q hotkey from typed characters, not
-// from the input actions, so the click is handed to the game's hotkey handler as the character 'q', on
-// the game's thread like a typed key.
+// Send Q to the character hotkey handler on the game thread.
 namespace
 {
     void* MenuHotkeys = nullptr;
     void* HandleMenuHotkey = nullptr;   // thiscall (character)
     std::atomic<bool> bQuitRequested = false;
-    bool bQuitComboHeld[MaxJoysticks] = {};
+    bool bQuitHeld[MaxJoysticks] = {};
 
     void ProcessQuitRequest()
     {
@@ -1151,10 +1151,16 @@ namespace
         if (IsFrontEnd())
             Channel::At<uint8_t>(channel, Channel::PedalsByte) = AxisToByte(state->lY);
 
+        bool back = (state->rgbButtons[PadBack] & 0x80) != 0;
         bool quitCombo = (state->rgbButtons[PadLS] & 0x80) && (state->rgbButtons[PadRS] & 0x80);
-        if (quitCombo && !bQuitComboHeld[index])
-            bQuitRequested = true;
-        bQuitComboHeld[index] = quitCombo;
+        if ((back || quitCombo) && Input::AtMainMenu())
+        {
+            if (back)
+                Channel::At<uint32_t>(channel, Channel::ActionMaskHigh) |= 1u << (ActionMenuHelp - 32);
+            if (!bQuitHeld[index])
+                bQuitRequested = true;
+        }
+        bQuitHeld[index] = back || quitCombo;
     }
 }
 

@@ -135,7 +135,7 @@ The added in-game settings use English when Russian is selected.
 | X | Speedbreaker | On-screen button |
 | Y | Change camera | On-screen button |
 | RB / LB | Shift up / down | Next / previous |
-| View | Reset car | On-screen button |
+| View | Reset car | Quit at the main menu, on-screen button elsewhere |
 | Menu | Pause | Start |
 | LS / RS | Look back / Pull back camera | |
 | LS + RS | | Quit |

@@ -1179,6 +1179,10 @@ public:
             {
                 auto package = hook::pattern("56 8B 74 24 08 85 F6 57 8B 7C 24 10 74 19 56 E8 ? ? ? ? 83 C4 04 85 C0 74 0C 57 8B C8 E8 ? ? ? ? 85 C0 75 17 A1 ? ? ? ? 85 C0 74 14 8B 48 08 56 57 E8 ? ? ? ? 85 C0 74 06 83 78 18 02 74 02 33 C0 5F 5E C3");
                 static auto findPackage = reinterpret_cast<decltype(FindPackage)>(injector::GetBranchDestination(package.get_first(0x0F)).as_int());
+                Input::AtMainMenu = []()
+                {
+                    return IsFrontEnd() && CurrentDialog == 0 && findPackage(NFSU2UpdateNotice::MainMenu) != nullptr;
+                };
                 if (NFSU2UpdateNotice::Install(FixSettings(),
                     []() { return IsFrontEnd() && pMoviePlayer && !MovieIsPlaying(); },
                     [](const char* name) { return findPackage(name) != nullptr; },

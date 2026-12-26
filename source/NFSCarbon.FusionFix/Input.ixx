@@ -575,15 +575,8 @@ namespace
 // Per-frame processing after the game read its actions
 namespace
 {
-    // FE message the main menu quits on, like Q
-    void* QueueMessage = nullptr;
-    void** FEngInstance = nullptr;
-    constexpr uint32_t QuitMessage = 0x62799A4C;
-
-    struct PadState
-    {
-        std::atomic<bool> quitCombo = false;
-    } Pad;
+    void (__cdecl* HandlePadQuit)() = nullptr;
+    std::atomic<bool> QuitRequested = false;
 
     SafetyHookInline shPollActions = {};
     void __fastcall PollActions(uintptr_t poll, void* edx)
@@ -609,10 +602,8 @@ namespace
         }
 
 
-        // LS + RS quits the game from the main menu, like Q. A press outside the front end is dropped, so it
-        // doesn't quit later when the front end comes back.
-        if (Pad.quitCombo.exchange(false) && IsFrontEnd() && QueueMessage && FEngInstance && *FEngInstance)
-            reinterpret_cast<void(__thiscall*)(void*, uint32_t, const char*, uint32_t)>(QueueMessage)(*FEngInstance, QuitMessage, nullptr, 0xFF);
+        if (QuitRequested.exchange(false) && IsFrontEnd())
+            HandlePadQuit();
     }
 }
 
@@ -643,11 +634,9 @@ public:
             pattern = hook::pattern("55 8B EC 83 E4 F8 81 EC 0C 02 00 00 53 8B 5D ? 56 8B 75 ? 57");
             shGetBindingName = safetyhook::create_inline(pattern.get_first(), GetBindingName);
 
-            // cFEng::QueueGameMessage
-            pattern = hook::pattern("8B 44 24 0C 8B 54 24 08 50 8B 44 24 08 6A FF 52 50 E8 ? ? ? ? C2 0C 00");
-            auto instance = hook::pattern("8B 0D ? ? ? ? E8 ? ? ? ? 8B 0D ? ? ? ? 3B CF 5F");
-            QueueMessage = pattern.get_first();
-            FEngInstance = *instance.get_first<void**>(2);
+            // FEMainStateManager checks whether Q is enabled and opens the dialog on its next screen tick.
+            pattern = hook::pattern("84 C0 74 07 C6 05 ? ? ? ? 01 C3 CC CC CC CC");
+            HandlePadQuit = reinterpret_cast<decltype(HandlePadQuit)>(pattern.get_first(-5));
 
             // Invalid controller indices use the game's empty-name path.
             auto controllerName = hook::pattern("83 F8 FF 75 ? B8 ? ? ? ? C2 08 00 8B 04 85 ? ? ? ? 85 C0 74 ? 8D 48 04 85 C9 74 ?");
@@ -740,11 +729,12 @@ public:
                     Input::Look.stickY = lookY;
                 }
 
-                static std::map<IDirectInputDevice8A*, bool> comboHeld;
-                bool combo = (state->rgbButtons[PadLS] & 0x80) && (state->rgbButtons[PadRS] & 0x80);
-                if (combo && !comboHeld[device])
-                    Pad.quitCombo = true;
-                comboHeld[device] = combo;
+                static std::map<IDirectInputDevice8A*, bool> quitHeld;
+                bool pressed = (state->rgbButtons[PadBack] & 0x80) ||
+                    ((state->rgbButtons[PadLS] & 0x80) && (state->rgbButtons[PadRS] & 0x80));
+                if (pressed && !quitHeld[device])
+                    QuitRequested = true;
+                quitHeld[device] = pressed;
             });
 
             // Mouse: deltas at ebp-0x14

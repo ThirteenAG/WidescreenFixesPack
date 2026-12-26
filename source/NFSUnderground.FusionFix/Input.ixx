@@ -371,7 +371,6 @@ namespace
         { "PERFORMANCE_HOTKEY",   "PC_PERFORMANCE", "BUTTON_X",    "BUTTON_SQUARE"   },
         { "CHANGECOLOR_HOTKEY",   "PC_X",           "BUTTON_A",    "BUTTON_CROSS"    },
         { "DECALCOLOR_HOTKEY",    "PC_CREATEROOM",  "BUTTON_Y",    "BUTTON_TRIANGLE" },
-        { "QUIT_HOTKEY",          "PC_QUIT",        "BUTTON_QUIT", "BUTTON_QUIT"     },
         { "CUSTOMIZE_HOTKEY",     "PC_CUSTOM",      "BUTTON_VIEW", "BUTTON_SHARE"    },
         { "NEXT_HOTKEY",          "PC_X",           "BUTTON_A",    "BUTTON_CROSS"    },
         { "BACK_HOTKEY",          "PC_BACK",        "BUTTON_B",    "BUTTON_CIRCLE"   },
@@ -398,10 +397,23 @@ namespace
         }
     }
 
+    bool BackQuits()
+    {
+        return CallAndRet<uintptr_t, reg::eax>(FEPkgMgr_FindPackage, "MU_Main_PC.fng") ||
+            CallAndRet<uintptr_t, reg::eax>(FEPkgMgr_FindPackage, "MU_UG_NewOrLoad_PC2.fng");
+    }
+
     void UpdateHotkeyIcons(const char* package)
     {
         bool pad = LastInputWasPad();
         bool playStation = CurrentIconStyle == IconStyle::PlayStation;
+        if (auto image = FindImage(package, bStringHash("QUIT_HOTKEY")))
+        {
+            const char* texture = "PC_QUIT";
+            if (pad)
+                texture = BackQuits() ? (playStation ? "BUTTON_SHARE" : "BUTTON_VIEW") : "BUTTON_QUIT";
+            SetImageTexture(image, bStringHash(texture));
+        }
         for (const auto& icon : HotkeyIcons)
         {
             if (auto image = FindImage(package, bStringHash(icon.objectName)))
@@ -1012,8 +1024,8 @@ namespace
 
             // The menu bar's hotkeys (the PC front end's sub_4E6F08: Q quit, D delete, Z default/stock, T tutorial,
             // P performance, C customize) only read the last typed letter, not the menu actions, so the pad types
-            // them like a keyboard does: Y is Z, X is P, Back is C, a stick click on its own is T or D when it's let
-            // go, both together are Q
+            // them like a keyboard does. Back is Q on the profile and main menus or C elsewhere. A stick click
+            // sends T or D on release, both together send Q.
             bool ls = (state->rgbButtons[PadLS] & 0x80) != 0;
             bool rs = (state->rgbButtons[PadRS] & 0x80) != 0;
             bool y = (state->rgbButtons[PadY] & 0x80) != 0;
@@ -1041,8 +1053,14 @@ namespace
                 TypeMenuKey('z');
             if (x && !bWasX)
                 TypeMenuKey('p');
-            if (back && !bWasBack)
-                TypeMenuKey('c');
+            if (back)
+            {
+                bool quit = BackQuits();
+                if (quit)
+                    SetActionPressed(channel, ActionMenuCustomise, false);
+                if (!bWasBack)
+                    TypeMenuKey(quit ? 'q' : 'c');
+            }
             bWasLS = ls;
             bWasRS = rs;
             bWasY = y;
