@@ -60,6 +60,8 @@ namespace
     constexpr int TopMouseScreen = 140;     // mouse areas of the Options list at the title screen
     constexpr int LabelX = 380;
     constexpr int ValueX = 830;
+    constexpr int LeftArrowX = 640;
+    constexpr int RightArrowX = 1020;
     constexpr int FontSize = 36;
     constexpr int TextLayer = 96;
     constexpr uint32_t White = 0xFFFFFFFF;
@@ -787,10 +789,12 @@ namespace
         if (count > 0)
         {
             int index = Field<int>(page, Cursor) + Field<int>(page, Scroll);
+            const bool left = mouse && Game::MouseClick(mouseAreas, nullptr, 0, 0, 1);
+            const bool right = mouse && Game::MouseClick(mouseAreas, nullptr, 1, 0, 1);
             bool accept = (pressed & Game::AcceptMask()) != 0 ||
                 (mouse && (Game::MouseClick(mouseAreas, nullptr, 8, 0, 0) ||
                 (Game::MouseClickRange(mouseAreas, nullptr, 0, VisibleRows - 1, 0, 0) && Game::MouseHover(mouseAreas, nullptr, 1) == -1)));
-            if (accept)
+            if (accept && !left && !right)
             {
                 int level = pages.level;
                 if (Accept(index))
@@ -838,9 +842,9 @@ namespace
             }
 
             int direction = 0;
-            if ((repeated & 0x20020) || (mouse && Game::MouseClick(mouseAreas, nullptr, 1, 0, 1)))
+            if ((repeated & 0x20020) || right)
                 direction = 1;
-            else if ((repeated & 0x80080) || (mouse && Game::MouseClick(mouseAreas, nullptr, 0, 0, 1)))
+            else if ((repeated & 0x80080) || left)
                 direction = -1;
             if (direction && RowArrows(index) & (direction > 0 ? 2 : 1) && Step(index, direction))
                 Game::SoundValue(page, nullptr);
@@ -984,7 +988,8 @@ namespace
         if (!mouse || !devices)
             return false;
         int device = Field<int>(mouse, 0x31C);
-        return (Field<uint32_t>(devices + 0x70 * device, 0x38) & Field<uint32_t>(mouse, 0x2FC)) != 0;
+        // +0x38 stays set while held. +0x40 is the press edge.
+        return (Field<uint32_t>(devices + 0x70 * device, 0x40) & Field<uint32_t>(mouse, 0x2FC)) != 0;
     }
 
     SafetyHookInline TopDrawHook;
@@ -1321,10 +1326,10 @@ namespace
                     Game::Highlight(page, nullptr, 4, widthMessage, true, y);
                 sprintf_s(name, "left_%02d", 4);
                 if (arrows & 1)
-                    Game::ElementMove(page, nullptr, name, 640, y);
+                    Game::ElementMove(page, nullptr, name, LeftArrowX, y);
                 sprintf_s(name, "right_%02d", 4);
                 if (arrows & 2)
-                    Game::ElementMove(page, nullptr, name, 1020, y);
+                    Game::ElementMove(page, nullptr, name, RightArrowX, y);
             }
             if (selectedRow < GameRows)
                 HelpMessage(page, nullptr, gameTables.helps[selectedRow], 525);
@@ -1453,6 +1458,23 @@ namespace
             redraw();
         };
 
+        auto change = [&](int row, int direction)
+        {
+            const int arrows = JoinedArrows(row);
+            const bool step = direction ? (arrows & (direction > 0 ? 2 : 1)) != 0 : arrows == 3;
+            if (step && WFPPlugins::Step(joined.rows[row], direction ? direction : 1))
+                Game::SoundValue(page, nullptr);
+            if (joined.selected != row)
+                return select(row, cursor);
+            return redraw();
+        };
+        // Hit-test the arrows where the extra rows draw them, before accepting a click on the row.
+        if (click)
+        {
+            const int direction = std::abs(LastMouse.x - LeftArrowX) <= 20 ? -1 :
+                std::abs(LastMouse.x - RightArrowX) <= 20 ? 1 : 0;
+            return change(over, direction);
+        }
         if (joined.selected >= 0)
         {
             int index = joined.selected;
@@ -1466,19 +1488,13 @@ namespace
                     return select(-1, 0);
                 return redraw();
             }
-            int direction = 0;
-            bool mouse = Game::KeyboardPlayer(page);
-            if ((repeated & 0x20020) || (mouse && Game::MouseClick(*Game::Mouse, nullptr, 1, 0, 1)) || (pressed & Game::AcceptMask()) || (click && over == index))
-                direction = 1;
-            else if ((repeated & 0x80080) || (mouse && Game::MouseClick(*Game::Mouse, nullptr, 0, 0, 1)))
-                direction = -1;
-            if (direction)
-            {
-                bool step = (pressed & Game::AcceptMask()) || click ? JoinedArrows(index) == 3 : (JoinedArrows(index) & (direction > 0 ? 2 : 1)) != 0;
-                if (step && WFPPlugins::Step(joined.rows[index], direction))
-                    Game::SoundValue(page, nullptr);
-                return redraw();
-            }
+            const bool mouse = Game::KeyboardPlayer(page) && *Game::Mouse;
+            if ((repeated & 0x80080) || (mouse && Game::MouseClick(*Game::Mouse, nullptr, 0, 0, 1)))
+                return change(index, -1);
+            if ((repeated & 0x20020) || (mouse && Game::MouseClick(*Game::Mouse, nullptr, 1, 0, 1)))
+                return change(index, 1);
+            if (pressed & Game::AcceptMask())
+                return change(index, 0);
             if (over >= 0 && over != index && moved)
                 return select(over, cursor);
             // Back, restore and the mouse on the game's rows: the game's
@@ -1501,13 +1517,8 @@ namespace
             return select(0, cursor);
         if ((pressed & Up) && !down && cursor == 0)
             return select(rows - 1, cursor);
-        if (over >= 0 && (moved || click))
-        {
-            select(over, cursor);
-            if (click && JoinedArrows(over) == 3 && WFPPlugins::Step(joined.rows[over], 1))
-                Game::SoundValue(page, nullptr);
-            return;
-        }
+        if (over >= 0 && moved)
+            return select(over, cursor);
         GameUpdateHook.unsafe_thiscall(page);
     }
 
