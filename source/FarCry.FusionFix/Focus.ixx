@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include <d3d9.h>
 #include "FixSettings.hpp"
+#include "Shared/RainDroplets.hpp"
 
 export module Focus;
 
@@ -63,16 +64,29 @@ export namespace FarCryFocus
         return native || Owner == game;
     }
 
+    // Fusion Rain Droplets keeps its drops off the game's menus and the console. Read in the game's own update, which
+    // runs in play too; the interface is updated only while it is on screen.
+    inline void RainDropletsMenu(void* game)
+    {
+        const auto system = FarCryMenu::Field<void*>(game, systemOffset);
+        const auto console = FarCryMenu::Virtual<void*>(system, 24);
+        const bool menu = FarCryMenu::Virtual<bool>(game, 61), overlay = FarCryMenu::Virtual<bool>(game, 60);
+        RainDroplets::MenuOpen(menu || overlay || FarCryMenu::Virtual<bool>(console, 34));
+    }
+
 #ifndef _WIN64
     inline bool __fastcall Pause(void* game, void*, void* process)
     {
+        RainDropletsMenu(game);
         const auto native = PauseHook.unsafe_fastcall<bool>(game, nullptr, process);
         return Paused(game, native);
     }
 #else
     inline void Update(SafetyHookContext& regs)
     {
-        const auto pause = Paused(reinterpret_cast<void*>(regs.rbx), (regs.rdi & 0xFF) != 0);
+        const auto game = reinterpret_cast<void*>(regs.rbx);
+        RainDropletsMenu(game);
+        const auto pause = Paused(game, (regs.rdi & 0xFF) != 0);
         regs.rdi = (regs.rdi & ~uintptr_t(0xFF)) | uintptr_t(pause);
     }
 #endif

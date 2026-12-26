@@ -19,7 +19,6 @@ module;
 #include <sstream>
 #include <vector>
 #include "Shared/RWGTA/FixMenu.hpp"
-#include "Shared/RainDroplets.hpp"
 #include <deque>
 #include <memory>
 #include <safetyhook.hpp>
@@ -1868,8 +1867,6 @@ export namespace FarCryMenu
         if (!ready || nativeDepth || foreignDepth || draining || preparing || releasing || scriptClosing || fontClosing) return;
         if (Tick)
             Tick();
-        // Fusion Rain Droplets keeps its drops off the game's menus
-        RainDroplets::MenuOpen(Table(ui, uiTable) && (Field<unsigned char>(ui, uiFlagsOffset) & 4));
         Hotkeys();
         frameUI = ui;
         if (!context)

@@ -19,6 +19,7 @@
 - **Text** - drawn without the widescreen HUD scaling, keeping it at its original proportions
 - **Scopes and binoculars** - the sniper, rocket launcher and weapon scopes and the binoculars keep their art whole with solid black beside it; the binocular view is widescreen too
 - **Controller** - an Xbox-style controller plays the game out of the box (see Controller below)
+- **Fusion Rain Droplets** - with that plugin installed, its drops appear while you play and stay off the menus, the console and the loading screens
 
 ---
 
