@@ -12,6 +12,8 @@
 
 ## Fixes
 
+- **Light flares** - streetlights and vehicle lights stay visible when many lights are in view
+
 <img src="https://thirteenag.github.io/screens/nfsc/menu.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
 - **Resolution** - native support for any display resolution, including ultrawide
@@ -46,7 +48,7 @@
 - **Skip Intro** - bypass the startup movies (EA logo, PSA, attract movie) and the title screen, straight to the game menu; other movies still play
 - **Display Mode** - borderless, bordered, resizable, or borderless fullscreen; in every mode the game gets the full resolution on scaled desktops
 - **FPS Limit** - synced to the monitor refresh rate, twice the refresh rate, or a fixed value (restart needed)
-- **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with independent analog triggers, controller button names in the controls menu, console button icons in the front end, and gamepad buttons for all front end actions (Xbox or PlayStation icons, Xbox in Auto, PlayStation when chosen in the menu); LS + RS quits only from the front end. Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out)
+- **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with independent analog triggers, controller button names in the controls menu, console button icons in the front end, and gamepad buttons for all front end actions (Xbox or PlayStation icons, Xbox in Auto, PlayStation when chosen in the menu); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out)
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
 - **Vibration** - the controller vibrates as in the console versions: collisions, nitrous, sliding and spinning tires, rough ground and engine damage. The game's own Rumble option in the controller settings turns it on or off. Force feedback wheels keep their own effects.
 - **Field of View** - multiplies the driving camera field of view from 0.5 to 2.0 (default 1.0) and applies while the game runs; native angle limits still apply
@@ -126,7 +128,7 @@ The added in-game settings use English when Russian is selected.
 | X | Speedbreaker | On-screen button |
 | Y | Change camera | On-screen button |
 | RB / LB | Shift up / down | Next / previous |
-| View | Reset car | On-screen button |
+| View | Reset car | Quit at the main menu, on-screen button elsewhere |
 | Menu | Pause | Start |
 | LS / RS | Look back / Crew ability | |
 | LS + RS | | Quit |

@@ -502,6 +502,15 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            // The flare list reads its capacity from edi before building all five vertex buffers and the indices.
+            auto flares = hook::pattern("8B 07 03 C0 03 C0 53 89 46 18 8B 0F 55 89 4E 1C 8B DE BD 05 00 00 00 90 8B 17 69 D2 B0 00 00 00");
+            static auto flareCapacity = safetyhook::create_mid(flares.get_first(), [](SafetyHookContext& regs)
+            {
+                auto& capacity = *reinterpret_cast<uint32_t*>(regs.edi);
+                if (capacity == 128)
+                    capacity = 2048;
+            });
+
             FOV::pScaling = &FixSettings().Int("GRAPHICS.Scaling");
             FOV::pFovFactor = &FixSettings().Float("MAIN.FOVFactor");
             bool bSkipIntro = FixSettings().Bool("MAIN.SkipIntro");

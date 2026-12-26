@@ -12,6 +12,8 @@
 
 ## Fixes
 
+- **Light flares** - streetlights and vehicle lights stay visible when many lights are in view
+
 <img src="https://thirteenag.github.io/screens/nfsps/menu.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
 - **Aspect Ratio** - corrected for all rendered elements, including ultrawide; the front end is scaled down to fit screens narrower than 16:9, and 16:10 is no longer stretched. On screens wider than 16:9, loading screens, the race match-up and the Race Day map get black sides instead of the world or the parked menu objects beside them, dialogs dim the whole screen and the options menus' parked lists stay out of view; the resizable window follows its own shape

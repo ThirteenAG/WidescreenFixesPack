@@ -140,6 +140,10 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            // The flare list builds its vertex and index buffers from this capacity.
+            auto flares = hook::pattern("C7 44 24 08 80 00 00 00 E8 ? ? ? ? 6A 00 6A 01 68 ? ? ? ? E8");
+            injector::WriteMemory<uint32_t>(flares.get_first(4), 2048, true);
+
             bool bSkipIntro = FixSettings().Bool("MAIN.SkipIntro");
             int nFPSLimit = FixSettings().Int("MAIN.FPSLimit");
 

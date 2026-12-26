@@ -12,6 +12,8 @@
 
 ## Fixes
 
+- **Light flares** - streetlights and vehicle lights stay visible when many lights are in view
+
 <img src="https://thirteenag.github.io/screens/nfsuc/race1.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
 - **Resolution** - every display mode of at least 640x480 is listed in the video options menu; long resolution lists no longer overflow the menu and crash
