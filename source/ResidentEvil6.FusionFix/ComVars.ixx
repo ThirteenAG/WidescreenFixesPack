@@ -11,6 +11,7 @@ export constexpr float defaultAspectRatio = 16.0f / 9.0f;
 // Game objects, found in dllmain before the modules initialize
 export GameRef<uintptr_t> pGameMode;        // game mode manager; mode 1 = local split screen (+0x86C)
 export GameRef<uintptr_t> pRender;          // renderer: device +0x100, resolution +0x120, relative resolution +0x128
+export GameRef<uintptr_t> pMainLoop;        // the game's main object (sMain): paused +0x1049C
 export GameRef<uintptr_t> pViewports;       // viewport manager: 400 bytes per player from +0x48, game mode +0xCE0
 
 // The shadow map size of the game's shadow quality: 256 (Low), 512 (Medium) or 1024 (High)
@@ -27,6 +28,13 @@ export bool IsSplitScreenActive()
 {
     auto ptr = pGameMode.get();
     return ptr && *(uint32_t*)(ptr + 0x86C) == 1;
+}
+
+// The game stands still behind the PAUSED text
+export bool IsGamePaused()
+{
+    auto ptr = pMainLoop.get();
+    return ptr && *(bool*)(ptr + 0x1049C);
 }
 
 // The view layout: 1 and 4 = split screen, 2 and 3 = a cutscene
@@ -83,6 +91,12 @@ export int32_t* GetPlayerViewport(int32_t player)
     return (int32_t*)(pViewports.get() + 400 * player + 0x48);
 }
 
+// Split screen: the index of the character shown in a view (0 or 1)
+export int32_t GetViewportPlayer(int32_t view)
+{
+    return *(int32_t*)(pViewports.get() + 0xCF0 + 4 * view);
+}
+
 // Split screen: the size the game gave a player's viewport, and the size the fix gave it instead. The game lays out
 // the split-screen HUD for its own viewport, an 800x360 box (20:9) at 1280x720.
 export namespace SplitScreen
@@ -118,4 +132,10 @@ export namespace SplitScreen
     {
         return (int32_t)((float)::GetRelativeResY() / 2.0f);
     }
+}
+
+// How much the shader of the full-screen overlays widens them, about the middle of the screen
+export float GetOverlayScale()
+{
+    return (std::max)(IsSplitScreenActive() ? SplitScreen::GetDiff() : GetDiff(), 1.0f);
 }

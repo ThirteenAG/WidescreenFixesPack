@@ -14,6 +14,7 @@
 
 - **Ultrawide HUD** — The HUD keeps its shape at any aspect: the health and ammo gauges, the objective text and the other side elements go to the screen's edges; full-screen overlays (low health, partner waiting, the low health frame) cover the whole screen.
 - **Menus** — Menus, records, loading screens and the pause menu stay in a centred 16:9 frame on wider screens.
+- **Split screen HUD** — Each player's ammo display is at the edge of their own view, on the side the player has chosen.
 - **Objective markers** — The 3D objective markers point at their targets at any resolution, also in split screen.
 - **Local co-op** — Each player gets half of the screen (top/bottom, or left/right).
 - **Cutscenes** — Keep their framing at any aspect; subtitles stay inside the picture.
@@ -34,7 +35,7 @@ The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows
 - **Video framing** — Original centres videos in a 16:9 frame. On wider screens, Fill (default) enlarges the two letterboxed story videos to fit without stretching them. The Prelude opening credits are a real-time cutscene and keep their original framing.
 - **Frame rate limit** — What the game's VARIABLE frame rate option is capped at: 120 FPS (default), Unlimited, the refresh rate or a number. Applies at once.
 - **Window mode** — Windowed or borderless when the game's own Full Screen option is off. A window as big as the screen has its frame outside the screen.
-- **Pause when unfocused** — On by default; off keeps the game running while its window isn't active.
+- **Pause when unfocused** — On by default, also in windowed mode: the game pauses while its window isn't active and continues when you return. Off keeps it running.
 - **Confine cursor** — Keeps the mouse cursor inside the game window while the game is active.
 - **Skip intro** — Skips the Capcom and engine logos and the startup notices that only need OK ("Load successful." and the auto-save notice); the game starts at the main menu. Needs a restart.
 - **Skip title prompt** — Continues past the first Press Start prompt.

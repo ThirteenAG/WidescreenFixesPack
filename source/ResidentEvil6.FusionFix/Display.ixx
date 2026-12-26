@@ -39,9 +39,17 @@ namespace
     }
 
     // The game's SetActive(active) updates the window state and deactivates native input.
+    // MAIN.PauseOnFocusLoss: an inactive window counts as a press of the pause button, so the game pauses only where it
+    // lets the player pause and never in an online game. The game goes on when the window is active again.
     SafetyHookInline setActiveHook;
+    bool bWindowActive = true;
+    bool bPausedByFocus = false;
+    bool(__fastcall* Unpause)(uintptr_t main) = nullptr;
     BOOL __stdcall SetActiveOnFocus(bool active)
     {
+        bWindowActive = active;
+        if (active && std::exchange(bPausedByFocus, false))
+            Unpause(pMainLoop.get());
         if (!active)
         {
             RE6Input::FocusLost();
@@ -128,11 +136,21 @@ public:
                 regs.eax = regs.esi > DisplayModeCapacity ? regs.esi - DisplayModeCapacity : 0;
             });
 
-            // MAIN.PauseOnFocusLoss: the game pauses when its window loses the focus; 0 keeps it running
             pPauseOnFocusLoss = &FixSettings().Int("MAIN.PauseOnFocusLoss");
             pattern = hook::pattern("E8 ? ? ? ? 8B 54 24 6C 52");
             const auto target = injector::GetBranchDestination(pattern.get_first()).as_int();
             setActiveHook = safetyhook::create_inline(target, SetActiveOnFocus);
+            pattern = hook::pattern("F3 0F 10 05 ? ? ? ? C6 81 A9 04 01 00 00");
+            Unpause = pattern.get_first<bool(__fastcall)(uintptr_t)>();
+            pattern = hook::pattern("A8 08 74 0E 8B 0D ? ? ? ? 5F 5E 5B E9");
+            static auto PauseButtonHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                if (!bWindowActive && *pPauseOnFocusLoss && !(regs.eax & 8))
+                {
+                    regs.eax |= 8;
+                    bPausedByFocus = true;
+                }
+            });
 
             // The game's Aspect option fits a 4:3, 16:9 or 16:10 image into the screen; the fix always uses the screen's
             // own aspect (the option's DEFAULT), on which everything else of the fix is based

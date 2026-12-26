@@ -28,7 +28,7 @@ namespace
     float fCockpitAspectRef = defaultAspectRatio;
     std::atomic<float> fHudAspect{ 0.0f };   // MAIN.HudAspectRatioConstraint; 0 = Auto (the whole width)
     thread_local bool bMenuText = false;
-    bool bSubtitlesNow = false; // the next HUD sprite is a cutscene subtitle: the game centers it on the screen
+    thread_local bool bSubtitlesNow = false; // the next HUD sprite is a cutscene subtitle: the game centers it on the screen
 
     constexpr float fSplitHudWidth = 800.0f;
     constexpr float fSplitHudHeight = 360.0f;
@@ -158,9 +158,25 @@ namespace
     }
 
     // The right edge of a full-screen background
-    float __stdcall ScaleX_stretch_stdcall(int x)
+    float __cdecl ScaleX_stretch(int x)
     {
         return ScaleX(x) + (GetHudOffset() * 2.0f);
+    }
+
+    float __stdcall ScaleX_stretch_stdcall(int x)
+    {
+        return ScaleX_stretch(x);
+    }
+
+    // The layer over the whole screen (the background of PAUSED): in split screen it covers both views
+    float __stdcall ScaleX_layer_stdcall(int x)
+    {
+        return IsSplitScreenActive() ? (float)(x * GetResX()) / GetRelativeResX() : ScaleX(x);
+    }
+
+    float __stdcall ScaleX_layer_stretch_stdcall(int x)
+    {
+        return IsSplitScreenActive() ? ScaleX_layer_stdcall(x) : ScaleX_stretch(x);
     }
 
     // The class name of the GUI unit drawing a sprite: vtable slot 4 returns its type info, which holds the name at +4
@@ -180,7 +196,8 @@ namespace
             "uIdLeaderboard", "uIdDogTag", "uIdCustomize", "uIdSkillSet", "uIdResult", "uIdSave00", "uIdSignIn",
             "uIdSpecial", "uIdExtra", "uIdTrial", "uIdNowLoading", "uIdCapLogo", "uIdEndlogo", "uIdGameover",
         };
-        static std::unordered_map<uintptr_t, bool> known;
+        // Per thread: in split screen the game draws both players' HUDs at the same time
+        static thread_local std::unordered_map<uintptr_t, bool> known;
         if (!unit)
             return false;
         const auto vtable = *(uintptr_t*)unit;
@@ -225,7 +242,7 @@ namespace
     // to its left edge. The objective markers share the screen and are moved back (ObjectiveMarker). The front end
     // draws its menus on these screens too: the shift applies only while the game places the gauges.
     uintptr_t* pCockpitManager = nullptr;
-    std::atomic<bool> bCockpitLeft{ false };
+    std::atomic<bool> bCockpitLeft[2]{};         // the side of the gauges in each player's view; the first one without split screen
     std::atomic<uint64_t> nCockpitPlaced{ 0 };   // GetTickCount64 of the last gauge placement
 
     bool IsCockpitScreen(uintptr_t screen)
@@ -240,18 +257,20 @@ namespace
     }
 
     // The projection's x shift in clip space
-    // In split screen the gauges are laid out for the split HUD box (800x360 of 1280x720) in each player's view, which
-    // fits that box into its width when the view is narrower (side by side)
+    // In split screen the gauges are laid out for the split HUD box, 800 of 1280x720 wide, about the middle of each
+    // player's view. Their size follows the screen's height, so a view side by side can be narrower than the box: the
+    // gauges move inwards then.
     float GetCockpitShift()
     {
-        if (GetTickCount64() - nCockpitPlaced.load(std::memory_order_relaxed) > 250)
+        // A paused game keeps drawing the gauges where it placed them last
+        if (!IsGamePaused() && GetTickCount64() - nCockpitPlaced.load(std::memory_order_relaxed) > 250)
             return 0.0f;
         float view = GetAspectRatio();
         float layout = defaultAspectRatio;
         if (IsSplitScreenActive())
         {
             view = (float)SplitScreen::GetCurrentResX() / (float)SplitScreen::GetCurrentResY();
-            layout = (std::min)(fSplitHudWidth / fSplitHudHeight, view);
+            layout = fSplitHudWidth / 720.0f * (float)GetResY() / (float)SplitScreen::GetCurrentResY();
         }
         else if (GetDiff() < 0.999f)
             return 0.0f;
@@ -260,16 +279,17 @@ namespace
         return (box - layout) / view;
     }
 
-    // The side of the gauges drawn into a view (left, top, right, bottom): in split screen player 1's are on the right
-    // and player 2's on the left, as in the game's own layout; otherwise the side the game placed them on
-    bool IsCockpitLeft(const int32_t* rect)
+    // The side the game placed a player's gauges on: it depends on the player's HUD position option and aiming shoulder
+    bool IsCockpitLeft(int player)
     {
-        if (IsSplitScreenActive())
-        {
-            const auto second = GetPlayerViewport(1);
-            return rect[0] == second[0] && rect[1] == second[1];
-        }
-        return bCockpitLeft.load(std::memory_order_relaxed);
+        return bCockpitLeft[IsSplitScreenActive() && player == 1 ? 1 : 0].load(std::memory_order_relaxed);
+    }
+
+    // The player of a view (left, top, right, bottom)
+    int GetViewPlayer(const int32_t* rect)
+    {
+        const auto second = GetPlayerViewport(1);
+        return IsSplitScreenActive() && rect[0] == second[0] && rect[1] == second[1] ? 1 : 0;
     }
 
     // The gauges' position (x, y, z), after the game's sway with the camera: the side they are on
@@ -278,7 +298,9 @@ namespace
     {
         auto result = shCockpitPosition.unsafe_thiscall<float*>(unit, position);
         fCockpitAspectRef = (std::max)(GetAspectRatio(), defaultAspectRatio);
-        bCockpitLeft.store(position[0] < -1.0f, std::memory_order_relaxed);
+        // The unit's player at +0x60
+        const int player = IsSplitScreenActive() && *reinterpret_cast<int32_t*>((uintptr_t)unit + 0x60) == GetViewportPlayer(1) ? 1 : 0;
+        bCockpitLeft[player].store(position[0] < -1.0f, std::memory_order_relaxed);
         nCockpitPlaced.store(GetTickCount64(), std::memory_order_relaxed);
         return result;
     }
@@ -302,8 +324,7 @@ export void SetSubtitlesNow()
 export float GetCockpitProjectionShift(int player)
 {
     const float shift = GetCockpitShift();
-    const bool left = IsSplitScreenActive() ? player == 1 : bCockpitLeft.load(std::memory_order_relaxed);
-    return left ? -shift : shift;
+    return IsCockpitLeft(player) ? -shift : shift;
 }
 
 export float GetHudAspectRatioInv()
@@ -355,12 +376,11 @@ public:
             pattern = hook::pattern("8B 0D ? ? ? ? 83 EC 08 E8 ? ? ? ? 83 F8 01 75 2F");
             injector::MakeJMP(pattern.get_first(), ScaleY_stdcall, true);
 
-            // Elements centered in the 16:9 box: the skills screen background and other centered panels
+            // Elements centered in the 16:9 box: panels
             static const char* CenteredX[] =
             {
                 "E8 ? ? ? ? E8 ? ? ? ? 89 06 8B 74 24 18",
                 "E8 ? ? ? ? D9 5E 10 F3 0F 2C 4E",
-                "E8 ? ? ? ? D9 5C 24 24 8B 55 0C",  // skills background
                 "E8 ? ? ? ? D9 5C 24 3C 8B 45 0C",
             };
             for (auto ref : CenteredX)
@@ -369,14 +389,18 @@ public:
                 injector::MakeCALL(pattern.get_first(), ScaleX_center, true);
             }
 
+            // The dark background of messages (saving, confirmations): the width of the whole screen
+            pattern = hook::pattern("E8 ? ? ? ? D9 5C 24 44 8B 4D 14");
+            injector::MakeCALL(pattern.get_first(), ScaleX_stretch, true);
+
             // Rectangles: left edges stay, right edges of full-screen backgrounds go to the screen's right edge
             struct RectCall { const char* pattern; void* func; };
             static const RectCall RectCalls[] =
             {
                 { "E8 ? ? ? ? D9 5E 04 8B 4C 24 14", ScaleX_stdcall },
                 { "E8 ? ? ? ? D9 5E 0C 8B 44 24 1C", ScaleX_stretch_stdcall },
-                { "E8 ? ? ? ? D9 5E 04 A1", ScaleX_stdcall },                     // pause background
-                { "E8 ? ? ? ? D9 5E 0C A1", ScaleX_stretch_stdcall },
+                { "E8 ? ? ? ? D9 5E 04 A1", ScaleX_layer_stdcall },               // pause background
+                { "E8 ? ? ? ? D9 5E 0C A1", ScaleX_layer_stretch_stdcall },
                 { "E8 ? ? ? ? D9 5E 04 8B 4C 24 18 51 8B CF E8 ? ? ? ? D9 5E 08 8B 54 24 1C 52 8B CF E8 ? ? ? ? D9 5E 0C", ScaleX_center_stdcall }, // weapon name background
                 { "E8 ? ? ? ? D9 5E 0C 8B 44 24 20 50", ScaleX_stdcall },
                 { "E8 ? ? ? ? D9 5E 04 8B 54 24 18 52 8B CF E8 ? ? ? ? D9 54 24 30", ScaleX_stdcall },
@@ -391,6 +415,27 @@ public:
                 pattern = hook::pattern(call.pattern);
                 injector::MakeCALL(pattern.get_first(), call.func, true);
             }
+
+            // Pictures the game sizes by the screen's width, with a height that follows: the PAUSED text and the logo at
+            // the start. On wider screens they were larger than on 16:9, and the overlay shader widens them.
+            static auto FitWidth = [](SafetyHookContext& regs)
+            {
+                if (GetDiff() > 1.0f)
+                    regs.esi = (uintptr_t)std::lround((float)(int32_t)regs.esi / GetDiff());
+            };
+            // After the height is known: the width before the shader widens it
+            static auto KeepShape = [](SafetyHookContext& regs)
+            {
+                regs.esi = (uintptr_t)std::lround((float)(int32_t)regs.esi / GetOverlayScale());
+            };
+            pattern = hook::pattern("03 F2 8B CE C1 E1 04 2B CE 03 C9");
+            static auto PausedTextHook = safetyhook::create_mid(pattern.get_first(2), FitWidth);
+            pattern = hook::pattern("8B 91 38 45 00 00 8B C5 2B C6");
+            static auto PausedTextShapeHook = safetyhook::create_mid(pattern.get_first(), KeepShape);
+            pattern = hook::pattern("03 F2 8B C6 0F AF C5 99 F7 FF");
+            static auto LogoHook = safetyhook::create_mid(pattern.get_first(2), FitWidth);
+            pattern = hook::pattern("6A 00 55 57 6A 00 6A 00 51 8B 4C 24 48");
+            static auto LogoShapeHook = safetyhook::create_mid(pattern.get_first(), KeepShape);
 
             // The gauges' position, after the game's sway with the camera
             pattern = hook::pattern("8B 81 0C 02 00 00 8B 80 24 33 00 00 85 C0 0F 84");
@@ -410,7 +455,7 @@ public:
                     return;
                 // The view being drawn (the function's first argument): its rectangle at +0xBC
                 const auto view = *reinterpret_cast<uintptr_t*>(regs.ebp + 8);
-                if (IsCockpitLeft(reinterpret_cast<const int32_t*>(view + 0xBC)))
+                if (IsCockpitLeft(GetViewPlayer(reinterpret_cast<const int32_t*>(view + 0xBC))))
                     shift = -shift;
                 auto matrix = reinterpret_cast<float*>(regs.esp + 0x50);
                 for (int row = 0; row < 4; ++row)

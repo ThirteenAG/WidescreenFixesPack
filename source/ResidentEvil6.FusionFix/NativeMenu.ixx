@@ -516,13 +516,14 @@ export namespace RE6Menu
         if (found == hosts.end()) { labelsHook.unsafe_thiscall(object); return; }
         auto& host = found->second;
         if (host.open) { Populate(host); return; }
-        if (Read<uint8_t>(object, 56) > 2) { labelsHook.unsafe_thiscall(object); return; }
+        // The game's rows alone: it has no text for the Plugins row and would name it after its first text. The row
+        // keeps its name while the screen closes
         const auto count = Read<int>(object, 76);
         Write(object, 76, host.count);
         labelsHook.unsafe_thiscall(object);
         Write(object, 76, count);
         messages[12] = host.model.Text("menu.plugins");
-        Count(host.count + 1);
+        if (Read<uint8_t>(object, 56) <= 2) Count(host.count + 1);
         setLabel(pMenuManager.get(), host.count, MessageBase + 12, -1, -1, 0);
     }
 

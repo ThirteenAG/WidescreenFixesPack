@@ -142,9 +142,7 @@ public:
                 auto shader = (IDirect3DVertexShader9*)regs.eax;
                 if (!shader || (shader != pOverlayShader && shader != pDamageOverlayShader))
                     return;
-                float scale[4] = { IsSplitScreenActive() ? SplitScreen::GetDiff() : GetDiff(), 0.0f, 0.0f, 0.0f };
-                if (scale[0] < 1.0f)
-                    scale[0] = 1.0f;
+                float scale[4] = { GetOverlayScale(), 0.0f, 0.0f, 0.0f };
                 if (auto device = GetD3DDevice())
                     device->SetVertexShaderConstantF(230, scale, 1);
             });
