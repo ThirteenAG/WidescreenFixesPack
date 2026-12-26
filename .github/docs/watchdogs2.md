@@ -8,6 +8,10 @@
 
 ---
 
+## Frame pacing
+
+The frame limit in the display menu now follows a fixed schedule and lets the CPU sleep between frames.
+
 ## Vehicle wheels
 
 Wheel spin and steering animate at the game’s frame rate. The fix interpolates both angles between 30 Hz updates and leaves driving physics unchanged.

@@ -7,6 +7,7 @@ import Engine;
 #ifdef ASI_OVERLAY
 import DeveloperOverlay;
 #endif
+import FramePacing;
 import Intro;
 import Launch;
 import Menu;
