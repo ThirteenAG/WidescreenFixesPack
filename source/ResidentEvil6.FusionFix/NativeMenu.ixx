@@ -630,31 +630,37 @@ export namespace RE6Menu
                 }
             }
             if (back(-1)) Back(host, object);
-            else if (accept(-1, 1)) Change(host, 0, object);
             else
             {
-                // The game's list navigation (keys, pad, mouse) moves its selection inside the shown lines: a step past
-                // the first or last line scrolls the list by one, wrapping at its ends; a jump (the mouse) selects that line
-                auto& window = Window(host);
-                const auto shown = host.items.size();
-                const auto slot = window.Slot();
-                const auto next = static_cast<size_t>(navigate(static_cast<unsigned>(slot), static_cast<int>(shown), -1, 0, 0, 0));
-                if (next != slot && next < shown)
-                {
-                    bool moved = false;
-                    if (slot + 1 == shown && next == 0)
-                        moved = window.Move(1);
-                    else if (slot == 0 && next + 1 == shown)
-                        moved = window.Move(-1);
-                    else if (next == slot + 1 || next + 1 == slot)
-                        moved = window.Move(next > slot ? 1 : -1);
-                    else
-                        moved = window.Point(next);
-                    if (moved) Play(SoundMove, object);
-                }
+                // An arrow click can also confirm the row. Handle the direction only once.
                 int value = 1;
                 change(&value, 3, -1, 0);
-                if (value != 1) Change(host, value > 1 ? 1 : -1, object);
+                if (value != 1)
+                    Change(host, value > 1 ? 1 : -1, object);
+                else if (accept(-1, 1))
+                    Change(host, 0, object);
+                else
+                {
+                    // The game's list navigation (keys, pad, mouse) moves its selection inside the shown lines: a step past
+                    // the first or last line scrolls the list by one, wrapping at its ends; a jump (the mouse) selects that line
+                    auto& window = Window(host);
+                    const auto shown = host.items.size();
+                    const auto slot = window.Slot();
+                    const auto next = static_cast<size_t>(navigate(static_cast<unsigned>(slot), static_cast<int>(shown), -1, 0, 0, 0));
+                    if (next != slot && next < shown)
+                    {
+                        bool moved = false;
+                        if (slot + 1 == shown && next == 0)
+                            moved = window.Move(1);
+                        else if (slot == 0 && next + 1 == shown)
+                            moved = window.Move(-1);
+                        else if (next == slot + 1 || next + 1 == slot)
+                            moved = window.Move(next > slot ? 1 : -1);
+                        else
+                            moved = window.Point(next);
+                        if (moved) Play(SoundMove, object);
+                    }
+                }
             }
             if (host.open)
             {
@@ -663,9 +669,11 @@ export namespace RE6Menu
                 const auto* item = Selected(host);
                 if (item && item->row && !RWGTAMenu::Model::Opens(*item->row))
                 {
-                    const auto help = Wrap(host.model.Help(*item->row));
-                    if (!help.empty()) Text(object, help.front(), 104, 585, 16);
-                    Text(object, host.model.Text("menu.helphint"), 104, 615, 16);
+                    const auto help = Wrap(host.model.Help(*item->row), 100);
+                    for (size_t i = 0; i < help.size() && i < 3; ++i)
+                        Text(object, help[i], 104, 550 + static_cast<int>(i) * 22, 16);
+                    if (help.size() > 3)
+                        Text(object, host.model.Text("menu.helphint"), 104, 616, 16);
                 }
                 if (RestartRequired(host.model)) Text(object, host.model.Text("menu.restartwarning"), 104, 650, 16);
                 return 0;

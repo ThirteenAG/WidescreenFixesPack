@@ -27,7 +27,7 @@
 
 ## Options
 
-The fix's settings are in the game's **Options › Plugins** page (F1 or Y shows the full help of a setting), in FusionFixHub and on fusionfix.io. Each list scrolls through the Options list's rows as you move past the first or last one, wrapping at its ends, and categories open their own list.
+The fix's settings are in the game's **Options › Plugins** page (up to three lines of help appear below the list, and F1 or Y shows the full text), in FusionFixHub and on fusionfix.io. Each list scrolls through the Options list's rows as you move past the first or last one, wrapping at its ends, and categories open their own list.
 
 - **HUD aspect ratio** — Auto (default) puts the HUD at the screen's edges; a ratio such as 16:9 or 21:9 keeps it in a centred box of that shape. Applies at once.
 - **Field of view** — Multiplier for the normal and vehicle gameplay cameras, also under Options › Camera; scripted, weapon and cinematic cameras keep their framing. Dashing no longer widens a view that is already as wide as the game's own dash view.
