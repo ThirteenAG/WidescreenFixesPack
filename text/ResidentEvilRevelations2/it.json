@@ -3,7 +3,7 @@
   "SkipPressStart.description": "Salta la prima richiesta di premere Start. La scelta del profilo e le opzioni del menu restano disponibili.",
   "plugin.name": "Resident Evil Revelations 2 Fusion Fix",
   "fovfactor": "Campo visivo",
-  "fovfactor.description": "Regola la normale visuale del giocatore in terza persona. Mira, visuali guidate e transizioni della telecamera mantengono il campo visivo originale. Il gioco amplia già la visuale con lo schermo (Hor+).",
+  "fovfactor.description": "Regola il campo visivo di entrambi i personaggi anche durante la mira, la corsa e il gioco a schermo diviso. Le visuali guidate e i filmati mantengono l’inquadratura originale.",
   "fpslimit": "Limite fotogrammi",
   "fpslimit.description": "Il limite dell'opzione di frequenza VARIABILE del gioco (120 nel gioco originale).",
   "fpslimit.unlimited": "Illimitato",

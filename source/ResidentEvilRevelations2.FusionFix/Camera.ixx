@@ -115,7 +115,7 @@ namespace
         return false;
     }
 
-    bool IsGameplayController(uint8_t* controller, float fov, bool allowAim = false)
+    bool IsGameplayController(uint8_t* controller, float fov)
     {
         if (!pCameraSystem.is_initialized() || !pCameraSystem.get() || !HasType(pCameraSystem.get(), "sBioCamera", 5728) ||
             !HasType(controller, "uCameraCtrl", 24896))
@@ -141,16 +141,9 @@ namespace
         auto player = Field<uint8_t*>(controller, 144);
         if (!player || player != Field<uint8_t*>(camera, 144) || !IsPlayer(player))
             return false;
-        auto state = Field<uint32_t>(player, 12) & 7;
-        auto input = Field<uint8_t*>(player, 0x5940);
-        if ((state != 1 && state != 2) || !input || Field<uint32_t>(input, 20) == 2)
-            return false;
-        // Both parameter banks retain their native aiming state across camera interpolation.
-        if ((!allowAim && (Field<uint32_t>(camera, 8440) || Field<uint32_t>(camera, 8444))) ||
-            Field<uint8_t>(camera, 8448) || Field<uint8_t>(camera, 8500) ||
-            Field<uint32_t>(camera, 8932) != 3 || Field<float>(camera, 9220) != 1.0f ||
-            !Field<uintptr_t>(camera, 8656) ||
-            ((Field<uint32_t>(camera, 9708) | Field<uint32_t>(camera, 9712)) & 0xD))
+        // A partner change, sprint or aim can change the input and camera parameter banks
+        // without leaving the active player camera. Scripted playback can use that camera too.
+        if (cutscene.load(std::memory_order_relaxed) != Cutscene::None)
             return false;
         auto aspect = Field<float>(controller, 56);
         auto nativeFOV = Field<float>(camera, 60);
@@ -167,7 +160,9 @@ namespace
         auto& fov = *reinterpret_cast<float*>(regs.esp + 12);
         // The game can keep a 16:9 camera in narrower display modes. Publish the actual aspect
         // before its projection and culling are built, including while the player is aiming.
-        if (!IsSplitScreenActive() && IsGameplayController(controller, fov, true))
+        if (!IsGameplayController(controller, fov))
+            return;
+        if (!IsSplitScreenActive())
         {
             const auto aspect = GetAspectRatio();
             auto& cameraAspect = *reinterpret_cast<float*>(controller + 56);
@@ -175,7 +170,7 @@ namespace
                 cameraAspect = aspect;
         }
         const auto factor = fovFactor.load(std::memory_order_relaxed);
-        if (factor != 1.0f && IsGameplayController(controller, fov))
+        if (factor != 1.0f)
             fov = Rev2CameraFOV::Scale(fov, factor);
     }
 
@@ -185,7 +180,7 @@ namespace
         if (!HasType(controller, "uCameraCtrl", 24896))
             return;
         auto originalFOV = Field<float>(controller + 464, 60);
-        if (!IsGameplayController(controller, originalFOV, true) || originalFOV <= 0.0f)
+        if (!IsGameplayController(controller, originalFOV) || originalFOV <= 0.0f)
             return;
         // The game can republish its logical aspect after the camera update. Correct the
         // already-prepared projection argument too, without changing scripted cameras.
@@ -197,7 +192,7 @@ namespace
                 projectionAspect = aspect;
         }
         const auto factor = fovFactor.load(std::memory_order_relaxed);
-        if (factor == 1.0f || !IsGameplayController(controller, originalFOV))
+        if (factor == 1.0f)
             return;
         auto fov = Field<float>(controller, 60);
         auto expected = Rev2CameraFOV::Scale(originalFOV, factor);

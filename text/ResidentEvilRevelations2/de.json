@@ -3,7 +3,7 @@
   "SkipPressStart.description": "Überspringt die erste Starttaste-Aufforderung. Profilauswahl und Menüentscheidungen bleiben erhalten.",
   "plugin.name": "Resident Evil Revelations 2 Fusion Fix",
   "fovfactor": "Sichtfeld",
-  "fovfactor.description": "Skaliert die normale Spielerkamera in der dritten Person. Zielen, geskriptete Ansichten und Kameraübergänge behalten ihr ursprüngliches Sichtfeld. Das Spiel verbreitert die Ansicht bereits mit dem Bildschirm (Hor+).",
+  "fovfactor.description": "Passt das Sichtfeld für beide Figuren an, auch beim Zielen, Rennen und im geteilten Bildschirm. Geskriptete Kameras und Zwischensequenzen behalten ihr ursprüngliches Sichtfeld.",
   "fpslimit": "Bildratenbegrenzung",
   "fpslimit.description": "Die Grenze der Bildraten-Option VARIABEL des Spiels (120 im Originalspiel).",
   "fpslimit.unlimited": "Unbegrenzt",

@@ -168,14 +168,33 @@ export namespace Rev2Menu
 
     inline void Publish(void* object, size_t count, const std::string& title, int selection = 0)
     {
+        auto bytes = static_cast<uint8_t*>(object);
+        auto& cursor = *reinterpret_cast<int*>(bytes + 0x2c0);
+        const auto previous = cursor;
+        const bool navigating = *reinterpret_cast<int*>(bytes + 0x260) == 2 && typeTable[1] == count;
         injector::WriteMemory<uint32_t>(typeTable, reinterpret_cast<uint32_t>(rows.data()), true);
         injector::WriteMemory<uint32_t>(typeTable + 1, static_cast<uint32_t>(count), true);
         injector::WriteMemory<uint32_t>(typeTable + 3, CustomFile, true);
         injector::WriteMemory<uint32_t>(typeTable + 4, TextId(title), true);
-        auto bytes = static_cast<uint8_t*>(object);
-        *reinterpret_cast<int*>(bytes + 0x2c0) = std::clamp(selection, 0, static_cast<int>(count) - 1);
-        build(object, 14, 0); refresh(object, 14, 0);
-        build(object, 14, 1); refresh(object, 14, 1);
+        cursor = std::clamp(selection, 0, static_cast<int>(count) - 1);
+        for (int layer = 0; layer < 2; ++layer)
+        {
+            if (!navigating)
+                build(object, 14, layer);
+            refresh(object, 14, layer);
+        }
+        // The game already moved the highlight. Only correct it when scrolling moved the cursor back.
+        if (navigating)
+        {
+            if (previous != cursor)
+            {
+                if (auto widget = findWidget(object, 14 + previous, 1))
+                    animateWidget(widget, 6);
+                if (auto widget = findWidget(object, 14 + cursor, 1))
+                    animateWidget(widget, 4);
+            }
+            return;
+        }
         for (int i = 0; i < 10; ++i)
             if (auto widget = findWidget(object, 14 + i, 1))
             {
