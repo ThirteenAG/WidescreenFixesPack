@@ -13,6 +13,8 @@
 ## Fixes
 
 - **Field of view** — Hor+: the picture keeps the camera height and vertical framing of the original 4:3 game and shows more at the sides. The game's own widescreen mode moved the follow camera lower; the fix keeps it where 4:3 has it. The FOV multiplier affects normal on-foot and vehicle views and stops at 150 degrees across; first-person, cutscene, conversation and shop cameras keep their original framing.
+- Keyboard, mouse and controller prompts keep their original proportions. Hold and Charge labels sit over the corresponding buttons.
+- Light halos, lens flares, stars, the sun and the moon keep their shape at wide aspect ratios.
 - **HUD** — Auto uses the whole screen width; a HUD aspect ratio moves the side elements into a centered box. Centered text, character health bars and the full map keep their place.
 - **Cutscenes** — Cutscenes keep the height of the original letterboxed 4:3 picture; screens up to 16:9 show more at the sides, wider screens get side borders. Off removes the borders and widens the view to fill the screen. Normal gameplay framing returns after the cutscene.
 - **Videos** — the 16:9 videos are shown whole at their own aspect, with black bars where the screen is wider or narrower.

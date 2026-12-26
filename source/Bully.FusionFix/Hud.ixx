@@ -14,6 +14,9 @@ export namespace BullyHud
 {
     SafetyHookInline ComponentHook, TextHook, FlushHook, PointHook, TitleHook;
     std::array<SafetyHookMid, 4> VertexHooks;
+    std::array<SafetyHookMid, 8> HistoryHooks;
+    thread_local std::array<float, 9> ButtonWidths{};
+    thread_local std::array<std::vector<int>, 2> HistoryCenters;
     int* Width = nullptr;
     int* Height = nullptr;
     const std::string* Constraint = nullptr;
@@ -186,6 +189,84 @@ export namespace BullyHud
         }
     }
 
+    // Button history derives the width from the texture aspect and the scaled
+    // height. Apply horizontal scaling to both the measurement and the draw.
+    void ScaleButton(SafetyHookContext& regs)
+    {
+        regs.eax = uint32_t(regs.eax * Screen.fHudScale + 0.5f);
+    }
+
+    void CenterLabel(SafetyHookContext& regs)
+    {
+        const int left = *reinterpret_cast<int*>(regs.esp + 0x34);
+        *reinterpret_cast<float*>(regs.esp) = left + ButtonWidths[regs.ebx] * 0.5f;
+    }
+
+    // The rolling display walks two circular buffers, then draws the labels
+    // in a separate pass which assumes every texture is a square.
+    void MeasureHistory(SafetyHookContext& regs)
+    {
+        ScaleButton(regs);
+        auto& centers = HistoryCenters[(regs.ebx - regs.esi - 0x4C) / 0x14];
+        const auto index = *reinterpret_cast<uint32_t*>(regs.esp + 0x14);
+        if (index >= centers.size())
+            centers.resize(*reinterpret_cast<uint32_t*>(regs.ebx - 8));
+        auto& left = *reinterpret_cast<int*>(regs.esp + 0x18);
+        // Leave room between consecutive Hold captions in the smaller history font.
+        if (left != *reinterpret_cast<int*>(regs.esi + 0x20))
+            left += int(6.0f * Screen.fHudScale + 0.5f);
+        centers[index] = left + int(regs.eax / 2);
+    }
+
+    void CenterHistory(SafetyHookContext& regs, size_t index)
+    {
+        const auto& centers = HistoryCenters[(regs.edi - regs.esi - 0x4C) / 0x14];
+        auto position = reinterpret_cast<int*>(regs.esp);
+        position[0] = centers[index];
+        position[1] -= 8;
+    }
+
+    void InstallHistory(HMODULE module)
+    {
+        auto measure = hook::module_pattern(module, "0F AF 7E 2C FF D0 8B C8 33 D2 8B C7 F7 F1 85 C0 89 44 24 58");
+        auto draw = hook::module_pattern(module, "0F AF 7E 2C FF D0 8B C8 33 D2 8B C7 F7 F1 85 C0 89 44 24 14");
+        auto rows = hook::module_pattern(module, "0F AF 6E 2C 8B CF FF D0 8B C8 33 D2 8B C5 F7 F1 85 C0 89 44 24 28").count(2);
+        HistoryHooks[0] = safetyhook::create_mid(measure.get_first(14), [](SafetyHookContext& regs)
+        {
+            ScaleButton(regs);
+            ButtonWidths[regs.ebx] = float(regs.eax);
+        });
+        HistoryHooks[1] = safetyhook::create_mid(draw.get_first(14), ScaleButton);
+        HistoryHooks[2] = safetyhook::create_mid(rows.get(0).get<void>(16), MeasureHistory);
+        HistoryHooks[3] = safetyhook::create_mid(rows.get(1).get<void>(16), MeasureHistory);
+
+        // The last icon has no following gap, regardless of the number of buttons.
+        auto gap = hook::module_pattern(module, "74 0F D9 44 24 1C DB 46 30 D8 CA DE E9 D9 5C 24 1C D8 4C 24 1C");
+        injector::MakeNOP(gap.get_first(), 2, true);
+        injector::MakeNOP(gap.get_first(9), 2, true);
+
+        // Hold and Charge use left alignment in combinations. Centre them over
+        // the actual key, including wide keyboard and mouse images.
+        auto alignment = hook::module_pattern(module, "6A 00 E8 ? ? ? ? DB 44 24 30 83 C4 04 6A 01 D8 64 24 ?").count(2);
+        for (size_t i = 0; i < 2; ++i)
+            injector::WriteMemory<uint8_t>(alignment.get(i).get<void>(1), 2, true);
+        auto hold = hook::module_pattern(module, "D9 1C 24 E8 ? ? ? ? 83 C4 10 80 7D 09 00 0F 84");
+        auto charge = hook::module_pattern(module, "D9 1C 24 E8 ? ? ? ? 83 C4 10 83 3D ? ? ? ? 07 75 08 D9 44 24 18");
+        HistoryHooks[4] = safetyhook::create_mid(hold.get_first(3), CenterLabel);
+        HistoryHooks[5] = safetyhook::create_mid(charge.get_first(3), CenterLabel);
+
+        auto tail = hook::module_pattern(module, "D1 F8 03 C3 50 E8 ? ? ? ? 8B 4C 24 40 83 C4 1C");
+        auto head = hook::module_pattern(module, "D1 F8 51 03 C3 50 E8 ? ? ? ? 83 C4 1C 8B 56 28");
+        HistoryHooks[6] = safetyhook::create_mid(tail.get_first(5), [](SafetyHookContext& regs)
+        {
+            CenterHistory(regs, regs.ebp);
+        });
+        HistoryHooks[7] = safetyhook::create_mid(head.get_first(6), [](SafetyHookContext& regs)
+        {
+            CenterHistory(regs, regs.ebp / 0x18);
+        });
+    }
+
     void ResetHooks()
     {
         ComponentHook.reset();
@@ -195,6 +276,8 @@ export namespace BullyHud
         TitleHook.reset();
         for (auto& vertex : VertexHooks)
             vertex.reset();
+        for (auto& history : HistoryHooks)
+            history.reset();
     }
 
     void Install(int& width, int& height, const std::string& constraint, HMODULE module = GetModuleHandle(nullptr))
@@ -213,6 +296,7 @@ export namespace BullyHud
         Width = &width;
         Height = &height;
         Constraint = &constraint;
+        InstallHistory(module);
         HudComponents.SetAddress(*table.get_first<uintptr_t*>(3));
         HudQuads.SetAddress(*pool.get_first<uint8_t*>(2));
         HudQuadCount.SetAddress(*rectangle.get_first<int*>(13));

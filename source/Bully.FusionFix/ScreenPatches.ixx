@@ -12,6 +12,34 @@ import Window;
 
 export namespace ScreenPatches
 {
+    float LightScaleX = 0.75f;
+    constexpr float UnitScale = 1.0f;
+    SafetyHookMid FlareHook;
+
+    void InstallLights()
+    {
+        // Projected radii arrive in 640 by 480 units. Keep the vertical radius and
+        // convert the horizontal one to the same pixel size before clipping.
+        auto sprite = hook::pattern("D9 05 ? ? ? ? D9 5C 24 30 D9 05 ? ? ? ? D9 5C 24 28 75 33").get_first<uint8_t>();
+        auto rotated = hook::pattern("D9 05 ? ? ? ? D9 5C 24 1C D9 05 ? ? ? ? D9 5C 24 20 D9 44 24 18 D9 C0 D9 E0").get_first<uint8_t>();
+        auto particle = hook::pattern("D9 05 ? ? ? ? D8 4C 24 38 D9 5C 24 48 D9 05 ? ? ? ? D8 4C 24 3C D9 5C 24 4C").get_first<uint8_t>();
+        for (auto site : { sprite, rotated, particle })
+            injector::WriteMemory<float*>(site + 2, &LightScaleX, true);
+        for (auto site : { sprite + 12, rotated + 12, particle + 16 })
+            injector::WriteMemory<const float*>(site, &UnitScale, true);
+
+        // World-space billboards already go through the camera projection.
+        auto billboard = hook::pattern("D9 05 ? ? ? ? D8 8C 24 54 01 00 00 0F AF C7 D9 5C 24 24");
+        injector::WriteMemory<const float*>(billboard.get_first(2), &UnitScale, true);
+
+        // Lens reflections supply equal radii instead of projected ones.
+        auto flare = hook::pattern("D9 44 24 48 D9 54 24 10 D9 5C 24 0C D9 44 24 60 D9 5C 24 08 D9 44 24 5C");
+        FlareHook = safetyhook::create_mid(flare.get_first(12), [](SafetyHookContext& regs)
+        {
+            *reinterpret_cast<float*>(regs.esp + 0xC) *= 4.0f / 3.0f;
+        });
+    }
+
     void Install()
     {
         //Unlocking a bit more resolutions
@@ -37,6 +65,7 @@ export namespace ScreenPatches
             Screen.fWidth = static_cast<float>(Screen.nWidth);
             Screen.fHeight = static_cast<float>(Screen.nHeight);
             Screen.fAspectRatio = Screen.fWidth / Screen.fHeight;
+            LightScaleX = Screen.fHeight / Screen.fWidth;
             Screen.nWidth43 = static_cast<uint32_t>(Screen.fHeight * (4.0f / 3.0f));
             Screen.fWidth43 = static_cast<float>(Screen.nWidth43);
             Screen.fHudOffset = ((480.0f * Screen.fAspectRatio) - 640.0f) / 2.0f;
@@ -52,6 +81,7 @@ export namespace ScreenPatches
             onResChange().executeAll();
         };
         BullyWindow::OnResolutionChanged = GetRes;
+        InstallLights();
         BullyHud::Install(Screen.nWidth, Screen.nHeight, FixSettings().String("MAIN.HudAspectRatioConstraint"));
         BullyCutscene::Install(FixSettings().Int("MAIN.CutsceneBorders"), FixSettings().Int("MAIN.AnimatedCutsceneBorders"), Screen.fAspectRatio);
 
