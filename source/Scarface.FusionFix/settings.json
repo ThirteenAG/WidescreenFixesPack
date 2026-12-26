@@ -277,6 +277,21 @@
       }
     },
     {
+      "id": "GRAPHICS.CharacterHighlights",
+      "type": "bool",
+      "default": 1,
+      "label": "@CharacterHighlights",
+      "description": "@CharacterHighlights.description",
+      "page": "graphics",
+      "apply": "restart",
+      "visibility": "menu",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.RestoreWindowDamage",
       "type": "bool",
       "default": 1,

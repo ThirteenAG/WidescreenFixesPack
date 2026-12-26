@@ -27,6 +27,8 @@
   "HudAspectRatioConstraint.description": "Auto uses the whole screen width: HUD elements at the sides go to the screen's edges. A ratio such as 16:9 keeps them in a centered box of that aspect.",
   "RestoreCharacterBlood": "Character Blood",
   "RestoreCharacterBlood.description": "Restore the blood on characters from the PS2 version.",
+  "CharacterHighlights": "Character Highlights",
+  "CharacterHighlights.description": "Restore the PS2 light reflections on skin and clothing.",
   "RestoreWindowDamage": "Window Damage",
   "RestoreWindowDamage.description": "Shows the cracked glass on damaged car windows, which the PC version never draws.",
   "ConsoleGamma": "Console Gamma",

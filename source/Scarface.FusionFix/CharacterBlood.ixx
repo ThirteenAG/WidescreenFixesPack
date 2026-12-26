@@ -13,15 +13,15 @@ namespace
     using Microsoft::WRL::ComPtr;
     SafetyHookInline primitiveHook, hardwareHook;
     uintptr_t characterVtable = 0, textureVtable = 0;
-    bool enabled = false;
-    ComPtr<IDirect3DPixelShader9> bloodPixelShader;
+    bool enabled = false, blood = false, highlights = false;
+    ComPtr<IDirect3DPixelShader9> bloodPixelShader, highlightPixelShader;
     IDirect3DDevice9* shaderDevice = nullptr;
     bool unsupportedDevice = false;
     ULONGLONG nextPixelAttempt = 0;
     constexpr ULONGLONG shaderRetryMs = 500;
     struct VertexReplacement
     {
-        ComPtr<IDirect3DVertexShader9> original, blood;
+        ComPtr<IDirect3DVertexShader9> original, blood, highlight;
         bool unsupported = false;
         ULONGLONG nextAttempt = 0;
     };
@@ -87,6 +87,63 @@ namespace
     // ps_1_1: tex t0; mul r0, t0, v0
     constexpr DWORD bloodPixelCode[] = { D3DPS_VERSION(1, 1), 0x00000042, 0xB00F0000,
         0x00000005, 0x800F0000, 0xB0E40000, 0x90E40000, D3DSIO_END };
+
+    // The base texture supplies the mask. TTEX is reserved for damage.
+    constexpr DWORD highlightPixelCode[] = { D3DPS_VERSION(1, 1), D3DSIO_TEX, 0xB00F0000,
+        D3DSIO_MUL, 0x800F0000, 0xB0FF0000, 0x90E40000, D3DSIO_END };
+
+    // Both skin programs project r10 in view space and light r11 with -c9.
+    // Keep the position before normalisation and replace only the colour output.
+    std::vector<DWORD> HighlightVertexCode(const std::vector<DWORD>& code)
+    {
+        static constexpr DWORD constants[] =
+        {
+            0x00000051, 0xA00F0007, 0x401C28F6, 0x41000000, 0x3E000000, 0x3E800000, // def c7, 2.44, 8, 0.125, 0.25
+        };
+        static constexpr DWORD position[] =
+        {
+            0x00000001, 0x800F0005, 0x80E4000A,                         // mov r5, r10
+        };
+        // PS2 0x6D3030 fades the contribution from 0.25 to zero over 6..8 units.
+        // 0x76E478 raises the reflection dot product to 1 + 0.9 * 1.6 by scaling
+        // the float bits around 1.0. LOGP and EXPP expose the exponent and mantissa.
+        static constexpr DWORD lighting[] =
+        {
+            0x00000008, 0x80010000, 0x80E40005, 0x80E40005,             // dp3 r0.x, r5, r5
+            0x00000007, 0x80010000, 0x80000000,                         // rsq r0.x, r0.x
+            0x00000005, 0x80070005, 0x80E40005, 0x80000000,             // mul r5.xyz, r5, r0.x
+            0x00000006, 0x80020000, 0x80000000,                         // rcp r0.y, r0.x
+            0x00000002, 0x80020000, 0xA0550007, 0x81550000,             // add r0.y, c7.y, -r0.y
+            0x00000005, 0x80020000, 0x80550000, 0xA0AA0007,             // mul r0.y, r0.y, c7.z
+            0x0000000A, 0x80020000, 0x80550000, 0xA0FF0007,             // min r0.y, r0.y, c7.w
+            0x0000000B, 0x80020000, 0x80550000, 0xA0000000,             // max r0.y, r0.y, c0.x
+            0x00000008, 0x80010000, 0x80E4000B, 0xA0E40009,             // dp3 r0.x, r11, c9
+            0x00000002, 0x80010000, 0x80000000, 0x80000000,             // add r0.x, r0.x, r0.x
+            0x00000004, 0x80070001, 0x80E4000B, 0x80000000, 0xA1E40009, // mad r1.xyz, r11, r0.x, -c9
+            0x00000008, 0x80010000, 0x80E40001, 0x80E40005,             // dp3 r0.x, r1, r5
+            0x0000000B, 0x80010000, 0x80000000, 0xA0000000,             // max r0.x, r0.x, c0.x
+            0x0000004F, 0x800F0001, 0x80000000,                         // logp r1, r0.x
+            0x00000002, 0x80010001, 0x80000001, 0x80550001,             // add r1.x, r1.x, r1.y
+            0x00000002, 0x80010001, 0x80000001, 0xA1550000,             // add r1.x, r1.x, -c0.y
+            0x00000005, 0x80010001, 0x80000001, 0xA0000007,             // mul r1.x, r1.x, c7.x
+            0x0000004E, 0x800F0002, 0x80000001,                         // expp r2, r1.x
+            0x00000002, 0x80020002, 0x80550002, 0xA0550000,             // add r2.y, r2.y, c0.y
+            0x00000005, 0x80010002, 0x80000002, 0x80550002,             // mul r2.x, r2.x, r2.y
+            0x00000005, 0x80010002, 0x80000002, 0x80550000,             // mul r2.x, r2.x, r0.y
+            0x0000000A, 0x800F0008, 0x80E40008, 0xA0550000,             // min r8, r8, c0.y
+            0x00000005, 0xD00F0000, 0x80E40008, 0x80000002,             // mul oD0, r8, r2.x
+        };
+        auto out = code;
+        auto colour = std::find(out.begin(), out.end(), 0xD00F0000u); // min oD0, r8, c0.y
+        if (colour == out.end()) return {};
+        auto at = out.erase(colour - 1, colour + 3);
+        out.insert(at, std::begin(lighting), std::end(lighting));
+        auto projection = std::find(out.begin(), out.end(), 0xC0010000u); // dp4 oPos.x, r10, c2
+        if (projection == out.end()) return {};
+        out.insert(projection - 1, std::begin(position), std::end(position));
+        out.insert(out.begin() + 1, std::begin(constants), std::end(constants));
+        return out;
+    }
 
     int SourceCount(DWORD opcode)
     {
@@ -176,7 +233,7 @@ namespace
         return {};
     }
 
-    IDirect3DVertexShader9* GetBloodVertex(IDirect3DDevice9* device, IDirect3DVertexShader9* shader)
+    VertexReplacement* GetVertex(IDirect3DDevice9* device, IDirect3DVertexShader9* shader)
     {
         if (!shader)
             return nullptr;
@@ -191,8 +248,8 @@ namespace
             entry = std::prev(replacements.end());
             entry->original = shader;
         }
-        if (entry->blood || entry->unsupported)
-            return entry->blood.Get();
+        if (entry->blood || entry->highlight || entry->unsupported)
+            return &*entry;
         const auto now = GetTickCount64();
         if (now < entry->nextAttempt)
             return nullptr;
@@ -208,12 +265,19 @@ namespace
             const auto hash = crc32(0, bytes.data(), size);
             if (hash == 0xD41E262E || hash == 0xDF075E41)
             {
-                const auto code = BloodVertexCode(bytes.data(), size / sizeof(DWORD));
-                if (!code.empty())
+                if (blood)
                 {
-                    device->CreateVertexShader(code.data(), entry->blood.GetAddressOf());
-                    return entry->blood.Get();
+                    const auto code = BloodVertexCode(bytes.data(), size / sizeof(DWORD));
+                    if (!code.empty())
+                        device->CreateVertexShader(code.data(), entry->blood.GetAddressOf());
                 }
+                if (highlights)
+                {
+                    const auto code = HighlightVertexCode(bytes);
+                    if (!code.empty())
+                        device->CreateVertexShader(code.data(), entry->highlight.GetAddressOf());
+                }
+                return &*entry;
             }
         }
         entry->unsupported = true;
@@ -233,11 +297,12 @@ namespace
         std::array<DWORD, std::size(states)> values{};
         DWORD addressU = 0, addressV = 0;
         bool valid = false;
-        explicit SavedState(IDirect3DDevice9* d) : device(d)
+        bool saveDamage;
+        SavedState(IDirect3DDevice9* d, bool damaged) : device(d), saveDamage(damaged)
         {
             if (FAILED(d->GetVertexShader(vertex.GetAddressOf())) || FAILED(d->GetPixelShader(pixel.GetAddressOf())) ||
                 FAILED(d->GetTexture(0, texture.GetAddressOf())) ||
-                FAILED(d->GetVertexShaderConstantF(damageRegister, constants.data(), damageRegisters)) ||
+                (saveDamage && FAILED(d->GetVertexShaderConstantF(damageRegister, constants.data(), damageRegisters))) ||
                 FAILED(d->GetSamplerState(0, D3DSAMP_ADDRESSU, &addressU)) ||
                 FAILED(d->GetSamplerState(0, D3DSAMP_ADDRESSV, &addressV))) return;
             for (size_t i = 0; i < values.size(); ++i)
@@ -250,7 +315,8 @@ namespace
             device->SetVertexShader(vertex.Get());
             device->SetPixelShader(pixel.Get());
             device->SetTexture(0, texture.Get());
-            device->SetVertexShaderConstantF(damageRegister, constants.data(), damageRegisters);
+            if (saveDamage)
+                device->SetVertexShaderConstantF(damageRegister, constants.data(), damageRegisters);
             for (size_t i = 0; i < values.size(); ++i) device->SetRenderState(states[i], values[i]);
             device->SetSamplerState(0, D3DSAMP_ADDRESSU, addressU);
             device->SetSamplerState(0, D3DSAMP_ADDRESSV, addressV);
@@ -265,49 +331,76 @@ export namespace CharacterBlood
     bool Initialize()
     {
         auto& settings = FixSettings();
-        const bool bRestoreCharacterBlood = settings.Bool("GRAPHICS.RestoreCharacterBlood");
-        if (!bRestoreCharacterBlood) return false;
+        blood = settings.Bool("GRAPHICS.RestoreCharacterBlood");
+        highlights = settings.Bool("GRAPHICS.CharacterHighlights");
+        if (!blood && !highlights) return false;
         characterVtable = ScarfaceRTTI::FindVtable(".?AVd3dCharacterShader@pure3d@@");
         textureVtable = ScarfaceRTTI::FindVtable(".?AVd3dTexture@pure3d@@");
         auto primitive = ScarfaceRTTI::FindVtable(".?AVPrimGroupSkinnedOptimized@pure3d@@");
         auto hardware = ScarfaceRTTI::FindVtable(".?AVd3dExtHardwareSkinning@pure3d@@");
-        primitiveHook = safetyhook::create_inline(*reinterpret_cast<void**>(primitive + 8 * sizeof(void*)), DrawPrimitiveGroup);
+        if (blood)
+            primitiveHook = safetyhook::create_inline(*reinterpret_cast<void**>(primitive + 8 * sizeof(void*)), DrawPrimitiveGroup);
         hardwareHook = safetyhook::create_inline(*reinterpret_cast<void**>(hardware + 6 * sizeof(void*)), DrawHardwareSkin);
         enabled = true;
         return true;
     }
 
-    bool EnsureBloodPixelShader(IDirect3DDevice9* device)
+    bool EnsurePixelShaders(IDirect3DDevice9* device)
     {
         if (shaderDevice != device)
         {
             replacements.clear();
-            bloodPixelShader.Reset();
+            bloodPixelShader.Reset(); highlightPixelShader.Reset();
             shaderDevice = device;
             unsupportedDevice = false;
             nextPixelAttempt = 0;
         }
-        if (!bloodPixelShader)
+        if ((blood && !bloodPixelShader) || (highlights && !highlightPixelShader))
         {
             const auto now = GetTickCount64();
             if (unsupportedDevice || now < nextPixelAttempt)
-                return false;
+                return bloodPixelShader || highlightPixelShader;
             nextPixelAttempt = now + shaderRetryMs;
             D3DCAPS9 caps{};
             if (FAILED(device->GetDeviceCaps(&caps)))
                 return false;
-            unsupportedDevice = caps.VertexShaderVersion < D3DVS_VERSION(2, 0) ||
-                caps.PixelShaderVersion < D3DPS_VERSION(1, 1) ||
-                caps.MaxVertexShaderConst < damageRegister + damageRegisters;
-            if (unsupportedDevice || FAILED(device->CreatePixelShader(bloodPixelCode, bloodPixelShader.GetAddressOf())))
-                return false;
+            unsupportedDevice = caps.PixelShaderVersion < D3DPS_VERSION(1, 1);
+            if (unsupportedDevice) return false;
+            if (blood && !bloodPixelShader && caps.VertexShaderVersion >= D3DVS_VERSION(2, 0) &&
+                caps.MaxVertexShaderConst >= damageRegister + damageRegisters)
+                device->CreatePixelShader(bloodPixelCode, bloodPixelShader.GetAddressOf());
+            if (highlights && !highlightPixelShader)
+                device->CreatePixelShader(highlightPixelCode, highlightPixelShader.GetAddressOf());
         }
         return true;
     }
 
     void Render(IDirect3DDevice9* device, const std::function<void()>& draw)
     {
-        if (!enabled || rendering || !currentPalette || !currentPalette->damaged || !currentMaterial) return;
+        if (!enabled || rendering || !currentMaterial) return;
+        const bool damaged = blood && currentPalette && currentPalette->damaged;
+        if ((!highlights && !damaged) || !EnsurePixelShaders(device)) return;
+        SavedState saved(device, damaged);
+        if (!saved.valid) return;
+        auto vertex = GetVertex(device, saved.vertex.Get());
+        if (!vertex) return;
+        rendering = true;
+        struct Guard { ~Guard() { rendering = false; } } guard;
+        device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+        device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
+        device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
+        device->SetRenderState(D3DRS_ZFUNC, D3DCMP_EQUAL);
+        device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+        device->SetRenderState(D3DRS_COLORWRITEENABLE, saved.values[7] & 7);
+        if (vertex->highlight && highlightPixelShader && saved.texture &&
+            SUCCEEDED(device->SetVertexShader(vertex->highlight.Get())) &&
+            SUCCEEDED(device->SetPixelShader(highlightPixelShader.Get())))
+        {
+            device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);
+            device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);
+            draw();
+        }
+        if (!damaged || !vertex->blood || !bloodPixelShader) return;
         // d3dCharacterShader's TTEX setter (0x705440) retains the game's blood_spat.tga at +132.
         auto texture = Field<void*>(currentMaterial, 132);
         if (!texture || Field<uintptr_t>(texture, 0) != textureVtable) return;
@@ -316,37 +409,23 @@ export namespace CharacterBlood
         if (!bloodTexture) bloodTexture = Field<IDirect3DBaseTexture9*>(texture, 24);
         if (!bloodTexture) bloodTexture = Field<IDirect3DBaseTexture9*>(texture, 16);
         if (!bloodTexture) return;
-        if (!EnsureBloodPixelShader(device))
-            return;
-        SavedState saved(device);
-        if (!saved.valid) return;
-        auto vertex = GetBloodVertex(device, saved.vertex.Get());
-        if (!vertex) return;
-        rendering = true;
-        struct Guard { ~Guard() { rendering = false; } } guard;
         auto damage = currentPalette->constants;
         const float opacity = 1.0f - std::clamp(Field<uint32_t>(currentMaterial, 56) / 255.0f, 0.0f, 1.0f);
         for (auto& value : damage) value *= opacity;
-        if (FAILED(device->SetVertexShader(vertex)) || FAILED(device->SetPixelShader(bloodPixelShader.Get())) ||
+        if (FAILED(device->SetVertexShader(vertex->blood.Get())) || FAILED(device->SetPixelShader(bloodPixelShader.Get())) ||
             FAILED(device->SetTexture(0, bloodTexture)) ||
             FAILED(device->SetVertexShaderConstantF(damageRegister, damage.data(), damageRegisters))) return;
         device->SetSamplerState(0, D3DSAMP_ADDRESSU, D3DTADDRESS_WRAP);
         device->SetSamplerState(0, D3DSAMP_ADDRESSV, D3DTADDRESS_WRAP);
-        device->SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
         device->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
         device->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-        device->SetRenderState(D3DRS_BLENDOP, D3DBLENDOP_ADD);
-        device->SetRenderState(D3DRS_ZWRITEENABLE, FALSE);
-        device->SetRenderState(D3DRS_ZFUNC, D3DCMP_EQUAL);
-        device->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
-        device->SetRenderState(D3DRS_COLORWRITEENABLE, saved.values[7] & 7); // Preserve target alpha.
         draw();
     }
 
     void Shutdown()
     {
         primitiveHook.reset(); hardwareHook.reset();
-        replacements.clear(); bloodPixelShader.Reset(); shaderDevice = nullptr;
+        replacements.clear(); bloodPixelShader.Reset(); highlightPixelShader.Reset(); shaderDevice = nullptr;
         enabled = false;
     }
 }

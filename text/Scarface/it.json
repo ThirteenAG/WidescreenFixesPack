@@ -27,6 +27,8 @@
   "HudAspectRatioConstraint.description": "Auto usa tutta la larghezza dello schermo: gli elementi dell'HUD ai lati vanno ai bordi. Un rapporto come 16:9 li tiene in un riquadro centrato di quel formato.",
   "RestoreCharacterBlood": "Sangue sui personaggi",
   "RestoreCharacterBlood.description": "Ripristina il sangue sui personaggi della versione PS2.",
+  "CharacterHighlights": "Riflessi sui personaggi",
+  "CharacterHighlights.description": "Ripristina i riflessi su pelle e vestiti della versione PS2.",
   "RestoreWindowDamage": "Danni ai finestrini",
   "RestoreWindowDamage.description": "Mostra il vetro incrinato dei finestrini delle auto danneggiate, che la versione PC non mostra mai.",
   "ConsoleGamma": "Gamma console",

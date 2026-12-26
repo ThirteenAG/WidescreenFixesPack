@@ -1,9 +1,221 @@
 module;
 #include "stdafx.h"
 #include "FixSettings.hpp"
+#include <d3d9.h>
+#include <bit>
+#include <intrin.h>
+#include "RTTI.h"
 
 export module Fixes;
 import ComVars;
+
+namespace
+{
+    using LoadImageFn = void*(__thiscall*)(void*, void*, int, int);
+    LoadImageFn LoadImage;
+
+    struct Pixel
+    {
+        uint8_t b, g, r, a;
+    };
+
+    // Average in linear light. Transparent texels contribute coverage but no colour.
+    Pixel Downsample(const Pixel& a, const Pixel& b, const Pixel& c, const Pixel& d, bool alpha)
+    {
+        const int weight = alpha ? a.a + b.a + c.a + d.a : 1020;
+        if (!weight)
+            return {};
+        const float scale = 1.0f / weight;
+        auto channel = [&](int x, int y, int z, int w)
+        {
+            const int sum = alpha ? x * x * a.a + y * y * b.a + z * z * c.a + w * w * d.a
+                                  : (x * x + y * y + z * z + w * w) * 255;
+            return uint8_t(std::sqrt(sum * scale) + 0.5f);
+        };
+        return { channel(a.b, b.b, c.b, d.b), channel(a.g, b.g, c.g, d.g),
+                 channel(a.r, b.r, c.r, d.r), uint8_t((weight + 2) / 4) };
+    }
+
+    Pixel* Row(const D3DLOCKED_RECT& rect, UINT y)
+    {
+        return reinterpret_cast<Pixel*>(static_cast<uint8_t*>(rect.pBits) + y * rect.Pitch);
+    }
+
+    constexpr GUID GeneratedLevels{ 0xd3964781, 0x7d7a, 0x47c4, { 0x9c, 0xa2, 0xba, 0xb4, 0x52, 0x56, 0x9c, 0xec } };
+
+    void FilterLevels(IDirect3DTexture9* texture)
+    {
+        D3DSURFACE_DESC desc{};
+        if (!texture || texture->GetLevelCount() <= 1 || FAILED(texture->GetLevelDesc(0, &desc)) ||
+            (desc.Format != D3DFMT_A8R8G8B8 && desc.Format != D3DFMT_X8R8G8B8))
+            return;
+        const bool alpha = desc.Format == D3DFMT_A8R8G8B8;
+        UINT width = desc.Width, height = desc.Height;
+        const auto levels = texture->GetLevelCount();
+        for (UINT level = 1; level < levels; ++level)
+        {
+            D3DLOCKED_RECT src{}, dst{};
+            if (FAILED(texture->LockRect(level - 1, &src, nullptr, D3DLOCK_READONLY)))
+                return;
+            if (FAILED(texture->LockRect(level, &dst, nullptr, 0)))
+            {
+                texture->UnlockRect(level - 1);
+                return;
+            }
+
+            const UINT dx = width > 1, dy = height > 1;
+            width = std::max(1u, width / 2);
+            height = std::max(1u, height / 2);
+            for (UINT y = 0; y < height; ++y)
+            {
+                auto top = Row(src, y * 2);
+                auto bottom = Row(src, y * 2 + dy);
+                auto out = Row(dst, y);
+                for (UINT x = 0; x < width; ++x)
+                {
+                    const UINT i = 2 * x;
+                    out[x] = Downsample(top[i], top[i + dx], bottom[i], bottom[i + dx], alpha);
+                }
+            }
+            texture->UnlockRect(level);
+            texture->UnlockRect(level - 1);
+        }
+        if (alpha)
+            texture->SetPrivateData(GeneratedLevels, &levels, sizeof(levels), 0);
+    }
+
+    SafetyHookMid BuilderHook;
+    thread_local bool BuildLevels = false;
+
+    // The decoder supplies the dimensions when it starts the first image.
+    void SetLevelCount(SafetyHookContext& regs)
+    {
+        if (!BuildLevels)
+            return;
+        auto builder = reinterpret_cast<void*>(regs.esi);
+        const auto width = *reinterpret_cast<UINT*>(regs.esp + 0x14);
+        const auto height = regs.edi;
+        if (width >= 4 && height >= 4 && std::has_single_bit(width) && std::has_single_bit(height))
+            Game::Field<int>(builder, 0x24) = std::bit_width(std::max(width, height)) - 1;
+    }
+
+    void* __fastcall LoadTextureImage(void* handler, void*, void* stream, int size, int type)
+    {
+        // This call loads the first embedded image of a texture. Keep authored
+        // chains and exclude font and interface atlases outside the material set.
+        const std::string_view name(reinterpret_cast<const char*>(_AddressOfReturnAddress()) + 0x2C);
+        const bool material = name.ends_with(".bmp") || name.ends_with(".tga") || name.ends_with(".BMP") || name.ends_with(".TGA");
+        const bool generate = material && type == 1 && Game::Field<int>(handler, 0x98) == 0;
+        const bool previous = std::exchange(BuildLevels, generate);
+        auto image = LoadImage(handler, stream, size, type);
+        BuildLevels = previous;
+        if (generate && image)
+        {
+            auto resource = Game::Field<void*>(image, 0xC);
+            if (resource)
+                FilterLevels(Game::Field<IDirect3DTexture9*>(resource, 0x14));
+        }
+        return image;
+    }
+
+    SafetyHookMid MaterialHook;
+    uintptr_t SimpleShader, LitShader, DecalShader;
+
+    // The alpha test and its reference value belong to the material, which is
+    // loaded after the images. Match the top level's coverage at each distance.
+    void PreserveCoverage(SafetyHookContext& regs)
+    {
+        auto shader = Game::Field<void*>(reinterpret_cast<void*>(regs.edi), 0xC);
+        if (!shader) return;
+        const auto table = Game::Field<uintptr_t>(shader, 0);
+        if ((table != SimpleShader && table != LitShader && table != DecalShader) || !Game::Field<bool>(shader, 0x28))
+            return;
+        auto resource = Game::Field<void*>(shader, table == LitShader ? 0x90 : 0x80);
+        if (!resource)
+            return;
+        auto texture = Game::Field<IDirect3DTexture9*>(resource, 0x14);
+        DWORD levels = 0, size = sizeof(levels);
+        if (!texture || FAILED(texture->GetPrivateData(GeneratedLevels, &levels, &size)))
+            return;
+        D3DSURFACE_DESC desc{};
+        texture->GetLevelDesc(0, &desc);
+        if (desc.Format != D3DFMT_A8R8G8B8 || desc.Usage || desc.Pool != D3DPOOL_MANAGED)
+            return;
+        const int cutoff = int(Game::Field<float>(shader, 0x34) * 255.0f) + 1;
+        if (cutoff <= 0 || cutoff > 255)
+            return;
+
+        double coverage = 0.0;
+        for (UINT level = 0; level < levels; ++level)
+        {
+            D3DLOCKED_RECT rect{};
+            if (FAILED(texture->LockRect(level, &rect, nullptr, level ? 0 : D3DLOCK_READONLY)))
+                return;
+            std::array<int, 256> histogram{};
+            for (UINT y = 0; y < desc.Height; ++y)
+            {
+                const auto row = Row(rect, y);
+                for (UINT x = 0; x < desc.Width; ++x)
+                    ++histogram[row[x].a];
+            }
+            const auto pixels = desc.Width * desc.Height;
+            if (level == 0)
+            {
+                for (int i = cutoff; i <= 255; ++i)
+                    coverage += histogram[i];
+                coverage /= pixels;
+            }
+            else
+            {
+                const int target = int(coverage * pixels + 0.5);
+                int passed = 0, threshold = cutoff, error = int(pixels);
+                for (int i = 255; i > 0; --i)
+                {
+                    passed += histogram[i];
+                    const int difference = std::abs(passed - target);
+                    if (difference < error || (difference == error && std::abs(i - cutoff) < std::abs(threshold - cutoff)))
+                    {
+                        threshold = i;
+                        error = difference;
+                    }
+                }
+                if (threshold != cutoff)
+                {
+                    const float scale = float(cutoff) / threshold;
+                    for (UINT y = 0; y < desc.Height; ++y)
+                    {
+                        auto row = Row(rect, y);
+                        for (UINT x = 0; x < desc.Width; ++x)
+                            row[x].a = uint8_t(std::min(255.0f, row[x].a * scale + 0.5f));
+                    }
+                }
+            }
+            texture->UnlockRect(level);
+            desc.Width = std::max(1u, desc.Width / 2);
+            desc.Height = std::max(1u, desc.Height / 2);
+        }
+        texture->FreePrivateData(GeneratedLevels);
+    }
+
+    void InstallMipmaps()
+    {
+        auto builder = hook::pattern("8B 56 28 3B D3 89 4E 04 0F 84 ? ? ? ? 83 FA 01 0F 84 ? ? ? ? 83 FA 04");
+        BuilderHook = safetyhook::create_mid(builder.get_first(), SetLevelCount);
+        SimpleShader = ScarfaceRTTI::FindVtable(".?AVd3dSimpleShader@pure3d@@");
+        LitShader = ScarfaceRTTI::FindVtable(".?AVd3dSimpleCBVLitShader@pure3d@@");
+        DecalShader = ScarfaceRTTI::FindVtable(".?AVd3dDecalShader@pure3d@@");
+        auto material = hook::pattern("8B 94 24 88 04 00 00 8D 84 24 84 00 00 00 6A 00 50 89 3A E8");
+        MaterialHook = safetyhook::create_mid(material.get_first(), PreserveCoverage);
+
+        auto call = hook::pattern("8B E8 8B 44 24 18 75 12 8B 4C 24 14 50 51 55 8B CB E8 ? ? ? ? 8B F8 EB 12").get_first(17);
+        LoadImage = reinterpret_cast<LoadImageFn>(injector::GetBranchDestination(call).as_int());
+        injector::MakeCALL(call, LoadTextureImage, true);
+
+        // Trilinear overrides the table. Otherwise use the nearest level for bilinear materials.
+        auto filters = *hook::pattern("8B 0E 8D 54 6D 00 8B 04 95 ? ? ? ? 50 6A 07 57 56 FF 91 14 01 00 00").get_first<DWORD*>(9);
+        injector::WriteMemory<DWORD>(filters + 3, D3DTEXF_POINT, true);
+    }
+}
 
 // WeaponStatePropTemplate: side minimum at +0x60, maximum at +0x64.
 // GetBarrelCreepSideMax in the shipped source returns the minimum by mistake.
@@ -19,6 +231,7 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            InstallMipmaps();
             auto& settings = FixSettings();
             auto bSkipIntro = settings.Bool("MAIN.SkipIntro");
 
