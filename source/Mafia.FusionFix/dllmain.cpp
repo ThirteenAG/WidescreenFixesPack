@@ -37,6 +37,7 @@ void InitLS3DF()
     RestoredFeatures::InitParticleColors();
     RestoredFeatures::InitProjectorOpacity();
     InitWindowMode();
+    InitShadowResolution();
     InitShadowZBias();
 }
 

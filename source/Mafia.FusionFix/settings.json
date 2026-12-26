@@ -241,6 +241,30 @@
       ]
     },
     {
+      "id": "GRAPHICS.ShadowResolution",
+      "type": "choice",
+      "default": 128,
+      "label": "@GRAPHICS.ShadowResolution",
+      "description": "@GRAPHICS.ShadowResolution.description",
+      "page": "graphics",
+      "apply": "restart",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 128,
+        "enhanced": 128
+      },
+      "choices": [
+        {
+          "value": 0,
+          "label": "@shadow.original"
+        },
+        {
+          "value": 128,
+          "label": "128 × 128"
+        }
+      ]
+    },
+    {
       "id": "GRAPHICS.AnisotropicFiltering",
       "type": "choice",
       "default": 16,

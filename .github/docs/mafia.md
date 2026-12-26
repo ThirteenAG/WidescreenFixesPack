@@ -16,6 +16,7 @@
 - **HUD** - repositioned and scaled to match the active aspect ratio; HUD Aspect Ratio Constraint 4:3 keeps the original centered HUD
 - **Field of View** - corrected for widescreen; the field of view multiplier applies while the game runs and affects normal on-foot and driving cameras while preserving scripted, aiming and cutscene views. **Increased Cutscene FOV** lets cutscenes show more at the sides, above and below than their original framing; off by default
 - **FMVs** - videos keep their own shape: with **Videos: Fill** they are as large as the screen allows, with **Original Aspect** they appear as in the original game, inside a centered 4:3 picture
+- **Shadow Resolution** - choose the original size or 128 × 128 for sharper shadows under people and cars. Restart the game to apply the change.
 - **Shadow Flickering** - fixed the z-fighting of shadows
 - **Map / Text / Menus** - scaled to match the active aspect ratio, with centered 4:3 or widescreen map layouts
 - **Loading Screens** - replaced loading pictures (TGA or BMP) keep the proportions of their image at every resolution: a 16:9 picture fills a 16:9 screen, and the mission name, the logo and the progress bar stay in their places on it. The original pictures look as before
@@ -30,6 +31,7 @@
 - **Skipping Videos with a Controller** - A, B or Start skips the start-up videos and the intro film, in every controller layout, as any key does on the keyboard
 - **Sniper Binding** - saved sniper-mode controls are retained when loading a profile
 - **Game Over Audio** - restores the game-over sound.
+- **Pause Menu** - rain, water from broken hydrants and other looping sounds in the world pause and resume where they left off.
 - **Mission Script Timing** - above 60 FPS, mission scripts keep the speed they have at 60 FPS, so timed events such as the Free Ride Extreme sea monster and bombs no longer run faster at high frame rates
 - **Refresh Rates Above 255 Hz** - fullscreen uses the full refresh rate chosen in Setup (for example 280 or 360 Hz) instead of a wrong low one
 - **Display Changes** - no crash when the screen mode changes while another program takes over the screen, for example during a display mode switch or a graphics setting change

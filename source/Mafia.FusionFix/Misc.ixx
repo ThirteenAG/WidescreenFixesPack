@@ -41,6 +41,53 @@ void RestoreGameOverSound()
     injector::WriteMemory<const char*>(site.get_first(16), sound, true);
 }
 
+void PauseWorldLoops()
+{
+    // The game walks both scene roots, but effects such as hydrants own unlinked sound frames.
+    // Append those still playing to the same list so the game restores their playback positions.
+    struct PausedSound
+    {
+        uintptr_t sound;
+        float volume;
+        float frequency;
+        uint32_t loop;
+        uint32_t position;
+    };
+    using Insert = void(__thiscall*)(uintptr_t, PausedSound*, size_t, const PausedSound*);
+    static auto insert = reinterpret_cast<Insert>(injector::GetBranchDestination(
+        hook::get_pattern("8B 47 08 8D 54 24 08 52 6A 01 50 8B CF E8 ? ? ? ? 8B 86 24 01 00 00", 13)).as_int());
+    static auto getDriver = reinterpret_cast<uintptr_t(__cdecl*)()>(GetProcAddress(GetLS3DF(), "I3DGetDriver"));
+    // The game handles its sixteen audio channels separately, including music.
+    static auto channels = *hook::pattern("8A D9 BE ? ? ? ? 84 DB 74 ? 8B 06 85 C0 74 ? 8B 08 6A 00 50 FF 51 54").get_first<uintptr_t*>(3);
+    static auto pause = safetyhook::create_mid(hook::get_pattern("8B 88 14 02 00 00 E8 ? ? ? ? 8B 83 1C 2F 00 00 85 C0", 11), [](SafetyHookContext& regs)
+    {
+        const auto driver = getDriver();
+        const auto sounds = Field<uintptr_t*>(driver, 0x38);
+        const auto count = Field<uint32_t>(driver, 0x40);
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            const auto sound = sounds[i];
+            if (!Field<bool>(sound, 0x164))
+                continue;
+            const auto table = Field<uintptr_t*>(sound, 0);
+            const auto playing = reinterpret_cast<bool(__stdcall*)(uintptr_t, int)>(table[0x54 / 4]);
+            if (!playing(sound, 0))
+                continue;
+            bool managed = false;
+            for (size_t j = 0; j < 16; ++j)
+                managed |= channels[j * (0x44 / 4)] == sound;
+            if (managed)
+                continue;
+
+            const auto position = reinterpret_cast<uint32_t(__stdcall*)(uintptr_t)>(table[0x80 / 4]);
+            const auto play = reinterpret_cast<void(__stdcall*)(uintptr_t, int, int)>(table[0x88 / 4]);
+            PausedSound entry{ sound, Field<float>(sound, 0x18C), Field<float>(sound, 0x188), 1, position(sound) };
+            play(sound, 0, 1);
+            insert(regs.esi, Field<PausedSound*>(regs.esi, 8), 1, &entry);
+        }
+    });
+}
+
 void PreserveSniperBinding()
 {
     auto update = hook::pattern("6A 3C 8D 86 50 03 00 00 53 89 8E F0 01 00 00 50 6A 1D 8B CE 89 96 9C 00 00 00 88 9E 91 00 00 00 E8 ? ? ? ? 85 C0 74 45 6A FF 8D 4C 24 14 53 51 6A 1D B9 ? ? ? ? 66 89 7C 24 24 66 C7 44 24 26 13 00 89 5C 24 28 89 5C 24 20 E8 ? ? ? ? 53 8B CE 85 C0 53 74 04 53 53 EB 03 6A 13 57 6A 1D E8 ? ? ? ? 8B CE E8 ? ? ? ? 8D 4C 24 20");
@@ -235,6 +282,7 @@ public:
             InitIntro();
             PreserveSniperBinding();
             RestoreGameOverSound();
+            PauseWorldLoops();
             ScriptTiming::Init();
 
             IATHook::Replace(GetModuleHandleW(nullptr), "ADVAPI32.DLL",

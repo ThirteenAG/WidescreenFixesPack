@@ -79,6 +79,20 @@ export void InitPostFX()
     }
 }
 
+export void InitShadowResolution()
+{
+    if (FixSettings().Int("GRAPHICS.ShadowResolution") != 128)
+        return;
+
+    // The filtered rasterizer uses two samples per axis in a buffer with a fixed 256-byte pitch.
+    auto pattern = hook::module_pattern(GetLS3DF(), "66 8B 8E A0 01 00 00 6A 00 89 86 60 01 00 00 8B 10 51 33 C9 66 8B 8E 9C 01 00 00 51 68 04 C0 00 00");
+    static auto shadowSize = safetyhook::create_mid(pattern.get_first(), +[](SafetyHookContext& regs)
+    {
+        auto size = reinterpret_cast<uint32_t*>(regs.esi + 0x19C);
+        size[0] = size[1] = 128;
+    });
+}
+
 // Shadows Z-Fighting
 export void InitShadowZBias()
 {
