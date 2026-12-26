@@ -160,6 +160,25 @@ export namespace BullyInput
         }
     }
 
+    bool UsingPad()
+    {
+        return InputContexts.is_initialized() && PrimaryController.is_initialized() && PrimaryController > 0 && PrimaryController < 4 && InputContexts.get()[PrimaryController * 2324] != 0;
+    }
+
+    bool PadHeld()
+    {
+        if (!UsingPad())
+            return false;
+        const auto context = InputContexts.get().data() + PrimaryController * 2324;
+        // The game adds the triggers to the button bits
+        if (*reinterpret_cast<uint16_t*>(context + 488))
+            return true;
+        for (int i = 0; i < 4; ++i)
+            if (std::abs(reinterpret_cast<float*>(context + 388)[i]) > 0.1f)
+                return true;
+        return false;
+    }
+
     bool Changed(uint8_t* context, int slot)
     {
         if (*context)
@@ -179,14 +198,10 @@ export namespace BullyInput
             }
             return changed;
         }
-        return std::memcmp(context + 516, context + 1464, 256) != 0 ||
-            std::memcmp(context + 512, context + 1460, 4) != 0 ||
-            *reinterpret_cast<int*>(context + 500) || *reinterpret_cast<int*>(context + 504) || *reinterpret_cast<int*>(context + 508);
-    }
-
-    bool UsingPad()
-    {
-        return InputContexts.is_initialized() && PrimaryController.is_initialized() && PrimaryController > 0 && PrimaryController < 4 && InputContexts.get()[PrimaryController * 2324] != 0;
+        if (std::memcmp(context + 516, context + 1464, 256) != 0 || std::memcmp(context + 512, context + 1460, 4) != 0)
+            return true;
+        // A nudge of the mouse does not take over while buttons, triggers or sticks of the controller are held
+        return !PadHeld() && (*reinterpret_cast<int*>(context + 500) || *reinterpret_cast<int*>(context + 504) || *reinterpret_cast<int*>(context + 508));
     }
 
     bool HelpPressed()

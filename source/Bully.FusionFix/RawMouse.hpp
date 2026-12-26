@@ -2,14 +2,11 @@
 
 #include <atomic>
 #include <limits>
-#include "rawinput.hpp"
 
 namespace BullyRawMouse
 {
-    inline SafetyHookMid MouseHook, SampleHook;
-    inline uintptr_t Resume = 0;
+    inline SafetyHookMid SampleHook;
     inline std::atomic_bool Enabled = false;
-    inline thread_local bool rawSample = false;
     inline std::mutex MotionMutex;
     inline int64_t DeltaX = 0, DeltaY = 0;
     inline bool Relative = false;
@@ -238,12 +235,17 @@ namespace BullyRawMouse
 
     inline void Install()
     {
-        auto mouse = hook::pattern("8B 06 3B C3 C6 44 24 14 01 74 05 83 C0 FF 89 06 DB 06 D9 E1");
+        // While a controller is used, the game moves the mouse by one pixel every frame to keep the screen on and
+        // takes that pixel off the next sample. A frame that sees none or two of these moves then reads as mouse
+        // movement and switches the player to the keyboard. A move of zero pixels keeps the screen on as well.
+        auto keepAwake = hook::pattern("6A 00 6A 00 6A 00 6A 01 6A 01 FF 15");
+        injector::WriteMemory<uint8_t>(keepAwake.get_first(7), 0, true);
 
-        Resume = reinterpret_cast<uintptr_t>(mouse.get_first(16));
+        auto mouse = hook::pattern("8B 06 3B C3 C6 44 24 14 01 74 05 83 C0 FF 89 06 DB 06 D9 E1");
+        injector::WriteMemory<uint8_t>(mouse.get_first(13), 0, true);
+
         SampleHook = safetyhook::create_mid(mouse.get_first(), [](SafetyHookContext& regs)
         {
-            rawSample = false;
             if (!Enabled)
                 return;
             const auto window = Window.load();
@@ -253,15 +255,7 @@ namespace BullyRawMouse
                 return;
             }
             auto axes = reinterpret_cast<int*>(regs.esi);
-            rawSample = Consume(axes[0], axes[1]);
-        });
-        MouseHook = safetyhook::create_mid(mouse.get_first(11), [](SafetyHookContext& regs)
-        {
-            if (rawSample)
-            {
-                *reinterpret_cast<int32_t*>(regs.esi) = int32_t(regs.eax);
-                regs.eip = Resume;
-            }
+            Consume(axes[0], axes[1]);
         });
     }
 }
