@@ -20,6 +20,7 @@
 - **Hardware detection** — Skip hardware detection messages on startup.
 - **CPU cores** — The game runs on all CPU cores.
 - **LAN** — Restore LAN support.
+- **Exit crash** — Prevent a crash when the game closes while the network thread is still running.
 - **Effects** — Bullet casings and impact debris show at every Environment Detail setting, not only at Low.
 
 ## Options

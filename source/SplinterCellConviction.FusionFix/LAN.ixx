@@ -223,6 +223,11 @@ export void InitLAN()
 {
     static auto sServerAddr = FixSettings().String("LAN.ServerAddr");
 
+    // The exit callback only clears Quazal's instance table. The transport thread can still
+    // look up the scheduler there until the process exits.
+    auto clearInstances = hook::pattern("33 C0 89 01 89 41 04 89 41 08 89 41 0C 89 41 10 89 41 14 89 41 18 89 41 1C 89 41 20 89 41 24 89 41 28 C3");
+    injector::MakeRET(clearInstances.get_first());
+
     // LAN play
     {
         // Quazal::DSoundSource (voice chat): the constructor leaves the capture interface (+0Ch) unset when the sound or capture device
