@@ -1,14 +1,15 @@
 module;
 
 #include <stdafx.h>
+#include <d3d9.h>
 #include "FixSettings.hpp"
 
 export module LightingFixMirror;
 
 import ComVars;
 
-// The rear-view mirror. The game draws its road with the low detail technique and no reflection texture. With the
-// console lighting it uses the main view's road technique; the reflection stays off there.
+// The full detail road shader reads headlight intensity from the reflection map's alpha
+// even with surface reflections off. An unbound texture gives full intensity.
 namespace RearViewRoad
 {
     constexpr int MirrorView = 3;
@@ -17,7 +18,35 @@ namespace RearViewRoad
 
     void* (__thiscall* SetTexture)(void* shader, int param, void* texture) = nullptr;
     void* (__thiscall* SetValue)(void* shader, int param, uint32_t value) = nullptr;
-    void** ReflectionTexture = nullptr;
+    IDirect3DTexture9* EmptyMap = nullptr;
+
+    void ReleaseMap()
+    {
+        if (EmptyMap)
+        {
+            EmptyMap->Release();
+            EmptyMap = nullptr;
+        }
+    }
+
+    IDirect3DTexture9* GetEmptyMap()
+    {
+        if (!EmptyMap)
+        {
+            if (FAILED(Direct3DDevice->CreateTexture(1, 1, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &EmptyMap, nullptr)))
+                return nullptr;
+
+            D3DLOCKED_RECT rect{};
+            if (FAILED(EmptyMap->LockRect(0, &rect, nullptr, 0)))
+            {
+                ReleaseMap();
+                return nullptr;
+            }
+            *static_cast<DWORD*>(rect.pBits) = 0;
+            EmptyMap->UnlockRect(0);
+        }
+        return EmptyMap;
+    }
 }
 
 class LightingFixMirror
@@ -46,9 +75,10 @@ public:
             auto mirrorPass = hook::pattern("6A 00 6A 01 68 ? ? ? ? C7 05 ? ? ? ? 01 00 00 00 C7 05 ? ? ? ? 00 00 80 3F E8");
             injector::WriteMemory<uint32_t>(mirrorPass.get_first(15), 0, true);
 
-            // The road shader's per-view parameters: in the mirror, the main view's reflection texture with no reflection
+            WFP::onBeforeReset() += RearViewRoad::ReleaseMap;
+            WFP::onShutdownEvent() += RearViewRoad::ReleaseMap;
+
             auto roadParams = hook::pattern("83 7F 08 03 8B CE 74 08 A1 ? ? ? ? 50 EB 02 6A 00 6A 59 E8 ? ? ? ? 8B 86 ? ? ? ? 85 C0 74 ? 8B 0D ? ? ? ? 51 6A 78 8B CE E8");
-            RearViewRoad::ReflectionTexture = *roadParams.get_first<void**>(9);
             RearViewRoad::SetTexture = reinterpret_cast<decltype(RearViewRoad::SetTexture)>(injector::GetBranchDestination(roadParams.get_first(20)).as_int());
             RearViewRoad::SetValue = reinterpret_cast<decltype(RearViewRoad::SetValue)>(injector::GetBranchDestination(roadParams.get_first(46)).as_int());
             static auto RoadParamsHook = safetyhook::create_mid(roadParams.get_first(51), [](SafetyHookContext& regs)
@@ -57,7 +87,7 @@ public:
                 if (view[2] != RearViewRoad::MirrorView)
                     return;
                 auto shader = reinterpret_cast<void*>(regs.esi);
-                RearViewRoad::SetTexture(shader, RearViewRoad::ReflectionTextureParam, *RearViewRoad::ReflectionTexture);
+                RearViewRoad::SetTexture(shader, RearViewRoad::ReflectionTextureParam, RearViewRoad::GetEmptyMap());
                 RearViewRoad::SetValue(shader, RearViewRoad::SurfaceReflectionParam, 0);
             });
         };
