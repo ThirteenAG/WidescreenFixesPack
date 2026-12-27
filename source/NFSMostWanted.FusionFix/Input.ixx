@@ -548,7 +548,7 @@ namespace
     void __fastcall PollActions(uintptr_t poll, void* edx)
     {
         shPollActions.unsafe_fastcall(poll, edx);
-        if (MenuCamera::ZoomWithTriggers && !*reinterpret_cast<int*>(poll + 0x24))
+        if (!*reinterpret_cast<int*>(poll + 0x24))
             MenuCamera::PollZoom(*reinterpret_cast<float**>(poll + 0x20), ActionFEPrevious, ActionFENext);
 
         if (QuitRequested.exchange(false) && Input::AtMainMenu())
@@ -700,8 +700,7 @@ public:
             static auto KeyboardStateHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 auto keys = reinterpret_cast<uint8_t*>(regs.ebp - 0x130);
-                if (MenuCamera::ZoomWithTriggers)
-                    MenuCamera::ReadKeys(keys);
+                MenuCamera::ReadKeys(keys);
                 if (DeveloperOverlay::BlocksInput())
                 {
                     std::fill_n(keys, 256, uint8_t(0));

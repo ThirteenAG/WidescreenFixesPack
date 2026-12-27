@@ -40,7 +40,7 @@
 
 ## New Options
 
-- **Zoom With Triggers** - use LT to zoom out and RT to zoom in on the world map and in Showcase instead of LB and RB. Off by default
+- **Trigger Zoom** - LT zooms out and RT zooms in on the world map and in Showcase, instead of LB and RB
 
 <img src="https://thirteenag.github.io/screens/nfsmw/drag.jpg" width="360" align="left" style="margin: 0 24px 0px 0;" alt="Gameplay">
 

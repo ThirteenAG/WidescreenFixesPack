@@ -3,7 +3,6 @@ module;
 #include <stdafx.h>
 #define DIRECTINPUT_VERSION 0x0800
 #include <dinput.h>
-#include "FixSettings.hpp"
 
 export module MenuCamera;
 
@@ -218,8 +217,6 @@ namespace
 
 export namespace MenuCamera
 {
-    bool ZoomWithTriggers{};
-
     void ReadKeys(const uint8_t* keys)
     {
         keyOut = keys[DIK_9] != 0;
@@ -235,15 +232,10 @@ export namespace MenuCamera
         };
         x = response(x);
         y = response(y);
-        float left{}, right{};
-        bool lb{}, rb{};
-        if (ZoomWithTriggers)
-        {
-            left = std::max(0.0f, (state->lZ - 32768) / 32767.0f);
-            right = separate ? std::max(0.0f, (state->lRz - 32768) / 32767.0f) : std::max(0.0f, (32767 - state->lZ) / 32767.0f);
-            lb = (state->rgbButtons[4] & 0x80) != 0;
-            rb = (state->rgbButtons[5] & 0x80) != 0;
-        }
+        float left = std::max(0.0f, (state->lZ - 32768) / 32767.0f);
+        float right = separate ? std::max(0.0f, (state->lRz - 32768) / 32767.0f) : std::max(0.0f, (32767 - state->lZ) / 32767.0f);
+        bool lb = (state->rgbButtons[4] & 0x80) != 0;
+        bool rb = (state->rgbButtons[5] & 0x80) != 0;
         if (!pad.device || device == pad.device || x || y || left || right || lb || rb)
             pad = { device, std::chrono::steady_clock::now(), x, y, left, right, lb, rb };
     }
@@ -295,16 +287,16 @@ export namespace MenuCamera
         switch (object->GUID)
         {
             case 0x0013D393:
-                texture = !controller ? "PC_KEY_9" : ZoomWithTriggers ? (ps ? "PS_LT" : "XBOX_LT") : (ps ? "PS_KEY_9" : "XBOX_KEY_9");
+                texture = !controller ? "PC_KEY_9" : (ps ? "PS_LT" : "XBOX_LT");
                 break;
             case 0x0013D3D7:
-                texture = !controller ? "PC_KEY_0" : ZoomWithTriggers ? (ps ? "PS_RT" : "XBOX_RT") : (ps ? "PS_KEY_0" : "XBOX_KEY_0");
+                texture = !controller ? "PC_KEY_0" : (ps ? "PS_RT" : "XBOX_RT");
                 break;
             case 0x00130874:
-                texture = !controller ? "L1" : ZoomWithTriggers ? (ps ? "PS_LT" : "XBOX_LT") : (ps ? "PS_L1" : "XBOX_L1");
+                texture = !controller ? "L1" : (ps ? "PS_LT" : "XBOX_LT");
                 break;
             case 0x00136084:
-                texture = !controller ? "R1" : ZoomWithTriggers ? (ps ? "PS_RT" : "XBOX_RT") : (ps ? "PS_R1" : "XBOX_R1");
+                texture = !controller ? "R1" : (ps ? "PS_RT" : "XBOX_RT");
                 break;
             default:
                 return false;
@@ -320,13 +312,6 @@ export namespace MenuCamera
 
     void Init()
     {
-        auto refresh = []()
-        {
-            ZoomWithTriggers = FixSettings().Bool("GAMEPAD.ZoomWithTriggers");
-            zoomSpeed = 0.0f;
-        };
-        refresh();
-        FixSettings().OnChange("GAMEPAD.ZoomWithTriggers", refresh);
         TopPackage = reinterpret_cast<decltype(TopPackage)>(hook::pattern("8B 40 0C 85 C0 74 0E 8B 48 20 85 C9 75 09 8B 40 08 85 C0 75 F2 33 C0 C3").get_first(-9));
         mouse.SetAddress(*hook::pattern("DB 05 ? ? ? ? D9 56 70 D9 54 24 04 D8 1D").get_first<Mouse*>(2));
         auto photo = hook::pattern("8B 49 04 85 C9 7C ? 83 F9 01 7F ? A0 ? ? ? ? 84 C0 75 ? 8B 0D");

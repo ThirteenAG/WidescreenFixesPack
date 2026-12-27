@@ -42,7 +42,7 @@
 
 ## New Options
 
-- **Zoom With Triggers** - use LT to zoom out and RT to zoom in on the world map and in Photo Mode instead of LB and RB. Off by default
+- **Trigger Zoom** - LT zooms out and RT zooms in on the world map and in Photo Mode, instead of LB and RB
 
 <img src="https://thirteenag.github.io/screens/nfsc/race3.jpg" width="360" align="right" style="margin: 0 0 0 24px;" alt="Visual effects">
 
