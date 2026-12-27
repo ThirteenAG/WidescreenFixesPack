@@ -21,7 +21,8 @@ namespace Camera
     uintptr_t owner, vehicle;
     uint32_t inputFrame, consumedFrame;
     DWORD inputTick, cameraTick;
-    float dt, yaw, pitch, idleTimer;
+    float dt, yaw, pitch, idleTimer, rearTurn;
+    std::atomic<bool> CustomFov{ false };
     std::atomic<bool> FreeCamera{ false }, RawMouse{ false }, ToggleCrouch{ false };
     std::atomic<float> CameraReturnTimeout{ 3.0f }, CameraReturnSpeed{ 2.0f };
     bool engaged;
@@ -31,6 +32,7 @@ namespace Camera
     {
         owner = vehicle = 0;
         engaged = false;
+        rearTurn = 0.0f;
         idleTimer = 0.0f;
         consumedFrame = inputFrame;
     }
@@ -205,7 +207,10 @@ namespace Camera
     int __fastcall UpdateCamera(uintptr_t _this, void*, uint32_t elapsed)
     {
         dt = std::min(elapsed, 83u) * 0.001f;
-        if (!FreeCamera.load(std::memory_order_relaxed))
+        float request = 0.0f;
+        auto& look = Field<float>(_this, 44);
+        const bool freeCamera = FreeCamera.load(std::memory_order_relaxed);
+        if (!freeCamera && !CustomFov.load(std::memory_order_relaxed))
         {
             if (owner) Reset();
         }
@@ -214,20 +219,37 @@ namespace Camera
             DWORD now = GetTickCount();
             auto mode = Field<int>(_this, 16);
             auto car = Field<uintptr_t>(_this, 12);
+            // Both look keys request a half turn, either key alone a quarter turn.
+            auto& turn = Field<float>(_this, 48);
+            const bool back = std::abs(look) == 1.0f && !Field<uint8_t>(_this, 148);
             if (mode < 7 || mode > 9 || !car || Field<uint8_t>(_this, 32) ||
-                (nControlFlags & 1) || std::abs(Field<float>(_this, 48)) > 0.001f ||
+                (nControlFlags & 1) || (!back && !rearTurn && (look != 0.0f || std::abs(turn) > 0.001f)) ||
+                (!freeCamera && !back && !rearTurn) ||
                 (cameraTick && now - cameraTick > 250))
                 Reset();
-            else if (owner != _this || vehicle != car)
+            else
             {
-                Reset();
-                owner = _this;
-                vehicle = car;
+                if (owner != _this || vehicle != car)
+                {
+                    Reset();
+                    owner = _this;
+                    vehicle = car;
+                }
+                // Keep the chase distance and rotate the orbit at the game's rate of eight half turns per second.
+                if (back || rearTurn)
+                {
+                    // The two keys can be pressed or released a frame apart.
+                    request = std::exchange(look, 0.0f);
+                    if (!rearTurn) rearTurn = std::exchange(turn, 0.0f);
+                    const float amount = std::clamp(std::abs(rearTurn) + (back ? dt : -dt) * 8.0f, 0.0f, 1.0f);
+                    rearTurn = std::copysign(amount, rearTurn ? rearTurn : request);
+                }
             }
             cameraTick = now;
         }
         ReleaseCrosshair();
         const int result = shUpdate.unsafe_thiscall<int>(_this, elapsed);
+        if (request) look = request;
         const int mode = Field<int>(_this, 16);
         GameplayCamera = Field<uintptr_t>(_this, 4);
         // The car is set in every car view, the road, hood and wheel views included
@@ -243,12 +265,22 @@ namespace Camera
 
     bool GetOrbit(uintptr_t camera, const Vector& forward, Vector& orbit)
     {
-        if (owner != camera || !vehicle || dt <= 0.0f) return false;
+        if (owner != camera || !vehicle || (dt <= 0.0f && !rearTurn)) return false;
         float horizontal = std::hypot(forward.x, forward.z);
         float radius = std::hypot(horizontal, forward.y);
         if (!std::isfinite(radius) || radius < 0.001f) return false;
         float nativeYaw = std::atan2(forward.x, forward.z);
         float nativePitch = std::atan2(-forward.y, horizontal);
+        if (rearTurn)
+        {
+            if (!Field<uint8_t>(camera, 148)) TakeLook();
+            const float angle = engaged ? yaw + std::remainder(nativeYaw - yaw + pi, 2.0f * pi) * std::abs(rearTurn)
+                                        : nativeYaw + pi * rearTurn;
+            const float tilt = engaged ? std::lerp(pitch, nativePitch, std::abs(rearTurn)) : nativePitch;
+            const float distance = radius * std::cos(tilt);
+            orbit = { distance * std::sin(angle), -radius * std::sin(tilt), distance * std::cos(angle) };
+            return true;
+        }
         float deltaX = 0.0f, deltaY = 0.0f;
         bool aiming = Field<uint8_t>(camera, 148) != 0;
         if (!aiming)
@@ -343,9 +375,10 @@ export void InitCamera()
         CameraReturnTimeout.store(number("CAMERA.CameraReturnTimeout", 3.0f), std::memory_order_relaxed);
         CameraReturnSpeed.store(number("CAMERA.CameraReturnSpeed", 2.0f), std::memory_order_relaxed);
         FreeCamera.store(settings.Get("CAMERA.FreeCamera") == "1", std::memory_order_relaxed);
+        CustomFov.store(number("MAIN.FOVFactor", 1.0f) != 1.0f, std::memory_order_relaxed);
         ToggleCrouch.store(settings.Get("MAIN.ToggleCrouch") == "1", std::memory_order_relaxed);
     };
-    for (const auto id : { "CAMERA.FreeCamera", "CAMERA.CameraReturnTimeout", "CAMERA.CameraReturnSpeed", "MAIN.RawInputMouse", "MAIN.ToggleCrouch" })
+    for (const auto id : { "CAMERA.FreeCamera", "CAMERA.CameraReturnTimeout", "CAMERA.CameraReturnSpeed", "MAIN.FOVFactor", "MAIN.RawInputMouse", "MAIN.ToggleCrouch" })
         FixSettings().OnChange(id, updateSettings);
     updateSettings();
     shUpdate = safetyhook::create_inline(update.get_first(), UpdateCamera);
