@@ -526,9 +526,10 @@ public:
             GetScriptString = (decltype(GetScriptString))injector::GetBranchDestination(0x58C1B3).as_int();
             InsertScriptNumbers = (decltype(InsertScriptNumbers))injector::GetBranchDestination(0x58C1CE).as_int();
 
-            // Scope each element independently, including its buffered text.
-            pattern = hook::pattern("81 EC A0 01 00 00 0F B6 05 ? ? ? ? 69 C0 90 01 00 00");
-            HudDrawHooks[0] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<0, false>);
+            // Scope each element independently, including its buffered text. Every function is found past the bytes a
+            // hook at its start replaces: HUD plugins hook them too.
+            pattern = hook::pattern("0F B6 05 ? ? ? ? 69 C0 90 01 00 00 8B 88 ? ? ? ? 83 3D ? ? ? ? 01");
+            HudDrawHooks[0] = safetyhook::create_inline(pattern.get_first(-6), DrawHudElement<0, false>);
             // CHud::DrawPlayerInfo's two CHud::DrawWeaponIcon calls (the player's and the second player's)
             auto icon1 = hook::pattern("E8 ? ? ? ? 8B 3D ? ? ? ? 83 C4 10 85 FF 74");
             auto icon2 = hook::pattern("E8 ? ? ? ? 83 C4 10 DB");
@@ -536,29 +537,29 @@ public:
                 hbDrawWeaponIcon.fun = injector::MakeCALL(icon1.get_first(), DrawWeaponIcon, true).get();
                 injector::MakeCALL(icon2.get_first(), DrawWeaponIcon, true);
             }
-            pattern = hook::pattern("A1 ? ? ? ? 83 EC 34 83 F8 01 0F 84 ? ? ? ? 83 F8 02");
-            HudDrawHooks[1] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<1, true>);
-            pattern = hook::pattern("A0 ? ? ? ? 83 EC 28 3C 01 0F 84 ? ? ? ? A0");
-            HudDrawHooks[2] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<2, true>);
-            pattern = hook::pattern("A0 ? ? ? ? 83 EC 18 84 C0 53 55 56 57 0F 84");
-            HudDrawHooks[3] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<3, true>);
-            pattern = hook::pattern("51 8B 15 ? ? ? ? 57 33 FF 3B D7 0F 84 ? ? ? ? A1");
-            HudDrawHooks[4] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<4, false>);
-            pattern = hook::pattern("51 8B 15 ? ? ? ? 57 33 FF 3B D7 75 1B 89 3D");
-            HudDrawHooks[5] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<5, false>);
-            pattern = hook::pattern("A0 ? ? ? ? 81 EC F0 00 00 00 84 C0 74 0D A0");
-            HudDrawHooks[6] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<6, false>);
+            pattern = hook::pattern("83 EC 34 83 F8 01 0F 84");
+            HudDrawHooks[1] = safetyhook::create_inline(pattern.get_first(-5), DrawHudElement<1, true>);
+            pattern = hook::pattern("83 EC 28 3C 01 0F 84");
+            HudDrawHooks[2] = safetyhook::create_inline(pattern.get_first(-5), DrawHudElement<2, true>);
+            pattern = hook::pattern("83 EC 18 84 C0 53 55 56 57");
+            HudDrawHooks[3] = safetyhook::create_inline(pattern.get_first(-5), DrawHudElement<3, true>);
+            pattern = hook::pattern("57 33 FF 3B D7 0F 84");
+            HudDrawHooks[4] = safetyhook::create_inline(pattern.get_first(-7), DrawHudElement<4, false>);
+            pattern = hook::pattern("57 33 FF 3B D7 75 1B 89 3D");
+            HudDrawHooks[5] = safetyhook::create_inline(pattern.get_first(-7), DrawHudElement<5, false>);
+            pattern = hook::pattern("81 EC F0 00 00 00 84 C0 74 0D");
+            HudDrawHooks[6] = safetyhook::create_inline(pattern.get_first(-5), DrawHudElement<6, false>);
             // CHud::DrawWanted
-            pattern = hook::pattern("83 EC 4C 53 55 56 57 6A FF E8 ? ? ? ? 8B 68 2C");
-            HudDrawHooks[7] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<7, false>);
+            pattern = hook::pattern("56 57 6A FF E8 ? ? ? ? 8B 68 2C");
+            HudDrawHooks[7] = safetyhook::create_inline(pattern.get_first(-5), DrawHudElement<7, false>);
             // CHud::DrawMissionTitle
-            pattern = hook::pattern("51 A0 ? ? ? ? 84 C0 0F 84 ? ? ? ? D9 05 ? ? ? ? 6A 00 D8 1D");
-            HudDrawHooks[8] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<8, false>);
+            pattern = hook::pattern("84 C0 0F 84 ? ? ? ? D9 05 ? ? ? ? 6A 00");
+            HudDrawHooks[8] = safetyhook::create_inline(pattern.get_first(-6), DrawHudElement<8, false>);
             // CDarkel::DrawMessages: a rampage's time and count
-            pattern = hook::pattern("A0 ? ? ? ? 83 EC 10 3C 01 0F 84 ? ? ? ? 0F B7 05");
-            HudDrawHooks[9] = safetyhook::create_inline(pattern.get_first(), DrawHudElement<9, false>);
-            pattern = hook::pattern("51 A0 ? ? ? ? 84 C0 0F 84 ? ? ? ? A1 ? ? ? ? 40 25 FF FF 00 00");
-            shDisplayReplay = safetyhook::create_inline(pattern.get_first(), DisplayReplay);
+            pattern = hook::pattern("83 EC 10 3C 01 0F 84 ? ? ? ? 0F B7 05");
+            HudDrawHooks[9] = safetyhook::create_inline(pattern.get_first(-5), DrawHudElement<9, false>);
+            pattern = hook::pattern("84 C0 0F 84 ? ? ? ? A1 ? ? ? ? 40 25 FF FF 00 00");
+            shDisplayReplay = safetyhook::create_inline(pattern.get_first(-6), DisplayReplay);
             // SkyUI replaces DrawTripSkip's entry. Hook its caller instead,
             // preserving the live callee without requiring the original prologue.
             pattern = hook::pattern("E8 ? ? ? ? A0 ? ? ? ? 84 C0 75 ? 6A 00 6A 00 6A 01 68 ? ? ? ? B9 ? ? ? ? E8 ? ? ? ? 50 E8");

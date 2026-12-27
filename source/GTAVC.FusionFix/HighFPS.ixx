@@ -279,8 +279,8 @@ public:
 
             // CVehicle::ProcessWheel and ProcessBikeWheel: the rolling resistance off the throttle (the handling's
             // wheel friction, read nowhere else), per frame
-            auto rolling = hook::pattern("0F BF 43 5C 3D AB 00 00 00 75 11 D9 05 ? ? ? ? D8 0D ? ? ? ?");
-            WheelFrictionBase = *rolling.get_first<float*>(19);
+            auto rolling = hook::pattern("75 11 D9 05 ? ? ? ? D8 0D ? ? ? ? D8 ? EB 09 90 D9 05");
+            WheelFrictionBase = *rolling.get_first<float*>(10);
             WheelFriction = *WheelFrictionBase;
             auto [codeBegin, codeEnd] = CodeRange();
             Redirect(codeBegin, codeEnd, WheelFrictionBase, &WheelFriction, { { 0xD9, 0x05 }, { 0xD8, 0x0D } });

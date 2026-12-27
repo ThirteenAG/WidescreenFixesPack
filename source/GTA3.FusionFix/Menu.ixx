@@ -464,7 +464,7 @@ public:
             // A new screen resolution (CMenuManager::ProcessButtonPresses) resizes the window under a cursor that
             // stays put, and the menu took the cursor's new place in the window (or at its edge) for a mouse movement
             // and selected the row there. Until the cursor really moves on the screen, the menu doesn't see one.
-            pattern = hook::pattern("8B 45 04 3B 45 00 0F 84 ? ? ? ? 89 45 00 8B 45 00 50 E8 ? ? ? ? 59");
+            pattern = hook::pattern("8B 45 04 3B 45 00 0F 84 ? ? ? ? 89 45 00 8B 45 00 50");
             static auto ResolutionAppliedHook = safetyhook::create_mid(pattern.get_first(24), [](SafetyHookContext&)
             {
                 FixOptions::RememberResolutionCursor();

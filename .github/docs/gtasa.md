@@ -17,6 +17,7 @@
 <td width="58%" valign="middle">
 
 - **Resolution** - unlocks all resolutions in Advanced Display Options, including ultrawide
+- **Other Plugins** - no crash at launch when another plugin changes the same places in the game's code
 - **Default Resolution** - a first start (no settings file) uses the desktop resolution, also with Windows display scaling above 100%
 - **Aspect Ratio** - corrected for all rendered elements
 - **HUD** - repositioned and scaled to match the active aspect ratio; optional constraint (Auto, 4:3, 16:9, 21:9, 32:9, or custom), also for the wanted stars, mission names and rampage counters; configurable scale for HUD, radar, subtitles and weapon icons

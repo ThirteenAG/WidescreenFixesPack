@@ -296,9 +296,9 @@ public:
             RedirectMillisecondTimers(TimeStepNonClipped.get_ptr(), &WholeMsStepNonClipped, ftol);
 
             // CHud::RenderArmorBar up to CHud::DrawWanted: the flashing of the armour, breath, health, radar,
-            // mission timers and wanted level
-            auto hud = hook::pattern("83 EC 0C 66 83 3D ? ? ? ? 03");
-            Redirect(hud.get_first<uint8_t>(), hud.get_first<uint8_t>(0x4E00), FrameCounter.get_ptr(), &Frames30, { { 0xF6, 0x05 }, { 0x8A, 0x1D }, { 0xA0 } });
+            // mission timers and wanted level. Found past the bytes a HUD plugin's hook at the start replaces.
+            auto hud = hook::pattern("F6 05 ? ? ? ? 08 0F 84 ? ? ? ? 56 8B 74 24 14 69 F6 90 01 00 00");
+            Redirect(hud.get_first<uint8_t>(-0xD), hud.get_first<uint8_t>(0x4DF3), FrameCounter.get_ptr(), &Frames30, { { 0xF6, 0x05 }, { 0x8A, 0x1D }, { 0xA0 } });
 
             // CDarkel::DrawMessages: the rampage counter's flashing
             auto darkel = hook::pattern("F6 05 ? ? ? ? 01 74 2E");
