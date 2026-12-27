@@ -1,6 +1,10 @@
 {
   "plugin.name": "Watch Dogs 2 Fusion Fix",
+  "page.graphics": "Grafica",
   "page.game": "Gioco",
+  "AnisotropicFiltering": "Filtro anisotropico",
+  "AnisotropicFiltering.0": "Gioco",
+  "AnisotropicFiltering.description": "Mantiene nitide le texture sulle superfici viste di sbieco, come marciapiedi, strade e muri, con qualsiasi qualità delle texture. Gioco mantiene il filtro del gioco, che varia da una superficie all'altra. Richiede il riavvio.",
   "SkipIntro": "Salta intro",
   "SkipIntro.description": "Avvia il gioco senza i filmati dei loghi Ubisoft e NVIDIA e senza la schermata delle note legali. Disattivato, vengono mostrati come nel gioco originale. Richiede un riavvio.",
   "SkipMenu": "Salta menu",

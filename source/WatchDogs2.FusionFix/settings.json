@@ -15,12 +15,50 @@
   },
   "pages": [
     {
+      "id": "graphics",
+      "title": "@page.graphics",
+      "section": "graphics"
+    },
+    {
       "id": "game",
       "title": "@page.game",
       "section": "gameplay"
     }
   ],
   "settings": [
+    {
+      "id": "GRAPHICS.AnisotropicFiltering",
+      "type": "choice",
+      "default": 16,
+      "choices": [
+        {
+          "value": 0,
+          "label": "@AnisotropicFiltering.0"
+        },
+        {
+          "value": 4,
+          "label": "4x"
+        },
+        {
+          "value": 8,
+          "label": "8x"
+        },
+        {
+          "value": 16,
+          "label": "16x"
+        }
+      ],
+      "label": "@AnisotropicFiltering",
+      "description": "@AnisotropicFiltering.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "restart",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 16,
+        "enhanced": 16
+      }
+    },
     {
       "id": "MAIN.SkipIntro",
       "type": "bool",
