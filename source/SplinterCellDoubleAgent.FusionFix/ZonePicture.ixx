@@ -234,11 +234,31 @@ namespace ZonePicture
         { L"10_newyork_02", { -643.0f, -2120.0f, -2902.0f }, false, 0x0D0F15, 20000.0f, 50000.0f, 196, 0x27C611, 6500.0f, -3300.0f, 255 },
     };
 
-    // UObject and AZoneInfo members
+    // Lights that hang elsewhere in the console version, with another brightness, hue and saturation
+    struct Light
+    {
+        float location[3];
+        uint8_t color[3];
+    };
+
+    struct MovedLight
+    {
+        std::wstring_view szLevel;
+        Light pc;
+        Light console;
+    };
+
+    constexpr MovedLight MovedLights[] =
+    {
+        { L"05_cozumel_01", { { -3476.7f, -181.8f, -517.2f }, { 200, 24, 250 } }, { { -3536.7f, -244.5f, -330.2f }, { 80, 32, 200 } } },
+    };
+
+    // UObject, AActor and AZoneInfo members
     constexpr ptrdiff_t ObjectOuter = 0x18;
     constexpr ptrdiff_t ObjectClass = 0x24;
     constexpr ptrdiff_t ClassSuper = 0x2C;
     constexpr ptrdiff_t ActorLocation = 0x408;
+    constexpr ptrdiff_t ActorLightColor = 0x624;
     constexpr ptrdiff_t ZoneFlags = 0x63C;
     constexpr ptrdiff_t ZoneGrayLevel = 0x6A8;
     constexpr ptrdiff_t ZoneBloomScale = 0x6C4;
@@ -257,6 +277,7 @@ namespace ZonePicture
 
     const void* pZoneInfoClass = nullptr;
     const void* pLevelInfoClass = nullptr;
+    const void* pLightClass = nullptr;
     const wchar_t* (__thiscall* GetObjectName)(const void* object) = nullptr;
     int (__thiscall* IsSaving)(const void* archive) = nullptr;
     const uint8_t* pRenderedZone = nullptr;
@@ -323,13 +344,33 @@ namespace ZonePicture
         return name.size() == szLevel.size() && _wcsnicmp(name.data(), szLevel.data(), name.size()) == 0;
     }
 
+    bool IsAt(const uint8_t* actor, const float (&location)[3])
+    {
+        const auto position = reinterpret_cast<const float*>(actor + ActorLocation);
+        return std::abs(position[0] - location[0]) < 1.0f && std::abs(position[1] - location[1]) < 1.0f && std::abs(position[2] - location[2]) < 1.0f;
+    }
+
+    bool MoveLight(uint8_t* light, Light MovedLight::* from, Light MovedLight::* to)
+    {
+        for (const auto& moved : MovedLights)
+        {
+            if (IsAt(light, (moved.*from).location) && IsIn(light, moved.szLevel))
+            {
+                std::copy_n((moved.*to).location, 3, reinterpret_cast<float*>(light + ActorLocation));
+                if (std::equal(light + ActorLightColor, light + ActorLightColor + 3, (moved.*from).color))
+                    std::copy_n((moved.*to).color, 3, light + ActorLightColor);
+                return true;
+            }
+        }
+        return false;
+    }
+
     template <typename T, size_t N>
     void ApplyAt(uint8_t* zone, const T (&zones)[N])
     {
-        const auto location = reinterpret_cast<const float*>(zone + ActorLocation);
         for (const auto& settings : zones)
         {
-            if (std::abs(location[0] - settings.location[0]) < 1.0f && std::abs(location[1] - settings.location[1]) < 1.0f && std::abs(location[2] - settings.location[2]) < 1.0f && IsIn(zone, settings.szLevel))
+            if (IsAt(zone, settings.location) && IsIn(zone, settings.szLevel))
                 return Apply(zone, settings);
         }
     }
@@ -388,6 +429,12 @@ namespace ZonePicture
     {
         shPostLoad.unsafe_fastcall(actor, edx);
 
+        if (IsA(actor, pLightClass))
+        {
+            MoveLight(actor, &MovedLight::pc, &MovedLight::console);
+            return;
+        }
+
         if (!IsA(actor, pZoneInfoClass))
             return;
 
@@ -415,6 +462,13 @@ namespace ZonePicture
             }
         }
 
+        if (IsSaving(archive) && IsA(actor, pLightClass) && MoveLight(actor, &MovedLight::console, &MovedLight::pc))
+        {
+            shSerialize.unsafe_fastcall(actor, edx, archive);
+            MoveLight(actor, &MovedLight::pc, &MovedLight::console);
+            return;
+        }
+
         shSerialize.unsafe_fastcall(actor, edx, archive);
     }
 
@@ -438,6 +492,7 @@ export void InitZonePicture()
     auto engine = GetModuleHandle(L"Engine");
     pZoneInfoClass = GetProcAddress(engine, "?PrivateStaticClass@AZoneInfo@@0VUClass@@A");
     pLevelInfoClass = GetProcAddress(engine, "?PrivateStaticClass@ALevelInfo@@0VUClass@@A");
+    pLightClass = GetProcAddress(engine, "?PrivateStaticClass@ALight@@0VUClass@@A");
     GetObjectName = reinterpret_cast<decltype(GetObjectName)>(GetProcAddress(GetModuleHandle(L"Core"), "?GetName@UObject@@QBEPBGXZ"));
     IsSaving = reinterpret_cast<decltype(IsSaving)>(GetProcAddress(GetModuleHandle(L"Core"), "?IsSaving@FArchive@@QAEHXZ"));
     shSerialize = safetyhook::create_inline(GetProcAddress(engine, "?Serialize@AActor@@UAEXAAVFArchive@@@Z"), Serialize);
