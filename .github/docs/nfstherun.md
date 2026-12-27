@@ -47,7 +47,7 @@
 - **Window Mode** - the game's Windowed setting as the game's own window, a framed window that can be resized, or borderless (the default), sized to the selected resolution. Custom window sizes are kept when a level loads, with the game rendering at that size and a wider horizontal view on wider windows. The window is centered on its current monitor when the style is reapplied.
 - **Confine Cursor** (on fusionfix.io and in FusionFixHub, on by default) - keeps the pointer inside the game window while the game is active; switching to another window releases it
 - **Unlock Frame Rate** - the game uses the VSync setting from its options everywhere, so it isn't held at 30 FPS in races and load screens; in game version 1.0 the race camera moves on every frame as well
-- **Unlock Cutscenes** - cutscenes and quick-time events also run above 30 FPS, with the characters and cars moved smoothly on every frame and clean camera cuts; the world around a scene no longer disappears when the scene starts
+- **Unlock Cutscenes** - cutscenes and quick-time events also run above 30 FPS. The camera, characters and cars move together on each frame, with smoother motion just after camera cuts. The world around a scene no longer disappears when the scene starts.
 - **Frame Rate Limit** - applies at once: Game limit keeps the game's own, Refresh rate uses the display's, or a number from 30 to 1000 (turn VSync off in the game's settings to go above the refresh rate)
 - **Console Gamma** - a custom gamma curve that creates a more contrasted image with deeper colors; off by default, on in the Enhanced preset
 - **Depth of Field** - off keeps the whole picture sharp in cutscenes; on by default, off in the Enhanced preset

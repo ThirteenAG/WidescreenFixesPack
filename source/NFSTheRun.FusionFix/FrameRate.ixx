@@ -673,10 +673,18 @@ public:
                     // animation, without the native flag: it's in the next shot from one tick to the next.
                     bool CutInTick()
                     {
-                        const bool native = std::ranges::find(cuts, activeCamera) != cuts.end() || (snapCut && tick - lastCutTick <= 1);
                         const auto current = reinterpret_cast<const float*>(manager + 0xEF0), previous = reinterpret_cast<const float*>(manager + 0xF30);
                         const std::array<float, 3> way{ current[12] - previous[12], current[13] - previous[13], current[14] - previous[14] };
                         const float angle = std::acos(std::clamp(current[8] * previous[8] + current[9] * previous[9] + current[10] * previous[10], -1.0f, 1.0f));
+                        // Cinebot can publish the new shot a tick late. Once the camera has jumped and both
+                        // endpoints belong to the new shot, resume blending the whole scene together.
+                        const auto changedShot = [](const auto& delta, float angle)
+                        {
+                            return angle > 0.35f || std::hypot(delta[0], delta[1], delta[2]) > 1.5f;
+                        };
+                        const bool waiting = snapCut && tick - lastCutTick == 1 &&
+                            (moveTick != lastCutTick || !changedShot(move, turn) || changedShot(way, angle));
+                        const bool native = std::ranges::find(cuts, activeCamera) != cuts.end() || waiting;
                         const bool jump = !native && moveKnown && tick - moveTick == 1 &&
                             (angle > 0.35f + 3.0f * turn || std::hypot(way[0] - move[0], way[1] - move[1], way[2] - move[2]) > 1.5f);
                         move = way;
@@ -1129,7 +1137,8 @@ public:
                         return;
 
                     auto* output = reinterpret_cast<float*>(camera + 0x10);
-                    const bool recentCut = state.tick - state.lastCutTick <= 1;
+                    const bool recentCut = state.tick == state.lastCutTick ||
+                        (state.tick - state.lastCutTick == 1 && (!Cutscene.active || !state.snapCut));
                     // The cars change over to a cutscene on the next tick, and the camera with them
                     if (DrivingTick && state.cinebot && IsCinebotDrivingView())
                     {
