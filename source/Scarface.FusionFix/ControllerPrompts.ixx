@@ -111,10 +111,6 @@ namespace
         if(!map)boundTutorialMap=nullptr;
         if(map && map!=boundTutorialMap)
         {
-            // PC binds Enter to this action but omits the controller binding at
-            // the initial stage (-1). Use the same native action/state transition.
-            evaluateScript("HUDLookTutorialActionMap.bind(\"Joystick\", \"X\", \"LookTutorial_InputX\");",
-                0,nullptr,0,-1);
             // tutorial.cso binds Start to Options on PC, but only binds the
             // Triangle exit action on consoles. Add that missing PC binding
             // through the game's own ActionMap; its Pressed(1) retains the

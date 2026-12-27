@@ -212,9 +212,9 @@ namespace
         auto manager = hudManager.get();
         auto display = hudDisplay.get();
         auto app = application.get();
-        ScarfaceCutscene::DrawScope cutscene(frontendDraw.get() && manager && app ? display : nullptr);
         if (!manager || !display || !app || !frontendDraw.get())
             return hbDraw.fun(handler);
+        ScarfaceCutscene::DrawScope cutscene(display, manager);
         const float offset = Offset(display);
         if (offset == 0.0f) return hbDraw.fun(handler);
 

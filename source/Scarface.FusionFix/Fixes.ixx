@@ -249,6 +249,11 @@ public:
                 pattern = hook::pattern("E8 ? ? ? ? 83 C4 20 5F 5E C7 45");
                 injector::MakeNOP(pattern.get_first(), 5); // Movies.
             }
+            // Let LookTutorial_InputX reach the start screen's pressed check.
+            // The separate skip poll overwrites controller confirm with Enter's state.
+            pattern = hook::pattern("39 5C 24 18 74 11 D9 44 24 1C D8 1D ? ? ? ? DF E0 F6 C4 05 7A 0A");
+            injector::WriteMemory<uint8_t>(pattern.get_first(21), 0xEB, true); // jp -> jmp
+
             if (settings.Bool("MAIN.SkipPressStart"))
             {
                 // The game goes past the start screen by itself once Start has been pressed in the session;

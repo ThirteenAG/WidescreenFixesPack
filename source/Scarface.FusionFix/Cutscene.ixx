@@ -21,6 +21,7 @@ export namespace ScarfaceCutscene
     inline std::atomic<int> Borders{ 3 };
     inline uint8_t* Effects = nullptr;
     inline bool Ready = false, DrawReady = false, Active = false;
+    inline bool RageLetterbox = false;
     inline Framing Current;
 
     inline Framing Layout(int width, int height, float visible, int mode)
@@ -37,7 +38,7 @@ export namespace ScarfaceCutscene
             (mode & 1) ? int(std::ceil(std::max(0.0f, height * (1.0f - visible) * 0.5f) - 0.001f)) : 0, projection };
     }
 
-    inline bool Visible(void* box)
+    inline bool Visible(const void* box)
     {
         if (!box)
             return false;
@@ -49,6 +50,27 @@ export namespace ScarfaceCutscene
     {
         const auto methods = *reinterpret_cast<uintptr_t**>(box);
         reinterpret_cast<void(__thiscall*)(void*, bool)>(methods[17])(box, visible);
+    }
+
+    inline float VisibleFraction(int width, int height)
+    {
+        float visible = std::min(1.0f, (float(width) / height) / (4.0f / 3.0f));
+        const int effectState = *reinterpret_cast<const int*>(Effects + 108);
+        auto upper = *reinterpret_cast<const uint8_t* const*>(Effects + 124);
+        auto lower = *reinterpret_cast<const uint8_t* const*>(Effects + 128);
+        if (effectState >= 1 && effectState <= 3 && Visible(upper) && Visible(lower))
+        {
+            const int upperEdge = *reinterpret_cast<const int16_t*>(upper + 50);
+            const int lowerEdge = *reinterpret_cast<const int16_t*>(lower + 50) + *reinterpret_cast<const int16_t*>(lower + 46);
+            // The native layer centers its 640x480 coordinates and applies the 448/480 safe area.
+            if (upperEdge <= lowerEdge || std::abs(upperEdge + lowerEdge - 480) > 2)
+                return 0.0f;
+            const float scale = std::min(width / 640.0f, height / 480.0f) * (448.0f / 480.0f);
+            visible = (upperEdge - lowerEdge) * scale / height;
+            if (!std::isfinite(visible) || visible <= 0.0f || visible > 1.0f)
+                return 0.0f;
+        }
+        return visible;
     }
 
     inline float Adjust(const uint8_t* manager, const uint8_t* source, float fov)
@@ -68,22 +90,9 @@ export namespace ScarfaceCutscene
         const auto height = *reinterpret_cast<const int*>(static_cast<const uint8_t*>(display) + 488);
         if (width <= 0 || height <= 0)
             return fov;
-        float visible = std::min(1.0f, (float(width) / height) / (4.0f / 3.0f));
-        const int effectState = *reinterpret_cast<const int*>(Effects + 108);
-        auto upper = *reinterpret_cast<const uint8_t* const*>(Effects + 124);
-        auto lower = *reinterpret_cast<const uint8_t* const*>(Effects + 128);
-        if (effectState >= 1 && effectState <= 3 && Visible(const_cast<uint8_t*>(upper)) && Visible(const_cast<uint8_t*>(lower)))
-        {
-            const int upperEdge = *reinterpret_cast<const int16_t*>(upper + 50);
-            const int lowerEdge = *reinterpret_cast<const int16_t*>(lower + 50) + *reinterpret_cast<const int16_t*>(lower + 46);
-            // The native layer centers its 640x480 coordinates and applies the 448/480 safe area.
-            if (upperEdge <= lowerEdge || std::abs(upperEdge + lowerEdge - 480) > 2)
-                return fov;
-            const float scale = std::min(width / 640.0f, height / 480.0f) * (448.0f / 480.0f);
-            visible = (upperEdge - lowerEdge) * scale / height;
-            if (!std::isfinite(visible) || visible <= 0.0f || visible > 1.0f)
-                return fov;
-        }
+        const float visible = VisibleFraction(width, height);
+        if (visible <= 0.0f)
+            return fov;
         Current = Layout(width, height, visible, Borders.load());
         Active = true;
         return Current.projection == 1.0f ? fov : 2.0f * std::atan(std::tan(fov * 0.5f) * Current.projection);
@@ -101,6 +110,7 @@ export namespace ScarfaceCutscene
         {
             Effects = nullptr;
             Active = false;
+            RageLetterbox = false;
         }
         return DestroyHook.unsafe_fastcall<void*>(object, nullptr, flags);
     }
@@ -111,24 +121,44 @@ export namespace ScarfaceCutscene
         void* lower = nullptr;
 
     public:
-        explicit DrawScope(void* display)
+        DrawScope(void* display, void* manager)
         {
-            if (!display || !Active || !Effects || !cutsceneDisplay.is_initialized() || cutsceneDisplay.get() != display)
+            if (!display || !Effects || !cutsceneDisplay.is_initialized() || cutsceneDisplay.get() != display)
+                return;
+            // Rage uses the HUD letterbox without a cinematic camera. The effect
+            // finishes after the manager clears its rage flag.
+            const bool ending = Game::Field<int>(Effects, 108) == 3;
+            RageLetterbox = (Game::Field<uint8_t>(manager, 0x59) & 1) || (RageLetterbox && ending);
+            if (!Active && !RageLetterbox)
                 return;
             auto device = *reinterpret_cast<IDirect3DDevice9**>(static_cast<uint8_t*>(display) + 16);
             const auto width = *reinterpret_cast<const int*>(static_cast<uint8_t*>(display) + 492);
             const auto height = *reinterpret_cast<const int*>(static_cast<uint8_t*>(display) + 488);
+            Framing frame{};
+            if (Active)
+                frame = Current;
+            else if (Borders.load() & 1)
+            {
+                // The native boxes stop short on ultrawide displays. Keep their height
+                // without applying cinematic side borders or changing the gameplay camera.
+                if (width <= 0 || height <= 0)
+                    return;
+                const float visible = VisibleFraction(width, height);
+                if (visible <= 0.0f)
+                    return;
+                frame = Layout(width, height, visible, 1);
+            }
             std::array<D3DRECT, 4> bars{};
             DWORD count = 0;
-            if (Current.left > 0)
+            if (frame.left > 0)
             {
-                bars[count++] = { 0, 0, Current.left, height };
-                bars[count++] = { width - Current.left, 0, width, height };
+                bars[count++] = { 0, 0, frame.left, height };
+                bars[count++] = { width - frame.left, 0, width, height };
             }
-            if (Current.top > 0)
+            if (frame.top > 0)
             {
-                bars[count++] = { 0, 0, width, Current.top };
-                bars[count++] = { 0, height - Current.top, width, height };
+                bars[count++] = { 0, 0, width, frame.top };
+                bars[count++] = { 0, height - frame.top, width, height };
             }
             if (count)
             {
@@ -143,6 +173,7 @@ export namespace ScarfaceCutscene
                 if (FAILED(result))
                     return;
             }
+
             auto top = *reinterpret_cast<void**>(Effects + 124);
             auto bottom = *reinterpret_cast<void**>(Effects + 128);
             if (Visible(top))

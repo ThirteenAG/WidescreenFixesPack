@@ -22,7 +22,7 @@ The fix creates `scripts/Scarface.FusionFix.cfg` on first launch. FusionFixHub u
 
 - **Window mode:** native fullscreen, a framed window at the selected resolution, or monitor-sized borderless. The native display path handles resolution changes and Alt+Enter. Window framing is DPI aware.
 - **Field of view:** multiplies the ordinary gameplay camera from 0.5 to 2, with an effective horizontal limit of 150°. 1 keeps the normal view unless it already exceeds the limit. Aiming, scoped views, cinematic cameras and blends keep their own camera behavior.
-- **Cutscene borders:** Both keeps the original cinematic frame on wide and narrow displays. Off fills the screen and extends the sides on wider displays. Letterbox and Pillarbox keep only the named borders.
+- **Cutscene borders:** Both keeps the original cinematic frame on wide and narrow displays. Off fills the screen and extends the sides on wider displays. Letterbox and Pillarbox keep only the named borders. In Rage Mode, Off and Pillarbox remove the top and bottom bars.
 - **Movie framing:** Original fits the whole movie in a centered 4:3 area; Fill fits it to the screen.
 - **HUD aspect ratio:** Auto uses the screen width; a ratio places HUD elements within a centered area. Menus retain their authored layout.
 - **Frame-rate limit:** 30–1000 fps, monitor refresh, or Unlimited. Vehicle camera smoothing, animation timing, rage depletion and mortar force stay correct at any frame rate.
@@ -43,7 +43,7 @@ Distant street surfaces, fences and foliage use mipmaps to reduce shimmer in mot
 
 **Character Highlights** restores the PS2 light reflections on skin and clothing. It takes effect after a restart.
 
-Optional SMAA, console-style gamma, PS2 character blood and cracked glass on damaged car windows use the native Direct3D 9 renderer. Skip Intro skips startup legal screens, logos and the single-button load-success notice. Skip Press Start separately bypasses the start screen. Weapons use their real maximum recoil.
+Optional SMAA, console-style gamma, PS2 character blood and cracked glass on damaged car windows use the native Direct3D 9 renderer. Skip Intro skips startup legal screens, logos and the single-button load-success notice. Skip Press Start separately bypasses the start screen. When it is off, press the controller’s confirm button or Enter to start. Weapons use their real maximum recoil.
 
 Check for Updates defaults to Off and makes no request while disabled. When enabled, a newer fix version produces a notice in Options. FusionFixHub opens on the update after the game exits when it is installed.
 
