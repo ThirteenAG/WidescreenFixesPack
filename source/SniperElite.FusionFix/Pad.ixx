@@ -227,8 +227,9 @@ export namespace SniperPad
         FixSettings().OnChange("MAIN.GamepadIcons", refresh);
         auto keyName = hook::pattern("8B 44 24 04 3D 6E 01 00 00 0F 8F ? ? ? ? 0F 84 ? ? ? ? 3D 27 01 00 00 0F 8F");
         KeyNameHook = safetyhook::create_inline(keyName.get_first(), KeyName); //0x628990
-        auto text = hook::pattern("A0 ? ? ? ? 84 C0 56 8B 74 24 08 75 32 85 F6 7C 08 3B 35 ? ? ? ? 72 26");
-        TextHook = safetyhook::create_inline(text.get_first(), Localised); //0x4045C0
+        // The last named key calls the text lookup just before the printable character range check.
+        auto textCall = hook::pattern("E8 ? ? ? ? 83 C4 04 C3 83 F8 21 7C ? 83 F8 7E 7E ? 3D A1 00 00 00");
+        TextHook = safetyhook::create_inline(injector::GetBranchDestination(textCall.get_first()).get<void>(), Localised); //0x4045C0
         WFP::onGameProcessEvent() += Frame;
         SniperWindow::OnMessage = Message;
     }
