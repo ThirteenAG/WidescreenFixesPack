@@ -303,6 +303,23 @@ public:
         {
             cFEng::fHudAspectRatioConstraint = ParseWidescreenHudOffset(FixSettings().String("MAIN.HudAspectRatioConstraint"));
 
+            // Some sort buttons lack the transition back to white after their pressed animation.
+            {
+                auto scriptLoaded = hook::pattern("81 7B 30 B3 44 17 00 75 06 8B 47 0C 89 58 54");
+                static auto SortButtonScript = safetyhook::create_mid(scriptLoaded.get_first(), [](SafetyHookContext& regs)
+                {
+                    constexpr uint32_t SortLeft = 0xC51DE7DB, SortRight = 0x017C879B;
+                    auto script = reinterpret_cast<uint8_t*>(regs.ebx);
+                    if (*reinterpret_cast<uint32_t*>(script + 0x30) != bStringHash("PRESSED"))
+                        return;
+
+                    auto object = *reinterpret_cast<FEObject**>(regs.edi + 0x0C);
+                    auto& nextScript = *reinterpret_cast<uint32_t*>(script + 0x18);
+                    if (object->Type == FE_Image && (object->NameHash == SortLeft || object->NameHash == SortRight) && !nextScript)
+                        nextScript = bStringHash("OFF");
+                });
+            }
+
             //HUD
             {
                 static ProtectedGameRef<float> fHudScaleX;

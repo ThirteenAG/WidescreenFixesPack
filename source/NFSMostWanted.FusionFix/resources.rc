@@ -1,5 +1,13 @@
 // Gamepad button images, packed into a texture pack at runtime
 
+SHOWCASE_STICK TPKDDS "ShowcaseStick.dds"
+XBOX_LT TPKDDS "../../textures/NFS/NFSUC/textures/XBOX_LT.dds"
+XBOX_RT TPKDDS "../../textures/NFS/NFSUC/textures/XBOX_RT.dds"
+PS_LT TPKDDS "../../textures/NFS/NFSUC/textures/PS_LT.dds"
+PS_RT TPKDDS "../../textures/NFS/NFSUC/textures/PS_RT.dds"
+XBOX_ZOOM TPKDDS "XboxZoom.dds"
+PS_ZOOM TPKDDS "PSZoom.dds"
+
 PS_ARROW_KEYS TPKDDS "../../textures/NFS/NFSMW/textures/PS_ARROW_KEYS.dds"
 PS_ARROW_KEYS_UP_DOWN TPKDDS "../../textures/NFS/NFSMW/textures/PS_ARROW_KEYS_UP_DOWN.dds"
 PS_GREATERTHAN_LESSTHAN TPKDDS "../../textures/NFS/NFSMW/textures/PS_GREATERTHAN_LESSTHAN.dds"

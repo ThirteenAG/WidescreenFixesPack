@@ -12,6 +12,7 @@ export module Input;
 
 import ComVars;
 import TexturePack;
+import MenuCamera;
 
 import PostFX;
 
@@ -470,6 +471,9 @@ namespace
         if (object->Type != FE_Image)
             return 1;
 
+        if (MenuCamera::UpdatePrompt(object, LastInputWasPad(), CurrentIconStyle == IconStyle::PlayStation))
+            return 1;
+
         for (const auto& hashes : HotkeyImageHashes)
         {
             if (object->Handle != hashes.pc && object->Handle != hashes.xbox && object->Handle != hashes.playStation)
@@ -544,6 +548,8 @@ namespace
     void __fastcall PollActions(uintptr_t poll, void* edx)
     {
         shPollActions.unsafe_fastcall(poll, edx);
+        if (MenuCamera::ZoomWithTriggers && !*reinterpret_cast<int*>(poll + 0x24))
+            MenuCamera::PollZoom(*reinterpret_cast<float**>(poll + 0x20), ActionFEPrevious, ActionFENext);
 
         if (QuitRequested.exchange(false) && Input::AtMainMenu())
             reinterpret_cast<void(__thiscall*)(void*, uint32_t, const char*, uint32_t)>(QueueMessage)(*FEngInstance, QuitMessage, nullptr, 0xFF);
@@ -557,6 +563,7 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            MenuCamera::Init();
             pGamepadIcons = &FixSettings().Int("MAIN.GamepadIcons");
             FixSettings().OnChange("MAIN.GamepadIcons", [] { Input::RefreshIconStyle(); });
             CurrentIconStyle = DetectIconStyle();
@@ -637,9 +644,10 @@ public:
                 float stickY = axis(state->lRy);
                 Input::UpdateStick(device, stickX, stickY);
 
+                MenuCamera::ReadPad(device, stickX, stickY, state, kind == PadKind::Xidi);
                 bool triggers = kind == PadKind::Xidi ? (axis(state->lZ) > 0.5f || axis(state->lRz) > 0.5f) : std::fabs(axis(state->lZ)) > 0.5f;
                 bool active = std::fabs(axis(state->lX)) > 0.5f || std::fabs(axis(state->lY)) > 0.5f ||
-                    std::fabs(stickX) > 0.5f || std::fabs(stickY) > 0.5f ||
+                    std::fabs(stickX) > 0.3f || std::fabs(stickY) > 0.3f ||
                     triggers || LOWORD(state->rgdwPOV[0]) != 0xFFFF;
                 for (int i = 0; i < PadButtonCount && !active; ++i)
                     active = (state->rgbButtons[i] & 0x80) != 0;
@@ -683,7 +691,7 @@ public:
                 }
                 Input::Look.mouseX += state->dx;
                 Input::Look.mouseY += state->dy;
-                if (state->dx || state->dy || state->wheel)
+                if (state->dx || state->dy || state->wheel || (state->button & 0x80))
                     LastKeyboardMouseInput = SteadyClock::now();
             });
 
@@ -692,6 +700,8 @@ public:
             static auto KeyboardStateHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 auto keys = reinterpret_cast<uint8_t*>(regs.ebp - 0x130);
+                if (MenuCamera::ZoomWithTriggers)
+                    MenuCamera::ReadKeys(keys);
                 if (DeveloperOverlay::BlocksInput())
                 {
                     std::fill_n(keys, 256, uint8_t(0));

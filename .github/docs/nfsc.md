@@ -12,7 +12,11 @@
 
 ## Fixes
 
+- **Menu camera** - use the right stick in Photo Mode during a race and the right stick or mouse drag to look around your car while customizing it
+
+- **Race Wars** - cars no longer overlap in the intro to the Gold Challenge Series race in Silverton
 - **Light flares** - streetlights and vehicle lights stay visible when many lights are in view
+- **Menu icons** - the sort buttons return to white after you switch paint finishes
 
 <img src="https://thirteenag.github.io/screens/nfsc/menu.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
@@ -38,11 +42,14 @@
 
 ## New Options
 
+- **Zoom With Triggers** - use LT to zoom out and RT to zoom in on the world map and in Photo Mode instead of LB and RB. Off by default
+
 <img src="https://thirteenag.github.io/screens/nfsc/race3.jpg" width="360" align="right" style="margin: 0 0 0 24px;" alt="Visual effects">
 
 - **In-Game Options** - window mode follows resolution, picture and movie options follow brightness, FOV follows the car camera, and HUD aspect ratio follows the interface options. The remaining settings are under one **Plugins** category in the Options menu, also available while paused. It lists the fix first, then other loaded plugins with settings; each opens its page: its preset, its settings or a row per category that opens them, and Restore Defaults. Every list scrolls through the screen's rows, and Back returns one level, to the row you came from. Extra settings remain available in Plugins. The game's defaults reset the added controls on the current page. Settings are stored in `NFSCarbon.FusionFix.cfg` next to the plugin and can also be changed on fusionfix.io or in FusionFixHub.
 - **Menu Text** - added settings keep the native font size and complete values. Long plugin values continue on timed pages. Select a setting to read its full name, value and description below the list; longer help continues on timed pages, six seconds a line. A separate notice appears after the first change that needs a restart; its OK returns to the plugin list
 - **Presets** - the fix's Plugins page offers Vanilla, Recommended and Enhanced (accept twice to apply). Vanilla keeps the original presentation and 60 Hz simulation rate with bug fixes; Recommended and Enhanced enable the corresponding improvements. Window mode, language and control preferences stay as they are
+- **Race Wars racers** - choose 12 (Vanilla and Recommended) or 20 (Enhanced) for offline Race Wars events, including your car. Restart the game to apply the change.
 - **Language** - the game's language in Plugins (Gameplay), after a restart; only languages whose text files are installed are listed
 - **Cutscene Borders** - the black bars of the in-game cutscenes (race intros, canyon duel intros and other scenes played in the game's engine): Off, Letterbox (the bars above and below of the console versions, which the PC version never drew), Pillarbox (side bars that keep the scene at 16:9 on wider screens) or Both (the default). Off shows the whole picture across the screen, like the original PC version. **Animated Cutscene Borders** slides the bars in and out with the scene like the consoles; off shows them at once. The story scenes are movies (see Movies)
 - **Skip Intro** - bypass the startup movies (EA logo, PSA, attract movie) and the title screen, straight to the game menu; other movies still play

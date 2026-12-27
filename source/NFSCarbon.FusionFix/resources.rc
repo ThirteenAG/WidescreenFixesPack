@@ -1,5 +1,12 @@
 // Gamepad button images, packed into a texture pack at runtime
 
+XBOX_RIGHT_ANALOG TPKDDS "../../textures/NFS/NFSUC/textures/XBOX_RIGHT_ANALOG.dds"
+XBOX_LT TPKDDS "../../textures/NFS/NFSUC/textures/XBOX_LT.dds"
+XBOX_RT TPKDDS "../../textures/NFS/NFSUC/textures/XBOX_RT.dds"
+PS_RIGHT_ANALOG TPKDDS "../../textures/NFS/NFSUC/textures/PS_RIGHT_ANALOG.dds"
+PS_LT TPKDDS "../../textures/NFS/NFSUC/textures/PS_LT.dds"
+PS_RT TPKDDS "../../textures/NFS/NFSUC/textures/PS_RT.dds"
+
 PS_CLICKDRAG_ICON TPKDDS "../../textures/NFS/NFSC/textures/PS_CLICKDRAG_ICON.dds"
 PS_KEY_0 TPKDDS "../../textures/NFS/NFSC/textures/PS_KEY_0.dds"
 PS_KEY_1 TPKDDS "../../textures/NFS/NFSC/textures/PS_KEY_1.dds"

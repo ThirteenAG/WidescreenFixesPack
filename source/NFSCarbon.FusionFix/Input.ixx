@@ -12,6 +12,7 @@ export module Input;
 
 import ComVars;
 import TexturePack;
+import MenuCamera;
 
 import PostFX;
 
@@ -468,7 +469,7 @@ namespace
         { "PC_KEY_SPC_ITALIAN", "XBOX_KEY_SPC_ITALIAN", "PS_KEY_SPC_ITALIAN" },
         { "PC_KEY_SPC_SPANISH", "XBOX_KEY_SPC_SPANISH", "PS_KEY_SPC_SPANISH" },
         { "PC_X",               "XBOX_X",               "PS_X"               },
-        { "PC_CLICKDRAG_ICON",  "XBOX_CLICKDRAG_ICON",  "PS_CLICKDRAG_ICON"  },
+        { "PC_CLICKDRAG_ICON",  "XBOX_RIGHT_ANALOG",    "PS_RIGHT_ANALOG"    },
         { "PC_LOAD",            "XBOX_LOAD",            "PS_LOAD"            },
     };
 
@@ -510,6 +511,9 @@ namespace
     char __stdcall UpdateHotkeyImage(FEObject* object)
     {
         if (object->Type != FE_Image)
+            return 1;
+
+        if (MenuCamera::UpdatePrompt(object, LastInputWasPad(), CurrentIconStyle == IconStyle::PlayStation))
             return 1;
 
         for (const auto& hashes : HotkeyImageHashes)
@@ -582,6 +586,8 @@ namespace
     void __fastcall PollActions(uintptr_t poll, void* edx)
     {
         shPollActions.unsafe_fastcall(poll, edx);
+        if (MenuCamera::ZoomWithTriggers && !*reinterpret_cast<int*>(poll + 0x24))
+            MenuCamera::PollZoom(*reinterpret_cast<float**>(poll + 0x20), ActionFEPrevious, ActionFENext);
 
         // Pulses of a few polls, twice a second
         static SteadyClock::time_point lastAccept = {};
@@ -614,6 +620,7 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            MenuCamera::Init();
             pGamepadIcons = &FixSettings().Int("MAIN.GamepadIcons");
             FixSettings().OnChange("MAIN.GamepadIcons", [] { Input::RefreshIconStyle(); });
             CurrentIconStyle = DetectIconStyle();
@@ -708,9 +715,10 @@ public:
 
                 float lookX = axis(state->lRx);
                 float lookY = axis(state->lRy);
+                MenuCamera::ReadPad(device, lookX, lookY, state, kind == PadKind::Xidi);
                 bool triggers = kind == PadKind::Xidi ? (axis(state->lZ) > 0.5f || axis(state->lRz) > 0.5f) : std::fabs(axis(state->lZ)) > 0.5f;
                 bool active = std::fabs(axis(state->lX)) > 0.5f || std::fabs(axis(state->lY)) > 0.5f ||
-                    std::fabs(lookX) > 0.5f || std::fabs(lookY) > 0.5f || triggers || LOWORD(state->rgdwPOV[0]) != 0xFFFF;
+                    std::fabs(lookX) > 0.3f || std::fabs(lookY) > 0.3f || triggers || LOWORD(state->rgdwPOV[0]) != 0xFFFF;
                 for (int i = 0; i < PadButtonCount && !active; ++i)
                     active = (state->rgbButtons[i] & 0x80) != 0;
                 if (active)
@@ -763,7 +771,7 @@ public:
                 }
                 Input::Look.mouseX += state->dx;
                 Input::Look.mouseY += state->dy;
-                if (state->dx || state->dy || state->wheel)
+                if (state->dx || state->dy || state->wheel || (state->button & 0x80))
                     MarkInput(LastKeyboardMouseInput);
             });
 
@@ -772,6 +780,8 @@ public:
             static auto KeyboardStateHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 auto keys = reinterpret_cast<uint8_t*>(regs.ebp - 0x130);
+                if (MenuCamera::ZoomWithTriggers)
+                    MenuCamera::ReadKeys(keys);
                 if (DeveloperOverlay::BlocksInput())
                 {
                     std::fill_n(keys, 256, uint8_t(0));

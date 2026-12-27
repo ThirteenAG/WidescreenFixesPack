@@ -12,6 +12,8 @@
 
 ## Fixes
 
+- **Menu camera** - use the right stick in Showcase and the right stick or mouse drag to look around your car while customizing it
+
 <img src="https://thirteenag.github.io/screens/nfsmw/menu.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
 - **Resolution** - native support for any display resolution, including ultrawide
@@ -37,6 +39,8 @@
 ---
 
 ## New Options
+
+- **Zoom With Triggers** - use LT to zoom out and RT to zoom in on the world map and in Showcase instead of LB and RB. Off by default
 
 <img src="https://thirteenag.github.io/screens/nfsmw/drag.jpg" width="360" align="left" style="margin: 0 24px 0px 0;" alt="Gameplay">
 
@@ -140,7 +144,7 @@ The added in-game settings use English when Russian is selected.
 | LS / RS | Look back / Pull back camera | |
 | LS + RS | | Quit |
 | D-pad | Engage event, HUD, steer | Navigate |
-| Right stick | Free look | |
+| Right stick | Free look | Rotate the car |
 
 <details>
   <summary> Contributors (click to expand) </summary>

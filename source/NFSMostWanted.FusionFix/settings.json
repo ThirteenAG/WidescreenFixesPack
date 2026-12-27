@@ -395,6 +395,19 @@
       ]
     },
     {
+      "id": "GAMEPAD.ZoomWithTriggers",
+      "type": "bool",
+      "default": 0,
+      "label": "@WFP_ZOOMWITHTRIGGERS",
+      "description": "@WFP_DESC_ZOOMWITHTRIGGERS_M",
+      "page": "controls",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "GAMEPAD.LeftStickDeadzone",
       "type": "float",
       "default": 10,

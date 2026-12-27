@@ -47,6 +47,34 @@
       "visibility": "editor"
     },
     {
+      "id": "MAIN.RaceWarsRacers",
+      "type": "choice",
+      "default": 12,
+      "choices": [
+        {
+          "value": 12,
+          "label": "12"
+        },
+        {
+          "value": 20,
+          "label": "20"
+        }
+      ],
+      "label": "@WFP_RACEWARSRACERS",
+      "description": "@WFP_DESC_RACEWARSRACERS",
+      "page": "gameplay",
+      "apply": "restart",
+      "control": [
+        "segmented",
+        "cycler"
+      ],
+      "presets": {
+        "vanilla": 12,
+        "recommended": 12,
+        "enhanced": 20
+      }
+    },
+    {
       "id": "CAMERA.FreeLook",
       "type": "bool",
       "default": 1,
@@ -383,6 +411,19 @@
         "segmented",
         "cycler"
       ]
+    },
+    {
+      "id": "GAMEPAD.ZoomWithTriggers",
+      "type": "bool",
+      "default": 0,
+      "label": "@WFP_ZOOMWITHTRIGGERS",
+      "description": "@WFP_DESC_ZOOMWITHTRIGGERS_C",
+      "page": "controls",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
     },
     {
       "id": "GAMEPAD.LeftStickDeadzone",
