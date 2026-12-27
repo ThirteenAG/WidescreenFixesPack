@@ -497,8 +497,8 @@ public:
             auto mapped = hook::pattern("8B 84 24 44 01 00 00 83 E0 01 89 44 24 08 0F 84 ? ? ? ? 8B 45 1C 3B 45 20");
             static auto acceptMappedController = safetyhook::create_mid(mapped.get_first(7), TCGamepad::AcceptMappedController);
 
-            auto mapper = hook::pattern("8B 0D ? ? ? ? 33 ED C6 44 24 ? 00 E8");
-            TCGamepad::pInputMapper.SetAddress(*mapper.get_first<uint8_t**>(2));
+            auto mapper = hook::pattern("8D 44 24 ? 50 8D 4C 24 ? 51 8B 0D ? ? ? ? 33 ED"); // ends before the instruction the mouse input hooks
+            TCGamepad::pInputMapper.SetAddress(*mapper.get_first<uint8_t**>(12));
             auto read = hook::pattern("8B 06 55 8D 4C 24 14 51 8D 54 24 24 52 6A 14 56 FF 50 28");
             TCGamepad::ReadResume = reinterpret_cast<uintptr_t>(read.get_first(19));
             static auto readDevice = safetyhook::create_mid(read.get_first(), TCGamepad::ReadDevice);

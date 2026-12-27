@@ -32,7 +32,8 @@ float2 vec2ViewportSize;
 // dist blur
 float fNearPlane;
 float fFarPlane;
-float fDistBlurStrength;
+float4 vec4Focus; // start of the focus zone, its end, 1 / distance to full blur before and beyond it
+float fBlurRadius;
 
 // bloom
 float fBloomIntensity;
@@ -45,32 +46,30 @@ float LinearizeDepth(float rawDepth)
     return fNearPlane * fFarPlane / (fFarPlane - rawDepth * (fFarPlane - fNearPlane));
 }
 
-float X360GammaApprox(float x)
+// The brightness curve the console version loads into the display: a Bezier curve over nine evenly spaced points. The game
+// still works it out when it starts.
+float3 DisplayCurve(float3 t)
 {
-    float A = 0.541901f;
-    float B = 1.13465f;
-    float C = 13.53054f;
-    float D = 6.56649f;
-    float E = 0.311465f;
-    
-    x = max(0.0f, x);
-    float f1 = A * x;
-    float f2 = pow(x, B) * (1.0f - exp2(-C * x));
-    float f3 = saturate(x * D + E);
-    
-    return lerp(f1, f2, f3);
+    float3 u = 1.0 - t;
+    float3 t2 = t * t, u2 = u * u;
+    float3 t4 = t2 * t2, u4 = u2 * u2;
+    float3 curve = t2 * u4 * u2 * (28.0 * 53.0)
+                 + t2 * t * u4 * u * (56.0 * 96.0)
+                 + t4 * u4 * (70.0 * 159.0)
+                 + t4 * t * u2 * u * (56.0 * 195.0)
+                 + t4 * t2 * u2 * (28.0 * 231.0)
+                 + t4 * t2 * t * u * (8.0 * 255.0)
+                 + t4 * t4 * 255.0;
+    return curve / 255.0;
 }
 
+// 0 inside the focus zone, 1 where the picture is fully out of focus
 float GetDepthCoef(float2 uv, sampler2D depthSampler)
 {
-    float worldDepth = 1.0 - tex2D(depthSampler, uv).r; // INTZ depth uses reverse z
-    worldDepth = LinearizeDepth(worldDepth);
-                                       
-    static const float BlurStart = 25.0f;
-    static const float BlurEnd = 30.0f;
-    float coefDepth = saturate((worldDepth - BlurStart) / (BlurEnd - BlurStart));
-    
-    return coefDepth;
+    float worldDepth = LinearizeDepth(1.0 - tex2D(depthSampler, uv).r); // INTZ depth uses reverse z
+    float beyond = (worldDepth - vec4Focus.y) * vec4Focus.w;
+    float before = (vec4Focus.x - worldDepth) * vec4Focus.z;
+    return saturate(max(beyond, before));
 }
 
 // bloom, thanks Tervel1337
@@ -187,29 +186,28 @@ float4 DistanceBlurPS(in float2 uv : TEXCOORD0) : COLOR0 // thanks to Tervel1337
         float2(2.0, 0.0)
     };
     
-    float3 output = 0;
-    float count = 0;
-    
+    float3 sharp = tex2D(InputTex, uv).rgb;
     float coefDepth = GetDepthCoef(uv, DepthTex);
-    
+
+    float3 output = 0;
+    float count = 0.0001;
+
+    // Pixels in focus count less, so that a sharp character leaves no bright or dark rim on the blurred background
     [unroll]
     for (int i = 0; i < 13; ++i)
     {
-        float w = exp(-dot(HexPattern[i], HexPattern[i]) * 0.5);
-        float2 offset = (HexPattern[i] / vec2ViewportSize) * coefDepth;
-        output += tex2D(InputTex, uv + offset).rgb * w;
+        float2 position = uv + HexPattern[i] * fBlurRadius / vec2ViewportSize;
+        float w = exp(-dot(HexPattern[i], HexPattern[i]) * 0.5) * (0.02 + GetDepthCoef(position, DepthTex));
+        output += tex2D(InputTex, position).rgb * w;
         count += w;
     }
-    
-    return float4(output / count, 1.0);
+
+    return float4(lerp(sharp, output / count, coefDepth), 1.0);
 }
 
 float4 ConsoleGammaPS(in float2 uv : TEXCOORD0) : COLOR0
 {
-    float3 color = tex2D(InputTex, uv).rgb;
-    float3 outColor = float3(X360GammaApprox(color.x), X360GammaApprox(color.y), X360GammaApprox(color.z));
-    
-    return float4(outColor, 1.0);
+    return float4(DisplayCurve(tex2D(InputTex, uv).rgb), 1.0);
 }
 
 technique DistanceBlur

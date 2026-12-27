@@ -49,7 +49,8 @@ public:
         // distance blur
         D3DXHANDLE fNearPlane;
         D3DXHANDLE fFarPlane;
-        D3DXHANDLE fDistBlurStrength;
+        D3DXHANDLE vec4Focus;
+        D3DXHANDLE fBlurRadius;
 
         // bloom
         D3DXHANDLE fBloomIntensity;
@@ -80,7 +81,8 @@ public:
             vec2ViewportSize = effect->GetParameterByName(nullptr, "vec2ViewportSize");
             fNearPlane = effect->GetParameterByName(nullptr, "fNearPlane");
             fFarPlane = effect->GetParameterByName(nullptr, "fFarPlane");
-            fDistBlurStrength = effect->GetParameterByName(nullptr, "fDistBlurStrength");
+            vec4Focus = effect->GetParameterByName(nullptr, "vec4Focus");
+            fBlurRadius = effect->GetParameterByName(nullptr, "fBlurRadius");
             fBloomIntensity = effect->GetParameterByName(nullptr, "fBloomIntensity");
             fBloomThreshold = effect->GetParameterByName(nullptr, "fBloomThreshold");
             fBloomSoftThreshold = effect->GetParameterByName(nullptr, "fBloomSoftThreshold");
@@ -234,34 +236,42 @@ public:
         SAFE_RELEASE(oldVB);
     }
 
+    // The console loads its brightness curve into the display, so it covers the whole picture: menus, HUD and movies too.
+    // The PC version works out the same curve at startup but never uses it.
     class ConsoleGamma
     {
     public:
-        static inline void Render(bool enabled)
+        static inline void Render()
         {
-            if (enabled)
+            RenderSafe([](IDirect3DDevice9* device, IDirect3DSurface9*, IDirect3DTexture9*)
             {
-                RenderSafe([](IDirect3DDevice9* device, IDirect3DSurface9* rt0, IDirect3DTexture9* depthTex)
-                {
-                    if (!UpdateBackBuffer(device, rt0))
-                        return;
+                // The game has copied its finished picture here, but its own surface is still the render target
+                IDirect3DSurface9* backBuffer = nullptr;
+                if (FAILED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &backBuffer)))
+                    return;
+                const bool ready = UpdateBackBuffer(device, backBuffer) && SUCCEEDED(device->SetRenderTarget(0, backBuffer));
+                backBuffer->Release();
+                if (!ready)
+                    return;
 
-                    device->SetRenderTarget(0, rt0);
+                // The game has already ended its scene
+                const bool scene = SUCCEEDED(device->BeginScene());
+                pEffect->SetTexture(EffectHandles.InputTex2D, pBackBufferTex);
+                pEffect->SetTechnique(EffectHandles.ConsoleGammaTechnique);
+                pEffect->CommitChanges();
 
-                    pEffect->SetTexture(EffectHandles.InputTex2D, pBackBufferTex);
-                    pEffect->SetTechnique(EffectHandles.ConsoleGammaTechnique);
-                    pEffect->CommitChanges();
-
-                    UINT passes;
-                    pEffect->Begin(&passes, 0);
-                    pEffect->BeginPass(0);
-                    DrawScreenQuad(device, nScreenWidth, nScreenHeight);
-                    pEffect->EndPass();
-                    pEffect->End();
-                });
-            }
+                UINT passes;
+                pEffect->Begin(&passes, 0);
+                pEffect->BeginPass(0);
+                DrawScreenQuad(device, nScreenWidth, nScreenHeight);
+                pEffect->EndPass();
+                pEffect->End();
+                if (scene)
+                    device->EndScene();
+            });
         }
     };
+
     class Bloom
     {
     public:
@@ -384,38 +394,39 @@ public:
     class DistanceBlur
     {
     public:
-        static inline float fDistBlurStrength = 1.0f;
+        // The picture before the focus zone and beyond it blends into a copy at half the console's resolution
+        static constexpr float ConsoleHeight = 448.0f;
+        static constexpr float ConsoleRadius = 1.2f;
 
-        static void Render(bool enabled, float nearZ, float farZ)
+        static void Render(float nearZ, float farZ, float focusStart, float focusEnd, float rangeBefore, float rangeBeyond)
         {
-            if (enabled)
+            RenderSafe([=](IDirect3DDevice9* device, IDirect3DSurface9* rt0, IDirect3DTexture9* depthTex)
             {
-                RenderSafe([=](IDirect3DDevice9* device, IDirect3DSurface9* rt0, IDirect3DTexture9* depthTex)
-                {
-                    if (!depthTex)
-                        return;
-                    if (!UpdateBackBuffer(device, rt0))
-                        return;
+                if (!depthTex)
+                    return;
+                if (!UpdateBackBuffer(device, rt0))
+                    return;
 
-                    float ViewportSize[] = { (float)nScreenWidth, (float)nScreenHeight };
+                const float viewportSize[] = { (float)nScreenWidth, (float)nScreenHeight };
+                const float focus[] = { focusStart, focusEnd, 1.0f / (std::max)(rangeBefore, 0.01f), 1.0f / (std::max)(rangeBeyond, 0.01f) };
 
-                    pEffect->SetTexture(EffectHandles.InputTex2D, pBackBufferTex);
-                    pEffect->SetTexture(EffectHandles.DepthTex2D, depthTex);
-                    pEffect->SetFloatArray(EffectHandles.vec2ViewportSize, ViewportSize, 2);
-                    pEffect->SetFloat(EffectHandles.fNearPlane, nearZ);
-                    pEffect->SetFloat(EffectHandles.fFarPlane, farZ);
-                    pEffect->SetFloat(EffectHandles.fDistBlurStrength, fDistBlurStrength);
-                    pEffect->SetTechnique(EffectHandles.DistanceBlurTechnique);
-                    pEffect->CommitChanges();
+                pEffect->SetTexture(EffectHandles.InputTex2D, pBackBufferTex);
+                pEffect->SetTexture(EffectHandles.DepthTex2D, depthTex);
+                pEffect->SetFloatArray(EffectHandles.vec2ViewportSize, viewportSize, 2);
+                pEffect->SetFloat(EffectHandles.fNearPlane, nearZ);
+                pEffect->SetFloat(EffectHandles.fFarPlane, farZ);
+                pEffect->SetFloatArray(EffectHandles.vec4Focus, focus, 4);
+                pEffect->SetFloat(EffectHandles.fBlurRadius, ConsoleRadius * (float)nScreenHeight / ConsoleHeight);
+                pEffect->SetTechnique(EffectHandles.DistanceBlurTechnique);
+                pEffect->CommitChanges();
 
-                    UINT passes;
-                    pEffect->Begin(&passes, 0);
-                    pEffect->BeginPass(0);
-                    DrawScreenQuad(device, nScreenWidth, nScreenHeight);
-                    pEffect->EndPass();
-                    pEffect->End();
-                });
-            }
+                UINT passes;
+                pEffect->Begin(&passes, 0);
+                pEffect->BeginPass(0);
+                DrawScreenQuad(device, nScreenWidth, nScreenHeight);
+                pEffect->EndPass();
+                pEffect->End();
+            });
         }
     };
 
@@ -595,17 +606,13 @@ void sub_533AA0(float* screenData)
         {
             if (node->cb == sub_52F7D0)
             {
-                // The console's model sprite pass follows this one; drawn before the post effects so that distance
-                // blur, bloom and anti-aliasing include it like the rest of the scene
+                // The console's model sprite pass follows this one; drawn before the post effects so that
+                // bloom and anti-aliasing include it like the rest of the scene
                 RenderModelSprites(screenData);
 
-                float zn = screenData[7];
-                float zf = screenData[8];
                 const uint32_t effects = enabledEffects.load(std::memory_order_relaxed);
-                CPostFX::DistanceBlur::Render((effects & DistanceBlurEffect) != 0, zn, zf);
                 CPostFX::Bloom::Render((effects & BloomEffect) != 0);
                 CPostFX::SMAA::Render((effects & SMAAEffect) != 0);
-                CPostFX::ConsoleGamma::Render((effects & ConsoleGammaEffect) != 0);
             }
         }
 
@@ -619,9 +626,23 @@ void sub_533AA0(float* screenData)
     g_currentVal = 0.0f;
 }
 
+// The game sets the focus zone per cutscene shot, interior and time of day, and passes it to a function that is empty on PC.
+// The PlayStation 2 version draws its distance blur there, after glass, particles and rain.
+void __fastcall DrawDistanceBlur(void*, void*, float* screenData, float focusStart, float focusEnd, float rangeBefore, float rangeBeyond, float strength)
+{
+    if (strength > 0.0f && (enabledEffects.load(std::memory_order_relaxed) & DistanceBlurEffect))
+        CPostFX::DistanceBlur::Render(screenData[7], screenData[8], focusStart, focusEnd, rangeBefore, rangeBeyond);
+}
+
 void InitPostFX()
 {
     WFP::onBeforeReset() += []() { CPostFX::Release(); };
+    // Runs right before the frame is shown
+    WFP::onGameProcessEvent() += []()
+    {
+        if (pD3DDevice && (enabledEffects.load(std::memory_order_relaxed) & ConsoleGammaEffect))
+            CPostFX::ConsoleGamma::Render();
+    };
     // The effects follow their settings while the game runs, so the pass is hooked even when all of them are off;
     // each effect creates its resources the first time it's drawn. SMAA is a choice of GRAPHICS.AntiAliasing.
     const auto bind = [](const char* setting, PostEffect effect)
@@ -654,6 +675,9 @@ void InitPostFX()
 
     pattern = hook::pattern("E8 ? ? ? ? 83 C4 04 8B CF E8 ? ? ? ? 5F");
     injector::MakeCALL(pattern.get_first(), sub_533AA0);
+
+    pattern = hook::pattern("53 8B CE E8 ? ? ? ? 80 3D ? ? ? ? 00 0F 94 C0 50 E8");
+    injector::MakeCALL(pattern.get_first(3), DrawDistanceBlur);
 }
 
 class PostFX

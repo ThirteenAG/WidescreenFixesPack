@@ -180,6 +180,17 @@ void InitFrameLimiter()
         nFrameSteps = steps;
     });
 
+    // Character shadows fade by a fixed step per drawn frame when the light changes direction. The step now follows the
+    // ticks, so the fade takes as long at 60 FPS as at 30.
+    static auto ShadowFadeStep = [](SafetyHookContext& regs)
+    {
+        regs.xmm0.f32[0] = 0.05f * float(nFrameSteps);
+    };
+    pattern = hook::pattern("F3 0F 10 4E 24 F3 0F 58 C8 0F 2F CE");
+    static auto ShadowFadeOutHook = safetyhook::create_mid(pattern.get_first(), ShadowFadeStep);
+    pattern = hook::pattern("F3 0F 10 4E 24 F3 0F 58 C8 F3 0F 11 4E 24");
+    static auto ShadowFadeInHook = safetyhook::create_mid(pattern.get_first(), ShadowFadeStep);
+
     // The protected retail exe runs the first instruction through its own stub
     pattern = find_pattern("8A 0D ? ? ? ? 8A 5C 24 ? 88 0D ? ? ? ?", "FF 25 ? ? ? ? 8A 5C 24 ? 88 0D ? ? ? ?");
     static auto pStepsDone = (uintptr_t)pattern.get_first();
