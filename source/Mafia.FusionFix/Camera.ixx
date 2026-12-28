@@ -22,7 +22,6 @@ namespace Camera
     uint32_t inputFrame, consumedFrame;
     DWORD inputTick, cameraTick;
     float dt, yaw, pitch, idleTimer, rearTurn;
-    std::atomic<bool> CustomFov{ false };
     std::atomic<bool> FreeCamera{ false }, RawMouse{ false }, ToggleCrouch{ false };
     std::atomic<float> CameraReturnTimeout{ 3.0f }, CameraReturnSpeed{ 2.0f };
     bool engaged;
@@ -72,8 +71,9 @@ namespace Camera
         // Keep Mafia's independent aim angles, sensitivity, inversion, pitch
         // limits and camera matrix update. Orbit fixes the camera's position;
         // aiming rotates the view freely from there instead of at the car.
-        const struct LookInput look = owner == _this ? TakeLook() : LookInput;
-        if (owner == _this)
+        const bool orbitInput = owner == _this && FreeCamera.load(std::memory_order_relaxed);
+        const struct LookInput look = orbitInput ? TakeLook() : LookInput;
+        if (orbitInput)
         {
             x = look.mouseX;
             y = look.mouseY;
@@ -193,6 +193,7 @@ namespace Camera
     int __fastcall ResetPlayer(uintptr_t _this)
     {
         StandUp();
+        Reset();
         ResetFootCamera();
         return shResetPlayer.unsafe_thiscall<int>(_this);
     }
@@ -204,49 +205,44 @@ namespace Camera
         return player && Field<uintptr_t>(player, vehicle) && !Field<int>(player, seat) && Field<uint8_t>(player, manual);
     }
 
+    float UpdateOrbit(uintptr_t camera, float& look)
+    {
+        const auto mode = Field<int>(camera, 16);
+        const auto car = Field<uintptr_t>(camera, 12);
+        const bool freeCamera = FreeCamera.load(std::memory_order_relaxed);
+        // Both keys request a half turn. Leave single-key side views to the game.
+        const bool back = std::abs(look) == 1.0f;
+        auto& turn = Field<float>(camera, 48);
+        if (mode < 7 || mode > 9 || !car || Field<uint8_t>(camera, 32) || (nControlFlags & 1) ||
+            (!back && !rearTurn && (!freeCamera || look != 0.0f || std::abs(turn) > 0.001f)))
+        {
+            if (owner) Reset();
+            return 0.0f;
+        }
+
+        const DWORD now = GetTickCount();
+        if (owner != camera || vehicle != car || now - cameraTick > 250)
+            Reset();
+        cameraTick = now;
+        owner = camera;
+        vehicle = car;
+        if (!freeCamera) engaged = false;
+        if (!back && !rearTurn) return 0.0f;
+
+        // Build the normal chase vector even while aiming. Pick up any turn started
+        // by the first key and rotate at the game's rate of eight half turns per second.
+        const float request = std::exchange(look, 0.0f);
+        if (!rearTurn) rearTurn = std::exchange(turn, 0.0f);
+        const float amount = std::clamp(std::abs(rearTurn) + (back ? dt : -dt) * 8.0f, 0.0f, 1.0f);
+        rearTurn = std::copysign(amount, rearTurn ? rearTurn : request);
+        return request;
+    }
+
     int __fastcall UpdateCamera(uintptr_t _this, void*, uint32_t elapsed)
     {
         dt = std::min(elapsed, 83u) * 0.001f;
-        float request = 0.0f;
         auto& look = Field<float>(_this, 44);
-        const bool freeCamera = FreeCamera.load(std::memory_order_relaxed);
-        if (!freeCamera && !CustomFov.load(std::memory_order_relaxed))
-        {
-            if (owner) Reset();
-        }
-        else
-        {
-            DWORD now = GetTickCount();
-            auto mode = Field<int>(_this, 16);
-            auto car = Field<uintptr_t>(_this, 12);
-            // Both look keys request a half turn, either key alone a quarter turn.
-            auto& turn = Field<float>(_this, 48);
-            const bool back = std::abs(look) == 1.0f && !Field<uint8_t>(_this, 148);
-            if (mode < 7 || mode > 9 || !car || Field<uint8_t>(_this, 32) ||
-                (nControlFlags & 1) || (!back && !rearTurn && (look != 0.0f || std::abs(turn) > 0.001f)) ||
-                (!freeCamera && !back && !rearTurn) ||
-                (cameraTick && now - cameraTick > 250))
-                Reset();
-            else
-            {
-                if (owner != _this || vehicle != car)
-                {
-                    Reset();
-                    owner = _this;
-                    vehicle = car;
-                }
-                // Keep the chase distance and rotate the orbit at the game's rate of eight half turns per second.
-                if (back || rearTurn)
-                {
-                    // The two keys can be pressed or released a frame apart.
-                    request = std::exchange(look, 0.0f);
-                    if (!rearTurn) rearTurn = std::exchange(turn, 0.0f);
-                    const float amount = std::clamp(std::abs(rearTurn) + (back ? dt : -dt) * 8.0f, 0.0f, 1.0f);
-                    rearTurn = std::copysign(amount, rearTurn ? rearTurn : request);
-                }
-            }
-            cameraTick = now;
-        }
+        const float request = UpdateOrbit(_this, look);
         ReleaseCrosshair();
         const int result = shUpdate.unsafe_thiscall<int>(_this, elapsed);
         if (request) look = request;
@@ -281,6 +277,7 @@ namespace Camera
             orbit = { distance * std::sin(angle), -radius * std::sin(tilt), distance * std::cos(angle) };
             return true;
         }
+        if (!FreeCamera.load(std::memory_order_relaxed)) return false;
         float deltaX = 0.0f, deltaY = 0.0f;
         bool aiming = Field<uint8_t>(camera, 148) != 0;
         if (!aiming)
@@ -375,10 +372,9 @@ export void InitCamera()
         CameraReturnTimeout.store(number("CAMERA.CameraReturnTimeout", 3.0f), std::memory_order_relaxed);
         CameraReturnSpeed.store(number("CAMERA.CameraReturnSpeed", 2.0f), std::memory_order_relaxed);
         FreeCamera.store(settings.Get("CAMERA.FreeCamera") == "1", std::memory_order_relaxed);
-        CustomFov.store(number("MAIN.FOVFactor", 1.0f) != 1.0f, std::memory_order_relaxed);
         ToggleCrouch.store(settings.Get("MAIN.ToggleCrouch") == "1", std::memory_order_relaxed);
     };
-    for (const auto id : { "CAMERA.FreeCamera", "CAMERA.CameraReturnTimeout", "CAMERA.CameraReturnSpeed", "MAIN.FOVFactor", "MAIN.RawInputMouse", "MAIN.ToggleCrouch" })
+    for (const auto id : { "CAMERA.FreeCamera", "CAMERA.CameraReturnTimeout", "CAMERA.CameraReturnSpeed", "MAIN.RawInputMouse", "MAIN.ToggleCrouch" })
         FixSettings().OnChange(id, updateSettings);
     updateSettings();
     shUpdate = safetyhook::create_inline(update.get_first(), UpdateCamera);

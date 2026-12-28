@@ -24,7 +24,7 @@
 - **Selected Menu Row** - the line under the selected row is thick and bright red, as on PlayStation 2, at every resolution
 - **UI Scaling** - radar blips, crosshair details and the cursor scale with resolution
 - **Controller Look Speed** - the right stick turns the camera at the same moderate speed at any frame rate, on foot, while aiming and in the car, with finer control near the center
-- **Looking Back in Cars** - with Free Camera in Cars on or the Gameplay FOV Multiplier set to a value other than 1.0, looking back keeps the chase camera's distance and field of view. Release the button to return smoothly.
+- **Looking Back in Cars** - looking back keeps the chase camera at its usual distance, even while aiming a gun or with Free Camera in Cars turned off. Release the look button to return smoothly.
 - **Controls Page in a Car** - the Player Controls page shows the same controller buttons in a car as on foot, and no longer lists saved controller assignments that the chosen layout replaces
 - **Inventory with a Controller** - the inventory names the controller's buttons, X drops the selected weapon, and screenshot keys no longer switch the prompts to the keyboard. A button that chooses something in the inventory or another menu, or closes it, does nothing else in the game until it is pressed again, so that choosing a weapon with A doesn't crouch or jump
 - **Weapons in a Car with a Controller** - with the Modern layout, D-pad Down changes to the next weapon while driving, as the mouse wheel does, and LB to the previous one while the transmission is automatic; with the Mafia II layout, D-pad Left and Right change the weapon in a car as they do on foot while the transmission is automatic, and the left stick click opens the inventory
