@@ -41,7 +41,10 @@ export namespace REWindow
     inline constexpr UINT placeMessage = WM_APP + 0x4F1;
     inline constexpr UINT ownerMessage = WM_APP + 0x4F2;
 
-    inline bool BlocksInput() { return toggleHeld.load() || toggleRequested.load() || requestedMode.load() >= 0 || resettingMode.load() >= 0 || changingMode.load(); }
+    inline bool BlocksInput()
+    {
+        return changingMode.load();
+    }
 
     inline BOOL WINAPI NativeClip(const RECT* rect)
     {
@@ -161,8 +164,9 @@ export namespace REWindow
             const auto generation = static_cast<uint32_t>(lParam);
             {
                 const std::lock_guard lock(windowMutex);
-                if (handle != window.load() || generation != windowGeneration)
+                if (handle != window.load() || generation != windowGeneration || !placementPending || wParam != modeVersion.load())
                     return 0;
+                placementPending = false;
                 width = placeWidth;
                 height = placeHeight;
             }
@@ -179,15 +183,6 @@ export namespace REWindow
                 WindowStyle::Place(handle, width, height);
             }
             else WindowStyle::Unplace(handle);
-            {
-                const std::lock_guard lock(windowMutex);
-                if (handle == window.load() && generation == windowGeneration)
-                {
-                    if (static_cast<uint32_t>(wParam) == modeVersion.load())
-                        changingMode.store(false);
-                    placementPending = false;
-                }
-            }
             return 0;
         }
         return DefSubclassProc(handle, message, wParam, lParam);
@@ -232,14 +227,15 @@ export namespace REWindow
             if (previous)
                 PostMessageW(previous, ownerMessage, 0, 0);
         }
-        if (!attached && attaching != handle)
+        if (!attached)
         {
             const auto owner = GetWindowThreadProcessId(handle, nullptr);
             if (owner == GetCurrentThreadId())
                 attached = SetWindowSubclass(handle, Procedure, 0, 0) != FALSE;
             else if (owner)
             {
-                attachHook = SetWindowsHookExW(WH_GETMESSAGE, AttachOnOwner, nullptr, owner);
+                if (!attachHook)
+                    attachHook = SetWindowsHookExW(WH_GETMESSAGE, AttachOnOwner, nullptr, owner);
                 if (attachHook && PostMessageW(handle, ownerMessage, 1, 0))
                     attaching = handle;
                 else
@@ -313,7 +309,11 @@ export namespace REWindow
                 if (selected != previous || (!initialized && selected == 2 && (target[0] != size[0] || target[1] != size[1])))
                 {
                     if (ValidSize(target[0], target[1]))
+                    {
+                        if (selected != previous)
+                            changingMode.store(true);
                         ApplyResolution(renderer, selected, target, false);
+                    }
                     else
                         PublishMode(previous);
                 }
@@ -330,7 +330,6 @@ export namespace REWindow
                 if (selected) windowedMode = selected;
                 else if (previous) windowedMode = previous;
                 modeVersion.fetch_add(1);
-                changingMode.store(true);
             }
             PublishMode(mode.load());
         }
@@ -340,6 +339,9 @@ export namespace REWindow
     inline void Frame(void* renderer, HWND handle, bool overlay)
     {
         if (!renderer || !handle) return;
+        // The first presented frame ends the input guard, independently of window placement.
+        if (changingMode.load())
+            changingMode.store(false);
         const bool ready = Follow(handle);
         WindowCursor::Follow(handle);
         CursorConfinement::Suspend(overlay);
@@ -349,16 +351,17 @@ export namespace REWindow
         if (!ValidSize(width, height)) return;
         const std::lock_guard lock(windowMutex);
         if (handle != window.load()) return;
+        if (toggleHeld.load() && !(GetAsyncKeyState(VK_RETURN) & 0x8000))
+            toggleHeld.store(false);
         if (overlay) toggleRequested.store(false);
         if (resettingMode.load() >= 0 || (REText::Read<uint32_t>(renderer, 0x433E84) & 5)) return;
         const int selected = mode.load();
         RECT client{};
         const bool clientMatches = !selected || (GetClientRect(handle, &client) &&
             client.right - client.left == width && client.bottom - client.top == height);
-        if (width == lastWidth && height == lastHeight && selected == lastMode && clientMatches && !changingMode.load()) return;
+        if (!placementPending && width == lastWidth && height == lastHeight && selected == lastMode && clientMatches) return;
         placeWidth = width;
         placeHeight = height;
-        if (placementPending) return;
         if (PostMessageW(handle, placeMessage, modeVersion.load(), windowGeneration))
         {
             placementPending = true;

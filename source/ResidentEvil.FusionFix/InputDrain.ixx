@@ -28,7 +28,11 @@ export namespace REInput
     inline int __fastcall Keyboard(void* keyboard, void*)
     {
         const auto result = keyboardHook.thiscall<int>(keyboard);
-        FilterKeyboard(keyboard, Access(), keyboardHeld);
+        auto access = Access();
+        // DirectInput can see the shortcut before the window receives WM_SYSKEYDOWN.
+        if (access == InputAccess::Allowed && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState(VK_RETURN) & 0x8000))
+            access = InputAccess::Blocked;
+        FilterKeyboard(keyboard, access, keyboardHeld);
         return result;
     }
 
