@@ -93,7 +93,7 @@ namespace
         D3DSIO_MUL, 0x800F0000, 0xB0FF0000, 0x90E40000, D3DSIO_END };
 
     // Both skin programs project r10 in view space and light r11 with -c9.
-    // Keep the position before normalisation and replace only the colour output.
+    // Keep the position before normalisation and use the unmodulated vertex colour.
     std::vector<DWORD> HighlightVertexCode(const std::vector<DWORD>& code)
     {
         static constexpr DWORD constants[] =
@@ -136,7 +136,13 @@ namespace
         auto out = code;
         auto colour = std::find(out.begin(), out.end(), 0xD00F0000u); // min oD0, r8, c0.y
         if (colour == out.end()) return {};
-        auto at = out.erase(colour - 1, colour + 3);
+        // PS2 texture modulation uses 128 as unity. The additive pass uses the
+        // vertex RGB directly, before the textured skin shader doubles it.
+        static constexpr DWORD doubleDiffuse[] = { D3DSIO_ADD, 0x80070008, 0x80E40008, 0x80E40008 };
+        auto first = colour - 1;
+        if (std::ranges::ends_with(out.begin(), first, std::begin(doubleDiffuse), std::end(doubleDiffuse)))
+            first -= std::size(doubleDiffuse);
+        auto at = out.erase(first, colour + 3);
         out.insert(at, std::begin(lighting), std::end(lighting));
         auto projection = std::find(out.begin(), out.end(), 0xC0010000u); // dp4 oPos.x, r10, c2
         if (projection == out.end()) return {};
