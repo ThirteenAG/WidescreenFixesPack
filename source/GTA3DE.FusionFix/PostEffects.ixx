@@ -13,6 +13,7 @@ export module PostEffects;
 // adapted to the UE colour grading, where the native tonemapper and HDR remain
 // active, or multiply the finished picture as the PS2 does.
 
+import Build;
 import Settings;
 import Weather;
 
@@ -276,7 +277,7 @@ public:
             colourOptionsHook = safetyhook::create_inline(colourOptions, UpdateColorOptions);
             applyValuesHook = safetyhook::create_inline(applyValues, ApplyValues);
             RWGTA::DefinitiveFilter::Install(PictureFilter);
-            RWGTA::DefinitiveFog::Install(Settings.restoreFog);
+            RWGTA::DefinitiveFog::Install(Settings.restoreFog, CutsceneRunningAddress());
             RWGTA::DefinitiveReflections::Install();
             RWGTA::DefinitiveWater::Install();
         };
