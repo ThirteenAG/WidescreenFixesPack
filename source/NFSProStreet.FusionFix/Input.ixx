@@ -508,6 +508,10 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            // List every driving action up to the first menu action on gamepads too.
+            auto actionCount = hook::pattern("B8 1A 00 00 00 74 05 B8 18 00 00 00 C2 08 00 B8");
+            injector::WriteMemory<uint32_t>(actionCount.get_first(8), ActionFELeft, true);
+
             // Invalid controller indices use the game's empty-name path.
             auto controllerName = hook::pattern("83 F8 FF 75 ? B8 ? ? ? ? C2 08 00 8B 04 85 ? ? ? ? 85 C0 74 ? 8D 48 04 85 C9 74 ?");
             static auto emptyControllerName = reinterpret_cast<uintptr_t>(controllerName.get_first<uint8_t>(24) + *controllerName.get_first<int8_t>(23));

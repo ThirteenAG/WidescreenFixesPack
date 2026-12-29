@@ -62,7 +62,9 @@
 - **Skip Press Start** - the title screen continues by itself
 - **Display Mode** - borderless, bordered, resizable, or borderless fullscreen; in every mode the picture is neither cropped nor blurred on scaled desktops
 - **FPS Limit** - synced to the monitor refresh rate (the default), twice the refresh rate, or a fixed value from 30; the game itself limits races to 30 FPS
+- **Controller Settings** - all 26 driving controls can be remapped on a gamepad.
 - **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): the Xbox 360 version's default controls, controller button names in the controls menu and console button icons in the front end (Xbox or PlayStation icons, Xbox in Auto, PlayStation when chosen in the menu); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out)
+- **Controller Buttons** - The menu background no longer shows through the button icons
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
 - **Vibration** - the controller vibrates as in the Xbox 360 version: hitting walls, landing, sliding and spinning tires, nitrous and hard hits of the shock absorbers. Can be turned off in the fix's Controls settings
 - **Field of View** - multiplies the driving camera field of view from 0.5 to 2.0 (default 1.0) and applies while the game runs; native angle limits still apply; menus, movies and the garage keep theirs
@@ -103,6 +105,7 @@
 ## Window and focus
 
 - **Pause When Unfocused** (Interface screen) - on by default: the game pauses and mutes while another window is active, like the original. Turn it off to keep the game running in the background; it then ignores the keyboard and pads until you switch back.
+- **Mouse Pointer** - the pointer stays hidden during movies, loading screens, race cutscenes and driving. It returns when you use the mouse in menus.
 - **Confine Cursor** (on fusionfix.io and in FusionFixHub, on by default, applies while the game runs) keeps the pointer inside the game window. Switching away, moving the window, opening system menus or disabling the setting releases it.
 - **Raw Mouse Input** (Camera screen) - free look reads the mouse without Windows pointer acceleration and without losing movement at high polling rates.
 - **Check for Updates** (Interface screen) - off by default; when on, the game asks fusionfix.io once per start whether a newer version of the fix is out and tells you in the main menu.

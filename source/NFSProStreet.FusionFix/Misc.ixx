@@ -378,7 +378,6 @@ namespace FEScale
     // The front end is made for 16:9 (or 4:3 on narrow screens); it's scaled down to fit narrower
     // screens, and movies keep their aspect ratio
     float fFEScale = 1.0f;
-    bool bMovieShown = false;
 }
 
 // In-engine cutscenes (the ICE scenes: race intros, the kings' scenes and the endings) use the player view's field of
@@ -744,7 +743,7 @@ public:
             static auto FEScaleHook = safetyhook::create_mid(pattern.get_first(14), [](SafetyHookContext& regs)
             {
                 // Movies are fitted by themselves
-                float scale = FEScale::bMovieShown ? 1.0f : FEScale::fFEScale;
+                float scale = bMovieShown ? 1.0f : FEScale::fFEScale;
                 *reinterpret_cast<float*>(regs.esp + 0x14) *= scale;
                 regs.xmm0.f32[0] = scale;
             });
@@ -755,9 +754,9 @@ public:
             static auto MovieStartHook = safetyhook::create_mid(pattern.get_first(0), [](SafetyHookContext& regs)
             {
                 std::string_view filename = reinterpret_cast<const char*>(regs.esp + 0x13C);
-                if (filename.find("FE_BG") == std::string_view::npos && !FEScale::bMovieShown)
+                if (filename.find("FE_BG") == std::string_view::npos && !bMovieShown)
                 {
-                    FEScale::bMovieShown = true;
+                    bMovieShown = true;
 
                     // The front end transform is updated before the movie player locks it
                     FETransform();
@@ -767,7 +766,7 @@ public:
             pattern = hook::pattern("C7 05 ? ? ? ? 01 00 00 00 A1 ? ? ? ? 85 C0 0F 84 ? ? ? ? 8B 35");
             static auto MovieShutdownHook = safetyhook::create_mid(pattern.get_first(0), [](SafetyHookContext& regs)
             {
-                FEScale::bMovieShown = false;
+                bMovieShown = false;
             });
 
             // Cutscene borders: the ICE manager, from the letterbox channel's frame update

@@ -209,25 +209,31 @@ namespace
     }
 }
 
-// Mouse cursor. The game shows it whenever the mouse moves, also while driving, where the mouse turns
-// the camera. It's hidden while the race HUD is up and the game isn't paused, so the pause menu, the
-// result screens and the front end still have it.
+// The front end also plays movies. Suppress only the cursor draw so clicks still skip them.
 namespace
 {
-    SteadyClock::time_point LastHudUpdate = {};
-
-    SafetyHookInline shHudUpdate = {};
-    void __fastcall HudUpdate(void* hud, void* edx, void* player, float dt)
+    // Follow the active package list in input order. The simulation can keep running under a menu.
+    bool RaceMenuHasControl()
     {
-        LastHudUpdate = SteadyClock::now();
-        shHudUpdate.unsafe_thiscall(hud, player, dt);
+        auto instance = static_cast<uint8_t*>(cFEng::mInstance.get());
+        if (!instance)
+            return false;
+        auto engine = *reinterpret_cast<uint8_t**>(instance);
+        if (!engine)
+            return false;
+        auto package = *reinterpret_cast<uint8_t**>(engine + 0xE4);
+        while (package && !*reinterpret_cast<uint32_t*>(package + 0x20))
+            package = *reinterpret_cast<uint8_t**>(package + 8);
+        auto name = package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+        return name && _strnicmp(name, "HUD", 3) && _strnicmp(name, "2PHud", 5) &&
+            _strnicmp(name, "FadeScreen", 10) && _strnicmp(name, "Loading", 7);
     }
 
     SafetyHookInline shDrawCursor = {};
     void __cdecl DrawCursor(int x, int y)
     {
-        bool driving = IsRacing() && !GameFlowManager::IsPaused() && SteadyClock::now() - LastHudUpdate < std::chrono::milliseconds(200);
-        if (!driving && !Input::UsingGamepad())
+        bool menu = IsFrontEnd() || (IsRacing() && (GameFlowManager::IsPaused() || RaceMenuHasControl()));
+        if (menu && !bMovieShown && !Input::UsingGamepad())
             shDrawCursor.unsafe_ccall(x, y);
     }
 }
@@ -239,11 +245,7 @@ public:
     {
         WFP::onInitEvent() += []()
         {
-            // FEngHud::Update
-            auto pattern = hook::pattern("56 8B F1 83 BE D4 02 00 00 00 0F 84 ? ? ? ? 80 BE 70 03 00 00 00");
-            shHudUpdate = safetyhook::create_inline(pattern.get_first(), HudUpdate);
-
-            pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? 80 3D ? ? ? ? ? 53 56");
+            auto pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? 80 3D ? ? ? ? ? 53 56");
             shDrawCursor = safetyhook::create_inline(pattern.get_first(), DrawCursor);
 
             pFreeLook = &FixSettings().Int("CAMERA.FreeLook");

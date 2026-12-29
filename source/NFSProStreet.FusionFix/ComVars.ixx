@@ -182,6 +182,8 @@ export bool IsFrontEnd()
     return TheGameFlowManager->CurrentGameFlowState == GAMEFLOW_STATE_IN_FRONTEND;
 }
 
+export bool bMovieShown = false;
+
 export bool IsRacing()
 {
     return TheGameFlowManager->CurrentGameFlowState == GAMEFLOW_STATE_RACING;
