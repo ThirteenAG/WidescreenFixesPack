@@ -209,25 +209,34 @@ namespace
 
 }
 
-// Mouse cursor. The game shows it whenever the mouse moves, also while driving, where the mouse turns
-// the camera. It's hidden while the race HUD is up and the game isn't paused, so the pause menu, the
-// result screens and the front end still have it. It's also hidden while a pad is used.
+// The front end also plays movies. Suppress only the cursor draw so clicks still skip them.
 namespace
 {
-    SteadyClock::time_point LastHudUpdate = {};
-
-    SafetyHookInline shHudUpdate = {};
-    void __fastcall HudUpdate(void* hud, void* edx, uint32_t arg1, uint32_t arg2)
+    // Follow the active package list in input order. The simulation can keep running under a menu.
+    bool RaceMenuHasControl()
     {
-        LastHudUpdate = SteadyClock::now();
-        shHudUpdate.unsafe_thiscall(hud, arg1, arg2);
+        auto instance = static_cast<uint8_t*>(*cFEng::pInstance);
+        if (!instance)
+            return false;
+        auto engine = *reinterpret_cast<uint8_t**>(instance + 8);
+        if (!engine)
+            return false;
+        auto package = *reinterpret_cast<uint8_t**>(engine + 0xE4);
+        while (package && !*reinterpret_cast<uint32_t*>(package + 0x1C))
+            package = *reinterpret_cast<uint8_t**>(package + 4);
+        auto name = package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+        return name && _strnicmp(name, "HUD", 3) && _strnicmp(name, "2PHud", 5) &&
+            _strnicmp(name, "FadeScreen", 10) && _strnicmp(name, "Loading", 7);
     }
 
     SafetyHookInline shDrawCursor = {};
     void __cdecl DrawCursor(int x, int y)
     {
-        bool driving = !GameFlowManager::IsPaused() && SteadyClock::now() - LastHudUpdate < std::chrono::milliseconds(200);
-        if (!driving && !Input::UsingGamepad())
+        constexpr int PostRace = 7;
+        auto coordinator = *GameFlowManager::pRaceCoordinator;
+        bool results = coordinator && *coordinator == PostRace;
+        bool menu = IsFrontEnd() || (nGameState == GameStateRacing && (GameFlowManager::IsPaused() || results || CurrentDialog || RaceMenuHasControl()));
+        if (menu && !MovieIsPlaying() && !Input::UsingGamepad())
             shDrawCursor.unsafe_ccall(x, y);
     }
 }
@@ -239,11 +248,7 @@ public:
     {
         WFP::onInitEvent() += []()
         {
-            // FEngHud::Update
-            auto pattern = hook::pattern("56 8B F1 8B 4E 18 85 C9 57 8B 7C 24 0C 74 06 57 E8");
-            shHudUpdate = safetyhook::create_inline(pattern.get_first(), HudUpdate);
-
-            pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? A1 ? ? ? ? 53 8B 5D ? 56 57");
+            auto pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? A1 ? ? ? ? 53 8B 5D ? 56 57");
             shDrawCursor = safetyhook::create_inline(pattern.get_first(), DrawCursor);
         };
 
