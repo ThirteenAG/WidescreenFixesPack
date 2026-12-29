@@ -102,13 +102,13 @@ namespace
     std::vector<LampPosition> lampsInView;
     std::vector<LampPosition> lampsWithShadows;
     std::atomic_bool startOver = false;
-    // The headlight of the other car with shadows, seen from the view
+    // The other headlight relative to the camera or the player's car
     std::optional<LampPosition> otherHeadlight;
     std::atomic_bool lampShadows = false, headlightShadows = false;
 
-    LampPosition FromView(const SpotLight& light, const CullView& view)
+    LampPosition RelativeTo(const SpotLight& light, const float* origin)
     {
-        return { light.position[0] - view.position[0], light.position[1] - view.position[1], light.position[2] - view.position[2] };
+        return { light.position[0] - origin[0], light.position[1] - origin[1], light.position[2] - origin[2] };
     }
 
     bool Contains(const std::vector<LampPosition>& lamps, const LampPosition& lamp)
@@ -125,6 +125,8 @@ namespace
 
         const std::span all(AllSpotLights->lights, AllSpotLights->end);
         const size_t player = playerHeadlight;
+        // A wide shot can put both cars well outside the camera's 60 m range.
+        const auto origin = player < all.size() && fb::Vehicle::InRaceWithoutControl() ? all[player].position : view.position;
         std::optional<uint32_t> nearest, last;
         float nearestDistance = FarAway, lastDistance = 0.0f, lastMove = SameCar;
         for (uint32_t i = 0; i < lights.size(); ++i)
@@ -138,7 +140,7 @@ namespace
                 continue;
             }
 
-            const auto place = FromView(light, view);
+            const auto place = RelativeTo(light, origin);
             const auto distance = std::hypot(place[0], place[1], place[2]);
             if (distance < nearestDistance)
             {
@@ -164,7 +166,7 @@ namespace
         otherHeadlight.reset();
         if (nearest && free > 0)
         {
-            otherHeadlight = FromView(lights[*nearest], view);
+            otherHeadlight = RelativeTo(lights[*nearest], origin);
             castShadows(*nearest);
         }
     }

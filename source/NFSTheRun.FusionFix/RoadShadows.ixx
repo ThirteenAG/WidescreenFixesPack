@@ -7,9 +7,8 @@ export module RoadShadows;
 
 import ComVars;
 
-// Shadow maps only draw the parts of a mesh that are listed for them. The road meshes, which include the bridges,
-// walls and barriers along the road, were built without that list, so that light shines through them. With the setting
-// on, shadow maps draw their opaque parts.
+// Roads and the adjoining lots can both contain walls, barriers and bridge supports. Where their shadow list
+// is missing, draw the opaque parts in the shadow map. Lots are ordinary rigid meshes without the road flag.
 
 namespace
 {
@@ -40,9 +39,11 @@ namespace
         {
             MeshLod* lod;
             uint32_t pad04;
-        } lods[1];
+        } lods[5];
+        const char* name;
     };
     static_assert(offsetof(MeshLayout, lods) == 0x30);
+    static_assert(offsetof(MeshLayout, name) == 0x58);
 
     struct Mesh
     {
@@ -69,10 +70,16 @@ namespace
     void AddRoadShadows(SafetyHookContext& regs)
     {
         auto item = reinterpret_cast<DrawItem*>(regs.ebx);
-        if (!(regs.eax & RoadMesh) || item->lists != ShadowList)
+        if (item->lists != ShadowList)
             return;
 
-        if (item->mesh->layout->lods[item->lod].lod->shadows.count == 0)
+        const auto layout = item->mesh->layout;
+        const auto lod = layout->lods[item->lod].lod;
+        if (lod->shadows.count || !lod->opaque.count)
+            return;
+
+        constexpr char Lots[] = "_c4/worldobjects/_objects/lots/";
+        if ((regs.eax & RoadMesh) || (layout->name && std::strncmp(layout->name, Lots, sizeof(Lots) - 1) == 0))
             item->lists = OpaqueList;
     }
 
