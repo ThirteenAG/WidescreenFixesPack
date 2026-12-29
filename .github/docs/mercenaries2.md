@@ -1,23 +1,125 @@
-# Mercenaries 2: World in Flames
+<div align="center">
 
-Install `plugins/Mercenaries2.FusionFix.asi` into the game's `plugins` folder. The fix creates its settings file there on the first start. Put the optional `Mercenaries2.FusionRainDroplets.asi` there too. Keep the ASI loader beside `Mercenaries2.exe`.
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mercenaries2/main.webp" width="760" alt="Mercenaries 2: World in Flames">
 
-Set `WindowMode = 1` for a resizable window or `2` for borderless. Restart the game after changing the setting. Alt+Enter switches between these two modes while playing. The window starts at the size specified by `ScrW` and `ScrH` in `Mercs2.ini`.
+**Mercenaries 2: World in Flames Fusion Fix** adds ultrawide support, borderless and windowed modes, field of view, SMAA and frame rate settings, direct mouse input and modern controller controls.
 
-The resolution list includes ultrawide modes. Menus and the PDA stay centered. `HudAspectRatioConstraint = Auto` keeps the radar and prompts near the edges. On wider screens the HUD keeps the same edge margins as at 16:9 for a given screen height. Set the constraint to `16:9` to keep the HUD inside a centered 16:9 area. Raise `FOVFactor` above 1.0 to widen the view during play.
+[Website](https://thirteenag.github.io/wfp#mercenaries2) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/Mercenaries2.FusionFix/dllmain.cpp)
 
-`SkipIntro` skips the EA and Pandemic logos. The story introduction still plays. Set `FMVWidescreenMode = 1` to fit the complete movie to the screen or `0` to fit it within a centered 4:3 area. Both modes preserve the aspect ratio.
+</div>
 
-`FPSLimit` sets the frame rate cap. Use `0` for unlimited or `-1` for the monitor refresh rate. The default is 60.
+---
 
-## Controls
+## Fixes
 
-Enable `RawInputMouse` and restart to use relative mouse movement for the camera. The fix reads queued mouse reports in batches for high polling rates. `ConfineCursor` controls whether the cursor stays inside the active game window during play.
+- **Resolution** - the resolution list includes ultrawide modes
+- **HUD** - the radar and prompts stay near the edges of the screen, with the same margins as at 16:9
+- **Menus** - menus and the PDA stay centred
+- **Movies** - always keep their aspect ratio
+- **Button icons** - controller prompts use the game's Xbox button icons
 
-Set `Accelerate`, `Brake`, `SteerLeft` and `SteerRight` independently of the on-foot controls. Use a single letter, a digit, `Up`, `Down`, `Left` or `Right`. Use `Default` to follow the game's keyboard binding.
+---
 
-Controller prompts use the game’s Xbox button icons. With `ModernControlScheme` enabled, controller triggers accelerate and brake in vehicles. Use the bumpers for weapons. Adjust `LeftStickDeadzone` and `RightStickDeadzone` separately to compensate for stick drift. `GamepadCameraSpeed` scales the right stick. Set `Vibration = 0` to disable rumble.
+## New Options
 
-## Graphics
+<table>
+<tr>
+<td width="58%" valign="middle">
 
-`SMAA` smooths edges before the game draws the HUD. Turn off the game's own anti-aliasing when using SMAA. `AnisotropicFiltering` requests up to 16× filtering for mipmapped textures, subject to device support. Restart after changing the filtering setting.
+- **In-game menu** - open **Options > Plugins** from the main menu or the pause menu. Each plugin has its own presets
+- **Window Mode** - fullscreen (default), windowed or borderless. Needs a restart; Alt+Enter switches between windowed and borderless while playing. The window can be resized and starts at the size set by `ScrW` and `ScrH` in `Mercs2.ini`
+- **Frame Rate Limit** - 60 FPS by default; 30 to 1,000 FPS, the refresh rate of the monitor, or unlimited
+- **Skip Intro** - skips the EA and Pandemic logos; the story introduction still plays. On by default; needs a restart
+- **Movie Framing** - Fill fits the complete movie to the screen (default), Original Aspect fits it into a centred 4:3 area
+
+</td>
+<td width="42%" valign="middle" align="center">
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mercenaries2/menu.webp" width="360" alt="The Plugins page in the options of Mercenaries 2">
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="58%" valign="middle">
+
+- **Field of View** - values above 1.0 widen the view during play (0.5 to 2.0)
+- **HUD Aspect Ratio** - Auto keeps the HUD near the edges; 4:3, 16:9, 21:9 or 32:9 keeps it inside a centred area of that shape
+- **SMAA** - smooths edges before the HUD is drawn. Off by default; turn off the game's own anti-aliasing when you use it
+- **Anisotropic Filtering** - up to 16x (default), as far as the graphics card supports it. Needs a restart
+
+</td>
+<td width="42%" valign="middle" align="center">
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mercenaries2/fov.webp" width="360" alt="Field of view from 0.75 to 2.0">
+
+Field of View: 0.75, 1.0, 1.5 and 2.0
+
+</td>
+</tr>
+</table>
+
+- **Mouse** - Raw Input turns the camera by the movement of the mouse itself, also at high polling rates (on by default, needs a restart). Confine Cursor keeps the cursor inside the active game window during play
+- **Modern Controls** - the controller triggers accelerate and brake in vehicles, the bumpers use the weapons. On by default
+- **Controller** - camera speed (0.1 to 5.0), a dead zone for each stick against drift (0 to 0.5) and vibration on or off
+- **Vehicle keys** - Accelerate, Brake, Steer Left and Steer Right can have keys of their own, apart from the controls on foot: a letter, a digit or an arrow key. Default follows the game's keyboard binding
+
+---
+
+## HUD aspect ratio
+
+<div align="center">
+
+| Auto: the radar at the edge of a 21:9 screen | 16:9: the radar inside a centred 16:9 area |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mercenaries2/hud-auto.webp" alt="HUD at the edges of a 21:9 screen"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mercenaries2/hud-16x9.webp" alt="HUD in a centred 16:9 area"> |
+
+</div>
+
+---
+
+## Installation
+
+1. Download the `.zip` from this release.
+2. Extract it into the game folder, beside `Mercenaries2.exe`, keeping the folders of the archive.
+3. Launch the game. Change the settings in **Options > Plugins**, on fusionfix.io or in FusionFixHub. The fix creates `plugins\Mercenaries2.FusionFix.cfg` on its first start.
+
+<details>
+  <summary> Non-Windows users (Proton/Wine) - click to expand </summary>
+<br>
+
+Wine has to be told to load the `dinput8.dll` that comes with this fix.
+
+**Method 1**: set the `WINEDLLOVERRIDES` variable. On the command line, put this in front of the usual start command:
+
+```
+WINEDLLOVERRIDES="dinput8=n,b"
+```
+
+**Method 2**: run `winecfg` with the Wine prefix of the game, open the `Libraries` tab, add `dinput8` and check that the list shows it with the `(native, builtin)` suffix.
+
+</details>
+
+---
+
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
+
+<p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>
+
+---
+
+## Also check out: Fusion Rain Droplets
+
+<div align="center">
+
+**[Fusion Rain Droplets](https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mercenaries2)** - raindrops on the camera while it rains in Mercenaries 2.
+
+[Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/mercenaries2)
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/rain-droplets/mercenaries2.webp" width="760" alt="Mercenaries 2 with Fusion Rain Droplets">
+
+</div>

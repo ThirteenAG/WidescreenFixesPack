@@ -429,7 +429,8 @@
         "vanilla": 0,
         "recommended": 16,
         "enhanced": 16
-      }
+      },
+      "description": "@AnisotropicFiltering.description"
     },
     {
       "id": "GRAPHICS.SMAA",
@@ -443,7 +444,8 @@
         "vanilla": false,
         "recommended": false,
         "enhanced": true
-      }
+      },
+      "description": "@SMAA.description"
     }
   ]
 }

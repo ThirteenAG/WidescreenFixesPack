@@ -16,6 +16,8 @@ import PostFXCore;
 import DeveloperOverlay;
 #endif
 
+#include "NativeMenu.hpp"
+
 namespace MercenariesInput
 {
     struct VehicleTable
@@ -280,6 +282,28 @@ namespace MercenariesInput
         }
     }
 
+    uintptr_t FindFont(uintptr_t manager, uint32_t controller)
+    {
+        const auto table = *reinterpret_cast<uintptr_t*>(manager + 20);
+        if (!table)
+            return 0;
+        const auto keys = reinterpret_cast<const uint32_t*>(table + 1032);
+        for (unsigned probe = 0; probe < 256; ++probe)
+        {
+            const auto slot = (controller + probe) & 255;
+            if (!keys[slot])
+                break;
+            if (keys[slot] == controller)
+            {
+                const auto entry = reinterpret_cast<const uintptr_t*>(table + 8)[slot];
+                if (entry && *reinterpret_cast<const uintptr_t*>(entry + 24))
+                    return *reinterpret_cast<const uintptr_t*>(entry + 24);
+                break;
+            }
+        }
+        return 0;
+    }
+
     void PromptFont(SafetyHookContext& regs)
     {
         if (*inputDevice != 2)
@@ -292,23 +316,8 @@ namespace MercenariesInput
 
         // Only use a loaded font. Leave the PC face in place during streaming.
         const auto manager = *reinterpret_cast<uintptr_t*>(regs.ebp + 8);
-        const auto table = *reinterpret_cast<uintptr_t*>(manager + 20);
-        if (!table)
-            return;
-        const auto keys = reinterpret_cast<const uint32_t*>(table + 1032);
-        for (unsigned probe = 0; probe < 256; ++probe)
-        {
-            const auto slot = (controller + probe) & 255;
-            if (!keys[slot])
-                break;
-            if (keys[slot] == controller)
-            {
-                const auto entry = reinterpret_cast<const uintptr_t*>(table + 8)[slot];
-                if (entry && *reinterpret_cast<const uintptr_t*>(entry + 24))
-                    font = controller;
-                break;
-            }
-        }
+        if (FindFont(manager, controller))
+            font = controller;
     }
 
     void Prompts(SafetyHookContext& regs)
@@ -556,7 +565,9 @@ namespace
     {
         uint8_t reserved[0x24];
         Widget* loading;
-        uint8_t padding[0x40];
+        uint8_t padding[0x38];
+        uintptr_t drawing;
+        uint8_t reserved2[4];
         WidgetManager* manager;
     };
 
@@ -617,12 +628,50 @@ namespace
         regs.xmm0.f32[0] = h * 0.5f + halfHeight;
     }
 
+    void DrawFooter(SafetyHookContext& regs)
+    {
+        if (MercMenu::footerWidget != regs.esi || !*ui || !(*ui)->drawing)
+            return;
+        auto font = MercenariesInput::FindFont((*ui)->drawing, 0x6048BB64);
+        if (!font)
+            font = MercenariesInput::FindFont((*ui)->drawing, 0x339761F4);
+        if (!font)
+            return;
+
+        const auto& rect = reinterpret_cast<const Widget*>(regs.esi)->location;
+        const float scale = (rect.right - rect.left) / 1280.0f;
+        const float left = rect.left + (MercMenu::pausedFooter ? 84.0f : 645.0f) * scale;
+        const float top = rect.top + (MercMenu::pausedFooter ? 665.0f : 625.0f) * scale;
+        struct alignas(16) Run
+        {
+            float x, y, scaleX, scaleY;
+            const wchar_t* text;
+            int length;
+            uint32_t reserved[2];
+            float color[4];
+        };
+        Run run{ left, top, scale, scale, MercMenu::footer.c_str(), int(MercMenu::footer.size()), {}, { 1, 1, 1, 1 } };
+        using Draw = void(__thiscall*)(uintptr_t, Run*, int);
+        const auto draw = reinterpret_cast<Draw>((*reinterpret_cast<uintptr_t**>(font))[1]);
+        draw(font, &run, 1);
+        if (!MercMenu::warning.empty())
+        {
+            run.x = MercMenu::pausedFooter ? rect.left + 410 * scale : left - 140 * scale;
+            run.y = MercMenu::pausedFooter ? top : top - 32 * scale;
+            run.scaleX = scale * std::min(0.9f, 42.0f / float(MercMenu::warning.size()));
+            run.text = MercMenu::warning.c_str();
+            run.length = int(MercMenu::warning.size());
+            draw(font, &run, 1);
+        }
+    }
+
     void FlashMouse(SafetyHookContext& regs)
     {
         const auto widget = reinterpret_cast<const Widget*>(regs.ebx);
         if (widget->viewport > 1 || !widget->fullscreen)
             return;
 
+        MercMenu::Update(regs);
         // Flash expects coordinates relative to the movie viewport.
         regs.eax -= std::lround(widget->location.left);
         *reinterpret_cast<int*>(regs.esp) -= std::lround(widget->location.top);
@@ -966,10 +1015,12 @@ namespace
     void WindowMessage(SafetyHookContext& regs)
     {
         const auto window = reinterpret_cast<HWND>(regs.ebx);
-        if (!positioned || window != *gameWindow)
+        const auto key = *reinterpret_cast<WPARAM*>(regs.esp + 0x18);
+        if (regs.esi == WM_MOUSEWHEEL && window == *gameWindow && MercMenu::active.load())
+            MercMenu::wheel.fetch_add(GET_WHEEL_DELTA_WPARAM(key));
+        if (!mode || !positioned || window != *gameWindow)
             return;
 
-        const auto key = *reinterpret_cast<WPARAM*>(regs.esp + 0x18);
         if (regs.esi == WM_GETMINMAXINFO)
         {
             const auto frame = WindowStyle::FrameOf(window);
@@ -1162,6 +1213,11 @@ namespace
         refreshView();
         ui = *hook::pattern("8B 2D ? ? ? ? 38 5D 04 74 1D 8B 75 64 E8 ? ? ? ? 84 C0 75 1E 8B 75 5C").get_first<Interface**>(2);
         flashMethods = *hook::pattern("C7 06 ? ? ? ? 8D 86 F0 01 00 00 F3 0F 11 8E B0 01 00 00").get_first<void**>(2);
+        MercMenu::acceptKey = *hook::pattern("A1 ? ? ? ? 83 E8 06 F7 D8 1B C0 83 E0 03 83 C0 0D EB").get_first<const int*>(1);
+        static auto footer = safetyhook::create_mid(hook::pattern("8B 50 74 FF D2 80 BE EC 01 00 00 00 74 ? 8B 07 8B 50 20").get_first(5), DrawFooter);
+        MercMenu::gameLanguage = *hook::pattern("83 3D ? ? ? ? FF 0F 85 ? ? ? ? 56 FF 15 ? ? ? ? 0F B7 F0 68").get_first<const int*>(2);
+        MercMenu::model.RememberRunningSettings(FixSettings());
+        static auto message = safetyhook::create_mid(hook::pattern("81 FE 00 02 00 00 57 8B 7C 24 1C 0F 87 ? ? ? ? 0F 84 ? ? ? ? 83 FE 10").get_first(), WindowMessage);
         static auto flashMouse = safetyhook::create_mid(hook::pattern("8B 92 88 00 00 00 50 A1 ? ? ? ? 50 A1 ? ? ? ? 50 FF D2 80 BB D4 01 00 00 00").get_first(18), FlashMouse);
         static auto margins = safetyhook::create_mid(hook::pattern("80 BE EC 01 00 00 00 74 10 8B 17 8B 52 20 8D 86 B0 01 00 00").get_first(), LoadingMargins);
         static auto layout = safetyhook::create_mid(hook::pattern("8B 06 8B 50 24 8D 4C 24 40 51 8B CE F3 0F 11 44 24 50 FF D2").get_first(), LayoutWidget);
@@ -1189,7 +1245,6 @@ namespace
             {
                 regs.eip = clientMouse;
             });
-            static auto message = safetyhook::create_mid(hook::pattern("81 FE 00 02 00 00 57 8B 7C 24 1C 0F 87 ? ? ? ? 0F 84 ? ? ? ? 83 FE 10").get_first(), WindowMessage);
             static auto resize = safetyhook::create_mid(hook::pattern("3D 68 08 76 88 75 23 38 1D ? ? ? ? 74 13 68").get_first(), ResizeDevice);
             static auto apply = safetyhook::create_mid(hook::pattern("8B 86 E0 05 00 00 83 C4 18 E8 ? ? ? ? 84 C0 75 0D").get_first(), ApplyWindow);
         }
