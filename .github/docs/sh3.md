@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://thirteenag.github.io/screens/sh3/main2.jpg" width="760" alt="Silent Hill 3 Fusion Fix">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/main.webp" width="760" alt="Silent Hill 3 at 16:9">
 
 **Silent Hill 3 Fusion Fix** brings the game to any resolution and aspect ratio, with an optional modern over-the-shoulder camera, gamepad support, higher quality effects and its settings in the game's own Options screen.
 
@@ -12,43 +12,123 @@
 
 ## Fixes
 
-- **Resolution** — The desktop resolution by default. The native Configuration page lists supported display sizes and applies the selected size in windowed and fullscreen modes. Borderless uses the desktop size. Custom startup and 3D render sizes are available in the fix's settings.
-- **Widescreen** — Hor+ field of view. The low-health cross sits in the screen's corner (or in the corner of the chosen HUD box); text, menus, items and map markers stay in a centred 4:3 area; effects placed from the 3D view (particles, blood, lens flares, haze, fog) and full-screen fades cover the whole screen. The mouse follows the 4:3 menus.
-- **Cutscenes** — With Both the original shot is kept exactly at any aspect ratio: the game's black bars above and below, and bars at the sides on wider screens. Off removes all bars and fills the screen Hor+.
-- **Movies** — Shown whole at their 14:9 shape (replacement movies at their own): Original inside the game's centred 4:3 frame, Fill fitted to the screen.
-- **Display** — No white window border. **Window mode** sets the startup display mode (fullscreen, windowed or borderless); Alt+Enter switches between fullscreen and the last window mode. Framed windows keep the chosen size on high-DPI displays, also when the window is as large as the desktop.
-- **Stability** — No registry needed, no "safe mode" reset of the display settings after a crash, no long freeze each time Options opens, a steady 60 FPS, sound effects that went missing on some systems (#421), Father Vincent's glasses (#758).
-- **Controllers** — Xidi with a modern layout, analog sticks without the stacked dead zones, controller-binding artwork and native rumble.
+- **Resolution** - the desktop resolution by default. The Configuration page of the game lists the sizes your display supports. Borderless uses the desktop size
+- **Widescreen** - the view shows more at the sides. Text, menus, items and map markers stay in a centred 4:3 area; fog, haze, blood, lens flares and fades cover the whole screen. The mouse follows the menus
+- **Movies** - shown whole at their 14:9 shape, replacement movies at their own
+- **Window** - no white border, and a window keeps the chosen size on scaled desktops. Alt+Enter switches between fullscreen and the last window mode
+- **Stability** - no registry needed, no "safe mode" reset of the display settings after a crash, no long freeze each time Options opens, a steady 60 FPS
+- **Sound and models** - sound effects that went missing on some systems (#421), Father Vincent's glasses (#758)
+- **Controllers** - a modern layout, analog sticks without doubled dead zones, button pictures and rumble
 
-## Options
+---
 
-- **In-game options** — The fourth Options page, **Plugins** (LB/RB, Page Up/Down or the title arrows), lists plugins with settings, with Fusion Fix first. Open a plugin to change its settings; longer lists scroll within the same plugin page. Its **Preset** row selects Vanilla, Recommended or Enhanced; accept twice to confirm. **Restore Defaults** resets that plugin's settings. F1 or the native Map button opens the selected option's complete help; Up/Down scroll long help and Escape goes back. Most changes apply at once; one footer notice marks changes that require a restart. Open this page from the title menu. Settings are saved in `scripts/SilentHill3.FusionFix.cfg` and can also be changed on fusionfix.io or in FusionFixHub. The Vanilla preset selects the classic camera; Recommended and Enhanced select the modern one.
-- **HUD constraint** — Auto keeps the low-health cross at the screen's corner; a ratio places it in the corner of a centred box of that shape. All three presets and Restore Defaults set it to Auto.
-- **Field of view** — The gameplay multiplier changes live, with 1.0 preserving the normal view and widening bounded to 150 degrees across. Scripted cameras and aiming keep their own framing.
-- **Camera** — Classic fixed angles or a modern free camera over the shoulder (right stick or mouse), with its speed, inversion, distance and field of view.
-- **Cutscene borders** — Letterbox keeps the game's bars above and below, Pillarbox keeps the original 4:3 picture with bars at the sides, Both keeps the original framing exactly, Off uses the full screen Hor+. Changes apply at once, also during a cutscene.
-- **Movies and pictures** — Movies are shown whole in both choices. Full-screen notes and pictures keep their original framing by default. Fill Screen crops them to fit the display.
-- **Effects** — Adjust the resolution of soft shadows, depth of field, blur and the Inventory scene preview. Finer fog and anisotropic filtering are also available.
-- **Intro** — Start at the title menu without the logos, the content warning and the opening movie (the opening movie still plays when the title menu is left idle).
-- **Silent Hill 2 references** — Keeps the Silent Hill 2 references of the PC release in new games, also without Silent Hill 2 installed. On in Recommended and Enhanced.
+## Modern camera
 
-## Notes
+<table>
+<tr>
+<td width="58%" valign="middle">
 
-Controller Icons offers Auto/Xbox, PlayStation and Nintendo. Auto uses Xbox; other families are chosen manually. Keyboard and mouse binding names remain unchanged. The archive uses Xidi's built-in XInput backend; other pads can use Steam Input or DS4Windows.
+- **Camera** - the classic fixed angles or a free camera over the shoulder, turned with the right stick or the mouse
+- Its speed, inversion, distance and field of view can be set
+- The Vanilla preset uses the classic camera, Recommended and Enhanced use the modern one
 
-**Pause in background** pauses gameplay while the window is inactive. Turn it off to keep the game running. **Check for Updates** is off by default; enabling it shows available updates in the native Options screen.
+</td>
+<td width="42%" valign="middle" align="center">
 
-**Confine cursor** keeps the pointer inside the game window. It can be changed while playing and is enabled by default in all window modes. The pointer is released when you leave the game, drag its window, open a system menu or turn the option off.
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/camera-modern.webp" width="360" alt="Heather in the bookshop, seen over her shoulder">
 
-Long labels may be shortened with an ellipsis to leave room for their values.
+The modern camera
+
+</td>
+</tr>
+</table>
+
+---
+
+## New Options
+
+The game has a fourth Options page: **Plugins** (LB/RB, Page Up/Down or the title arrows). Open it from the title menu. F1 or the Map button shows the whole description of a setting. Most changes apply at once; a line at the bottom says when a restart is needed. FusionFixHub and fusionfix.io change the same settings.
+
+- **HUD Aspect Ratio Constraint** - Auto keeps the low-health cross in the corner of the screen; a ratio puts it in the corner of a centred area of that shape
+- **Field of view** - widens the gameplay view, up to 150 degrees across. Scripted cameras and aiming keep their own framing
+- **Cutscene borders** - Letterbox keeps the game's bars above and below, Pillarbox keeps the original 4:3 picture with bars at the sides, Both keeps the original framing exactly, Off fills the screen and shows more at the sides. Changes apply at once, also during a cutscene.
+- **Movies** - Original keeps them inside the centred 4:3 frame, Fill fits them to the screen. Both show the whole picture
+- **Full-screen pictures** - notes and pictures keep their original framing by default. Fill Screen crops them to fit the display
+- **Effects** - Adjust the resolution of soft shadows, depth of field, blur and the Inventory scene preview. Finer fog and anisotropic filtering are also available.
+- **Window mode** - fullscreen, windowed or borderless at startup
+- **Frame Rate** - 60 FPS by default. 30 FPS, a higher limit, the refresh rate of the monitor or Unlimited can be chosen; the speed of the game stays the same
+- **Intro** - Start at the title menu without the logos, the content warning and the opening movie (the opening movie still plays when the title menu is left idle).
+- **Silent Hill 2 references** - Keeps the Silent Hill 2 references of the PC release in new games, also without Silent Hill 2 installed. On in Recommended and Enhanced.
+- **Controller Icons** - Auto and Xbox, PlayStation or Nintendo. The controller is read through XInput; others work with Steam Input or DS4Windows
+- **Pause in background** - pauses the game while its window is inactive
+- **Confine cursor** - keeps the pointer inside the game window, on by default. It is released when you leave the game, drag its window or open a system menu
+- **Check for Updates** - off by default. On shows available updates on the Options screen
+
+Presets: Vanilla, Recommended or Enhanced; accept twice to confirm.
+
+---
+
+## Before / After
+
+<div align="center">
+
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/main.webp" alt="With the fix"> |
+| The original 4:3 picture | 16:9: more of the scene at the sides |
+
+</div>
+
+### Options compared
+
+<div align="center">
+
+| Camera: Classic | Camera: Modern |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/camera-classic.webp" alt="Camera: Classic"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/camera-modern.webp" alt="Camera: Modern"> |
+
+</div>
+
+<div align="center">
+
+| Cutscene borders: Off | Cutscene borders: Both |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/borders-off.webp" alt="Cutscene borders: Off"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/borders-both.webp" alt="Cutscene borders: Both"> |
+
+</div>
+
+<div align="center">
+
+| Field of view: 1.0 | Field of view: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/fov-10.webp" alt="Field of view: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/fov-15.webp" alt="Field of view: 1.5"> |
+
+</div>
+
+<div align="center">
+
+| Full-screen pictures: Original | Full-screen pictures: Fill Screen |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/images-original.webp" alt="Full-screen pictures: Original"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/images-fill.webp" alt="Full-screen pictures: Fill Screen"> |
+
+</div>
+
+<div align="center">
+
+| Controller icons: Xbox | Controller icons: PlayStation |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/icons-xbox.webp" alt="Controller icons: Xbox"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sh3/icons-playstation.webp" alt="Controller icons: PlayStation"> |
+
+</div>
+
+---
 
 ## Known limits
 
-- The game's only corner HUD element is the low-health cross; messages, menus and the inventory keep their centred 4:3 layout.
-- Set custom startup display and render sizes in the fix's CFG, FusionFixHub or fusionfix.io, then restart.
-- **Frame Rate** keeps the game's own 60 FPS by default and can lower it to 30 FPS. A higher limit, the monitor's refresh rate or Unlimited run gameplay above 60 FPS at the same game speed; in-engine cutscenes stay at 60 FPS. The modern camera batches raw mouse movement on a separate input thread.
-- Artwork covers native controller-binding names. The hint that names L1 and R1 for Extra Options shows the shoulder buttons or Page Up and Page Down, whichever was used last; the game's other text names actions, not buttons.
-- The window size is set at startup; resizing the window by dragging isn't supported.
+- The low-health cross is the only part of the HUD in a corner; messages, menus and the inventory keep their centred 4:3 layout
+- Cutscenes in the engine of the game stay at 60 FPS, also with a higher limit
+- Button pictures are shown on the controller page and in the hint for Extra Options; the other texts of the game name actions, not buttons
+- Resizing the window by dragging isn't supported. Custom startup and 3D render sizes are set in the `.cfg` file, FusionFixHub or on fusionfix.io and need a restart
 
 ---
 
@@ -59,6 +139,10 @@ Long labels may be shortened with an ellipsis to leave room for their values.
 3. Launch the game once to create `scripts/SilentHill3.FusionFix.cfg`.
 4. Optionally change the settings in the game's Options > Plugins, in FusionFixHub, or on fusionfix.io. Restart the game when an option requires it.
 
+---
 
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

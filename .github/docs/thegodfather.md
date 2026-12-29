@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://thirteenag.github.io/screens/thegodfather/main2.jpg" width="760" alt="The Godfather Fusion Fix">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thegodfather/main.webp" width="760" alt="The Godfather at 16:9">
 
 **The Godfather Fusion Fix** corrects resolution handling, HUD scaling and field of view for widescreen displays.
 
@@ -10,40 +10,98 @@
 
 ---
 
-Adds widescreen resolution selection, correct menu proportions, native Plugins settings and a configurable frame rate limit.
+## Fixes
 
-Extract the release beside the game executable, preserving its folders. The fix uses `scripts/TheGodfather.FusionFix.cfg`. Configure it in the game, on fusionfix.io or in FusionFixHub.
+- **Resolution** - the Video Resolution list of the game has every mode of your display, sorted by size and with the highest refresh rate. Choose one and press OK
+- **HUD** - health, cash, weapon and radar sit at the screen edges and keep their size and proportions
+- **Menus** - keep a centred 4:3 layout on wide screens and fit inside narrower windows. Character creation shows the whole character
+- **Mouse** - looking around, aiming and the view from behind a wall follow the mouse exactly: the same movement always turns the view by the same angle, at any speed and frame rate. The sensitivity and the inverted axis of the game still work
+- **Window** - can be resized by dragging its border, in menus and while playing; the size is kept for the next start. The shadow under the character stays intact after that and after switching to another program
+- **Crash** - the game no longer crashes when another program takes over the screen
+- **Closing the window** - ends the game at once; a save that is being written is finished first
 
-Open **Options → Video → Plugins → The Godfather Fusion Fix**. On the Video page, press Y on an Xbox-layout controller to open Plugins. Each list scrolls with Up and Down, Page Up/Page Down (LB/RB on a controller), Home/End or the mouse wheel; categories open their own list, and Escape or B returns to the row you came from. F1 opens the complete help for the selected option. Escape on the plugins list returns to the same Video page and selection. Vanilla, Recommended and Enhanced presets retain essential corrections. A restart notice identifies options that need a new game session.
+---
 
-The native Video Resolution list includes all supported 32-bit display modes, sorted by width and height. Duplicate dimensions use the highest supported refresh rate. Select a mode and use the game's own OK button to apply it. Window Mode offers Fullscreen, Windowed and Borderless. A framed window follows the selected startup render size, including on a scaled desktop. Resizing the window by dragging its border changes the render size at once, in menus and in gameplay. The size is kept for the next start. The shadow under the character stays intact after a resize or after switching to another program.
+## New Options
 
-Frame Rate Limit supports 30–1000 FPS, Unlimited (0) and Monitor Refresh Rate (-1). Vertical Synchronization requires a restart and can cap the frame rate at the display refresh rate; turn it off to use a higher limit. Recommended uses 60 FPS with VSync off.
+The game has a new page: **Options > Video > Plugins > The Godfather Fusion Fix**. With a controller, press Y on the Video page. F1 shows the whole description of a setting. A notice says when a restart is needed. FusionFixHub and fusionfix.io change the same settings.
 
-Menus retain a centered 4:3 layout on wider displays and fit inside narrower windows. Character creation keeps the complete character preview visible.
+### Picture
 
-HUD Aspect Ratio places the complete health, cash, weapon and radar groups at the screen edges with Auto, or inside a centered box with 4:3, 16:9, 21:9 or 32:9. Their sizes and proportions stay unchanged, including the 3D weapon picture beside the weapon name. Field of View Factor changes the normal gameplay view immediately; 1.0 is neutral, and larger values widen the view.
+- **Window Mode** - Fullscreen, Windowed or Borderless. Needs a restart
+- **HUD Aspect Ratio Constraint** - Auto uses the screen edges; 4:3, 16:9, 21:9 or 32:9 keep the HUD in a centred area
+- **Field of View Factor** - 1.0 keeps the view of the game, larger values widen it
+- **Cutscene Borders** - Both shows the original 16:9 picture as large as the screen allows. Letterbox keeps the original bars above and below, Pillarbox limits the picture to its 4:3 frame, Off fills the screen with a wider view. **Animated Cutscene Borders** keeps the sliding bars of the game; Off shows and removes them at once
+- **Movie Framing** - Original Aspect shows the whole movie in the centred 4:3 frame of the game, Fill fits it to the screen
+- **Frame Rate Limit** - 30–1000 FPS, Unlimited (0) or Monitor Refresh Rate (-1)
+- **Vertical Synchronization** - can hold the frame rate at the refresh rate of the display; turn it off for a higher limit. Needs a restart
 
-Cutscene Borders offers Off, Letterbox, Pillarbox and Both. Both shows the original 16:9 cinematic picture as large as the screen allows, with bars only where the screen is wider or narrower; Letterbox keeps the original bars above and below; Pillarbox limits the picture to its 4:3 frame; Off fills the screen with a wider view. The change applies immediately during a cinematic. Animated Cutscene Borders keeps the game's sliding top and bottom bars; Off shows and removes them at once.
+### Controls
 
-Movie Framing offers Original Aspect, which shows the whole movie inside the game's centred 4:3 frame, and Fill, which fits the whole movie to the screen. Skip Intro controls the startup logo sequence.
+- **Raw Mouse Input** - on by default; loses nothing with a high polling rate. Needs a restart
+- **Mouse Sensitivity** - multiplies the speed set in the game, from 0.1 to 5
+- **Controller Icons** - Automatic (Xbox), Xbox, PlayStation or Nintendo
+- **Controller Camera Speed**, **Invert Controller Y Axis** and **Vibration** - for the right stick and the rumble. Rumble stops while the game is paused or in the background
+- **Confine Cursor** - keeps the cursor inside the active game window, on by default
 
-Looking around, aiming and the view from behind a wall follow the mouse exactly: the same movement always turns the view by the same angle, at any hand speed and frame rate. The mouse sensitivity and the inverted axis in the game's options keep working. Raw Mouse Input (on by default) reads the mouse directly, so a mouse with a high polling rate loses nothing; it needs a restart. Mouse Sensitivity multiplies the speed set in the game's options, from 0.1 to 5.
+### Game
 
-Controller Icons offers Automatic (Xbox), Xbox, PlayStation and Nintendo artwork. Keyboard and mouse keep their own prompts. Controller Camera Speed scales right-stick camera turning (1.0 is the original speed), Invert Controller Y Axis reverses vertical right-stick camera motion, and Vibration turns controller rumble on or off; rumble stops while the game is paused or in the background.
+- **Skip Intro** - skips the startup logos
+- **Pause When Unfocused** - pauses the game while another window is active
+- **Check for Updates** - off by default. On checks once for a newer version and shows a notice in Plugins
 
-The game no longer crashes when another program takes over the screen; it continues as soon as the screen is available again. Closing the window ends the game at once, and a save that is being written is finished first.
+The presets are Vanilla, Recommended and Enhanced; the fixes stay on in all of them. Recommended uses 60 FPS without vertical synchronization.
 
-Pause When Unfocused stops simulation while the game is inactive. Confine Cursor (on by default) keeps the cursor inside the active game window and releases it while the game is in the background.
+---
 
-Check for Updates is off by default. When on, the fix checks once for a newer version and shows a notice in Plugins; FusionFixHub opens after the game exits when it is installed.
+## Before / After
+
+<div align="center">
+
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thegodfather/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thegodfather/main.webp" alt="With the fix"> |
+| The picture is stretched to 16:9 | Correct proportions, more of the room at the sides |
+
+</div>
+
+### Options compared
+
+<div align="center">
+
+| HUD Aspect Ratio Constraint: Auto | HUD Aspect Ratio Constraint: 4:3 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thegodfather/hud-auto.webp" alt="The HUD at the screen edges"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thegodfather/hud-43.webp" alt="The HUD inside a centred area"> |
+
+</div>
+
+<div align="center">
+
+| Field of view factor: 1.0 | Field of view factor: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thegodfather/fov-10.webp" alt="Field of view factor: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thegodfather/fov-15.webp" alt="Field of view factor: 1.5"> |
+
+</div>
+
+---
 
 ## Known limits
 
-- Restart after changing Window Mode.
-- A small part of the original tab border remains visible on Plugins pages.
+- A small part of the original tab border remains visible on the Plugins pages
+- Antialiasing is the one built into the game
 
-The game keeps its native multisampling.
+---
+
+## Installation
+
+1. Extract the archive beside the game executable, keeping its folders.
+2. Launch the game. The settings are saved in `scripts/TheGodfather.FusionFix.cfg`.
+3. Change them in the game, on fusionfix.io or in FusionFixHub.
+
+---
+
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>
-

@@ -1,78 +1,172 @@
-![sc](https://thirteenag.github.io/screens/sc/main2.jpg)
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/main.webp" width="760" alt="Splinter Cell at 16:9">
+
+**Splinter Cell Fusion Fix** brings the first Splinter Cell to any resolution and aspect ratio, restores its shadows and water, and adds raw mouse input, controller support and EAX sound.
+
+[Website](https://thirteenag.github.io/wfp#sc) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/SplinterCell.FusionFix/dllmain.cpp)
+
+</div>
+
+---
 
 ## Fixes
 
-* **Resolution** - native support for any display resolution, including ultrawide
-* **Aspect Ratio** - corrected for all rendered elements
-* **HUD** - repositioned and scaled to match the active aspect ratio; at the screen edges or in a centred box (4:3, 16:9, 21:9 or custom)
-* **Field of View** - corrected FOV to match the 4:3 values
-* **FMVs** - shown whole at their aspect at widescreen resolutions; 480p playback limit removed
-* **Framerate Issues** - animated textures, camera shake, ledge grabs and cloth physics no longer have issues at higher framerates
-* **Resolution Scale** - vision mode grain now correctly scales at higher resolutions
+- **Resolution** - native support for any display resolution, including ultrawide
+- **Aspect Ratio** - corrected for all rendered elements
+- **HUD** - repositioned and scaled to match the active aspect ratio; at the screen edges or in a centred area (4:3, 16:9, 21:9 or custom)
+- **Field of View** - corrected FOV to match the 4:3 values
+- **FMVs** - shown whole at their aspect at widescreen resolutions; 480p playback limit removed
+- **Framerate Issues** - animated textures, camera shake, ledge grabs and cloth physics no longer have issues at higher framerates
+- **Resolution Scale** - vision mode grain now correctly scales at higher resolutions
+- **Mouse** - no acceleration
+- **EAX** - works again through [DSOAL](https://github.com/kcat/dsoal)
+
+---
 
 ## Visual Improvements
 
-* **Character LOD** - forces the highest character LOD models
-* **Shadow Buffers and Water Shader** - restores the game's shadow-buffer shadows and water shader
-* **Widescreen Scope** - optional: the sniper scope frame sits at the screen edges instead of the 4:3 edges
-* **Goggles Light Color** - optional: recolors the lights of Sam's goggles and OPSAT with the Ops Suit Light colors from Splinter Cell Blacklist
-* **Shadow Resolution** - shadow resolution can now be increased past the default values
-* **Buffered Shadows** - shadow buffers and spot light textures render correctly on current drivers without a D3D8 wrapper
+<table>
+<tr>
+<td width="58%" valign="middle">
 
-## Miscellaneous
+- **Shadow Buffers and Water Shader** - restores the game's shadow-buffer shadows and water shader
+- **Buffered Shadows** - shadow buffers and spot light textures render correctly on current drivers without a D3D8 wrapper
+- **Shadow Resolution** - shadow resolution can now be increased past the default values
 
-* **FPS Limit** - frame rate limit: 30–1000 FPS, Unlimited or Monitor (60 by default; the original stops at 200), changes apply while playing
-* **Skip Intro** - skips startup logos and the intro in the original game. Enhanced controls its intro videos through its own setting.
-* **Skip Prompt** - added an option to skip "Press Fire to Continue" prompt
-* **Cutscene Borders** - cinematics keep their 16:9 picture: Letterbox bars on screens narrower than 16:9, Pillarbox bars on wider ones, Both, or Off to fill the screen
-* **Mouse Acceleration** - disabled mouse acceleration
-* **Raw Mouse Input** - added raw input support for mouse
-* **Gamepad Support** - improved gamepad support via [Xidi](https://github.com/samuelgr/Xidi): vibration (can be turned off), camera speed and look inversion for the right stick. Back quick-saves. In the original game’s menus, the sticks move the pointer, A clicks, B goes back and the D-pad sends arrow keys. Pad buttons rebound in `SplinterCellUser.ini` are kept; the fix only fills in pad buttons that have no binding there.
-* **Controller Prompts** - while a pad is used, the training prompts name its buttons in English, French, German, Italian and Spanish (Xbox, PlayStation or Nintendo names, selected with Gamepad Icons; Auto uses Xbox names); keyboard keys return when the keyboard or mouse is used
-* **Confine Cursor** - keeps the mouse cursor inside the game window while the game is active
-* **Pause on Focus Loss** - in windowed and borderless modes the game pauses while another window is active, as the original does; turn it off to keep the game running in the background
-* **Save Location** - optional: keeps profiles and saves in Documents\My Games\Splinter Cell instead of the game's Save folder (saves already made are not moved; copy them over to keep playing them)
-* **Update Check** - optional: once per start, asks fusionfix.io whether a newer version is out and tells you in the main menu
-* **EAX Support** - restored EAX support via [DSOAL](https://github.com/kcat/dsoal)
+</td>
+<td width="42%" valign="middle" align="center">
 
-## Settings
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/shadows-on.webp" width="360" alt="A courtyard at night with shadows on the pavement">
 
-Choose the resolution, HUD aspect ratio, gameplay field of view and video framing in FusionFixHub or on fusionfix.io. Original fits the whole video in a centered 4:3 area; Fill fits it to the screen. Window Mode offers Fullscreen, Windowed and Borderless.
+Buffered shadows
 
-Raw Mouse Input has a separate sensitivity multiplier. Raw Mouse Data bypasses Windows mouse speed and acceleration. Sensitivity changes apply while playing and are kept when changing presets. The default frame rate limit is 60 FPS.
+</td>
+</tr>
+</table>
 
-The gameplay FOV multiplier changes the normal following camera and widens it up to 150 degrees across, so very wide screens keep a usable picture. With a view wider than the screen's own, the edge of the picture can show black when Sam stands close to a wall. Aiming, gadgets and cinematic views keep their own framing. Cutscene Borders sets how cinematics are framed; HUD Aspect Ratio, Cutscene Borders, grain size and the frame rate limit apply while playing.
+- **Character LOD** - forces the highest character LOD models
+- **Widescreen Scope** - optional: the sniper scope frame sits at the screen edges instead of the 4:3 edges
+- **Goggles Light Color** - optional: gives the lights of Sam's goggles and OPSAT one of the Ops Suit Light colors from Splinter Cell Blacklist: Classic Green, Topaz, Voron Red, Navy, Pink, Violet, White, Gold, Amber or Ghost Blue. Original keeps the game's own lights. Needs a restart
+
+---
+
+## New Options
+
+The game has a new page: **Plugins**, in English, French, German, Italian and Spanish. Press F1 to read the whole description of a setting. If the page is not available in your game version, use FusionFixHub or the `.cfg` file.
+
+### Picture
+
+- **Resolution** - set it in FusionFixHub or on fusionfix.io
+- **Window mode** - Fullscreen, Windowed or Borderless, after a restart
+- **HUD Aspect Ratio Constraint** - Auto keeps the HUD at the screen edges, a ratio keeps it in a centred area
+- **Field of view** - widens the normal following camera, up to 150 degrees across. Aiming, gadgets and cinematics keep their own framing
+- **Video framing** - Original keeps the whole video in the centred 4:3 area, Fill fits it to the screen
+- **Cutscene Borders** - cinematics keep their 16:9 picture: Letterbox bars on screens narrower than 16:9, Pillarbox bars on wider ones, Both, or Off to fill the screen
+- **FPS Limit** - 30–1000 FPS, Unlimited or Monitor. 60 by default; the original stops at 200
+
+### Controls
+
+- **Raw Mouse Input** - with its own sensitivity multiplier. **Raw Mouse Data** ignores the mouse speed and acceleration of Windows
+- **Controller** - better support through [Xidi](https://github.com/samuelgr/Xidi): camera speed and look inversion for the right stick, vibration (can be turned off)
+- **Gamepad Icons** - while a controller is used, the training prompts name its buttons in English, French, German, Italian and Spanish: Xbox, PlayStation or Nintendo names. Auto uses Xbox names. Keyboard keys return with the keyboard or mouse
+- **Confine Cursor** - keeps the mouse cursor inside the game window while the game is active
+
+### Game
+
+- **Skip Intro** - skips the startup logos and the intro in the original game. Splinter Cell Enhanced has its own setting for its intro videos
+- **Skip Prompt** - skips "Press Fire to Continue"
+- **Pause on Focus Loss** - in windowed and borderless modes the game pauses while another window is active, as in the original. Off keeps it running
+- **Save Location** - optional: keeps profiles and saves in Documents\My Games\Splinter Cell instead of the Save folder of the game. Existing saves are not moved; copy them over to keep playing them
+- **Update Check** - optional: asks fusionfix.io once per start whether a newer version is out and tells you in the main menu
+
+The presets Vanilla, Recommended (default) and Enhanced change several settings at once.
+
+---
+
+## Controller
+
+- **Back** saves a quick save
+- In the menus of the original game the sticks move the pointer, A clicks, B goes back and the D-pad works like the arrow keys
+- Buttons you changed in `SplinterCellUser.ini` are kept; the fix only fills in buttons without an action
+
+---
+
+## Before / After
+
+<div align="center">
+
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/main.webp" alt="With the fix"> |
+| The picture is stretched to 16:9 | Correct proportions, more of the room at the sides |
+
+</div>
+
+### Options compared
+
+<div align="center">
+
+| Buffered shadows: Off | Buffered shadows: On |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/shadows-off.webp" alt="Buffered shadows: Off"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/shadows-on.webp" alt="Buffered shadows: On"> |
+
+</div>
+
+<div align="center">
+
+| Video framing: Original | Video framing: Fill |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/movie-original.webp" alt="Video framing: Original"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/movie-fill.webp" alt="Video framing: Fill"> |
+
+</div>
+
+<div align="center">
+
+| Field of view: 1.0 | Field of view: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/fov-10.webp" alt="Field of view: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/fov-15.webp" alt="Field of view: 1.5"> |
+
+</div>
+
+<div align="center">
+
+| Vision grain size: 0 | Vision grain size: 1 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/grain-0.webp" alt="Vision grain size: 0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/grain-1.webp" alt="Vision grain size: 1"> |
+
+</div>
+
+<div align="center">
+
+| Goggles light color: Classic Green | Goggles light color: Voron Red |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/goggles-green.webp" alt="Goggles light color: Classic Green"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sc/goggles-red.webp" alt="Goggles light color: Voron Red"> |
+
+</div>
+
+---
 
 ## Known limits
 
-- Version 1.3 is needed; version 1.0 and some Russian-language releases, which use a different engine build, are not supported.
-- Window mode, resolution, raw mouse input, shadow buffer options and the startup skips apply after a restart.
-- With a field of view wider than the screen's own, the edge of the picture can show black when Sam stands close to a wall. Aiming, gadgets and cinematic views keep their own framing.
-- The in-game font has no accented letters, so the fix's texts in the game use unaccented equivalents.
+- Window mode, resolution, raw mouse input, shadow buffer options and the startup skips apply after a restart
+- With a field of view wider than the screen's own, the edge of the picture can show black when Sam stands close to a wall
+- The font of the game has no accented letters, so the texts of the fix in the game are written without accents
 
-## Configuration
+---
 
-The added settings text is available in English, French, German, Italian and Spanish. Choose Text Language in FusionFixHub to override the automatic choice. If the game language cannot be identified, English is used. The in-game font uses unaccented letter equivalents; FusionFixHub keeps the full translations.
+## Supported version
 
-In the Plugins page, each list scrolls with Up and Down, Page Up/Page Down, the mouse wheel or the scroll bar; categories open their own list, and Back or Escape returns to the row you came from. The selected setting's help is shown under the list; press F1 to read its complete description.
+Version 1.3, available as the retail patch and in the current digital releases. Version 1.0 and some Russian-language releases, which use a different engine build, are not supported.
 
-Recommended uses the default setup. Vanilla and Enhanced offer alternative presets. Settings marked for restart take effect on the next launch. If Plugins is unavailable in your game version, use FusionFixHub or the generated `.cfg` file.
+---
 
 ## Installation
-
-Use version 1.3, available as the retail patch and in the current digital releases. Version 1.0 is unsupported. Some Russian-language releases use a different engine build that is not supported. The native Direct3D 8 renderer is retained for buffered shadows.
 
 1. Download `SplinterCell.FusionFix.zip` from this release.
 2. Extract the contents directly into the game folder - preserving the `system` folder beside the installed game files.
 3. Launch the game to create `system/scripts/SplinterCell.FusionFix.cfg`.
 4. Configure the fix in FusionFixHub, on fusionfix.io or in the game's Plugins menu. Settings marked to apply immediately change while the game runs; restart the game after changing the others.
-
-<details>
-  <summary> Contributors (click to expand) </summary>
-
-@Joshhhuaaa
-
-</details>
 
 > [!WARNING]
 > Non-Windows users (Proton/Wine) need to perform a **DLL override**.
@@ -106,6 +200,31 @@ Use version 1.3, available as the retail patch and in the current digital releas
 > * [More on WINEDLLOVERRIDES method](https://wiki.winehq.org/Wine_User's_Guide#WINEDLLOVERRIDES.3DDLL_Overrides)
 > </details>
 
-[Website](https://thirteenag.github.io/wfp#sc) | [Source](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/SplinterCell.FusionFix/dllmain.cpp)
+<details>
+  <summary> Contributors (click to expand) </summary>
+
+@Joshhhuaaa
+
+</details>
+
+---
+
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>
+
+---
+
+## Also check out: Fusion Rain Droplets
+
+<div align="center">
+
+**[Fusion Rain Droplets](https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/sc)** - raindrops on the camera while it rains in Splinter Cell.
+
+[Download](https://github.com/ThirteenAG/FusionRainDroplets/releases/tag/sc)
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/SplinterCell.FusionRainDroplets/MAIN.Enabled.1.full.webp" width="760" alt="Splinter Cell with Fusion Rain Droplets">
+
+</div>
