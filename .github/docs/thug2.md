@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://thirteenag.github.io/screens/thug2/main2.jpg" width="760" alt="Tony Hawk&#x27;s Underground 2 Fusion Fix">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/main.webp" width="760" alt="Tony Hawk's Underground 2 at 16:9">
 
-**Tony Hawk's Underground 2 Fusion Fix** corrects resolution handling, aspect ratio, HUD scaling, and field of view for widescreen displays.
+**Tony Hawk's Underground 2 Fusion Fix** brings correct proportions, a HUD at the screen edges and a wider view to widescreen displays, and adds cutscenes with their original framing, a mouse camera, window modes and controller support with button pictures.
 
 [Website](https://thirteenag.github.io/wfp#thug2) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/TonyHawksUnderground2.FusionFix/dllmain.cpp)
 
@@ -10,56 +10,114 @@
 
 ---
 
-## Settings
+## Fixes
 
-Open **Game settings → Plugins → Tony Hawk's Underground 2 Fusion Fix** on the main menu (Plugins sits above Blood), or **Game settings → Plugins** in the pause menu. `Game/scripts/TonyHawksUnderground2.FusionFix.cfg` is created on first start; fusionfix.io and FusionFixHub change the same settings.
+- **Resolution and aspect ratio** - any size from 5:4 to 32:9. Wide screens show more at the sides, the height of the original picture stays. The desktop resolution is used by default, also with Windows display scaling above 100%
+- **HUD** - the score panel with special meter and stance, the goal points, the phone icon and the chat lines sit at the left edge of the screen, the current goal with its key combo and points at the right edge; trick text, the clock, the balance meter and messages stay in the middle. Nothing is stretched
+- **Menus** - menus, level and skater select and the pause menu keep their 4:3 layout in the middle of the screen, the button help bar spans the whole width; on screens narrower than 4:3, such as 5:4, menus and HUD fit the width
+- **Movies** - keep their proportions
+- **Window** - keeps exactly the chosen size at any Windows display scaling, also a size the monitor does not list. The window is not minimized when another window becomes active
+- **Keyboard without the launcher** - an action without a key gets the default key of the launcher
+- **Mouse** - turns the camera while skating
+- **Controllers** - an Xbox controller works at once; existing assignments and bindings stay. Prompts show its buttons while it is in use and the keyboard keys again after a key press or mouse use
+- **Soundtrack** - the random song order works
 
-Up and Down choose a row, Left and Right change a value, Enter steps it forward, Back returns one level to the row you came from. The lists use the game's own scrolling box, as its Cheats page does; a long list scrolls with the box's arrows. The fix's page holds **Preset** (Vanilla, Recommended or Enhanced for this plugin), a row per settings group and **Restore defaults**. The selected row's description runs line by line under the box. A restart notice appears when a changed option needs the game to restart, and disappears when the value is set back. Back on the Plugins list returns to the settings menu with Plugins selected.
+---
+
+## New Options
+
+The game has a new page: **Game settings > Plugins > Tony Hawk's Underground 2 Fusion Fix**, in the main menu and in the pause menu. FusionFixHub and fusionfix.io change the same settings.
 
 | Setting | Values | Default |
 |---|---|---|
-| Resolution width and height | 0 = desktop resolution, or any size, including sizes the monitor doesn't list; FusionFixHub/settings file; restart | 0 |
+| Field of view | 0.5–2.0; larger values widen the skating camera | 1.0 |
+| HUD Aspect Ratio Constraint | Automatic uses the whole screen width; 4:3, 16:9, 21:9, 32:9 or your own ratio keeps the HUD in a centred area | Automatic |
+| Cutscene borders | None, Top/bottom, Sides or Both | Both |
+| Video aspect | Original keeps every clip inside the centred 4:3 frame, Fill fits it to the screen, so wider clips get more room | Fill |
+| Frame rate limit | Can only lower the 60 FPS of the game; 0 removes the limit, -1 follows the refresh rate of the monitor | 60 |
 | Window mode | Fullscreen, Windowed or Borderless; restart | Fullscreen |
-| Skip intro | Skips the Intel, Dolby, Activision, Neversoft and Beenox logos and the intro movie at startup; restart | On |
-| Video aspect | Original aspect or Fill; live | Fill |
-| HUD aspect ratio | Automatic for the whole screen width, or 4:3, 16:9, 21:9, 32:9 or a custom ratio; live | Automatic |
-| Cutscene borders | None, Top/bottom, Sides or Both; live | Both |
-| Pause in background | On stops the game while another window is active, as the original does; Off keeps it running; live | On |
-| Field of view | 0.5–2.0; larger values widen the skating camera; live | 1.0 |
-| Raw mouse input, mouse sensitivity, invert mouse Y | Mouse camera during gameplay; live | On, 1.0, Off |
-| Gamepad camera speed, invert gamepad Y, vibration | live | 1.0, Off, On |
-| Gamepad icons | Automatic (Xbox), Xbox, PlayStation or Nintendo; live | Automatic |
-| Check for updates | Off makes no network request; live | Off |
-| Confine cursor | On keeps the cursor inside the active game window; FusionFixHub/settings file; live | On |
+| Skip intro | Skips the Intel, Dolby, Activision, Neversoft and Beenox logos and the intro movie; restart | On |
+| Pause in background | Stops the game while another window is active, as in the original. Off keeps it running | On |
+| Raw mouse input | The mouse turns the camera while skating, with its own sensitivity and vertical inversion | On, 1.0, Off |
+| Gamepad camera speed, invert gamepad Y, vibration | For the controller | 1.0, Off, On |
+| Gamepad icons | Automatic (Xbox), Xbox, PlayStation or Nintendo buttons in prompts | Automatic |
+| Resolution width and height | 0 uses the desktop resolution; any size works, also one the monitor does not list. In FusionFixHub or the `.cfg` file, after a restart | 0 |
+| Confine cursor | Keeps the cursor inside the active game window. In FusionFixHub or the `.cfg` file | On |
+| Check for updates | Asks for a newer version. Off makes no network request | Off |
 
-Vanilla shows the logos and the intro movie, shows the movies in the game's 4:3 frame and gives cutscenes the screen width between their bars; Recommended and Enhanced skip the intro, fill the screen with the movies and keep the cutscenes' original picture. The logos and the intro can still be watched in **Options → Movies**. Texts are available in English, French, German, Italian and Spanish; Automatic follows the game's language, and **Text language** in FusionFixHub selects another one.
+Changes apply at once unless the table says restart.
 
-## What the fix does
+**Cutscene borders**: the story cutscenes and goal scenes show a wide picture between black bars.
 
-- **Any resolution and aspect ratio** from 5:4 to 32:9, with square pixels. The 3D view keeps the original vertical view and shows more at the sides (Hor+).
-- **Default resolution:** width and height 0 use the desktop resolution, also with Windows display scaling above 100%.
-- **HUD:** with **HUD aspect ratio** on Automatic, the score panel with its special meter and stance, the goal points panel, the phone icon and the chat lines sit at the left edge of the screen, and the current goal with its key combo and points at the right edge; trick text, the clock, the balance meter and messages stay centered. A ratio keeps them in a centered box of that shape. Panels that slide out of view stay hidden beside a narrower box, as on a 4:3 screen. Nothing is stretched.
-- **Menus and 2D screens** (main menu, options, level select, skater select, pause menu) keep their 4:3 layout in the middle of the screen; the pause menu's sign stays at the left of that layout. The button help bar at the bottom spans the whole width. On screens narrower than 4:3, such as 5:4, menus and HUD fit the width with the 3D scene above and below.
-- **Story cutscenes and goal scenes** show a wide picture between black bars, as in the original. **Both** keeps exactly that picture in the middle of the screen; **Top/bottom** spans the screen width between the bars; **Sides** fills the screen height up to the picture's shape; **None** fills the whole screen. Every mode shows the scene undistorted and can be changed while a cutscene plays. Subtitles stay readable in every mode.
-- **Movies** keep their picture shape. Original fits each clip inside the centered 4:3 frame. Fill uses the full screen as the fitting area, giving wider clips more room.
-- **Window modes** at any Windows display scaling, without rounded corners: Windowed opens a centered window with exactly the chosen client size, also for sizes the monitor doesn't list. The window is not minimized when another window becomes active.
-- **Keyboard without the launcher:** when the launcher never saved controls, or left an action without a key, the launcher's default key is used for it.
-- **Controllers:** the game reads gamepads through DirectInput; the bundled Xidi presents an Xbox controller to it. When no controller is assigned, the first one found at startup gets the default layout; existing assignments and bindings stay. Button prompts show the chosen icon set while the controller is in use and the keyboard keys again after a key press or mouse use.
-- **Soundtrack:** the random song order works.
-- **Update notice:** with **Check for updates** on, a new version is announced under the Plugins list; FusionFixHub opens after the game exits when it is installed.
+- **Both** - keeps exactly that picture in the middle of the screen
+- **Top/bottom** - uses the whole screen width between the bars
+- **Sides** - uses the whole screen height, up to the shape of the picture
+- **None** - fills the whole screen
 
-**Raw mouse input** enables a gameplay mouse camera. Mouse sensitivity and vertical inversion can be changed live; menus retain the game's controls.
+Subtitles stay readable in every mode.
 
-**Frame rate limit** defaults to 60 FPS and can be changed live; the game itself runs at no more than 60 FPS, so the limit can only lower that. 0 removes the limit and -1 follows the monitor refresh rate.
+**Presets**: Vanilla shows the logos and the intro movie, keeps the movies in the 4:3 frame and gives cutscenes the screen width between their bars. Recommended and Enhanced skip the intro, fit the movies to the screen and keep the original cutscene picture. The logos and the intro can still be watched in **Options > Movies**.
+
+The texts are in English, French, German, Italian and Spanish. Automatic follows the language of the game; **Text language** in FusionFixHub selects another one. With **Check for updates** on, a new version is announced under the Plugins list; FusionFixHub, when installed, opens after the game exits.
+
+---
+
+## Before / After
+
+<div align="center">
+
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/main.webp" alt="With the fix"> |
+| The original 4:3 picture | 16:9: more of the street at the sides |
+
+</div>
+
+### Options compared
+
+<div align="center">
+
+| HUD Aspect Ratio Constraint: Auto | HUD Aspect Ratio Constraint: 4:3 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/hud-auto.webp" alt="The HUD at the screen edges"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/hud-43.webp" alt="The HUD inside a centred area"> |
+
+</div>
+
+<div align="center">
+
+| Cutscene borders: None | Cutscene borders: Both |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/borders-off.webp" alt="Cutscene borders: None"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/borders-both.webp" alt="Cutscene borders: Both"> |
+
+</div>
+
+<div align="center">
+
+| Field of view: 1.0 | Field of view: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/fov-10.webp" alt="Field of view: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thug2/fov-15.webp" alt="Field of view: 1.5"> |
+
+</div>
+
+---
 
 ## Known limits
 
-- The window size is set at startup (resolution settings); resizing the window while playing isn't supported.
-- On very wide screens the level select's 3D backdrop ends at the left side, which stays black there.
+- The window size is set at startup with the resolution; the window cannot be resized while playing
+- On very wide screens the 3D backdrop of the level select ends at the left side, which stays black there
+
+---
 
 ## Installation
 
-Extract the release archive into the game folder, preserving its folders; the files belong beside `Game/THUG2.exe`. Launch the game, then configure the fix in the game's Game settings → Plugins, on fusionfix.io or in FusionFixHub.
+1. Download the `.zip` from this release.
+2. Extract it into the game folder, keeping the folders of the archive. The files belong beside `Game/THUG2.exe`.
+3. Launch the game. Change the settings in **Game settings > Plugins**, on fusionfix.io or in FusionFixHub.
 
+---
+
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

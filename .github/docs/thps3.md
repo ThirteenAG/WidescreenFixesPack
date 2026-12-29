@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://thirteenag.github.io/screens/thps3/main2.jpg" width="760" alt="Tony Hawk&#x27;s Pro Skater 3 Fusion Fix">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thps3/main.webp" width="760" alt="Tony Hawk's Pro Skater 3 at 16:9">
 
-**Tony Hawk's Pro Skater 3 Fusion Fix** corrects resolution handling, aspect ratio, HUD scaling, and field of view for widescreen displays.
+**Tony Hawk's Pro Skater 3 Fusion Fix** brings correct proportions, a HUD at the screen edges and a wider view to widescreen displays, and adds window modes, a frame rate limit and controller support.
 
 [Website](https://thirteenag.github.io/wfp#thps3) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/TonyHawksProSkater3.FusionFix/dllmain.cpp)
 
@@ -10,47 +10,88 @@
 
 ---
 
-## Settings
+## Fixes
 
-Open **Options → Plugins → Tony Hawk's Pro Skater 3 Fusion Fix** for the fix's settings and presets. Plugins is the last row of the Options menu on the main menu (the in-game pause menu has no options page). `scripts/TonyHawksProSkater3.FusionFix.cfg` is created on first start; fusionfix.io and FusionFixHub change the same settings.
+- **Resolution and aspect ratio** - any size from 5:4 to 32:9. Wide screens show more at the sides, the height of the original picture stays. The desktop resolution is used by default, also with Windows display scaling above 100%
+- **HUD** - the score and special meter sit at the left edge of the screen, the stance icon at the right edge; the timer, trick text, balance meter and goal messages stay in the middle. Nothing is stretched
+- **Menus** - menus, level select, park editor and goal lists keep their 4:3 layout in the middle of the screen; on screens narrower than 4:3, such as 5:4, they fit the width. The level-select tapes are centred
+- **Movies** - never cut off or stretched. They are 4:3 pictures, so wide screens show black bars at the sides
+- **Window** - keeps exactly the chosen size at any Windows display scaling, also a size the monitor does not list. In window modes the game keeps running in the background and is not minimized when another window becomes active
+- **Soundtrack** - the random song order works
 
-Up and Down choose a row, Left and Right change a value, Enter steps it forward, Escape returns one level to the row you came from. The lists scroll inside the menu with the game's arrows, as its Movies list does. The fix's page holds **Preset** (applies only to this plugin), a row per settings group and **Restore defaults**. The selected row's description runs line by line under the list. A restart notice appears there when a changed option needs the game to restart, and disappears when the value is set back.
+---
+
+## New Options
+
+The game has a new page: **Options > Plugins > Tony Hawk's Pro Skater 3 Fusion Fix**, in the main menu. FusionFixHub and fusionfix.io change the same settings.
 
 | Setting | Values | Default |
 |---|---|---|
-| Resolution width and height | 0 = desktop resolution, or any size, including sizes the monitor doesn't list; Hub/settings file; restart | 0 |
+| Frame rate limit | 30–60 FPS. The game is made for 60 FPS, so higher rates are not offered | 60 |
+| Field of view | 0.5–2.0; larger values widen the skating camera | 1.0 |
+| HUD Aspect Ratio Constraint | Auto uses the whole screen width; 4:3, 16:9, 21:9, 32:9 or your own ratio keeps the HUD in a centred area | Auto |
 | Window mode | Fullscreen, Windowed or Borderless; restart | Fullscreen |
-| Field of view | 0.5–2.0; larger values widen the skating camera; live | 1.0 |
-| HUD aspect ratio | Auto for the whole screen width, or 4:3, 16:9, 21:9, 32:9 or a custom ratio; live | Auto |
-| Skip intro | Skip the publisher and studio logos and the intro movie at startup; restart | On |
-| Confine cursor | On keeps the cursor inside the active game window; Hub/settings file; live | On |
-| Check for updates | Off makes no network request; live | Off |
+| Skip intro | Skips the publisher and studio logos and the intro movie; restart | On |
+| Resolution width and height | 0 uses the desktop resolution; any size works, also one the monitor does not list. In FusionFixHub or the `.cfg` file, after a restart | 0 |
+| Confine cursor | Keeps the cursor inside the active game window. In FusionFixHub or the `.cfg` file | On |
+| Check for updates | Asks for a newer version. Off makes no network request | Off |
 
-Vanilla shows the logos and the intro movie; Recommended and Enhanced skip them. The intro can still be watched in **Options → Movies**. Texts are available in English, French, German, Italian and Spanish; Automatic uses English, and **Text Language** in FusionFixHub selects another one.
+Changes apply at once unless the table says restart.
 
-## What the fix does
+**Presets**: Vanilla shows the logos and the intro movie, Recommended and Enhanced skip them. The intro can still be watched in **Options > Movies**.
 
-- **Any resolution and aspect ratio** from 5:4 to 32:9, with square pixels. The 3D view keeps the original vertical view and shows more at the sides (Hor+).
-- **Default resolution:** width and height 0 use the desktop resolution, also with Windows display scaling above 100%.
-- **HUD:** with **HUD aspect ratio** on Auto, the score and special meter sit at the left edge of the screen and the stance icon at the right edge; the timer, trick text, balance meter and goal messages stay centered. A ratio keeps them in a centered box of that shape. Nothing is stretched.
-- **Menus and 2D screens** (main menu, options, level select, park editor, goal lists) keep their 4:3 layout in the middle of the screen. On screens narrower than 4:3, such as 5:4, they fit the width with the 3D scene above and below. The level-select tapes are centered.
-- **Movies** are never cut off or stretched. All of the game's movies are 4:3, shown at full height with black bars at the sides.
-- **Window modes** at any Windows display scaling, without rounded corners: Windowed opens a centered window with exactly the chosen client size, also for sizes the monitor doesn't list. In windowed modes the window is not minimized when another window becomes active; the game keeps running in the background and takes keyboard input again when you return.
-- **Soundtrack:** the random song order works.
+The texts are in English, French, German, Italian and Spanish; Automatic uses English, **Text Language** in FusionFixHub selects another one.
 
-Controllers: the game reads gamepads through DirectInput; the bundled Xidi presents an Xbox controller to it. The Xbox controller is the primary controller with a ready button layout until you choose another one under **Options → Controller Config → Primary Controller**.
+---
 
-**Frame rate limit** is 30–60 fps (default 60) and can be changed live. The game's physics, animation and timers are made for 60 fps, so higher rates are not offered.
+## Controller
+
+An Xbox controller works at once with a ready button layout, as the primary controller. **Options > Controller Config > Primary Controller** selects another one.
+
+---
+
+## Before / After
+
+<div align="center">
+
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thps3/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thps3/main.webp" alt="With the fix"> |
+| The original 4:3 picture | 16:9: more of the hall at the sides |
+
+</div>
+
+### Options compared
+
+<div align="center">
+
+| Field of view: 1.0 | Field of view: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thps3/fov-10.webp" alt="Field of view: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thps3/fov-15.webp" alt="Field of view: 1.5"> |
+
+</div>
+
+---
 
 ## Known limits
 
-- The window size is set at startup (resolution settings); resizing the window while playing isn't supported.
-- The game has no letterboxed cutscenes; the level fly-by previews use the same widened camera as gameplay.
-- Prompts use the game's own PlayStation button names; controller icon sets are not available.
-- The in-game pause menu has no Plugins entry; change settings from the main menu's Options, in FusionFixHub or on fusionfix.io.
+- The window size is set at startup with the resolution; the window cannot be resized while playing
+- The game has no letterboxed cutscenes; the level previews use the same wider camera as the game
+- Prompts use the PlayStation button names of the game; other controller icons are not available
+- The pause menu has no Plugins entry; change settings in the Options of the main menu, in FusionFixHub or on fusionfix.io
+
+---
 
 ## Installation
 
-Extract the release archive into the game folder, beside `Skate3.exe`, preserving its folders, then launch the game. Configure the fix in the game's Options → Plugins, on fusionfix.io or in FusionFixHub.
+1. Download the `.zip` from this release.
+2. Extract it into the game folder, keeping the folders of the archive. The files belong beside `Skate3.exe`.
+3. Launch the game. Change the settings in **Options > Plugins**, on fusionfix.io or in FusionFixHub.
+
+---
+
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

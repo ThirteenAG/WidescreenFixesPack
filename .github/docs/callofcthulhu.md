@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://thirteenag.github.io/screens/callofcthulhu/main2.jpg" width="760" alt="Call of Cthulhu: Dark Corners of the Earth Fusion Fix">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/callofcthulhu/main.webp" width="760" alt="Call of Cthulhu: Dark Corners of the Earth at 16:9">
 
 **Call of Cthulhu: Dark Corners of the Earth Fusion Fix** gives the game a proper widescreen view, keeps menus, cutscenes and videos in proportion and adds window modes, a frame rate limit and an in-game settings page.
 
@@ -12,23 +12,20 @@
 
 ## Fixes
 
-- **View** — The game keeps its vertical view at every aspect ratio, so wider screens see more at the sides. The field of view factor widens the normal gameplay view, up to 150 degrees across.
-- **Menus** — Menus, the inventory, the journal and loading screens fit their 4:3 layout in the middle of the screen. Full-screen pictures have black bars at the sides on wide displays and above and below on 5:4 displays. Fades and dimming still cover the screen, and subtitle and tip panels span the full width.
-- **Cutscenes** — The in-engine cutscenes are framed as a 16:9 picture (the original bars on a 4:3 screen). The fix keeps that picture at any screen shape: on 16:9 it fills the screen, on wider screens it stays 16:9 between side bars, on narrower ones it gets bars above and below.
-- **Videos** — Videos keep their aspect ratio and are always shown complete, with black bars where needed. Original shows them inside the game's centred 4:3 frame, Fill fits them to the screen; a 4:3 video looks the same in both.
-- **Window modes** — Fullscreen, a window with exactly the chosen resolution, or borderless at the resolution of the monitor the window is on.
-- **Frame rate** — The game runs uncapped at hundreds of frames per second; the frame rate limit holds it at 60 or the rate you choose.
-- **Background** — The game can keep running while another window is active, and the cursor stays inside the window while the game is active.
-- **Skip intro** — The startup logo and legal videos are skipped.
-- **High resolutions** — Menus and pictures draw correctly on screens wider than 3276 pixels, where the game's own 2D drawing ran out of range.
-- **Crash fix** — The heal menu's cursor fix no longer writes into the game's read-only data (a crash at startup).
-- **Display scaling** — The game gets the full resolution on scaled desktops.
-- **Mouse** — The same mouse movement always turns the view by the same angle, at any frame rate and with any polling rate. In the original, the turn grew with the length of the frame: twice as far at 30 FPS as at 60.
-- **Controller** — The included Xidi turns an XInput controller into the game's default keys and mouse, so the keyboard, the mouse and the in-game key configuration keep working alongside it.
+- **View** - wide screens show more at the sides, the height of the picture stays
+- **Menus** - menus, the inventory, the journal and loading screens keep their 4:3 layout in the middle of the screen. Fades still cover the whole screen, and subtitle and tip panels span the full width
+- **Cutscenes** - keep their 16:9 picture at any screen shape
+- **Videos** - always shown complete and in their own proportions
+- **Mouse** - the same movement always turns the view by the same angle. In the original it turned twice as far at 30 FPS as at 60
+- **High resolutions** - menus and pictures are drawn correctly on screens wider than 3276 pixels
+- **Crash fix** - no more crash at startup from the cursor of the heal menu
+- **Display scaling** - the full resolution on scaled desktops
 
-## Options
+---
 
-Open **Options → Plugins → Call of Cthulhu Fusion Fix** from the title screen or the pause menu. Choose a row and press Enter for its next value. Each list scrolls with Up and Down, Page Up/Page Down (LB/RB on a controller) and Home/End; the mouse wheel changes the selected value, as on the game's own pages. The lines under the list explain the selected row, moving on a line at a time when the text is longer, and say when a change needs a restart.
+## New Options
+
+The game has a new page: **Options > Plugins > Call of Cthulhu Fusion Fix**, on the title screen and in the pause menu. FusionFixHub and fusionfix.io change the same settings.
 
 | Setting | Values | Default | Applies |
 |---|---|---|---|
@@ -45,17 +42,30 @@ Open **Options → Plugins → Call of Cthulhu Fusion Fix** from the title scree
 | Skip intro | On, Off | On | after a restart |
 | Check for updates | On, Off | Off | while playing |
 
-Cutscene borders: Both keeps the 16:9 cutscene picture at every screen shape; Letterbox only adds bars above and below (on wide screens the picture then fills the width), Pillarbox only at the sides; Off removes the bars and shows the wider gameplay view.
+- **Field of view** - widens the normal view of the game, up to 150 degrees across
+- **Cutscene borders** - Both keeps the 16:9 picture at every screen shape; Letterbox only adds bars above and below, Pillarbox only at the sides; Off removes the bars and shows the wider view of the game
+- **Video framing** - Original shows videos inside the centred 4:3 frame, Fill fits them to the screen; a 4:3 video looks the same in both
+- **Window mode** - a window has exactly the chosen resolution, Borderless uses that of the monitor
+- **Frame rate limit** - without it the game runs at hundreds of frames per second
+- **Skip intro** - skips the startup logo and legal videos
+- **Check for updates** - shows a newer version in the help line of the page
 
-Presets: Vanilla shows the intro, uses Letterbox for cutscenes, plays videos at their original aspect and leaves the frame rate unlimited; Recommended and Enhanced skip the intro, keep the 16:9 cutscene picture, fit videos to the screen and limit the game to 60 FPS. The field of view factor is 1.0 in every preset.
+### Presets
 
-With Check for updates on, a newer version of the fix is shown in the help line of the fix's page.
+| Preset | Intro | Cutscene borders | Videos | Frame rate |
+|---|---|---|---|---|
+| Vanilla | Shown | Letterbox | Original aspect | Unlimited |
+| Recommended (default), Enhanced | Skipped | Both | Fill | 60 FPS |
 
-The settings text is available in English, French, German, Italian and Spanish; Automatic uses English, and Text Language in FusionFixHub picks another.
+The field of view is 1.0 in every preset.
+
+The texts are in English, French, German, Italian and Spanish; Automatic uses English, **Text Language** in FusionFixHub picks another one.
+
+---
 
 ## Controller
 
-The game reads only the keyboard and mouse. The controller presses the default keys of the game's Key Configuration, so a changed key in that menu also needs the matching change in `Engine/Xidi.ini`.
+An XInput controller works at once, and the keyboard and mouse keep working alongside it. It presses the default keys of the game: if you change a key in Key Configuration, make the matching change in `Engine/Xidi.ini`.
 
 | Control | Action |
 |---|---|
@@ -74,16 +84,50 @@ The game reads only the keyboard and mouse. The controller presses the default k
 | Back | Skip scene |
 | Start | Menu |
 
+---
+
+## Before / After
+
+<div align="center">
+
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/callofcthulhu/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/callofcthulhu/main.webp" alt="With the fix"> |
+| The original picture, stretched to 16:9 | Correct proportions, more of the road at the sides |
+
+</div>
+
+### Options compared
+
+<div align="center">
+
+| Field of view: 1.0 | Field of view: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/callofcthulhu/fov-10.webp" alt="Field of view: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/callofcthulhu/fov-15.webp" alt="Field of view: 1.5"> |
+
+</div>
+
+---
+
 ## Known limits
 
-- The game has no on-screen HUD in play (no health, ammunition or map display); subtitles and messages stay centred, so there's no HUD setting.
+- The game has no on-screen HUD in play (no health, ammunition or map display); subtitles and messages stay centred, so there is no HUD setting.
 - Button prompts and the Key Configuration menu name keyboard keys and mouse buttons.
-- Aiming, scripted views, camera effects and transitions keep their original framing; the factor changes the normal gameplay view.
+- Aiming, scripted views, camera effects and transitions keep their original framing; the field of view setting changes the normal view.
+
+---
+
 ## Installation
 
 1. Download the fix archive from this release.
 2. Extract the archive into the game's installation folder, preserving its directory structure. The included files belong under `Engine`.
 3. Launch the game once to create `Engine/scripts/CallOfCthulhu.FusionFix.cfg`.
-4. Configure the fix in the game (Options → Plugins), on fusionfix.io or in FusionFixHub.
+4. Configure the fix in the game (Options > Plugins), on fusionfix.io or in FusionFixHub.
+
+---
+
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>
