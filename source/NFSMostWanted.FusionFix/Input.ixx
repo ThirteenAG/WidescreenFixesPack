@@ -441,6 +441,8 @@ namespace
 
     bool (__cdecl* LoadChunks)(void* data, int size) = nullptr;
 
+    std::vector<uint32_t> ButtonTextures;
+
     void LoadButtonTextures()
     {
         static bool bLoaded = false;
@@ -463,6 +465,8 @@ namespace
             return;
         }
         memcpy(buffer, pack.data(), pack.size());
+        for (const auto& texture : textures)
+            ButtonTextures.push_back(texture.hash);
         LoadChunks(buffer, int(pack.size()));
     }
 
@@ -571,6 +575,16 @@ public:
             for (const auto& images : HotkeyImages)
                 HotkeyImageHashes.push_back({ bStringHash(images.pc), bStringHash(images.xbox), bStringHash(images.playStation) });
 
+            // RenderImage has combined the image and parent colours. Keep its fade, but draw the
+            // button in its own colours without changing the state shared with keyboard prompts.
+            auto image = hook::pattern("8D 8C 24 90 00 00 00 51 8D 54 24 54 89 44 24 2C 52 8B C1 50 E8 ? ? ? ? 8B 4F 24");
+            static auto ButtonColorHook = safetyhook::create_mid(image.get_first(), [](SafetyHookContext& regs)
+            {
+                auto handle = reinterpret_cast<FEObject*>(regs.edi)->Handle;
+                if (std::find(ButtonTextures.begin(), ButtonTextures.end(), handle) != ButtonTextures.end())
+                    std::fill_n(reinterpret_cast<int*>(regs.esp + 0x30), 3, 255);
+            });
+
             // Binding table, read by the action polling function
             auto pattern = hook::pattern("51 8B 44 24 08 D9 05 ? ? ? ? 8B 4C 24 0C 6B C0 34 D9 14 24 05");
             Actions = *pattern.get_first<ActionEntry*>(22);
@@ -655,6 +669,25 @@ public:
                 {
                     LastPadInput = SteadyClock::now();
                     LastPad = device;
+                }
+
+                // Keep the meaning of Start until release, even if the menu changes.
+                enum class StartPress { Released, Normal, Resume };
+                static std::map<IDirectInputDevice8A*, StartPress> startPress;
+                auto& start = startPress[device];
+                if (!(state->rgbButtons[PadStart] & 0x80))
+                    start = StartPress::Released;
+                else
+                {
+                    bool pauseMenu = GameFlowManager::IsPaused() && MenuCamera::AtPauseMenu();
+                    if (start == StartPress::Released)
+                        start = pauseMenu ? StartPress::Resume : StartPress::Normal;
+                    if (start == StartPress::Resume)
+                    {
+                        state->rgbButtons[PadStart] = 0;
+                        if (pauseMenu)
+                            state->rgbButtons[PadB] = 0x80;
+                    }
                 }
 
                 static std::map<IDirectInputDevice8A*, bool> quitHeld;

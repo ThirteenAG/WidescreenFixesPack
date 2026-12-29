@@ -177,6 +177,36 @@ namespace
 
 export namespace MenuCamera
 {
+    bool RaceMenuHasControl()
+    {
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        if (!package || !package->name)
+            return false;
+        auto name = package->name;
+        if (!_strnicmp(name, "WS_", 3))
+            name += 3;
+        return _strnicmp(name, "HUD_", 4) && _strnicmp(name, "FadeScreen", 10) && _strnicmp(name, "Loading", 7);
+    }
+
+    bool AtPauseMenu()
+    {
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        return package && package->name && !_stricmp(package->name, "Pause_Main.fng");
+    }
+
+    // The movie screen can stay up between two movie player instances.
+    bool MovieScreen()
+    {
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        if (!package || !package->name)
+            return false;
+        auto name = package->name;
+        if (!_strnicmp(name, "WS_", 3))
+            name += 3;
+        return !_stricmp(name, "FEAnyMovie.fng") || !_stricmp(name, "InGameAnyMovie.fng") ||
+            !_stricmp(name, "MW_LS_AttractFMV.fng") || !_stricmp(name, "MW_LS_IntroFMV.fng") || !_stricmp(name, "LS_IntroFMV.fng");
+    }
+
     void ReadKeys(const uint8_t* keys)
     {
         keyOut = keys[DIK_9] != 0;

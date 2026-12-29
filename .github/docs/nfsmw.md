@@ -54,7 +54,9 @@
 - **Surround Sound** - the **Audio Mode** option of the main menu (Options, Audio) offers Surround next to Mono and Stereo, as on the Xbox 360, when the default sound device in Windows has surround speakers: 5.1 sound for 5.1 and 7.1 speakers, four channels for quadraphonic ones. It applies when the next race or free roam loads. New profiles start with Surround on such a device; on a stereo device the sound stays stereo
 - **Display Mode** - borderless, bordered, resizable, or borderless fullscreen; in every mode the game gets the full resolution on scaled desktops
 - **FPS Limit** - synced to the monitor refresh rate, twice the refresh rate, or a fixed value (restart needed)
+- **Pause Menu** - press Start again or press B to resume the race.
 - **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with independent analog triggers, controller button names in the controls menu, console button icons in the front end, and gamepad buttons for all front end actions (Xbox or PlayStation icons, Xbox in Auto, PlayStation when chosen in the menu); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out)
+- **Controller Buttons** - The icons keep their own colours and the menu no longer shows through them
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
 - **Vibration** - the controller vibrates as in the console versions: collisions, nitrous, sliding and spinning tires, rough ground and engine damage. The game's own Rumble option in the Controls menu turns it on or off. Force feedback wheels keep their own effects.
 - **Field of View** - multiplies the driving camera field of view from 0.5 to 2.0 (default 1.0) and applies while the game runs; native angle limits still apply
@@ -106,6 +108,7 @@
 ## Window and focus
 
 - **Pause When Unfocused** - on by default: the game pauses and mutes while another window is active, like the original. Turn it off to keep the game running in the background.
+- **Mouse Pointer** - the pointer stays hidden during movies, loading screens, race cutscenes and driving. It returns when you use the mouse in menus.
 - **Confine Cursor** (on fusionfix.io and in FusionFixHub, on by default) keeps the pointer inside the game window while you play. Switching to another window, dragging the window, system menus and turning the setting off release it.
 - **Raw Mouse Input** - free look reads the mouse without Windows pointer acceleration and without losing movement at high polling rates.
 - **Check for Updates** - off by default; when on, the game asks fusionfix.io once per start whether a newer version of the fix is out and tells you in the main menu.

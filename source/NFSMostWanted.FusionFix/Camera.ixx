@@ -8,6 +8,7 @@ export module Camera;
 
 import ComVars;
 import Input;
+import MenuCamera;
 #ifdef ASI_OVERLAY
 import PostFX;
 #endif
@@ -199,25 +200,14 @@ namespace
 
 }
 
-// Mouse cursor. The game shows it whenever the mouse moves, also while driving, where the mouse turns
-// the camera. It's hidden while the race HUD is up and the game isn't paused, so the pause menu, the
-// result screens and the front end still have it. It's also hidden while a pad is used.
+// The front end also plays movies. Suppress only the cursor draw so clicks still skip them.
 namespace
 {
-    SteadyClock::time_point LastHudUpdate = {};
-
-    SafetyHookInline shHudUpdate = {};
-    void __fastcall HudUpdate(void* hud, void* edx, uint32_t arg1, uint32_t arg2)
-    {
-        LastHudUpdate = SteadyClock::now();
-        shHudUpdate.unsafe_thiscall(hud, arg1, arg2);
-    }
-
     SafetyHookInline shDrawCursor = {};
     void __cdecl DrawCursor(int x, int y)
     {
-        bool driving = !GameFlowManager::IsPaused() && SteadyClock::now() - LastHudUpdate < std::chrono::milliseconds(200);
-        if (!driving && !Input::UsingGamepad())
+        bool menu = IsFrontEnd() || (nGameState == GameStateRacing && (GameFlowManager::IsPaused() || MenuCamera::RaceMenuHasControl()));
+        if (menu && !MoviePlayerInstance.get() && !Input::UsingGamepad() && !MenuCamera::MovieScreen())
             shDrawCursor.unsafe_ccall(x, y);
     }
 }
@@ -229,11 +219,7 @@ public:
     {
         WFP::onInitEvent() += []()
         {
-            // FEngHud::Update
-            auto pattern = hook::pattern("64 A1 00 00 00 00 6A FF 68 ? ? ? ? 50 64 89 25 00 00 00 00 53 55 8B 6C 24 18 56 57 55 8B F1 E8");
-            shHudUpdate = safetyhook::create_inline(pattern.get_first(), HudUpdate);
-
-            pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? A0 ? ? ? ? 84 C0 53 56 57");
+            auto pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? A0 ? ? ? ? 84 C0 53 56 57");
             shDrawCursor = safetyhook::create_inline(pattern.get_first(), DrawCursor);
         };
 
