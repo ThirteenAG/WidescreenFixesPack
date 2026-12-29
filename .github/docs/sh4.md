@@ -12,7 +12,7 @@
 
 ## Fixes
 
-- **Widescreen** - The view shows more at the sides. The interface, text, menus and pictures stay in a centred 4:3 area; blur, depth of field, glow, full-screen fades and effects placed in the 3D world cover the whole screen, and the peepholes and the door scope get black sides. Movies are fitted whole into the screen.
+- **Widescreen** - The view shows more at the sides. The interface, text, menus and pictures stay in a centred 4:3 area; blur, depth of field, glow, full-screen fades and effects placed in the 3D world cover the whole screen, and the peepholes and the door scope get black sides. Movies fill the screen with their whole picture, without the black bars that are part of the movie files; the credits stay 4:3.
 - **Cutscenes** - Play at 30 FPS instead of 15 (the GOG release already does).
 - **Sound and shadows** - The game's hardware check no longer fails on current PCs, so sound effects and real-time shadows stay on and the resolution list isn't limited.
 - **Stereo** - The Stereo sound setting works; before, sounds played in mono.

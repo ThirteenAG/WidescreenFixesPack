@@ -23,7 +23,7 @@ import Camera;
 // sides, so the world doesn't show beside them (#556). The mouse hit areas follow the 4:3 menus (#554).
 //
 // The 3D view widens (Hor+). Cutscene borders preserve the original shot; turning them off fills the screen Hor+.
-// Movies (all 4:3) keep their shape and are fitted whole into the screen.
+// Movies keep their shape. The files are 4:3 with a widescreen picture between black bars: the picture fills the screen.
 
 namespace
 {
@@ -339,7 +339,21 @@ namespace
         return ProjectionHook.ccall<int>();
     }
 
-    // Movies at their own aspect, fitted whole into the screen
+    // Movies: the picture between the black bars of the 4:3 file, fitted whole into the screen. The credits use the
+    // full height of their file, so they stay 4:3.
+    struct MovieRows
+    {
+        float Top, Bottom;
+    };
+
+    constexpr std::array<MovieRows, 14> MoviePictures
+    {{
+        { 64.0f, 402.0f }, { 66.0f, 416.0f }, { 53.0f, 405.0f }, { 53.0f, 405.0f }, { 53.0f, 405.0f }, { 53.0f, 405.0f },
+        { 0.0f, 480.0f }, { 64.0f, 417.0f }, { 64.0f, 417.0f }, { 64.0f, 417.0f }, { 64.0f, 417.0f }, { 64.0f, 417.0f },
+        { 64.0f, 417.0f }, { 64.0f, 417.0f },
+    }};
+
+    GameRef<uint32_t> nMovie;
     void(__cdecl* Quad2D)(float, float, float, float, float, float, float, float, int, int) = nullptr;
     void __cdecl MovieQuad(float x0, float y0, float x1, float y1, float u0, float v0, float u1, float v1, int top, int bottom)
     {
@@ -347,12 +361,18 @@ namespace
         const float height = (y1 - y0) * float(Screen.Height) / 480.0f * InterfaceY();
         if (width > 0.0f && height > 0.0f && std::isfinite(width) && std::isfinite(height))
         {
-            const float scale = std::min(float(Screen.Width) / width, float(Screen.Height) / height);
+            MovieRows picture{ 0.0f, 480.0f };
+            // On a 4:3 or narrower screen the file fits as it is, with room for the subtitles below the picture
+            if (Screen.Scale > 1.0f && nMovie < MoviePictures.size())
+                picture = MoviePictures[nMovie];
+            const float pictureHeight = height * (picture.Bottom - picture.Top) / 480.0f;
+            const float scale = std::min(float(Screen.Width) / width, float(Screen.Height) / pictureHeight);
             const float halfX = (x1 - x0) * scale * 0.5f, halfY = (y1 - y0) * scale * 0.5f;
+            const float centreY = 240.0f + (240.0f - (picture.Top + picture.Bottom) * 0.5f) * scale;
             x0 = 320.0f - halfX; x1 = 320.0f + halfX;
-            y0 = 240.0f - halfY; y1 = 240.0f + halfY;
-            ClearOutside((float(Screen.Width) - width * scale) * 0.5f, (float(Screen.Height) - height * scale) * 0.5f,
-                (float(Screen.Width) + width * scale) * 0.5f, (float(Screen.Height) + height * scale) * 0.5f);
+            y0 = centreY - halfY; y1 = centreY + halfY;
+            ClearOutside((float(Screen.Width) - width * scale) * 0.5f, (float(Screen.Height) - pictureHeight * scale) * 0.5f,
+                (float(Screen.Width) + width * scale) * 0.5f, (float(Screen.Height) + pictureHeight * scale) * 0.5f);
         }
         Quad2D(x0, y0, x1, y1, u0, v0, u1, v1, top, bottom);
     }
@@ -871,6 +891,8 @@ public:
             auto movie = hook::pattern("E8 ? ? ? ? 8B 14 B5 ? ? ? ? A1");
             Quad2D = reinterpret_cast<decltype(Quad2D)>(injector::GetBranchDestination(movie.get_first()).as_int());
             injector::MakeCALL(movie.get_first(), &MovieQuad, true);
+            auto movieIndex = hook::pattern("8B 15 ? ? ? ? 69 D2 04 01 00 00 D9 82");
+            nMovie.SetAddress(*movieIndex.get_first<uint32_t*>(2));
 
             // Mouse
             auto cursor = hook::pattern("83 EC 18 DB 05 ? ? ? ? 8B 0D ? ? ? ? 8D 44 24 08 50 D9 5C 24 04");
