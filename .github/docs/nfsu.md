@@ -49,7 +49,9 @@ Menu Text Language (the language of the Plugins menu) is on fusionfix.io and in 
 - **Language** - the game's language, chosen from the languages whose text and speech files are installed; applies after a restart
 - **Display Mode** - borderless, bordered, resizable, or borderless fullscreen; in every mode the picture is neither cropped nor blurred on scaled desktops
 - **Frame Rate** - uncapped, a fixed limit, or the monitor's refresh rate (or twice it); applies at once; Vanilla keeps the original 60 FPS
+- **Pause Menu** - press Start again or press B to resume the race.
 - **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with analog triggers, controller button names in the controls menu, gamepad buttons for all front end actions, and button icons that follow the last device used (Xbox style in Auto, or PlayStation style chosen in the menu); the PC menu bar's quit, delete, default/stock, tutorial, performance and customize actions are on pad buttons (see the table below); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out); in the joypad controls menu every action can also be bound to a stick pushed up or down or to a trigger, for example shifting with the right stick
+- **Controller Buttons** - The icons keep their own colours and the menu no longer shows through them
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
 - **Vibration** - the controller vibrates as in the console versions: collisions, nitrous, drifting, wheel spin, rough ground, revving at the start and engine heat. The game's own Vibration option turns it on or off
 - **Field of View** - multiplies the driving camera field of view from 0.5 to 2.0 (default 1.0) and applies while the game runs; native angle limits still apply
@@ -92,6 +94,7 @@ Menu Text Language (the language of the Plugins menu) is on fusionfix.io and in 
 ## Window and focus
 
 - **Pause When Unfocused** - on by default: the game pauses and mutes while another window is active, like the original. Turn it off to keep the game running in the background.
+- **Mouse Pointer** - the pointer stays hidden during movies, loading screens, race cutscenes and driving. It returns when you use the mouse in menus.
 - **Confine Cursor** (on fusionfix.io and in FusionFixHub, on by default) keeps the pointer inside the game window while you play. Switching to another window, dragging the window, system menus and turning the setting off release it.
 - **Raw Mouse Input** - free look reads the mouse without Windows pointer acceleration and without losing movement at high polling rates.
 - **Check for Updates** - off by default; when on, the game asks fusionfix.io once per start whether a newer version of the fix is out and tells you in the main menu.

@@ -426,6 +426,7 @@ namespace
 // and handed to the game's chunk loader, the same way it loads a TPK file.
 namespace ButtonTextures
 {
+    std::vector<uint32_t> Hashes;
     char* (__cdecl* bMalloc)(int size, int debugName, int debugLine, int flags) = nullptr;
     bool (__cdecl* LoadChunksFromMemory)(char** buffer, int* size, int allocFlags, const char* debugName) = nullptr;
 
@@ -443,6 +444,8 @@ namespace ButtonTextures
 
         // The loader takes ownership of the buffer and frees it
         memcpy(buffer, pack.data(), pack.size());
+        for (const auto& texture : textures)
+            Hashes.push_back(texture.hash);
         LoadChunksFromMemory(&buffer, &size, 0, "WFP_NFSU_BUTTONS");
     }
 }
@@ -970,6 +973,8 @@ namespace
         }
     }
 
+    bool ResumeRequested = false;
+
     void ProcessJoystickChannel(uintptr_t channel)
     {
         if (Channel::At<int32_t>(channel, Channel::DeviceType) == Channel::KeyboardType)
@@ -1016,6 +1021,26 @@ namespace
 
         if (DeveloperOverlay::BlocksInput())
             return;
+
+        // A press that opened the pause screen must be released before Start can resume.
+        static bool held[MaxJoysticks] = {};
+        static bool resume[MaxJoysticks] = {};
+        bool pressed = (state->rgbButtons[PadStart] | state->rgbButtons[PadB]) & 0x80;
+        if (pressed && !held[index] && GameFlowManager::IsPaused())
+        {
+            auto package = CallAndRet<uintptr_t, reg::eax>(FEPkgMgr_FindPackage, "MU_Pause_PC.fng");
+            if (package && *reinterpret_cast<int*>(package + 0x1C))
+                ResumeRequested = resume[index] = true;
+        }
+        held[index] = pressed;
+        if (!pressed)
+            resume[index] = false;
+        if (resume[index])
+        {
+            SetActionPressed(channel, ActionPause, false);
+            SetActionPressed(channel, ActionMenuSelectAlt, false);
+            SetActionPressed(channel, ActionMenuBack, false);
+        }
 
         if (IsFrontEnd())
         {
@@ -1085,6 +1110,8 @@ public:
             });
             WFP::onGameProcessEvent() += []()
             {
+                if (!GameFlowManager::IsPaused())
+                    ResumeRequested = false;
                 RawMouse::Update(hWnd.get());
                 UpdatePad();
             };
@@ -1264,6 +1291,17 @@ public:
             pattern = hook::pattern("57 E8 ? ? ? ? 8A 46 0C 83 C4 10 A8 04");
             ButtonTextures::LoadChunksFromMemory = reinterpret_cast<decltype(ButtonTextures::LoadChunksFromMemory)>(injector::GetBranchDestination(pattern.get_first(1)).as_int());
 
+            // RenderImage has already applied the menu tint. Keep its alpha and change only
+            // the temporary RGB values for the button, leaving the keyboard prompt untouched.
+            pattern = hook::pattern("89 44 24 38 8D 44 24 40 50 8D 8C 24 84 00 00 00 51 8D 94 24 88 00 00 00");
+            static auto ButtonColorHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                auto image = *reinterpret_cast<FEObject**>(regs.ebp + 0xC);
+                const auto& hashes = ButtonTextures::Hashes;
+                if (std::find(hashes.begin(), hashes.end(), image->Handle) != hashes.end())
+                    std::fill_n(reinterpret_cast<int*>(regs.esp + 0x20), 3, 255);
+            });
+
             onMenuScreenBaseNotify() += [](MenuScreen* menu)
             {
                 static bool bTexturesLoaded = false;
@@ -1277,6 +1315,12 @@ public:
                     CurrentIconStyle = DetectIconStyle();
 
                 UpdateHotkeyIcons(menu->PackageFilename);
+                if (ResumeRequested && !_stricmp(menu->PackageFilename, "MU_Pause_PC.fng"))
+                {
+                    // The pause screen fades out and sends the resume event to the race coordinator.
+                    reinterpret_cast<uint8_t*>(menu)[0x6C] = 1;
+                    ResumeRequested = false;
+                }
             };
         };
     }
