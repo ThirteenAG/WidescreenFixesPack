@@ -3,6 +3,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include "Shared/SilentHill/Display.hpp"
+#include "Shared/ButtonArtwork.hpp"
 
 export module ButtonIcons;
 
@@ -25,9 +26,7 @@ export namespace SH4Icons
     void Load(IDirect3DDevice8* device)
     {
         Release();
-        auto path = GetThisModulePath<std::filesystem::path>() / L"SilentHill4.FusionFix" / L"buttons.dds";
-        std::ifstream file(path, std::ios::binary);
-        std::vector<uint8_t> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        const auto data = ButtonArtwork();
         constexpr UINT width = 512, height = 1024;
         if (data.size() != 128 + width * height || memcmp(data.data(), "DDS ", 4) ||
             *reinterpret_cast<const uint32_t*>(data.data() + 12) != height ||

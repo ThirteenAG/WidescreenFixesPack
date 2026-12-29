@@ -4,7 +4,7 @@ module;
 #include <d3d9.h>
 #include "FixSettings.hpp"
 #include <atomic>
-#include <fstream>
+#include "Shared/ButtonArtwork.hpp"
 
 export module ButtonIcons;
 
@@ -12,7 +12,7 @@ import ComVars;
 import Controller;
 import PostFX;
 
-// Pad button icons in the controls menu, drawn from Mafia.FusionFix/buttons.dds
+// Pad button icons in the controls menu, drawn from the picture inside the plugin
 export namespace MafiaIcons
 {
     std::atomic<bool> iconFamilyChanged{ true };
@@ -46,9 +46,7 @@ export namespace MafiaIcons
         const auto now = GetTickCount();
         if (lastAttempt && now - lastAttempt < 1000) return;
         lastAttempt = now;
-        auto path = GetThisModulePath() / L"Mafia.FusionFix" / L"buttons.dds";
-        std::ifstream file(path, std::ios::binary);
-        std::vector<uint8_t> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        const auto data = ButtonArtwork();
         constexpr uint32_t width = 512, height = 1024;
         if (data.size() != 128 + width * height || std::memcmp(data.data(), "DDS ", 4) ||
             *reinterpret_cast<const uint32_t*>(data.data() + 12) != height ||

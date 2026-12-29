@@ -56,7 +56,7 @@ export namespace RERuntime
         REWord::Install();
         REMenu::Install(REOverlay::ThisModule());
         REUpdates::Install();
-        REIcons::Install(REOverlay::ThisModule());
+        REIcons::Install();
         REVideo::Install();
         auto current = hook::pattern("A1 ? ? ? ? 56 57 FF 71 04 66 0F 6E 88");
         auto original = hook::pattern("A1 ? ? ? ? 56 66 0F 6E 80");

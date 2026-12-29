@@ -165,11 +165,24 @@ function Get-PackageArchiver([string]$Root) {
 function Assert-Fields($Value, [string[]]$Allowed, [string]$Label) {
     foreach ($name in $Value.PSObject.Properties.Name) { if ($name -notin $Allowed) { throw "Unknown $Label field: $name" } }
 }
+function Get-TrackedFiles([string]$Root) {
+    # Every committed file of data/<package>/ goes into the ZIP at the same place, by package
+    $files = @{}
+    $list = @(& git -C $Root -c core.quotepath=off ls-files data)
+    if ($LASTEXITCODE) { throw 'git ls-files failed.' }
+    foreach ($source in $list) {
+        $parts = $source.Split([char[]]'/', 3)
+        if ($parts.Count -lt 3 -or $source -match '(?:^|/)\.gitkeep$') { continue }
+        if (-not $files.ContainsKey($parts[1])) { $files[$parts[1]] = @() }
+        $files[$parts[1]] += [pscustomobject]@{ source = $source; destination = $parts[2] }
+    }
+    return $files
+}
 function Read-PackageManifest([string]$Root = $script:RepositoryRoot) {
     $manifest = Get-Content -LiteralPath (Join-Path $Root 'tools/packaging/packages.json') -Raw | ConvertFrom-Json
     if ($manifest.schemaVersion -ne 1 -or $null -eq $manifest.packages -or $null -eq $manifest.solutions) { throw 'Invalid manifest version/structure.' }
     Assert-Fields $manifest @('$schema', 'schemaVersion', 'solutions', 'dependencies', 'packages') 'manifest'
-    $ids = @{}; $projects = @{}
+    $ids = @{}; $projects = @{}; $tracked = Get-TrackedFiles $Root
     foreach ($property in $manifest.dependencies.PSObject.Properties) {
         $dependency = $property.Value
         Assert-Fields $dependency @('archive', 'architecture', 'repository', 'tag', 'assetPattern', 'selection', 'nestedMember') 'dependency'
@@ -189,6 +202,9 @@ function Read-PackageManifest([string]$Root = $script:RepositoryRoot) {
             if ($null -ne $producer.sign -and $producer.sign -isnot [bool]) { throw 'sign must be a boolean.' }
         }
         foreach ($file in $package.files) { Assert-Fields $file @('source', 'destination') 'file' }
+        $listed = @(@($package.files) + @($package.producers) | Where-Object { $_ } | ForEach-Object { $_.destination })
+        $files = @(@($package.files) + @($tracked[$package.id] | Where-Object { $_.destination -notin $listed }) | Where-Object { $_ })
+        $package | Add-Member -NotePropertyName files -NotePropertyValue $files -Force
         foreach ($rule in $package.dependencies) {
             Assert-Fields $rule @('id', 'member', 'destination') 'extraction'
             if (-not $manifest.dependencies.($rule.id) -or -not $rule.member) { throw "Invalid dependency: $($rule.id)" }

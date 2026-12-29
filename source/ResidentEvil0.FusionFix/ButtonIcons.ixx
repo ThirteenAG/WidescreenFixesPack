@@ -4,8 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include <d3d9.h>
 #include <atomic>
-#include <fstream>
-#include <filesystem>
+#include "Shared/ButtonArtwork.hpp"
 #include <mutex>
 #include <unordered_set>
 #include <vector>
@@ -263,17 +262,13 @@ export namespace RE0Icons
         if (device == savedDevice) DropTexture(true);
     }
 
-    inline void Install(HMODULE module)
+    inline void Install()
     {
-        wchar_t path[MAX_PATH]{};
-        GetModuleFileNameW(module, path, DWORD(std::size(path)));
-        std::ifstream file(std::filesystem::path(path).parent_path() / L"ResidentEvil0.FusionFix" / L"buttons.dds", std::ios::binary | std::ios::ate);
-        if (file && file.tellg() == 131200)
+        const auto picture = ButtonArtwork();
+        if (picture.size() == 131200)
         {
-            artwork.resize(131200);
-            file.seekg(0);
-            file.read(reinterpret_cast<char*>(artwork.data()), artwork.size());
-            assetsReady = file && !std::memcmp(artwork.data(), "DDS ", 4) &&
+            artwork.assign(picture.begin(), picture.end());
+            assetsReady = !std::memcmp(artwork.data(), "DDS ", 4) &&
                 RE0Text::Read<uint32_t>(artwork.data(), 12) == 512 && RE0Text::Read<uint32_t>(artwork.data(), 16) == 256 &&
                 !std::memcmp(artwork.data() + 84, "DXT5", 4);
         }

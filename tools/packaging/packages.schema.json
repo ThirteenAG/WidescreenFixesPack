@@ -25,7 +25,7 @@
       "type": "array",
       "items": {
         "type": "object", "additionalProperties": false,
-        "required": ["id", "producers", "files", "dependencies"],
+        "required": ["id", "producers", "dependencies"],
         "properties": {
           "id": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+$"},
           "producers": {

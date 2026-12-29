@@ -8,7 +8,9 @@ members, incorrect architectures, mismatched symbols, and tool failures. ZIP inp
 also reject generated CFG files, legacy fix INIs, automation files, and bundled
 DXVK/DLSS/FSR/XeSS/VKD3D graphics DLLs. Dependency and native-game INIs remain valid.
 
-Each package lists build producers, asset files, and dependency extraction rules.
+Each package lists build producers and dependency extraction rules. Every file committed
+under `data/<package>/` is packed at the same place, without a list (`.gitkeep` excluded);
+`git add` a new file before packaging locally. `files` is only for a file from elsewhere.
 FarCry requires both architectures; MaxPayne also requires its MSVCP60 wrapper.
 Selected releases automatically build every producer their packages need. A new
 solution project without a manifest entry fails rather than being omitted.

@@ -3,7 +3,7 @@ module;
 #include "stdafx.h"
 #include <d3d9.h>
 #include "FixSettings.hpp"
-#include <fstream>
+#include "Shared/ButtonArtwork.hpp"
 #include <unordered_set>
 
 
@@ -311,8 +311,8 @@ export namespace DPLIcons
         auto manager = hook::pattern("F6 05 ? ? ? ? 01 75 1C 83 0D ? ? ? ? 01 B9 ? ? ? ? E8 ? ? ? ? 68 ? ? ? ? E8 ? ? ? ? 59 B8 ? ? ? ? C3 8B 44 24 04 8B 10 8B 4C 24 08 3B 11 75 0D");
         auto diffuse = hook::pattern("85 DB 75 11 8D 45 E0 50 68 ? ? ? ? 8B 4D FC E8 ? ? ? ? A0");
         auto glyph = hook::pattern("FF 83 C8 00 00 00 81 BB C8 00 00 00 80 00 00 00 75 0A FF 75 08 8B CB E8");
-        std::ifstream file(GetThisModulePath() / L"DriverParallelLines.FusionFix" / L"buttons.dds", std::ios::binary);
-        artwork.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        const auto picture = ButtonArtwork();
+        artwork.assign(picture.begin(), picture.end());
         const bool valid = artwork.size() == 131200 && !std::memcmp(artwork.data(), "DDS ", 4) &&
             !std::memcmp(artwork.data() + 84, "DXT3", 4) && *reinterpret_cast<const uint32_t*>(artwork.data() + 12) == 512 &&
             *reinterpret_cast<const uint32_t*>(artwork.data() + 16) == 256;

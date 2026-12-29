@@ -75,10 +75,6 @@ Without a controller chosen in the launcher, the first controller belongs to pla
 
 <div align="center">
 
-</div>
-
-<div align="center">
-
 | Gamepad icons: Xbox | Gamepad icons: PlayStation |
 |:---:|:---:|
 | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thps4/icons-xbox.webp" alt="Gamepad icons: Xbox"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/thps4/icons-playstation.webp" alt="Gamepad icons: PlayStation"> |

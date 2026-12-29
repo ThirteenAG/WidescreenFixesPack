@@ -7,8 +7,7 @@ module;
 #include <atomic>
 #include <cstdint>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
+#include "Shared/ButtonArtwork.hpp"
 #include <mutex>
 #include <unordered_set>
 #include <vector>
@@ -252,7 +251,7 @@ export namespace RE6Icons
         releaseHook.reset();
     }
 
-    inline void Install(HMODULE module)
+    inline void Install()
     {
         const auto update = []()
         {
@@ -261,15 +260,11 @@ export namespace RE6Icons
         };
         update();
         FixSettings().OnChange("MAIN.GamepadIcons", update);
-        wchar_t path[MAX_PATH]{};
-        GetModuleFileNameW(module, path, DWORD(std::size(path)));
-        std::ifstream file(std::filesystem::path(path).parent_path() / L"ResidentEvil6.FusionFix" / L"buttons.dds", std::ios::binary | std::ios::ate);
-        if (file && file.tellg() == 524416)
+        const auto picture = ButtonArtwork();
+        if (picture.size() == 524416)
         {
-            artwork.resize(524416);
-            file.seekg(0);
-            file.read(reinterpret_cast<char*>(artwork.data()), artwork.size());
-            assetsReady = file && !std::memcmp(artwork.data(), "DDS ", 4) &&
+            artwork.assign(picture.begin(), picture.end());
+            assetsReady = !std::memcmp(artwork.data(), "DDS ", 4) &&
                 Read<uint32_t>(artwork.data(), 12) == 2048 && Read<uint32_t>(artwork.data(), 16) == 256 &&
                 !std::memcmp(artwork.data() + 84, "DXT5", 4);
         }

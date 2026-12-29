@@ -60,12 +60,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/Bully.FusionFix/plugins/Bully.FusionFix/buttons.nft",
-          "destination": "plugins/Bully.FusionFix/buttons.nft"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -84,7 +78,6 @@
           "destination": "PLUGINS/Burnout3.PCSX2F.FusionFix.elf"
         }
       ],
-      "files": [],
       "dependencies": []
     },
     {
@@ -97,12 +90,6 @@
           "destination": "Engine/scripts/CallOfCthulhu.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/CallOfCthulhu.FusionFix/Engine/Xidi.ini",
-          "destination": "Engine/Xidi.ini"
         }
       ],
       "dependencies": [
@@ -130,12 +117,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/ColdFear.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -159,24 +140,6 @@
           "destination": "scripts/Condemned.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/Condemned.FusionFix/Game/CondemnedZ.Arch00",
-          "destination": "Game/CondemnedZ.Arch00"
-        },
-        {
-          "source": "data/Condemned.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/Condemned.FusionFix/default.archcfg",
-          "destination": "default.archcfg"
-        },
-        {
-          "source": "data/Condemned.FusionFix/scripts/Xbox360ControlScheme.png",
-          "destination": "scripts/Xbox360ControlScheme.png"
         }
       ],
       "dependencies": [
@@ -209,9 +172,6 @@
           "sign": true
         }
       ],
-      "files": [
-        { "source": "data/DeerAvenger4.FusionFix/Xidi.ini", "destination": "Xidi.ini" }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -242,16 +202,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/Driv3r.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/Driv3r.FusionFix/scripts/Driv3r.FusionFix/buttons.dds",
-          "destination": "scripts/Driv3r.FusionFix/buttons.dds"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -277,12 +227,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/DriverParallelLines.FusionFix/scripts/DriverParallelLines.FusionFix/buttons.dds",
-          "destination": "scripts/DriverParallelLines.FusionFix/buttons.dds"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -301,12 +245,6 @@
           "destination": "scripts/EnterTheMatrix.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/EnterTheMatrix.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -347,7 +285,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -373,7 +310,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -394,7 +330,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -415,12 +350,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/GTA3.FusionFix/scripts/global.ini",
-          "destination": "scripts/global.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -432,7 +361,6 @@
     {
       "id": "GTA3.WidescreenFrontend",
       "producers": [],
-      "files": [],
       "dependencies": [],
       "optionalTree": {
         "source": "textures/GTA3.WidescreenFrontend",
@@ -454,7 +382,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -475,7 +402,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -496,7 +422,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -515,40 +440,6 @@
           "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/GTACTW.PPSSPP.FusionFix.prx"
         }
       ],
-      "files": [
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/360.bin",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/360.bin"
-        },
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/XBO.bin",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/XBO.bin"
-        },
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/PS3.bin",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/PS3.bin"
-        },
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/PS4.bin",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/PS4.bin"
-        },
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/PS5.bin",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/PS5.bin"
-        },
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/SWI.bin",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/SWI.bin"
-        },
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/DEK.bin",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/icons/DEK.bin"
-        },
-        {
-          "source": "data/GTACTW.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/GTACTW.PPSSPP.FusionFix/plugin.ini"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -561,7 +452,6 @@
           "destination": "PLUGINS/GTALCS.PCSX2F.FusionFix.elf"
         }
       ],
-      "files": [],
       "dependencies": []
     },
     {
@@ -572,48 +462,6 @@
           "solution": "PPSSPP",
           "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/GTALCS.PPSSPP.FusionFix.prx",
           "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/GTALCS.PPSSPP.FusionFix.prx"
-        }
-      ],
-      "files": [
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/plugin.ini"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/360.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/360.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/XBO.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/XBO.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/PS3.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/PS3.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/PS4.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/PS4.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/PS5.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/PS5.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/SWI.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/SWI.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/DEK.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/icons/DEK.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/lights.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/lights.bin"
-        },
-        {
-          "source": "data/GTALCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/lights-hd.bin",
-          "destination": "memstick/PSP/PLUGINS/GTALCS.PPSSPP.FusionFix/lights-hd.bin"
         }
       ],
       "dependencies": []
@@ -630,7 +478,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -651,7 +498,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -672,12 +518,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/GTAVC.FusionFix/scripts/global.ini",
-          "destination": "scripts/global.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -689,7 +529,6 @@
     {
       "id": "GTAVC.WidescreenFrontend",
       "producers": [],
-      "files": [],
       "dependencies": [],
       "optionalTree": {
         "source": "textures/GTAVC.WidescreenFrontend",
@@ -711,7 +550,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -730,12 +568,6 @@
           "destination": "PLUGINS/GTAVCS.PCSX2F.FusionFix.elf"
         }
       ],
-      "files": [
-        {
-          "source": "data/GTAVCS.PCSX2F.FusionFix/PLUGINS/vcscheats.txt",
-          "destination": "PLUGINS/vcscheats.txt"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -746,52 +578,6 @@
           "solution": "PPSSPP",
           "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/GTAVCS.PPSSPP.FusionFix.prx",
           "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/GTAVCS.PPSSPP.FusionFix.prx"
-        }
-      ],
-      "files": [
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/plugin.ini"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/vcscheats.txt",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/vcscheats.txt"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/lights.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/lights.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/lights-hd.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/lights-hd.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/360.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/360.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/XBO.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/XBO.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/PS3.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/PS3.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/PS4.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/PS4.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/PS5.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/PS5.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/SWI.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/SWI.bin"
-        },
-        {
-          "source": "data/GTAVCS.PPSSPP.FusionFix/memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/DEK.bin",
-          "destination": "memstick/PSP/PLUGINS/GTAVCS.PPSSPP.FusionFix/icons/DEK.bin"
         }
       ],
       "dependencies": []
@@ -806,12 +592,6 @@
           "destination": "scripts/Gun.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/Gun.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -844,21 +624,6 @@
           "sign": true
         }
       ],
-      "files": [
-        { "source": "data/HiddenandDangerous2.FusionFix/Xidi.ini", "destination": "Xidi.ini" },
-        {
-          "source": "data/HiddenandDangerous2.FusionFix/Maps/2e_camra.tga",
-          "destination": "Maps/2e_camra.tga"
-        },
-        {
-          "source": "data/HiddenandDangerous2.FusionFix/Maps/2e_scope.tga",
-          "destination": "Maps/2e_scope.tga"
-        },
-        {
-          "source": "data/HiddenandDangerous2.FusionFix/Maps/e_zamer.tga",
-          "destination": "Maps/e_zamer.tga"
-        }
-      ],
       "dependencies": [
         { "id": "xidi", "member": "Xidi-*/Win32/dinput.dll", "destination": "dinput.dll" },
         { "id": "xidi", "member": "Xidi-*/Win32/Xidi.32.dll", "destination": "Xidi.32.dll" },
@@ -879,12 +644,6 @@
           "destination": "scripts/JustCause.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/JustCause.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -917,16 +676,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/KingKong.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/KingKong.FusionFix/scripts/Xbox360ControlScheme.png",
-          "destination": "scripts/Xbox360ControlScheme.png"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -950,7 +699,6 @@
           "destination": "PLUGINS/KnightRider.PCSX2F.FusionFix.elf"
         }
       ],
-      "files": [],
       "dependencies": []
     },
     {
@@ -965,7 +713,6 @@
           "sign": true
         }
       ],
-      "files": [{ "source": "data/KnightRider.FusionFix/Xidi.ini", "destination": "Xidi.ini" }],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -986,12 +733,6 @@
           "destination": "scripts/KnightRider2.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/KnightRider2.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -1024,7 +765,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1043,12 +783,6 @@
           "destination": "plugins/LARush.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/LARush.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -1081,32 +815,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/Mafia.FusionFix/d3d8.ini",
-          "destination": "d3d8.ini"
-        },
-        {
-          "source": "data/Mafia.FusionFix/models/Box-cerny.4ds",
-          "destination": "models/Box-cerny.4ds"
-        },
-        {
-          "source": "data/Mafia.FusionFix/rw_data.bak",
-          "destination": "rw_data.bak"
-        },
-        {
-          "source": "data/Mafia.FusionFix/rw_data.dll",
-          "destination": "rw_data.dll"
-        },
-        {
-          "source": "data/Mafia.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/Mafia.FusionFix/scripts/Mafia.FusionFix/buttons.dds",
-          "destination": "scripts/Mafia.FusionFix/buttons.dds"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1137,7 +845,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1158,16 +865,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/Manhunt.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/Manhunt.FusionFix/scripts/Manhunt.FusionFix/buttons.txd",
-          "destination": "scripts/Manhunt.FusionFix/buttons.txd"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1184,7 +881,6 @@
     {
       "id": "Manhunt.WidescreenFrontend",
       "producers": [],
-      "files": [],
       "dependencies": [],
       "optionalTree": {
         "source": "textures/Manhunt.WidescreenFrontend",
@@ -1211,28 +907,6 @@
           "destination": "scripts/MaxPayne.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/MaxPayne.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/MaxPayne.FusionFix/alsoft.ini",
-          "destination": "alsoft.ini"
-        },
-        {
-          "source": "data/MaxPayne.FusionFix/scripts/ControlScheme.png",
-          "destination": "scripts/ControlScheme.png"
-        },
-        {
-          "source": "data/MaxPayne.FusionFix/d3d8.ini",
-          "destination": "d3d8.ini"
-        },
-        {
-          "source": "data/MaxPayne.FusionFix/dinput.ini",
-          "destination": "dinput.ini"
         }
       ],
       "dependencies": [
@@ -1276,24 +950,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/MaxPayne2.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/MaxPayne2.FusionFix/scripts/ControlScheme.png",
-          "destination": "scripts/ControlScheme.png"
-        },
-        {
-          "source": "data/MaxPayne2.FusionFix/d3d8.ini",
-          "destination": "d3d8.ini"
-        },
-        {
-          "source": "data/MaxPayne2.FusionFix/dinput.ini",
-          "destination": "dinput.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1333,12 +989,6 @@
           "destination": "memstick/PSP/PLUGINS/MidnightClubLARemix.PPSSPP.FusionFix/MidnightClubLARemix.PPSSPP.FusionFix.prx"
         }
       ],
-      "files": [
-        {
-          "source": "data/MidnightClubLARemix.PPSSPP.FusionFix/memstick/PSP/PLUGINS/MidnightClubLARemix.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/MidnightClubLARemix.PPSSPP.FusionFix/plugin.ini"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -1349,12 +999,6 @@
           "solution": "PPSSPP",
           "source": "data/MidnightClub3.PPSSPP.FusionFix/memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/MidnightClub3.PPSSPP.FusionFix.prx",
           "destination": "memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/MidnightClub3.PPSSPP.FusionFix.prx"
-        }
-      ],
-      "files": [
-        {
-          "source": "data/MidnightClub3.PPSSPP.FusionFix/memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/plugin.ini"
         }
       ],
       "dependencies": []
@@ -1369,12 +1013,6 @@
           "destination": "memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/SilentHillShatteredMemories.PPSSPP.FusionFix.prx"
         }
       ],
-      "files": [
-        {
-          "source": "data/SilentHillShatteredMemories.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/plugin.ini"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -1387,7 +1025,6 @@
           "destination": "PLUGINS/SilentHillShatteredMemories.PCSX2F.FusionFix.elf"
         }
       ],
-      "files": [],
       "dependencies": []
     },
     {
@@ -1400,12 +1037,6 @@
           "destination": "scripts/NFSCarbon.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/NFSCarbon.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -1433,12 +1064,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/NFSMostWanted.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1462,12 +1087,6 @@
           "destination": "scripts/NFSProStreet.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/NFSProStreet.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -1495,7 +1114,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1514,12 +1132,6 @@
           "destination": "scripts/NFSUndercover.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/NFSUndercover.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -1547,12 +1159,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/NFSUnderground.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1576,12 +1182,6 @@
           "destination": "scripts/NFSUnderground2.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/NFSUnderground2.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -1609,12 +1209,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/Onimusha3.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1640,7 +1234,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1659,12 +1252,6 @@
           "destination": "scripts/PsiOpsTheMindgateConspiracy.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/PsiOpsTheMindgateConspiracy.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -1692,7 +1279,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1713,7 +1299,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -1734,7 +1319,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -1755,7 +1339,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -1776,7 +1359,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -1795,12 +1377,6 @@
           "destination": "scripts/ResidentEvil.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/ResidentEvil.FusionFix/scripts/ResidentEvil.FusionFix/buttons.dds",
-          "destination": "scripts/ResidentEvil.FusionFix/buttons.dds"
         }
       ],
       "dependencies": [
@@ -1823,12 +1399,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/ResidentEvil0.FusionFix/scripts/ResidentEvil0.FusionFix/buttons.dds",
-          "destination": "scripts/ResidentEvil0.FusionFix/buttons.dds"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1849,7 +1419,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -1870,7 +1439,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -1891,7 +1459,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -1912,7 +1479,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1931,12 +1497,6 @@
           "destination": "scripts/ResidentEvil6.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/ResidentEvil6.FusionFix/scripts/ResidentEvil6.FusionFix/buttons.dds",
-          "destination": "scripts/ResidentEvil6.FusionFix/buttons.dds"
         }
       ],
       "dependencies": [
@@ -1959,7 +1519,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1980,7 +1539,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -1999,12 +1557,6 @@
           "destination": "scripts/Scarface.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/Scarface.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -2037,12 +1589,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/SecondSight.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -2073,16 +1619,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/SilentHill3.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/SilentHill3.FusionFix/scripts/SilentHill3.FusionFix/buttons.dds",
-          "destination": "scripts/SilentHill3.FusionFix/buttons.dds"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -2108,16 +1644,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/SilentHill4.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        },
-        {
-          "source": "data/SilentHill4.FusionFix/scripts/SilentHill4.FusionFix/buttons.dds",
-          "destination": "scripts/SilentHill4.FusionFix/buttons.dds"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -2141,16 +1667,6 @@
           "destination": "scripts/SniperElite.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/SniperElite.FusionFix/scripts/global.ini",
-          "destination": "scripts/global.ini"
-        },
-        {
-          "source": "data/SniperElite.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -2181,12 +1697,6 @@
           "destination": "memstick/PSP/PLUGINS/SOCOM.FireteamBravo.PPSSPP.FusionFix/SOCOM.FireteamBravo.PPSSPP.FusionFix.prx"
         }
       ],
-      "files": [
-        {
-          "source": "data/SOCOM.FireteamBravo.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SOCOM.FireteamBravo.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/SOCOM.FireteamBravo.PPSSPP.FusionFix/plugin.ini"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -2197,12 +1707,6 @@
           "solution": "PPSSPP",
           "source": "data/SOCOM.FireteamBravo2.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SOCOM.FireteamBravo2.PPSSPP.FusionFix/SOCOM.FireteamBravo2.PPSSPP.FusionFix.prx",
           "destination": "memstick/PSP/PLUGINS/SOCOM.FireteamBravo2.PPSSPP.FusionFix/SOCOM.FireteamBravo2.PPSSPP.FusionFix.prx"
-        }
-      ],
-      "files": [
-        {
-          "source": "data/SOCOM.FireteamBravo2.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SOCOM.FireteamBravo2.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/SOCOM.FireteamBravo2.PPSSPP.FusionFix/plugin.ini"
         }
       ],
       "dependencies": []
@@ -2217,12 +1721,6 @@
           "destination": "memstick/PSP/PLUGINS/SOCOM.FireteamBravo3.PPSSPP.FusionFix/SOCOM.FireteamBravo3.PPSSPP.FusionFix.prx"
         }
       ],
-      "files": [
-        {
-          "source": "data/SOCOM.FireteamBravo3.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SOCOM.FireteamBravo3.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/SOCOM.FireteamBravo3.PPSSPP.FusionFix/plugin.ini"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -2235,12 +1733,6 @@
           "destination": "scripts/SonicHeroes.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/SonicHeroes.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -2271,44 +1763,6 @@
           "destination": "system/scripts/SplinterCell.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/SplinterCell.FusionFix/system/Xidi.ini",
-          "destination": "system/Xidi.ini"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/alsoft.ini",
-          "destination": "system/alsoft.ini"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/update/Echelon.u",
-          "destination": "system/update/Echelon.u"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/update/EchelonHUD.u",
-          "destination": "system/update/EchelonHUD.u"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/update/EchelonIngredient.u",
-          "destination": "system/update/EchelonIngredient.u"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/update/UWindow.u",
-          "destination": "system/update/UWindow.u"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/update/Videos/gd_wallmine.bik",
-          "destination": "system/update/Videos/gd_wallmine.bik"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/update/textures/ETexRenderer.utx",
-          "destination": "system/update/textures/ETexRenderer.utx"
-        },
-        {
-          "source": "data/SplinterCell.FusionFix/system/update/textures/ETexSFX.utx",
-          "destination": "system/update/textures/ETexSFX.utx"
         }
       ],
       "dependencies": [
@@ -2351,180 +1805,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Amman.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Amman.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Bratislava.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Bratislava.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Kigali.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Kigali.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Sanaa.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/D_Sanaa.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/DefaultWaveConfig.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/DefaultWaveConfig.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Amman.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Amman.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Bratislava.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Bratislava.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Kigali.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Kigali.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Sanaa.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/D_Sanaa.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/DefaultWaveConfig.xml",
-          "destination": "src/SYSTEM/update/Data/ExtractionWaveConfigs/Random/DefaultWaveConfig.xml"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/update/difficultyconfiguration.ini",
-          "destination": "src/SYSTEM/update/difficultyconfiguration.ini"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY1.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY1.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY10.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY10.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY11.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY11.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY12.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY12.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY13.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY13.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY14.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY14.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY15.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY15.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY16.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY16.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY2.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY2.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY3.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY3.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY4.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY4.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY5.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY5.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY6.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY6.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY7.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY7.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY8.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY8.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY9.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/Nintendo/ICON_IK_JOY9.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY1.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY1.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY10.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY10.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY11.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY11.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY12.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY12.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY13.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY13.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY14.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY14.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY15.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY15.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY16.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY16.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY2.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY2.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY3.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY3.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY4.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY4.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY5.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY5.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY6.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY6.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY7.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY7.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY8.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY8.dds"
-        },
-        {
-          "source": "data/SplinterCellBlacklist.FusionFix/src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY9.dds",
-          "destination": "src/SYSTEM/scripts/SplinterCellBlacklist.FusionFix/Controller/PlayStation/ICON_IK_JOY9.dds"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -2543,16 +1823,6 @@
           "destination": "system/scripts/SplinterCellChaosTheory.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/SplinterCellChaosTheory.FusionFix/System/Xidi.ini",
-          "destination": "System/Xidi.ini"
-        },
-        {
-          "source": "data/SplinterCellChaosTheory.FusionFix/System/alsoft.ini",
-          "destination": "System/alsoft.ini"
         }
       ],
       "dependencies": [
@@ -2595,232 +1865,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/actionscheme.ini",
-          "destination": "src/system/update/actionscheme.ini"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/blacklist.ini",
-          "destination": "src/system/update/blacklist.ini"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/convictionsettings.ini",
-          "destination": "src/system/update/convictionsettings.ini"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.dan",
-          "destination": "src/system/update/data/Blacklist/Menus.dan"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.deu",
-          "destination": "src/system/update/data/Blacklist/Menus.deu"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.esp",
-          "destination": "src/system/update/data/Blacklist/Menus.esp"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.fra",
-          "destination": "src/system/update/data/Blacklist/Menus.fra"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.int",
-          "destination": "src/system/update/data/Blacklist/Menus.int"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.ita",
-          "destination": "src/system/update/data/Blacklist/Menus.ita"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.nl",
-          "destination": "src/system/update/data/Blacklist/Menus.nl"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.nor",
-          "destination": "src/system/update/data/Blacklist/Menus.nor"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Menus.swe",
-          "destination": "src/system/update/data/Blacklist/Menus.swe"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_bb00_shadowvictim.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_bb00_shadowvictim.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se125_inter_sergi.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se125_inter_sergi.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se125_inter_standards.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se125_inter_standards.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se190_inter_lesovsky.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se190_inter_lesovsky.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se192_spec_lesovsky.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c01_mafiaclub/seq_se192_spec_lesovsky.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c02_embassy/seq_se168_inter_standards.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c02_embassy/seq_se168_inter_standards.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c02_embassy/seq_se168_inter_waitforgrab.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c02_embassy/seq_se168_inter_waitforgrab.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c03_bunker/seq_interro_standards.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c03_bunker/seq_interro_standards.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_coop/c03_bunker/seq_se055_inter_majorrebko_new.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_coop/c03_bunker/seq_se055_inter_majorrebko_new.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_bb03_mae.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_bb03_mae.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se020_main.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se020_main.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se050_samlookuav.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se050_samlookuav.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se070_tuto_takecover.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se070_tuto_takecover.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se080_tuto_covertocover.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se080_tuto_covertocover.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se081_tuto_covertolastco.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se081_tuto_covertolastco.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se110_lightswitch.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se110_lightswitch.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se160_tuto_shootthug.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se160_tuto_shootthug.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se161_efex_transitiontoflash2.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se161_efex_transitiontoflash2.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se190_newflashback.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se190_newflashback.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se_masterscript_0.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/01_market/seq_se_masterscript_0.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/02_museum/seq_se021_narrativewalk.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/02_museum/seq_se021_narrativewalk.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/02_museum/seq_se210_inter_interkobin.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/02_museum/seq_se210_inter_interkobin.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/03_airfield/seq_se070_inter_griminterrogation.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/03_airfield/seq_se070_inter_griminterrogation.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/04_fb-coste/seq_se_130_narrativewalk_on.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/04_fb-coste/seq_se_130_narrativewalk_on.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/05_washingtonmonument/seq_01_map_start.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/05_washingtonmonument/seq_01_map_start.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/05_washingtonmonument/seq_radio_comm110.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/05_washingtonmonument/seq_radio_comm110.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/05_washingtonmonument/seq_se180_samcoste.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/05_washingtonmonument/seq_se180_samcoste.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/07_lincolnmemorial/seq_cp_get_checkpoint_0.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/07_lincolnmemorial/seq_cp_get_checkpoint_0.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/07_lincolnmemorial/seq_se025_grimwithprez.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/07_lincolnmemorial/seq_se025_grimwithprez.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/07_lincolnmemorial/seq_se110_inter_galliard.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/07_lincolnmemorial/seq_se110_inter_galliard.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_bb03_narrativewalk.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_bb03_narrativewalk.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_bb06_narrativewalk.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_bb06_narrativewalk.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_m08_thire_se351_proj_cs_capture.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_m08_thire_se351_proj_cs_capture.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_m08_thire_se351_projcs_capturesam.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/08_thirdechelon_b/seq_m08_thire_se351_projcs_capturesam.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/09_abandonedreservoir_b/seq_bb8_chopper_fly.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/09_abandonedreservoir_b/seq_bb8_chopper_fly.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/09_abandonedreservoir_b/seq_objective_manager.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/09_abandonedreservoir_b/seq_objective_manager.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/10_streetsandgarden_a/seq_skip.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/10_streetsandgarden_a/seq_skip.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/11_whitehouse_b/seq_se260_spec_grimwalkssamff2.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/11_whitehouse_b/seq_se260_spec_grimwalkssamff2.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Blacklist/Sequences/maps/_single/11_whitehouse_b/seq_se_masterscript_0.xml",
-          "destination": "src/system/update/data/Blacklist/Sequences/maps/_single/11_whitehouse_b/seq_se_masterscript_0.xml"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Flash/Ingame/3d_mainmenu_1024.gfx",
-          "destination": "src/system/update/data/Flash/Ingame/3d_mainmenu_1024.gfx"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Flash/Ingame/3d_sp_pause.gfx",
-          "destination": "src/system/update/data/Flash/Ingame/3d_sp_pause.gfx"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/weapontuning_limitedammo.ini",
-          "destination": "src/system/update/weapontuning_limitedammo.ini"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Flash/Ingame/buttons-playstation.gfx",
-          "destination": "src/system/update/data/Flash/Ingame/buttons-playstation.gfx"
-        },
-        {
-          "source": "data/SplinterCellConviction.FusionFix/src/system/update/data/Flash/Ingame/buttons-nintendo.gfx",
-          "destination": "src/system/update/data/Flash/Ingame/buttons-nintendo.gfx"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -2839,7 +1883,6 @@
           "destination": "PLUGINS/SplinterCellDoubleAgent.PCSX2F.FusionFix.elf"
         }
       ],
-      "files": [],
       "dependencies": []
     },
     {
@@ -2852,16 +1895,6 @@
           "destination": "SCDA-Offline/System/scripts/SplinterCellDoubleAgent.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/SplinterCellDoubleAgent.FusionFix/SCDA-Offline/System/Xidi.ini",
-          "destination": "SCDA-Offline/System/Xidi.ini"
-        },
-        {
-          "source": "data/SplinterCellDoubleAgent.FusionFix/SCDA-Offline/System/scripts/SplinterCellDoubleAgent.FusionFix.png",
-          "destination": "SCDA-Offline/System/scripts/SplinterCellDoubleAgent.FusionFix.png"
         }
       ],
       "dependencies": [
@@ -2907,12 +1940,6 @@
           "destination": "memstick/PSP/PLUGINS/SplinterCellEssentials.PPSSPP.FusionFix/SplinterCellEssentials.PPSSPP.FusionFix.prx"
         }
       ],
-      "files": [
-        {
-          "source": "data/SplinterCellEssentials.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SplinterCellEssentials.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/SplinterCellEssentials.PPSSPP.FusionFix/plugin.ini"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -2925,52 +1952,6 @@
           "destination": "system/scripts/SplinterCellPandoraTomorrow.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/Xidi.ini",
-          "destination": "system/Xidi.ini"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/alsoft.ini",
-          "destination": "system/alsoft.ini"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/GUI.u",
-          "destination": "system/update/GUI.u"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/English/HUD.int",
-          "destination": "system/update/Localization/English/HUD.int"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/English/P_0_0_1_Handcuff.int",
-          "destination": "system/update/Localization/English/P_0_0_1_Handcuff.int"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/English/P_1_1_1_EMBASSY.int",
-          "destination": "system/update/Localization/English/P_1_1_1_EMBASSY.int"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/English/P_3_1_1_MARKET.int",
-          "destination": "system/update/Localization/English/P_3_1_1_MARKET.int"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/French/HUD.fra",
-          "destination": "system/update/Localization/French/HUD.fra"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/German/HUD.deu",
-          "destination": "system/update/Localization/German/HUD.deu"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/Italian/HUD.ita",
-          "destination": "system/update/Localization/Italian/HUD.ita"
-        },
-        {
-          "source": "data/SplinterCellPandoraTomorrow.FusionFix/system/update/Localization/Spanish/HUD.esp",
-          "destination": "system/update/Localization/Spanish/HUD.esp"
         }
       ],
       "dependencies": [
@@ -3013,12 +1994,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/StreetRacingSyndicate.FusionFix/Bin/Xidi.ini",
-          "destination": "Bin/Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3047,12 +2022,6 @@
           "destination": "scripts/TheGodfather.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/TheGodfather.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -3085,12 +2054,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/TheMatrixPathOfNeo.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3121,16 +2084,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/ThePunisher.FusionFix/d3d8.ini",
-          "destination": "d3d8.ini"
-        },
-        {
-          "source": "data/ThePunisher.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3156,296 +2109,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_accept.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_accept.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_cancel.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_cancel.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_down.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_down.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_left.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_left.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_right.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_right.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_up.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_button_up.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_down.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_down.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_left.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_left.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_leftright.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_leftright.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_right.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_right.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_up.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_up.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_updown.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_dpad_updown.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_joystick_L.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_joystick_L.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_joystick_R.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_joystick_R.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_L3.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_L3.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_LB.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_LB.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_LT.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_LT.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_R3.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_R3.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_RB.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_RB.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_RT.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_RT.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_select_back.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_select_back.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_start.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/1/FF_Saboteur_1_icn_start.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_accept.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_accept.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_cancel.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_cancel.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_down.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_down.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_left.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_left.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_right.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_right.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_up.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_button_up.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_down.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_down.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_left.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_left.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_leftright.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_leftright.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_right.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_right.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_up.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_up.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_updown.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_dpad_updown.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_joystick_L.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_joystick_L.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_joystick_R.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_joystick_R.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_L3.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_L3.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_LB.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_LB.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_LT.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_LT.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_R3.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_R3.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_RB.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_RB.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_RT.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_RT.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_select_back.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_select_back.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_start.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/2/FF_Saboteur_2_icn_start.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_accept.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_accept.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_cancel.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_cancel.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_down.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_down.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_left.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_left.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_right.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_right.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_up.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_button_up.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_down.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_down.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_left.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_left.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_leftright.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_leftright.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_right.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_right.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_up.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_up.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_updown.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_dpad_updown.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_joystick_L.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_joystick_L.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_joystick_R.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_joystick_R.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_L3.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_L3.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_LB.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_LB.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_LT.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_LT.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_R3.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_R3.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_RB.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_RB.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_RT.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_RT.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_select_back.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_select_back.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_start.dds",
-          "destination": "scripts/TheSaboteur.FusionFix/buttons/3/FF_Saboteur_3_icn_start.dds"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/FusionFixInterface.gfx",
-          "destination": "scripts/TheSaboteur.FusionFix/FusionFixInterface.gfx"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/PauseMenu.gfx",
-          "destination": "scripts/TheSaboteur.FusionFix/PauseMenu.gfx"
-        },
-        {
-          "source": "data/TheSaboteur.FusionFix/scripts/TheSaboteur.FusionFix/StartScreen.gfx",
-          "destination": "scripts/TheSaboteur.FusionFix/StartScreen.gfx"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3464,12 +2127,6 @@
           "destination": "scripts/TheSuffering.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/TheSuffering.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -3500,12 +2157,6 @@
           "destination": "memstick/PSP/PLUGINS/TheWarriors.PPSSPP.FusionFix/TheWarriors.PPSSPP.FusionFix.prx"
         }
       ],
-      "files": [
-        {
-          "source": "data/TheWarriors.PPSSPP.FusionFix/memstick/PSP/PLUGINS/TheWarriors.PPSSPP.FusionFix/plugin.ini",
-          "destination": "memstick/PSP/PLUGINS/TheWarriors.PPSSPP.FusionFix/plugin.ini"
-        }
-      ],
       "dependencies": []
     },
     {
@@ -3518,12 +2169,6 @@
           "destination": "Game/scripts/TonyHawksAmericanWasteland.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/TonyHawksAmericanWasteland.FusionFix/Game/Xidi.ini",
-          "destination": "Game/Xidi.ini"
         }
       ],
       "dependencies": [
@@ -3556,12 +2201,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/TonyHawksProSkater2.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3590,12 +2229,6 @@
           "destination": "scripts/TonyHawksProSkater3.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/TonyHawksProSkater3.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -3628,16 +2261,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/TonyHawksProSkater4.FusionFix/Game/d3d8.ini",
-          "destination": "Game/d3d8.ini"
-        },
-        {
-          "source": "data/TonyHawksProSkater4.FusionFix/Game/Xidi.ini",
-          "destination": "Game/Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3666,16 +2289,6 @@
           "destination": "Game/scripts/TonyHawksUnderground.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/TonyHawksUnderground.FusionFix/Game/scripts/TonyHawksUnderground.SafeDiscCheck.dll",
-          "destination": "Game/scripts/TonyHawksUnderground.SafeDiscCheck.dll"
-        },
-        {
-          "source": "data/TonyHawksUnderground.FusionFix/Game/Xidi.ini",
-          "destination": "Game/Xidi.ini"
         }
       ],
       "dependencies": [
@@ -3708,12 +2321,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/TonyHawksUnderground2.FusionFix/Game/Xidi.ini",
-          "destination": "Game/Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3744,12 +2351,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/TotalOverdose.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3778,7 +2379,6 @@
           "destination": "PLUGINS/TrueCrimeNewYorkCity.PCSX2F.FusionFix.elf"
         }
       ],
-      "files": [],
       "dependencies": []
     },
     {
@@ -3791,24 +2391,6 @@
           "destination": "scripts/TrueCrimeNewYorkCity.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/TrueCrimeNewYorkCity.FusionFix/diactfrm.dll",
-          "destination": "diactfrm.dll"
-        },
-        {
-          "source": "data/TrueCrimeNewYorkCity.FusionFix/dimap.dll",
-          "destination": "dimap.dll"
-        },
-        {
-          "source": "data/TrueCrimeNewYorkCity.FusionFix/d3d8.ini",
-          "destination": "d3d8.ini"
-        },
-        {
-          "source": "data/TrueCrimeNewYorkCity.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -3841,12 +2423,6 @@
           "sign": true
         }
       ],
-      "files": [
-        {
-          "source": "data/TrueCrimeStreetsofLA.FusionFix/d3d8.ini",
-          "destination": "d3d8.ini"
-        }
-      ],
       "dependencies": [
         {
           "id": "loader-x86",
@@ -3865,12 +2441,6 @@
           "destination": "scripts/UltimateSpiderMan.FusionFix.asi",
           "embedPdb": "if-present",
           "sign": true
-        }
-      ],
-      "files": [
-        {
-          "source": "data/UltimateSpiderMan.FusionFix/Xidi.ini",
-          "destination": "Xidi.ini"
         }
       ],
       "dependencies": [
@@ -3903,7 +2473,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -3924,7 +2493,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -3945,7 +2513,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",
@@ -3966,7 +2533,6 @@
           "sign": true
         }
       ],
-      "files": [],
       "dependencies": [
         {
           "id": "loader-x64",

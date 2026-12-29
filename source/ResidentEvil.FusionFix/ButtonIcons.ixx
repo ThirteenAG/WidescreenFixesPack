@@ -3,8 +3,7 @@ module;
 #include <stdafx.h>
 #include "FixSettings.hpp"
 #include <d3d9.h>
-#include <fstream>
-#include <filesystem>
+#include "Shared/ButtonArtwork.hpp"
 #include <mutex>
 #include <atomic>
 #include <unordered_set>
@@ -212,21 +211,17 @@ export namespace REIcons
         if (device == savedDevice) DropTexture(true);
     }
 
-    inline void Install(HMODULE module)
+    inline void Install()
     {
         BindLiveInt("MAIN.GamepadIcons", [](int value)
         {
             family.store(value == 2 ? 1 : value == 3 ? 2 : 0);
         });
-        wchar_t path[MAX_PATH]{};
-        GetModuleFileNameW(module, path, DWORD(std::size(path)));
-        std::ifstream file(std::filesystem::path(path).parent_path() / L"ResidentEvil.FusionFix" / L"buttons.dds", std::ios::binary | std::ios::ate);
-        if (file && file.tellg() == 262272)
+        const auto picture = ButtonArtwork();
+        if (picture.size() == 262272)
         {
-            artwork.resize(262272);
-            file.seekg(0);
-            file.read(reinterpret_cast<char*>(artwork.data()), artwork.size());
-            assetsReady = file && !std::memcmp(artwork.data(), "DDS ", 4) &&
+            artwork.assign(picture.begin(), picture.end());
+            assetsReady = !std::memcmp(artwork.data(), "DDS ", 4) &&
                 REText::Read<uint32_t>(artwork.data(), 12) == 1024 && REText::Read<uint32_t>(artwork.data(), 16) == 256 &&
                 !std::memcmp(artwork.data() + 84, "DXT5", 4);
         }

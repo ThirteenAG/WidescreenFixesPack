@@ -3,7 +3,7 @@ module;
 #include "stdafx.h"
 #include <d3d9.h>
 #include "FixSettings.hpp"
-#include <fstream>
+#include "Shared/ButtonArtwork.hpp"
 
 
 export module ButtonIcons;
@@ -255,8 +255,8 @@ export namespace Driv3rIcons
         auto release = hook::pattern("33 C0 88 41 08 89 41 14 89 41 18 C3 CC CC CC CC 8B C1 C7 40 04");
         auto manager = hook::pattern("6A 01 53 BA ? ? ? ? E8 ? ? ? ? 85 C0 74 36 83 78 04 00");
         auto glyph = hook::pattern("D9 5A 2C 83 45 00 01 81 7D 00 80 00 00 00 75");
-        std::ifstream file(GetThisModulePath() / L"Driv3r.FusionFix" / L"buttons.dds", std::ios::binary);
-        artwork.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+        const auto picture = ButtonArtwork();
+        artwork.assign(picture.begin(), picture.end());
         const bool valid = artwork.size() == 131200 && !std::memcmp(artwork.data(), "DDS ", 4) &&
             !std::memcmp(artwork.data() + 84, "DXT3", 4) && *reinterpret_cast<const uint32_t*>(artwork.data() + 12) == 512 &&
             *reinterpret_cast<const uint32_t*>(artwork.data() + 16) == 256;

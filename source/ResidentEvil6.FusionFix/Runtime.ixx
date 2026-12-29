@@ -59,7 +59,7 @@ public:
                 RE6Icons::BeforeReset(device);
                 RE6Overlay::BeforeReset(device);
             };
-            RE6Icons::Install(RE6Overlay::ThisModule());
+            RE6Icons::Install();
             // A display that is off or asleep loses the device: wait for it instead of the game's fatal error
             D3D9Options::waitForDevice = true;
             D3D9Options::waitInFullScreen = false;

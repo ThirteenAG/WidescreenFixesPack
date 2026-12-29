@@ -34,7 +34,7 @@ void Init()
     RE0Resolution::Install();
     AddWindowedResolution = RE0Resolution::AddWindowedResolution;
 
-    RE0Icons::Install(module);
+    RE0Icons::Install();
     RE0Video::Install();
     RE0Start::Install(RE0Input::Blocked);
 
