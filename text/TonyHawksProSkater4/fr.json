@@ -45,6 +45,7 @@
   "SkipIntro": "Passer l'intro",
   "SkipIntro.description": "Passe les logos Activision, Aspyr et Neversoft et la vidéo d'introduction au démarrage. Options > Vidéos les lit toujours. Prend effet au démarrage du jeu.",
   "MAIN.HudAspectRatioConstraint": "Format limite du HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite du HUD",
   "MAIN.HudAspectRatioConstraint.description": "Position de l'interface sur les écrans larges. Auto place le score, la jauge spéciale et la posture au bord gauche, et l'objectif, l'argent et les points pro au bord droit. Un rapport comme 16:9 les garde dans un cadre centré de cette forme (4:3 à 32:9). Les éléments au centre de l'écran restent centrés.",
   "MAIN_ConfineCursor": "Confiner le curseur",
   "MAIN_ConfineCursor.description": "Retient le curseur dans la fenêtre active. Libéré sans focus, pendant un déplacement de fenêtre ou dans les menus système. Désactiver le libère aussitôt.",

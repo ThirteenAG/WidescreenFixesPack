@@ -9,6 +9,7 @@
   "FOVFactor": "Field of view factor",
   "FOVFactor.description": "Multiplies the corrected field of view. 1.0 keeps the intended framing; larger values widen the view. Applies immediately. Widening is capped at 150 degrees horizontally.",
   "HudAspectRatioConstraint": "HUD aspect ratio constraint",
+  "HudAspectRatioConstraint.menu": "HUD constraint",
   "HudAspectRatioConstraint.description": "Auto spreads the HUD across the whole screen, at its sides. A ratio keeps it in a centred box of that shape. Menus keep their 4:3 layout. Applies immediately.",
   "HudScale": "HUD scale",
   "HudScale.description": "Size of the HUD. 1.0 keeps the size it has at 640x480 at any resolution. Applies immediately.",

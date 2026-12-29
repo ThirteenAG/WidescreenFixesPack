@@ -47,6 +47,7 @@
   "MAIN.WindowMode": "Modo de ventana",
   "MAIN.WindowMode.description": "Pantalla completa, ventana con marco, o ventana sin bordes que cubre la pantalla a la resolución del escritorio. Se aplica al reiniciar.",
   "MAIN.HudAspectRatioConstraint": "Límite de proporciones del HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Límite del HUD",
   "MAIN.HudAspectRatioConstraint.description": "Auto coloca la puntuación, la barra especial y el icono de postura en los bordes de la pantalla y la lista de objetivos en el borde derecho. Una proporción como 16:9 los mantiene en una zona centrada de esa forma. Tiempo, nombres de trucos y equilibrio quedan centrados. En HORSE la puntuación común queda centrada.",
   "MAIN_ConfineCursor": "Confinar el cursor",
   "MAIN_ConfineCursor.description": "Mantiene el puntero dentro de la ventana activa del juego. Se libera mientras el juego está en segundo plano, y al instante al desactivarlo.",

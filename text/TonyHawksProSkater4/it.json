@@ -45,6 +45,7 @@
   "SkipIntro": "Salta intro",
   "SkipIntro.description": "Salta all'avvio i loghi di Activision, Aspyr e Neversoft e il video introduttivo. Opzioni > Filmati li riproduce ancora. Ha effetto all'avvio del gioco.",
   "MAIN.HudAspectRatioConstraint": "Limite proporzioni HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite HUD",
   "MAIN.HudAspectRatioConstraint.description": "Dove si trova l'interfaccia sugli schermi larghi. Auto mette punteggio, barra speciale e posizione al bordo sinistro e obiettivo, denaro e punti pro al bordo destro. Un rapporto come 16:9 li tiene in un riquadro centrato di quella forma (da 4:3 a 32:9). Gli elementi al centro dello schermo restano centrati.",
   "MAIN_ConfineCursor": "Blocca il cursore",
   "MAIN_ConfineCursor.description": "Trattiene il cursore nella finestra attiva. Lo libera senza focus, durante trascinamenti o nei menu di sistema. Disattivare lo libera subito.",

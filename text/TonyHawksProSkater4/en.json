@@ -45,6 +45,7 @@
   "SkipIntro": "Skip intro",
   "SkipIntro.description": "Skips the Activision, Aspyr and Neversoft logos and the intro movie at startup. Options > Movies still plays them. Takes effect when the game starts.",
   "MAIN.HudAspectRatioConstraint": "HUD Aspect Ratio Constraint",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD Constraint",
   "MAIN.HudAspectRatioConstraint.description": "Where the HUD sits on wide screens. Auto puts the score, special meter and stance at the left edge and the goal, cash and pro points at the right edge. A ratio such as 16:9 keeps them in a centred box of that shape (4:3 to 32:9). Elements in the middle of the screen stay centred.",
   "MAIN_ConfineCursor": "Confine cursor",
   "MAIN_ConfineCursor.description": "Keep the cursor inside the active game window. Released while unfocused, dragging or using system menus. Turning this off releases it immediately.",

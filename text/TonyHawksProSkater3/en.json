@@ -46,6 +46,7 @@
   "MAIN.FOVFactor": "Field of View",
   "MAIN.FOVFactor.description": "Gameplay field-of-view multiplier on top of widescreen correction. 1.0 preserves the intended framing. Fixed and scripted camera views are excluded.",
   "MAIN.HudAspectRatioConstraint": "HUD Aspect Ratio Constraint",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD Constraint",
   "MAIN.HudAspectRatioConstraint.description": "Auto puts the score and special meter at the left screen edge and the stance icon at the right edge; centered elements stay centered. A ratio such as 16:9 keeps them inside a centered box of that shape (4:3 to 32:9). Nothing is stretched.",
   "MAIN_ConfineCursor": "Confine cursor",
   "MAIN_ConfineCursor.description": "Keep the cursor inside the active game window. Released while unfocused, dragging or using system menus. Turning this off releases it immediately.",

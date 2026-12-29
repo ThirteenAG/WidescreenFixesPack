@@ -47,6 +47,7 @@
   "MAIN.WindowMode": "Mode fenêtre",
   "MAIN.WindowMode.description": "Plein écran, fenêtre avec cadre, ou fenêtre sans bordure couvrant l'écran à la résolution du bureau. Prend effet au redémarrage.",
   "MAIN.HudAspectRatioConstraint": "Format limite du HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite du HUD",
   "MAIN.HudAspectRatioConstraint.description": "Auto place le score, la jauge spéciale et l'icône de posture aux bords de l'écran et la liste des objectifs au bord droit. Un rapport comme 16:9 les garde dans une zone centrée de cette forme. Chrono, noms des figures et équilibre restent centrés. En HORSE, le score commun reste centré.",
   "MAIN_ConfineCursor": "Confiner le curseur",
   "MAIN_ConfineCursor.description": "Garde le pointeur dans la fenêtre active du jeu. Il est libéré quand le jeu passe en arrière-plan, et aussitôt quand l'option est désactivée.",

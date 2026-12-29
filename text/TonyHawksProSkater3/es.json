@@ -46,6 +46,7 @@
   "MAIN.FOVFactor": "Campo de visión",
   "MAIN.FOVFactor.description": "Multiplica el campo de visión tras la corrección panorámica. 1.0 mantiene el encuadre previsto. Las vistas fijas y de scripts no cambian.",
   "MAIN.HudAspectRatioConstraint": "Límite de proporciones del HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Límite del HUD",
   "MAIN.HudAspectRatioConstraint.description": "Auto coloca la puntuación y la barra especial en el borde izquierdo de la pantalla y el icono de postura en el borde derecho; los elementos centrados siguen centrados. Una proporción como 16:9 los mantiene en un recuadro centrado de esa forma (de 4:3 a 32:9). Nada se estira.",
   "MAIN_ConfineCursor": "Confinar el cursor",
   "MAIN_ConfineCursor.description": "Mantiene el cursor en la ventana activa. Lo libera sin foco, al arrastrar o en menús del sistema. Desactivarlo lo libera al instante.",

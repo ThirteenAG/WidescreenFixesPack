@@ -47,6 +47,7 @@
   "MAIN.WindowMode": "Fenstermodus",
   "MAIN.WindowMode.description": "Vollbild, Fenster mit Rahmen oder randloses Fenster, das den Bildschirm in Desktopauflösung füllt. Wirkt nach einem Neustart.",
   "MAIN.HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD-Begrenzung",
   "MAIN.HudAspectRatioConstraint.description": "Auto setzt Punkte, Spezialleiste und Stand-Symbol an die Bildschirmränder und die Zielliste an den rechten Rand. Ein Verhältnis wie 16:9 hält sie in einem mittigen Bereich dieser Form. Zeit, Tricknamen und Balanceanzeige bleiben mittig. Bei HORSE bleibt die gemeinsame Punktzahl mittig.",
   "MAIN_ConfineCursor": "Mauszeiger einschränken",
   "MAIN_ConfineCursor.description": "Hält den Mauszeiger im aktiven Spielfenster. Er wird freigegeben, solange das Spiel im Hintergrund ist, und sofort, wenn dies ausgeschaltet wird.",

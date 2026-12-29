@@ -46,6 +46,7 @@
   "MAIN.FOVFactor": "Sichtfeld",
   "MAIN.FOVFactor.description": "Multipliziert das korrigierte Breitbild-Sichtfeld. 1.0 erhält die vorgesehene Ansicht. Feste und skriptgesteuerte Kameras bleiben gleich.",
   "MAIN.HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD-Begrenzung",
   "MAIN.HudAspectRatioConstraint.description": "Auto setzt Punkte und Spezialanzeige an den linken Bildschirmrand und das Stand-Symbol an den rechten; zentrierte Elemente bleiben in der Mitte. Ein Verhältnis wie 16:9 hält sie in einem mittigen Bereich dieser Form (4:3 bis 32:9). Nichts wird gestreckt.",
   "MAIN_ConfineCursor": "Mauszeiger einschränken",
   "MAIN_ConfineCursor.description": "Hält den Zeiger im aktiven Spielfenster. Gibt ihn bei Fokusverlust, Fensterziehen oder Systemmenüs frei. Ausschalten gibt ihn sofort frei.",

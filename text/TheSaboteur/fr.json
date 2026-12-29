@@ -55,6 +55,7 @@
   "FOVFactor": "Multiplicateur du champ de vision",
   "FOVFactor.description": "Multiplie le champ de vision corrigé en jeu. 1.0 garde le cadrage prévu ; plus grand élargit la vue. S'applique à la prochaine mise à jour de la caméra.",
   "MAIN.HudAspectRatioConstraint": "Format limite du HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite du HUD",
   "MAIN.HudAspectRatioConstraint.description": "Limite la largeur du HUD. Auto suit le format de l'écran.",
   "ResX": "Largeur de la résolution",
   "ResX.description": "Largeur en pixels. Zéro utilise la résolution du bureau. Redémarrage requis.",

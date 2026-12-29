@@ -45,6 +45,7 @@
   "SkipIntro": "Intro überspringen",
   "SkipIntro.description": "Überspringt beim Start die Logos von Activision, Aspyr und Neversoft und das Intro-Video. Optionen > Videos spielt sie weiterhin ab. Wirkt beim Spielstart.",
   "MAIN.HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD-Begrenzung",
   "MAIN.HudAspectRatioConstraint.description": "Wo das HUD auf breiten Bildschirmen sitzt. Auto setzt Punkte, Spezialleiste und Stand an den linken Rand und Ziel, Geld und Pro-Punkte an den rechten Rand. Ein Verhältnis wie 16:9 hält sie in einem mittigen Rahmen dieser Form (4:3 bis 32:9). Elemente in der Bildmitte bleiben mittig.",
   "MAIN_ConfineCursor": "Mauszeiger einschränken",
   "MAIN_ConfineCursor.description": "Hält den Zeiger im aktiven Spielfenster. Gibt ihn bei Fokusverlust, Fensterziehen oder Systemmenüs frei. Ausschalten gibt ihn sofort frei.",

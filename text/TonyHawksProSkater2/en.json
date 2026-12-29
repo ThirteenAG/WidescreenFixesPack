@@ -47,6 +47,7 @@
   "MAIN.WindowMode": "Window Mode",
   "MAIN.WindowMode.description": "Fullscreen, a window with a frame, or a borderless window covering the screen at the desktop resolution. Takes effect after a restart.",
   "MAIN.HudAspectRatioConstraint": "HUD Aspect Ratio Constraint",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD Constraint",
   "MAIN.HudAspectRatioConstraint.description": "Auto puts the score, special meter and stance icon at the screen edges and the goal list at the right edge. A ratio such as 16:9 keeps them inside a centred area of that shape. Timer, trick names and balance meter stay centred. In HORSE the shared score stays centred.",
   "MAIN_ConfineCursor": "Confine cursor",
   "MAIN_ConfineCursor.description": "Keeps the mouse pointer inside the active game window. It is released while the game is in the background, and at once when this is turned off.",

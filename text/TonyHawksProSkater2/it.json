@@ -47,6 +47,7 @@
   "MAIN.WindowMode": "Modalità finestra",
   "MAIN.WindowMode.description": "Schermo intero, finestra con cornice, o finestra senza bordi che copre lo schermo alla risoluzione del desktop. Vale dal prossimo avvio.",
   "MAIN.HudAspectRatioConstraint": "Limite proporzioni HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite HUD",
   "MAIN.HudAspectRatioConstraint.description": "Auto mette punteggio, barra speciale e icona della posizione ai bordi dello schermo e la lista degli obiettivi al bordo destro. Un rapporto come 16:9 li tiene in un'area centrata di quella forma. Timer, nomi dei trick e barra dell'equilibrio restano centrati. In HORSE il punteggio comune resta centrato.",
   "MAIN_ConfineCursor": "Blocca il cursore",
   "MAIN_ConfineCursor.description": "Tiene il puntatore nella finestra attiva del gioco. Viene liberato mentre il gioco è in secondo piano, e subito quando l'opzione è disattivata.",

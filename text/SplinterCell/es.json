@@ -19,6 +19,7 @@
   "MAIN.RawInputMouseRawData": "Ignorar aceleración de Windows",
   "MAIN.RawInputMouseRawData.description": "Usa movimiento del ratón sin aceleración. Requiere reiniciar.",
   "MAIN.HudAspectRatioConstraint": "Límite de proporciones del HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Límite del HUD",
   "MAIN.HudAspectRatioConstraint.description": "Auto coloca el HUD en los bordes de la pantalla. Un formato como 4:3, 16:9 o 21:9 lo mantiene en una zona centrada; 4:3 es el diseño original. Se aplica al instante.",
   "MAIN.GrainScale": "Escala del grano",
   "MAIN.GrainScale.description": "Tamaño del grano de la visión nocturna y térmica: 0 mantiene el tamaño original (más fino en altas resoluciones), 1 coincide con 640x480. Se aplica al instante.",

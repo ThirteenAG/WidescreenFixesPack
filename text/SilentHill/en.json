@@ -106,6 +106,7 @@
   "fovfactor": "Field of View Multiplier",
   "fovfactor.description": "Multiplies the gameplay field of view. 1.0 keeps the intended framing; larger values widen the view. Cutscene framing is unchanged.",
   "hudconstraint": "HUD Aspect Ratio Constraint",
+  "hudconstraint.menu": "HUD Constraint",
   "hudconstraint.description": "Auto places the side-anchored HUD at the screen edge. A ratio places it at the edge of a centered box. Menus, pictures and centered text keep their intended framing.",
   "ConfineCursor": "Confine cursor",
   "ConfineCursor.description": "Keep the cursor inside the active game client area. Releases on focus loss, window dragging, system menus or when disabled. Independent of mouse input.",

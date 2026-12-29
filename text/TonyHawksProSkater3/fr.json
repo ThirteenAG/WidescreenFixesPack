@@ -46,6 +46,7 @@
   "MAIN.FOVFactor": "Champ de vision",
   "MAIN.FOVFactor.description": "Multiplie le champ de vision après correction écran large. 1.0 garde le cadrage prévu. Les vues fixes et scriptées restent inchangées.",
   "MAIN.HudAspectRatioConstraint": "Format limite du HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite du HUD",
   "MAIN.HudAspectRatioConstraint.description": "Auto place le score et la jauge spéciale au bord gauche de l'écran et l'icône de posture au bord droit ; les éléments centrés restent centrés. Un rapport comme 16:9 les garde dans un cadre centré de cette forme (4:3 à 32:9). Rien n'est étiré.",
   "MAIN_ConfineCursor": "Confiner le curseur",
   "MAIN_ConfineCursor.description": "Retient le curseur dans la fenêtre active. Libéré sans focus, pendant un déplacement de fenêtre ou dans les menus système. Désactiver le libère aussitôt.",

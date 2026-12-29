@@ -55,6 +55,7 @@
   "FOVFactor": "Moltiplicatore campo visivo",
   "FOVFactor.description": "Moltiplica il campo visivo corretto durante il gioco. 1.0 mantiene l'inquadratura prevista; valori maggiori allargano la vista. Si applica al prossimo aggiornamento della telecamera.",
   "MAIN.HudAspectRatioConstraint": "Limite proporzioni HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite HUD",
   "MAIN.HudAspectRatioConstraint.description": "Limita la larghezza dell'HUD. Auto segue il formato dello schermo.",
   "ResX": "Larghezza risoluzione",
   "ResX.description": "Larghezza in pixel. Zero usa la risoluzione del desktop. Riavvio necessario.",

@@ -55,6 +55,7 @@
   "FOVFactor": "Sichtfeld-Multiplikator",
   "FOVFactor.description": "Multipliziert das korrigierte Sichtfeld im Spiel. 1.0 behält den vorgesehenen Bildausschnitt; größere Werte zeigen mehr. Gilt ab der nächsten Kameraaktualisierung.",
   "MAIN.HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD-Begrenzung",
   "MAIN.HudAspectRatioConstraint.description": "Begrenzt die HUD-Breite. Auto nutzt das Bildschirmformat.",
   "ResX": "Auflösungsbreite",
   "ResX.description": "Breite in Pixeln. Null wählt die Desktopauflösung. Neustart erforderlich.",

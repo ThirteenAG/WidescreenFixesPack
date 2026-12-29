@@ -3,6 +3,7 @@
   "MAIN_SkipIntro": "Skip startup logos",
   "MAIN_SkipIntro.description": "Skip startup logos and the copyright screen. Restart after changing this value.",
   "MAIN_HudAspectRatioConstraint": "HUD aspect ratio constraint",
+  "MAIN_HudAspectRatioConstraint.menu": "HUD constraint",
   "MAIN_HudAspectRatioConstraint.description": "Use Auto for full-screen HUD width, or 4:3, 16:9, 21:9 or a custom ratio up to 32:9. Changes apply at the next game frame.",
   "MAIN_FPSLimit": "Frame rate limit",
   "MAIN_FPSLimit.monitor": "Monitor",
