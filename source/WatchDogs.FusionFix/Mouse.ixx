@@ -374,7 +374,8 @@ public:
             // CCameraInputListener::OnAction, ::OnDeactivate, ::Reset
             Engine::Virtual virtuals[] =
             {
-                { Engine::Pattern("40 56 57 48 81 EC 98 00 00 00 8B 02 0F 29 74 24 70 0F 57 F6").get_first(), 1, reinterpret_cast<void*>(CameraInputListener::OnOnAction), reinterpret_cast<void**>(&CameraInputListener::OnAction) },
+                // Found by the code after its first 17 bytes, which a hook of another plugin may have replaced
+                { Engine::Pattern("0F 57 F6 44 0F 29 54 24 30 F3 44 0F 10 15 ? ? ? ? 44 0F 29 5C 24 20 48 8B F2 48 8B F9").get_first(-17), 1, reinterpret_cast<void*>(CameraInputListener::OnOnAction), reinterpret_cast<void**>(&CameraInputListener::OnAction) },
                 { Engine::Pattern("48 89 5C 24 10 57 48 83 EC 20 48 8B D9 48 8B 0A E8 ? ? ? ? 48 8B 78 20 48 85 FF 75 09 48 8B 78 58").get_first(), 2, reinterpret_cast<void*>(CameraInputListener::OnOnDeactivate), reinterpret_cast<void**>(&CameraInputListener::OnDeactivate) },
                 { Engine::Pattern("48 8B 41 08 33 C9 48 89 88 90 00 00 00 C3").get_first(), 4, reinterpret_cast<void*>(CameraInputListener::OnOnReset), reinterpret_cast<void**>(&CameraInputListener::OnReset) },
             };
