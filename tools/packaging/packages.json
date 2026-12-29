@@ -1339,6 +1339,37 @@
       "dependencies": []
     },
     {
+      "id": "SilentHillShatteredMemories.PPSSPP.FusionFix",
+      "producers": [
+        {
+          "project": "SilentHillShatteredMemories.PPSSPP.FusionFix",
+          "solution": "PPSSPP",
+          "source": "data/SilentHillShatteredMemories.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/SilentHillShatteredMemories.PPSSPP.FusionFix.prx",
+          "destination": "memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/SilentHillShatteredMemories.PPSSPP.FusionFix.prx"
+        }
+      ],
+      "files": [
+        {
+          "source": "data/SilentHillShatteredMemories.PPSSPP.FusionFix/memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/plugin.ini",
+          "destination": "memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/plugin.ini"
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "SilentHillShatteredMemories.PCSX2F.FusionFix",
+      "producers": [
+        {
+          "project": "SilentHillShatteredMemories.PCSX2F.FusionFix",
+          "solution": "PCSX2F",
+          "source": "data/SilentHillShatteredMemories.PCSX2F.FusionFix/PLUGINS/SilentHillShatteredMemories.PCSX2F.FusionFix.elf",
+          "destination": "PLUGINS/SilentHillShatteredMemories.PCSX2F.FusionFix.elf"
+        }
+      ],
+      "files": [],
+      "dependencies": []
+    },
+    {
       "id": "NFSCarbon.FusionFix",
       "producers": [
         {

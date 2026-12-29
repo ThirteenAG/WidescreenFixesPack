@@ -1232,6 +1232,18 @@ project "SplinterCellDoubleAgent.PCSX2F.FusionFix"
    "../../external/injector/include/ps2/inireader.o", "../../external/injector/include/ps2/mips.o")
    writelinkfile_ps2("SplinterCellDoubleAgent.PCSX2F.FusionFix")
 
+project "SilentHillShatteredMemories.PCSX2F.FusionFix"
+   files { "source/%{prj.name}/settings.json", "text/SilentHillShatteredMemoriesPS2/*.json" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/SilentHillShatteredMemoriesPS2/en.json') }
+   kind "Makefile"
+   add_ps2sdk()
+   targetextension ".elf"
+   setbuildpaths_ps2("PCSX2F_DIR", "pcsx2-qtx64-clang.exe", "PLUGINS/", "%{wks.location}/../external/ps2sdk/ee/bin/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "SilentHillShatteredMemories.PCSX2F.FusionFix", "SilentHillShatteredMemoriesPS2")
+   writemakefile_ps2("SilentHillShatteredMemories.PCSX2F.FusionFix", "PLUGINS/", "-l:libc.a -l:libm.a -l:libgcc.a", "Screen.o", "Movies.o", "Loading.o", "Buttons.o",
+   "../../external/injector/include/ps2/memalloc.o", "../../external/injector/include/ps2/patterns.o", "../../external/injector/include/ps2/injector.o", "../../external/injector/include/ps2/rini.o",
+   "../../external/injector/include/ps2/inireader.o", "../../external/injector/include/ps2/mips.o")
+   writelinkfile_ps2("SilentHillShatteredMemories.PCSX2F.FusionFix")
+
 project "TrueCrimeNewYorkCity.PCSX2F.FusionFix"
    files { "source/%{prj.name}/settings.json", "text/TCNYCPS2/*.json" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/TCNYCPS2/en.json') }
@@ -1295,6 +1307,15 @@ project "MidnightClub3.PPSSPP.FusionFix"
    targetextension ".prx"
    setbuildpaths_psp("PPSSPP_DIR", "PPSSPPWindows64.exe", "memstick/PSP/PLUGINS/MidnightClub3.PPSSPP.FusionFix/", "%{wks.location}/../external/pspsdk/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "MidnightClub3.PPSSPP.FusionFix", "MidnightClub3")
    writemakefile_psp("MidnightClub3.PPSSPP.FusionFix")
+
+project "SilentHillShatteredMemories.PPSSPP.FusionFix"
+   files { "source/%{prj.name}/settings.json", "text/SilentHillShatteredMemories/*.json" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/SilentHillShatteredMemories/en.json') }
+   kind "Makefile"
+   add_pspsdk()
+   targetextension ".prx"
+   setbuildpaths_psp("PPSSPP_DIR", "PPSSPPWindows64.exe", "memstick/PSP/PLUGINS/SilentHillShatteredMemories.PPSSPP.FusionFix/", "%{wks.location}/../external/pspsdk/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "SilentHillShatteredMemories.PPSSPP.FusionFix", "SilentHillShatteredMemories")
+   writemakefile_psp("SilentHillShatteredMemories.PPSSPP.FusionFix")
 
 project "SplinterCellEssentials.PPSSPP.FusionFix"
    files { "source/%{prj.name}/settings.json", "text/SCEssentials/*.json" }

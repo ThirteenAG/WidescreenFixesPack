@@ -528,6 +528,24 @@ jobs:
         release_name: 'Midnight Club 3: DUB Edition Fusion Fix [PPSSPP]'
         artifacts: data/Archives/MidnightClub3.PPSSPP.FusionFix.zip
 
+    - name: Silent Hill Shattered Memories Fusion Fix [PPSSPP]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: shsmpsp
+        release_name: 'Silent Hill: Shattered Memories Fusion Fix [PPSSPP]'
+        artifacts: data/Archives/SilentHillShatteredMemories.PPSSPP.FusionFix.zip
+
+    - name: Silent Hill Shattered Memories Fusion Fix [PCSX2F]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: shsmps2
+        release_name: 'Silent Hill: Shattered Memories Fusion Fix [PCSX2F]'
+        artifacts: data/Archives/SilentHillShatteredMemories.PCSX2F.FusionFix.zip
+
     - name: Deer Avenger 4 Fusion Fix
       uses: ./.github/workflows/release_tag
       with:

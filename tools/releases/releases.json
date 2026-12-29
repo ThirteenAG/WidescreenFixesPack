@@ -521,6 +521,30 @@
       "unmanagedAssets": []
     },
     {
+      "tag": "shsmpsp",
+      "name": "Silent Hill: Shattered Memories Fusion Fix [PPSSPP]",
+      "packages": [
+        "SilentHillShatteredMemories.PPSSPP.FusionFix"
+      ],
+      "platforms": [
+        "PPSSPP"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "shsmps2",
+      "name": "Silent Hill: Shattered Memories Fusion Fix [PCSX2F]",
+      "packages": [
+        "SilentHillShatteredMemories.PCSX2F.FusionFix"
+      ],
+      "platforms": [
+        "PCSX2F"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
       "tag": "nfsc",
       "name": "Need For Speed Carbon Fusion Fix",
       "packages": [
