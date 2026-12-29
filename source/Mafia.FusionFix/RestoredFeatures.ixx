@@ -400,6 +400,38 @@ namespace RestoredFeatures
         Virtual<SetTexture>(igraph, 12)(igraph, nullptr);
     }
 
+    // The destination marker is two red lines, one pixel wide at every resolution, which are hard to see on the
+    // map's red roads. The same cross with bars that scale with it, on a black edge.
+    void DrawDestination(SafetyHookContext& regs)
+    {
+        auto lines = Field<const RadarVertex*>(regs.esp, 12);
+        const float arm = (lines[1].x - lines[0].x) * 0.5f;
+        const float x = (lines[0].x + lines[1].x) * 0.5f, y = (lines[2].y + lines[3].y) * 0.5f;
+        const float half = std::max(1.0f, arm * 0.22f), edge = std::max(1.0f, arm * 0.18f);
+        static std::array<RadarVertex, 24> cross;
+        size_t count = 0;
+        auto bar = [&](float halfWidth, float halfHeight, uint32_t color)
+        {
+            constexpr std::array<std::pair<float, float>, 6> corners = { { { -1.0f, -1.0f }, { 1.0f, -1.0f }, { -1.0f, 1.0f },
+                { -1.0f, 1.0f }, { 1.0f, -1.0f }, { 1.0f, 1.0f } } };
+            for (auto [dx, dy] : corners)
+            {
+                auto vertex = lines[0];
+                vertex.x = x + dx * halfWidth;
+                vertex.y = y + dy * halfHeight;
+                vertex.color = color;
+                cross[count++] = vertex;
+            }
+        };
+        bar(arm + edge, half + edge, 0xFF000000);
+        bar(half + edge, arm + edge, 0xFF000000);
+        bar(arm, half, lines[0].color);
+        bar(half, arm, lines[0].color);
+        Field<int>(regs.esp, 4) = 3; // triangle list
+        Field<int>(regs.esp, 8) = static_cast<int>(count / 3);
+        Field<const RadarVertex*>(regs.esp, 12) = cross.data();
+    }
+
     void InitRadar()
     {
         radarMap = FixSettings().Bool("HUD.RadarMap") != 0;
@@ -447,6 +479,8 @@ namespace RestoredFeatures
         {
             static auto RadarMaskHook = safetyhook::create_mid(pMask.get_first(oldLayout ? 26 : 29), DrawRadarMask);
         }
+        auto pDestination = find_pattern("8B 10 DD D8 FF 52 58 A1 ? ? ? ? 85 C0 0F 84");
+        static auto DestinationHook = safetyhook::create_mid(pDestination.get_first(), DrawDestination);
     }
 }
 
