@@ -288,7 +288,25 @@ export namespace TexturePack
             auto images = w.BeginChunk(0x33320002);
             w.PutFill(0x11, 0x78);      // image data starts on a 0x80 boundary
             for (const auto& texture : textures)
+            {
+                auto offset = w.data.size();
                 w.PutBytes(texture.dds + 128, texture.ddsSize - 128);
+                if (*reinterpret_cast<const uint32_t*>(texture.dds + 84) != FourCC("DXT5"))
+                    continue;
+
+                // The dark button faces use 75% alpha. Lift their DXT5 endpoints to full coverage,
+                // keeping transparent pixels and the antialiased outer edge.
+                for (auto i = offset; i + 16 <= w.data.size(); i += 16)
+                {
+                    auto block = w.data.data() + i;
+                    if (block[0] > block[1] && block[1] >= 191)
+                        memset(block + 2, 0, 6); // equal endpoints would make selector 6 transparent
+                    if (block[0] >= 191)
+                        block[0] = 255;
+                    if (block[1] >= 191)
+                        block[1] = 255;
+                }
+            }
             w.EndChunk(images);
         }
         w.EndChunk(pixels);

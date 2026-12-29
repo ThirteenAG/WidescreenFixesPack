@@ -613,6 +613,38 @@ namespace
     }
 }
 
+namespace
+{
+    constexpr uint32_t OriginalRows = 20;
+    constexpr uint32_t ExtraFields = 4 * (ActionFELeft - OriginalRows);
+    constexpr uint32_t ControllerFields = 1 + 4 * ActionFELeft;
+    SafetyHookInline shWriteControls = {};
+
+    char* __fastcall WriteControls(void* controls, void* edx, char* buffer, int format)
+    {
+        auto end = shWriteControls.unsafe_fastcall<char*>(controls, edx, buffer, format);
+        // Keep the original two settings, 20 keyboard rows and controller records in place.
+        // Move the extra keys to the end and terminate them with their row count.
+        auto field = buffer;
+        auto extra = buffer;
+        for (uint32_t i = 0; i <= 2 + 4 * ActionFELeft; ++i)
+        {
+            field = std::find(field, end, '\t');
+            if (field == end)
+                return end;
+            if (i == 2 + 4 * OriginalRows)
+                extra = field;
+            if (i < 2 + 4 * ActionFELeft)
+                ++field;
+        }
+        std::rotate(extra, field, end);
+        *end++ = '\t';
+        *end++ = '9';
+        *end = 0;
+        return end;
+    }
+}
+
 class InputModule
 {
 public:
@@ -620,6 +652,47 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            auto writeKeys = hook::pattern("51 8B 44 24 08 53 55 56 8B 74 24 18 57 8B F9 8B 4F 10 56 50 51 E8");
+            shWriteControls = safetyhook::create_inline(writeKeys.get_first(), WriteControls);
+            auto readKeys = hook::pattern("E8 ? ? ? ? 6A FF 6A 01 8B CF 89 45 04 C7 45 08 00 00 00 00 43 E8 ? ? ? ? 3B D8 0F 8C");
+            static auto readInt = reinterpret_cast<int(__thiscall*)(uint32_t*)>(injector::GetBranchDestination(readKeys.get_first()).as_int());
+            static auto keyboardRows = safetyhook::create_mid(readKeys.get_first(27), [](SafetyHookContext& regs)
+            {
+                if (regs.ebx != OriginalRows)
+                    return;
+
+                auto script = reinterpret_cast<uint32_t*>(regs.esi);
+                auto arguments = reinterpret_cast<const uint8_t*>(script[87]);
+                auto first = script[88];
+                auto end = first;
+                while (end < script[85] && !arguments[12 * end + 1])
+                    ++end;
+
+                // Older expanded profiles have nine more rows before the controller count.
+                auto remaining = (end - first) % ControllerFields;
+                if (remaining == 1 + ExtraFields)
+                    return;
+                regs.eax = OriginalRows;
+                if (remaining != 2 + ExtraFields)
+                    return;
+
+                script[88] = end - 1;
+                if (readInt(script) == ActionFELeft - OriginalRows)
+                {
+                    script[88] = end - 1 - ExtraFields;
+                    for (auto row = OriginalRows; row < ActionFELeft; ++row)
+                    {
+                        for (int slot = 0; slot < 2; ++slot)
+                            Actions[row].slots[slot] = { readInt(script), readInt(script), 0 };
+                    }
+                }
+                script[88] = first;
+            });
+
+            // Show and save all driving actions, ending at the first menu action.
+            auto actionCount = hook::pattern("B8 1D 00 00 00 74 05 B8 14 00 00 00 C2 08 00 B8");
+            injector::WriteMemory<uint32_t>(actionCount.get_first(8), ActionFELeft, true);
+
             MenuCamera::Init();
             pGamepadIcons = &FixSettings().Int("MAIN.GamepadIcons");
             FixSettings().OnChange("MAIN.GamepadIcons", [] { Input::RefreshIconStyle(); });
@@ -735,6 +808,25 @@ public:
                 {
                     Input::Look.stickX = lookX;
                     Input::Look.stickY = lookY;
+                }
+
+                // Keep the meaning of Start until release, even if the menu changes.
+                enum class StartPress { Released, Normal, Resume };
+                static std::map<IDirectInputDevice8A*, StartPress> startPress;
+                auto& start = startPress[device];
+                if (!(state->rgbButtons[PadStart] & 0x80))
+                    start = StartPress::Released;
+                else
+                {
+                    bool pauseMenu = GameFlowManager::IsPaused() && MenuCamera::AtPauseMenu();
+                    if (start == StartPress::Released)
+                        start = pauseMenu ? StartPress::Resume : StartPress::Normal;
+                    if (start == StartPress::Resume)
+                    {
+                        state->rgbButtons[PadStart] = 0;
+                        if (pauseMenu)
+                            state->rgbButtons[PadB] = 0x80;
+                    }
                 }
 
                 static std::map<IDirectInputDevice8A*, bool> quitHeld;

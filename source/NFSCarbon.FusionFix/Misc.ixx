@@ -144,6 +144,11 @@ public:
             auto flares = hook::pattern("C7 44 24 08 80 00 00 00 E8 ? ? ? ? 6A 00 6A 01 68 ? ? ? ? E8");
             injector::WriteMemory<uint32_t>(flares.get_first(4), 2048, true);
 
+            // Keep the depth-tested base flares visible when the motion blur target exists.
+            // The streaks are drawn in a separate pass.
+            auto baseFlares = hook::pattern("74 14 8B 03 83 F8 01 74 05 83 F8 02 75 08 C7 44 24 1C 00 00 00 00 6A 00 68");
+            injector::WriteMemory<float>(baseFlares.get_first(18), 1.0f, true);
+
             bool bSkipIntro = FixSettings().Bool("MAIN.SkipIntro");
             int nFPSLimit = FixSettings().Int("MAIN.FPSLimit");
 

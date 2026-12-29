@@ -217,6 +217,33 @@ namespace
 
 export namespace MenuCamera
 {
+    bool RaceMenuHasControl()
+    {
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        if (!package || !package->name)
+            return false;
+        auto name = package->name;
+        if (!_strnicmp(name, "WS_", 3))
+            name += 3;
+        return _strnicmp(name, "HUD_", 4) && _strnicmp(name, "FadeScreen", 10) && _strnicmp(name, "Loading", 7);
+    }
+
+    bool AtPauseMenu()
+    {
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        return package && package->name && !_stricmp(package->name, "FePauseMain.fng");
+    }
+
+    // The player is destroyed between clips, before the next screen takes control.
+    bool HasCursorScreen()
+    {
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        if (!package || !package->name)
+            return false;
+        return _stricmp(package->name, "FEAnyMovie.fng") && _stricmp(package->name, "LS_AttractFMV.fng") &&
+            _stricmp(package->name, "FeBlackScreen.fng");
+    }
+
     void ReadKeys(const uint8_t* keys)
     {
         keyOut = keys[DIK_9] != 0;
