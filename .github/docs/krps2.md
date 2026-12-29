@@ -13,10 +13,10 @@ Compatible version: **SLES-51011** (crc **989192FE**).
 ## Fixes
 
 - **Aspect ratio** — follows the emulator's aspect ratio or window size, at any width; Display Aspect Ratio sets a ratio instead. The 3D view widens at the sides and keeps its original height, without stretching.
-- **Field of view** — Field of View (0.5–2.0) widens or narrows the driving camera, live. The scenes at the start of a mission keep their own framing.
-- **HUD** — the destination panel with its truck view sits at the left edge, the minimap and the speed and damage display at the right edge, the direction arrow in the middle, all in their original proportions. HUD Aspect Ratio (Auto, 4:3, 16:9, 21:9, 32:9 or a custom ratio) keeps the panels at the edges of a centered box; Auto uses the whole screen. Full-screen effects such as night vision cover the whole screen.
+- **Field of view** — Field of View (0.5–2.0) widens or narrows the driving camera, live. The car, the scenery and the sky change together; the camera stays where the game puts it. The scenes at the start of a mission keep their own framing.
+- **HUD** — the destination panel with its truck view sits at the left edge, the minimap and the speed and damage display at the right edge, the direction arrow in the middle, all in their original proportions. HUD Aspect Ratio Constraint (Auto, 4:3, 16:9, 21:9, 32:9 or a custom ratio) keeps the panels at the edges of a centered box; Auto uses the whole screen. Full-screen effects such as night vision cover the whole screen.
 - **Cockpit view** — the dashboard is a 4:3 model, so the cockpit view shows the original 4:3 picture with black sides on wider screens. Its HUD stays on the dashboard.
-- **Menus and loading screens** — keep their 4:3 proportions in the middle of the screen; the background bands fill the width.
+- **Menus and loading screens** — text, pictures and models keep their 4:3 proportions in the middle of the screen; the backgrounds fill the width.
 - **Mission start scenes** — Cutscene Borders chooses the bars: Off (the scene fills the screen), Letterbox (the original bars above and below), Pillarbox (the original 4:3 framing with bars at the sides) or Both. Subtitles stay in the 4:3 picture with Pillarbox and Both, and move to the left edge with Letterbox and Off.
 - **Videos** — Video Display chooses Original (the whole 4:3 frame with its own black bars, with bars at the sides on wider screens) or Fill (the widescreen picture between the bars shown as large as the screen allows); applies live.
 - **Skip intro** — skips the Davilex logo and the opening video at startup. The language choice, copyright and memory card screens stay.

@@ -18,15 +18,10 @@ namespace kr::camera
     inline uintptr_t baseCamera;
     inline pcsx2::GameFunction<void(uintptr_t)> markCameraProjectionDirty;
 
-    // 0x3233BC in NiCamera::Click (see hud::CameraData). Returns false for
-    // cameras other than the main camera.
-    inline bool CameraData(SafetyMipsContext& regs)
+    // Apply the field of view to the main camera's stored projection. The
+    // renderer, culling and the background camera all consume it.
+    inline void Zoom(uintptr_t camera)
     {
-        const auto camera = uintptr_t(regs.s2);
-        if (!camera || camera != Main())
-        {
-            return false;
-        }
         auto stored = reinterpret_cast<float*>(camera + 0x154);
         const float aspect = Aspect();
         if (camera != baseCamera || std::memcmp(stored, written, sizeof(written)))
@@ -38,13 +33,9 @@ namespace kr::camera
 #ifdef WFP_CONSOLE_DEBUG
         const float fovFactor = ee_view::factor ? ee_view::factor : kr::fovFactor;
 #endif
-        float zoom = 1;
-        const float half = 0.5f * (base[2] - base[3]);
-        if (fovFactor != 1 && !Cinematic() && half > 0)
-        {
-            const float angle = std::clamp(std::atan(half) * fovFactor, 0.02f, 1.48f);
-            zoom = std::tan(angle) / half;
-        }
+        // The factor multiplies the tangent of the view angle: 2.0 shows twice
+        // as much in each direction, 0.5 half.
+        const float zoom = Cinematic() ? 1.0f : fovFactor;
         const float xScale = zoom * (aspect / baseAspect);
         written[0] = base[0] * xScale;
         written[1] = base[1] * xScale;
@@ -52,13 +43,25 @@ namespace kr::camera
         written[3] = base[3] * zoom;
         if (std::memcmp(stored, written, sizeof(written)))
         {
-            // The renderer and culling both consume the camera's projection.
             std::copy(written, written + 4, stored);
             if (markCameraProjectionDirty)
             {
                 markCameraProjectionDirty(camera);
             }
         }
+    }
+
+    // 0x3233BC in NiCamera::Click (see hud::CameraData). Returns false for
+    // cameras other than the main camera.
+    inline bool CameraData(SafetyMipsContext& regs)
+    {
+        const auto camera = uintptr_t(regs.s2);
+        if (!camera || camera != Main())
+        {
+            return false;
+        }
+        Zoom(camera);
+        const auto stored = reinterpret_cast<const float*>(camera + 0x154);
         // The cockpit dashboard covers only the 4:3 frame, and scripted scenes
         // with Pillarbox keep their 4:3 framing: draw the world in the 4:3
         // frame and black at the sides.
@@ -103,10 +106,19 @@ namespace kr::camera
     // 0x3EBA60: horizontal and vertical angles separately.
     inline void SeparateProjection(SafetyMipsContext& regs)
     {
-        // 0x3EBAE0 (from 0x125350) copies the angles that 0x3EBFE0 measured back
-        // from the main camera's frustum, which is already widened: keep them.
+        // 0x3EBAE0 (from 0x125350) sets up the camera of the sky and the distant
+        // scenery with the angles measured when the main camera's projection was
+        // last set by the game. Give it the main camera's current projection.
         if (regs.ra == 0x3EBB34)
         {
+            if (const auto main = Main())
+            {
+                Zoom(main);
+                const auto stored = reinterpret_cast<const float*>(main + 0x154);
+                constexpr float toDegrees = 57.295776f;
+                regs.f12 = 2 * toDegrees * std::atan(0.5f * (stored[1] - stored[0]));
+                regs.f13 = 2 * toDegrees * std::atan(0.5f * (stored[2] - stored[3]));
+            }
             return;
         }
         const float aspect = Aspect();

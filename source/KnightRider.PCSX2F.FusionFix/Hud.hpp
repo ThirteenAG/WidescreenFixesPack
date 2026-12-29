@@ -14,6 +14,9 @@ namespace kr::hud
     inline int view;
     // The KittInfo scene is being drawn region by region (see Scene).
     inline bool split;
+    // Location of its camera and number of meshes drawn so far (see Layer).
+    inline float sceneLocation[3];
+    inline unsigned layer;
     // CAppCameraPropertyStaticSubtitles is being drawn: its camera has no
     // scene, only the black bands of scripted scenes and the text.
     inline bool subtitles;
@@ -96,6 +99,11 @@ namespace kr::hud
         const float shift = view == 3 ? 0 : HudShift();
         const float width = renderer ? float(Read<int32_t>(renderer + 0x828)) : 0;
         split = true;
+        for (unsigned i = 0; i < 3; ++i)
+        {
+            sceneLocation[i] = Read<float>(camera + 0xA0 + 4 * i);
+        }
+        layer = 0;
         if (shift <= 0 || !(width > 0))
         {
             // The dashboard and its gauges keep the centered 4:3 frame. Its
@@ -109,6 +117,12 @@ namespace kr::hud
             port[1] = 0.5f + 0.5f * k - inset;
             port[2] = 0.5f + 0.5f * ky;
             port[3] = 0.5f - 0.5f * ky;
+            if (inset > 0)
+            {
+                // The glare of the sun is drawn over the whole screen after the
+                // world view: cover it beside the dashboard.
+                draw::Outside(renderer, k - 2 * inset, 1);
+            }
             scene.call(owner);
             frustum[0] = left;
             frustum[1] = right;
@@ -128,6 +142,7 @@ namespace kr::hud
                 port[1] = x1;
                 port[2] = 0.5f + 0.5f * ky;
                 port[3] = 0.5f - 0.5f * ky;
+                layer = 0;
                 scene.call(owner);
             };
             const float middle = 0.15f * k;
@@ -243,16 +258,23 @@ namespace kr::hud
     }
 
     // Solid fades and bands that cover the whole 4:3 frustum extend to the
-    // edges of the widened view. Textured artwork keeps its original shape.
+    // edges of the widened view, and so do the textured menu backdrops, whose
+    // mesh reaches beyond the 4:3 frame on both sides. Other textured artwork
+    // keeps its original shape.
     // 0x35F810 loads the object's model-to-world matrix (rows X, Y, Z, T as used
     // by VU0) from a1; called from the NiPS2Renderer geometry dispatchers with the
     // geometry data (model bound center at +0x10, radius at +0x1C) in s3.
     inline float stretched[16] __attribute__((aligned(16)));
+    // Share of the half width a mesh has to reach on each side.
+    constexpr float SolidReach = 0.95f, BackdropReach = 1.05f;
+#ifdef WFP_PS2_DEBUG
+    inline void (*traceSpan)(uintptr_t, bool, float);
+#endif
     // The bound sphere test also accepts HUD meshes that pack several panels
     // into one geometry (both gameplay HUD boxes are one mesh with a centered
     // bound). Check that the vertices really reach both sides of the 4:3 view.
     // NiGeometryData: +8 vertex count (u16), +0x20 vertex array.
-    inline bool SpansView(uintptr_t data, const float* m)
+    inline bool SpansView(uintptr_t data, const float* m, float reach)
     {
         const unsigned count = Read<uint16_t>(data + 8);
         const auto vertices = Read<uintptr_t>(data + 0x20);
@@ -271,7 +293,7 @@ namespace kr::hud
                 depth[row] += v * wide.direction[i];
             }
         }
-        const float limit = 0.95f * wide.halfWidth;
+        const float limit = reach * wide.halfWidth;
         bool left = false, right = false;
         const auto* v = reinterpret_cast<const float*>(vertices);
         for (unsigned n = 0; n < count && !(left && right); ++n, v += 3)
@@ -303,9 +325,31 @@ namespace kr::hud
         const auto baseMap = maps ? Read<uintptr_t>(maps) : 0;
         return baseMap && Read<uintptr_t>(baseMap + 4);
     }
+    // The bars of the speed and damage displays lie in the same plane as their
+    // dark tracks and pass the depth test only on exactly equal depths. That
+    // holds for the full-screen viewport alone: with any other viewport one
+    // half of a bar rounds to a depth behind its track. Draw every further mesh
+    // of the scene a little nearer, scaled around the camera, so that it covers
+    // the same pixels.
+    inline void Layer(SafetyMipsContext& regs)
+    {
+        constexpr float Step = 0.00015f;
+        const auto m = reinterpret_cast<const float*>(uintptr_t(regs.a1));
+        const float s = 1 - Step * float(layer++);
+        for (unsigned row = 0; row < 4; ++row)
+        {
+            for (unsigned i = 0; i < 3; ++i)
+            {
+                const float origin = row == 3 ? sceneLocation[i] : 0;
+                stretched[4 * row + i] = origin + (m[4 * row + i] - origin) * s;
+            }
+            stretched[4 * row + 3] = m[4 * row + 3];
+        }
+        regs.a1 = uint32_t(uintptr_t(stretched));
+    }
     inline void ObjectMatrix(SafetyMipsContext& regs)
     {
-        if (!wide.active)
+        if (!wide.active && !split)
         {
             return;
         }
@@ -314,10 +358,15 @@ namespace kr::hud
         {
             return;
         }
+        if (split)
+        {
+            Layer(regs);
+            return;
+        }
         const auto data = uintptr_t(regs.s3);
         const auto renderer = uintptr_t(regs.s4);
         const auto m = reinterpret_cast<const float*>(uintptr_t(regs.a1));
-        if (!data || !m || !renderer || HasBaseTexture(renderer))
+        if (!data || !m || !renderer)
         {
             return;
         }
@@ -338,7 +387,22 @@ namespace kr::hud
             depth += (center[i] - wide.location[i]) * wide.direction[i];
             side += (center[i] - wide.location[i]) * wide.right[i];
         }
-        if (!(depth > 0 && radius >= wide.halfWidth * depth + std::fabs(side)) || !SpansView(data, m))
+        if (!(depth > 0 && radius >= wide.halfWidth * depth + std::fabs(side)))
+        {
+            return;
+        }
+        const bool textured = HasBaseTexture(renderer);
+#ifdef WFP_PS2_DEBUG
+        for (float reach = 1.6f; reach > 0.7f; reach -= 0.05f)
+        {
+            if (SpansView(data, m, reach))
+            {
+                traceSpan(data, textured, reach);
+                break;
+            }
+        }
+#endif
+        if (!SpansView(data, m, textured ? BackdropReach : SolidReach))
         {
             return;
         }

@@ -151,6 +151,24 @@ void TraceFlat(uint32_t kind, uint32_t object, float l, float r, float t, float 
     e[4] = Bits(t);
     e[5] = Bits(b);
 }
+// Meshes that cover the widened 4:3 view: {geometry data, textured, vertices, reach, frame}.
+uint32_t spans[4 + 32 * 5] = {0x4E415053};
+void TraceSpan(uintptr_t data, bool textured, float reach)
+{
+    uint32_t* e = spans + 4;
+    for (unsigned i = 0; i < 32; ++i, e += 5)
+    {
+        if (!e[0] || e[0] == data)
+        {
+            e[0] = data;
+            e[1] = textured;
+            e[2] = Read<uint16_t>(data + 8);
+            e[3] = Bits(reach);
+            e[4] = frame;
+            return;
+        }
+    }
+}
 void TraceClick(SafetyMipsContext& regs)
 {
     counters[1] = frame;
@@ -245,6 +263,7 @@ extern "C" void init()
     movie::Install();
 #ifdef WFP_PS2_DEBUG
     hud::trace2D = &TraceFlat;
+    hud::traceSpan = &TraceSpan;
     probes[0] = safetymips::create_mid<&TraceClick>(0x323380);
     probes[1] = safetymips::create_mid<&Count<3>>(0x1264F0);  // follow outside
     probes[2] = safetymips::create_mid<&Count<4>>(0x126DC0);  // follow inside
