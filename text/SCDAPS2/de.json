@@ -9,7 +9,7 @@
   "PS2.auto": "Automatisch",
   "PS2.ForceAspectRatio": "Bildseitenverhältnis",
   "PS2.ForceAspectRatio.description": "Auto folgt der Emulatoranzeige; alternativ ein Breite:Höhe-Verhältnis eingeben.",
-  "PS2.HudAspectRatioConstraint": "HUD-Seitenverhältnis",
+  "PS2.HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
   "PS2.HudAspectRatioConstraint.description": "Auto setzt das HUD an den Bildschirmrand; ein Verhältnis begrenzt es auf einen mittigen Bereich.",
   "PS2.FOVFactor": "Sichtfeld",
   "PS2.FOVFactor.description": "Multipliziert das Sichtfeld der Spielkamera; 1.0 entspricht dem Originalbild. Zwischensequenzen, geskriptete Szenen, Zielen und Gadget-Ansichten behalten ihren eigenen Bildausschnitt.",

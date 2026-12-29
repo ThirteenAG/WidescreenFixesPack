@@ -92,7 +92,7 @@
   "borders.1": "Haut/bas",
   "borders.2": "Côtés",
   "borders.3": "Les deux",
-  "hudconstraint": "Format du HUD",
+  "hudconstraint": "Format limite du HUD",
   "hudconstraint.description": "Auto place le HUD latéral au bord de l'écran. Un format le limite à un cadre centré. Menus, images et textes centrés gardent leur cadrage.",
   "fovfactor": "Multiplicateur du champ de vision",
   "fovfactor.description": "Multiplie le champ de vision en jeu. 1 garde le cadrage prévu ; plus élevé élargit la vue. Les cinématiques restent inchangées.",

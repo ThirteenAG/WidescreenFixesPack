@@ -40,7 +40,7 @@
   "subtitlesscale": "Untertitelgröße",
   "subtitlesscale.description": "Größe der Untertitel. Die Originalgröße ist 1.0.",
   "auto": "Auto",
-  "hudaspect": "HUD-Seitenverhältnis",
+  "hudaspect": "HUD-Seitenverhältnis begrenzen",
   "hudaspect.description": "Hält das HUD in einer zentrierten Fläche dieses Seitenverhältnisses (etwa 16:9 auf einem Ultrawide-Bildschirm). Auto nutzt den ganzen Bildschirm.",
   "cutsceneborders.off": "Aus",
   "cutsceneborders.letterbox": "Letterbox",

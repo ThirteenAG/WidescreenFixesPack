@@ -80,7 +80,7 @@ void InstallOptions(void* setPage)
               NoAction, nullptr, "MAIN.WindowMode" },
           Toggle(L"PAUSE ON FOCUS LOSS", "MAIN", "PauseOnFocusLoss", GTA2Input::PauseOnFocusLoss),
           Toggle(L"FILL MENU BACKGROUND", "MAIN", "FillFrontendBackground", bFillBackground),
-          Entry{ L"HUD ASPECT RATIO", [] { auto& value = FixSettings().String("MAIN.HudAspectRatioConstraint"); return Upper(std::wstring(value.begin(), value.end())); },
+          Entry{ L"HUD CONSTRAINT", [] { auto& value = FixSettings().String("MAIN.HudAspectRatioConstraint"); return Upper(std::wstring(value.begin(), value.end())); },
               [](int step)
               {
                   static const char* values[] = { "Auto", "4:3", "16:9", "21:9", "32:9" };

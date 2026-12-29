@@ -20,7 +20,7 @@
   "FOVFactor.description": "Scale gameplay FOV; device close-ups keep their native overlay framing.",
   "HudScale": "HUD scale",
   "HudScale.description": "Scale the HUD at its screen edge or HUD box edge.",
-  "HudAspectRatioConstraint": "HUD aspect ratio",
+  "HudAspectRatioConstraint": "HUD aspect ratio constraint",
   "HudAspectRatioConstraint.description": "Auto places the HUD at the screen edges: light and sound meters, weapon and quick inventory on the right, objective and training boxes on the left, transmissions at the top left. A ratio keeps them in a centered box (4:3 to 32:9). Menus, loading screens and movies stay centered at the game's own shape.",
   "ForceAspectRatio": "Force aspect ratio",
   "ForceAspectRatio.description": "Auto follows PPSSPP's display aspect. Enter W:H or a decimal (1:1 to 4:1) to override it.",

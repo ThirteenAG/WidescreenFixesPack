@@ -12,7 +12,7 @@
   "aspect": "Force aspect ratio",
   "aspect.description": "Auto follows PPSSPP's display aspect. Enter W:H or a decimal to override it (1:1 to 4:1). The 3D view keeps its vertical field of view. Changes apply when you save in Plugins or save the configuration file.",
   "auto": "Auto",
-  "hudaspect": "HUD aspect ratio",
+  "hudaspect": "HUD aspect ratio constraint",
   "hudaspect.description": "Auto places side-anchored HUD elements at the screen edges. A ratio keeps them in a centered box (4:3 to 32:9). World markers stay aligned with their objects. Changes apply when you save in Plugins or save the configuration file.",
   "hudscale": "HUD scale",
   "hudscale.description": "Resize gameplay HUD text and artwork together (0.5 to 1.5). Menus, loading screens and scope masks keep their original canvas. Full-screen effects still cover the screen. Changes apply when you save in Plugins or save the configuration file.",

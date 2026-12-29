@@ -12,7 +12,7 @@
   "aspect": "Forzar relación de aspecto",
   "aspect.description": "Auto usa el formato de PPSSPP. Introduce A:H o un valor decimal (de 1:1 a 4:1). La vista 3D conserva el campo de visión vertical. Los cambios se aplican al guardar en Plugins o en el archivo de configuración.",
   "auto": "Auto",
-  "hudaspect": "Relación de aspecto del HUD",
+  "hudaspect": "Límite de proporciones del HUD",
   "hudaspect.description": "Auto sitúa los elementos laterales en los bordes de la pantalla. Una relación los limita a un marco centrado (de 4:3 a 32:9). Los marcadores siguen alineados con sus objetos. Los cambios se aplican al guardar en Plugins o en el archivo de configuración.",
   "hudscale": "Escala del HUD",
   "hudscale.description": "Ajusta juntos el texto y las imágenes del HUD (de 0,5 a 1,5). Menús, pantallas de carga y máscaras de mira conservan su marco original. Los efectos cubren toda la pantalla. Los cambios se aplican al guardar en Plugins o en el archivo de configuración.",

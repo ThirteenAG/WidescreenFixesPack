@@ -490,7 +490,7 @@ namespace RWGTAMenu
                 case RowKind::Plugin: case RowKind::Category: return row.target < pages.size() ? pages[row.target].title : std::string{};
                 default: break;
             }
-            auto label = OtherPlugins::Text(*row.plugin, row.setting->label);
+            auto label = OtherPlugins::Label(*row.plugin, *row.setting);
             if (layout == Layout::Pages && row.kind == RowKind::Setting && row.setting->apply == "restart")
                 label += " " + Text("menu.restart");
             return label;

@@ -24,7 +24,7 @@
   "group.resolution": "Resolution",
   "fovfactor": "Field of View",
   "fovfactor.description": "Multiplies gameplay field of view, which already widens with the screen (Hor-plus). Menus and in-engine cutscenes keep their framing.",
-  "hudaspect": "HUD Aspect Ratio",
+  "hudaspect": "HUD Aspect Ratio Constraint",
   "hudaspect.description": "Auto keeps the HUD at the screen edges. A ratio keeps it in a centred box of that shape; 4:3 is the original layout.",
   "hudaspect.auto": "Auto",
   "cutsceneborders": "Cutscene Borders",

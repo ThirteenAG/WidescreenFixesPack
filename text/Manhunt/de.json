@@ -9,7 +9,7 @@
   "group.hud": "HUD",
   "group.window": "Fenster",
   "auto": "Auto",
-  "hudaspect": "HUD-Seitenverhältnis",
+  "hudaspect": "HUD-Seitenverhältnis begrenzen",
   "hudaspect.description": "Auto nutzt die ganze Bildschirmbreite: das Radar am linken Rand, Status, Gesundheit, Inventar und Zeit am rechten Rand. Ein Seitenverhältnis hält das HUD in einer zentrierten Fläche. Menüs behalten immer ihr 4:3-Design.",
   "windowmode": "Fenstermodus",
   "windowmode.description": "Vollbild, ein Fenster in der beim Start gewählten Auflösung oder ein randloses Fenster über den ganzen Monitor. Neustart erforderlich.",

@@ -13,7 +13,7 @@
   "SkipPressStart.description": "Continue past the title screen automatically when a controller is connected. Restart the game to apply.",
   "ForceAspectRatio": "Display aspect ratio",
   "ForceAspectRatio.description": "Auto follows the emulator display. Override with a width:height ratio or decimal; set the emulator display to the same ratio. Changes apply during play.",
-  "HudAspectRatioConstraint": "HUD aspect ratio",
+  "HudAspectRatioConstraint": "HUD aspect ratio constraint",
   "HudAspectRatioConstraint.description": "Auto places side-anchored HUD elements at the screen edges. A ratio limits those anchors to a centered box. Changes apply during play.",
   "HudScale": "HUD scale",
   "HudScale.description": "Changes the size of anchored driving HUD elements. Changes apply during play.",

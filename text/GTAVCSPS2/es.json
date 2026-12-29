@@ -108,7 +108,7 @@
   "subtitlesscale": "Tamaño de los subtítulos",
   "subtitlesscale.description": "Tamaño de los subtítulos. El tamaño original es 1.0.",
   "auto": "Auto",
-  "hudaspect": "Proporción del HUD",
+  "hudaspect": "Límite de proporciones del HUD",
   "hudaspect.description": "Mantiene el HUD en un área centrada de esta proporción (por ejemplo 16:9 en una pantalla ultrapanorámica). Auto usa toda la pantalla.",
   "unthrottleemuduringloading.off": "Desactivado",
   "unthrottleemuduringloading.screens": "Pantallas de carga",

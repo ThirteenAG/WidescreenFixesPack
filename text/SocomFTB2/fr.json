@@ -12,7 +12,7 @@
   "aspect": "Forcer le format d’image",
   "aspect.description": "Auto suit le format d’affichage de PPSSPP. Saisissez L:H ou une valeur décimale (de 1:1 à 4:1). La vue 3D conserve son champ de vision vertical. Les modifications s’appliquent dès leur enregistrement dans Plugins ou dans le fichier de configuration.",
   "auto": "Auto",
-  "hudaspect": "Format du HUD",
+  "hudaspect": "Format limite du HUD",
   "hudaspect.description": "Auto place les éléments latéraux du HUD aux bords de l’écran. Un format les garde dans un cadre centré (de 4:3 à 32:9). Les repères restent alignés sur leurs objets. Les modifications s’appliquent dès leur enregistrement dans Plugins ou dans le fichier de configuration.",
   "hudscale": "Échelle du HUD",
   "hudscale.description": "Redimensionne ensemble le texte et les images du HUD (de 0,5 à 1,5). Les menus, chargements et masques de visée gardent leur cadre d’origine. Les effets couvrent tout l’écran. Les modifications s’appliquent dès leur enregistrement dans Plugins ou dans le fichier de configuration.",

@@ -114,7 +114,8 @@
   "MAIN.HideAutolog.description": "Nasconde il confronto con il leader della tappa o l'amico più vicino. Tempo e posizione restano visibili.",
   "MAIN.AutoQuickTimeEvents": "Quick time event automatici",
   "MAIN.AutoQuickTimeEvents.description": "I QTE si giocano da soli: niente indicazioni né obiettivo. Solo dal menu principale.",
-  "MAIN.HudAspectRatioConstraint": "Proporzioni HUD",
+  "MAIN.HudAspectRatioConstraint": "Limite proporzioni HUD",
+  "MAIN.HudAspectRatioConstraint.menu": "Limite HUD",
   "HUD.Auto": "Auto (bordi dello schermo)",
   "MAIN.HudAspectRatioConstraint.description": "Auto posiziona gli elementi laterali dell'HUD ai bordi dello schermo. Un rapporto li mantiene in un riquadro centrato. Si applica subito."
 }

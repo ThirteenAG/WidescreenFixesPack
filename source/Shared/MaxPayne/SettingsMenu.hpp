@@ -278,7 +278,7 @@ namespace MaxPayneMenu
             return HostText("WFP_PRESET") + ": " + PresetName(s.presets[row.plugin]);
         if (!plugin || !row.setting)
             return {};
-        auto label = TitleCase(OtherPlugins::Text(*plugin, row.setting->label));
+        auto label = TitleCase(OtherPlugins::Label(*plugin, *row.setting));
         if (row.kind == Row::Kind::Action)
             return label;
         auto text = label + ": " + OtherPlugins::ValueText(*plugin, *row.setting, HostText("WFP_ON"), HostText("WFP_OFF"));
@@ -521,7 +521,7 @@ namespace MaxPayneMenu
         {
             row.widget = WidgetOf(setting, row.ticks);
             // A slider's name runs left from the slider: a label too long for that steps as an item, centred
-            auto label = OtherPlugins::Text(Get().plugins[pluginIndex], setting.label);
+            auto label = OtherPlugins::Label(Get().plugins[pluginIndex], setting);
             auto letters = std::count_if(label.begin(), label.end(), [](char c) { return (static_cast<uint8_t>(c) & 0xC0) != 0x80; });
             if (row.widget == Widget::Slider && size_t(letters) + 2 > MaxSliderName - 2)
             {

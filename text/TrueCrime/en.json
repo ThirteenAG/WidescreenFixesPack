@@ -24,7 +24,7 @@
     "language.spa": "Spanish",
     "language.ita": "Italian",
     "language.rus": "Russian",
-    "hudaspect": "HUD Aspect Ratio",
+    "hudaspect": "HUD Aspect Ratio Constraint",
     "hudaspect.description": "Auto spreads the HUD across the whole screen, at its sides. A ratio keeps it in a centered box of that shape, such as 16:9 or 21:9. Menus keep their 4:3 layout.",
     "hudaspect.auto": "Auto",
     "rawinput": "Raw Mouse Input",

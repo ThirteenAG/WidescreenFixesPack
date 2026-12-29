@@ -10,7 +10,7 @@
   "auto": "Auto",
   "fov": "Sichtfeld-Faktor",
   "fov.description": "Skaliert das 3D-Sichtfeld von 0,5 bis 2,0. 1,0 behält die Winkel des Spiels. Nach einer Änderung das emulierte Spiel neu starten.",
-  "hudaspect": "HUD-Seitenverhältnis",
+  "hudaspect": "HUD-Seitenverhältnis begrenzen",
   "hudaspect.description": "Auto setzt seitliche HUD-Elemente wie Radar und Tutorial-Meldungen an die Bildschirmränder. Ein Verhältnis hält sie in einem zentrierten Rahmen (4:3 bis 32:9). Menüs bleiben zentriert. Nach einer Änderung das emulierte Spiel neu starten.",
   "loading": "Schnelleres Laden",
   "loading.description": "Verkürzt die Ladebildschirme der Levels. Nach einer Änderung das emulierte Spiel neu starten.",

@@ -12,7 +12,7 @@
   "aspect": "Seitenverhältnis festlegen",
   "aspect.description": "Auto folgt dem Format von PPSSPP. Ein anderes Format ueberschreibt es.",
   "auto": "Auto",
-  "hudaspect": "HUD-Seitenverhältnis",
+  "hudaspect": "HUD-Seitenverhältnis begrenzen",
   "hudaspect.description": "Auto setzt das HUD an die Bildschirmraender. Ein Format begrenzt es auf eine mittige Box.",
   "hudscale": "HUD-Größe",
   "hudscale.description": "Aendert die HUD-Groesse um ihre Ankerpunkte.",

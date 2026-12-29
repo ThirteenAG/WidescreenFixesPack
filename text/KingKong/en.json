@@ -85,6 +85,7 @@
   "menu.updatetitle": "Update available",
   "update.availablehub": "{name} {version} is available. FusionFixHub will open after you exit the game.",
   "update.availablesite": "{name} {version} is available. Get the update at {page}",
-  "HudAspectRatioConstraint": "HUD aspect ratio",
+  "HudAspectRatioConstraint": "HUD aspect ratio constraint",
+  "HudAspectRatioConstraint.menu": "HUD constraint",
   "HudAspectRatioConstraint.description": "Auto spreads the HUD and on-screen text over the whole screen. A ratio keeps them in a centred box of that shape. Menus keep their 16:9 layout on wider screens."
 }

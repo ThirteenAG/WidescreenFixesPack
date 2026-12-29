@@ -56,7 +56,7 @@ constexpr char extraKeys[extraCount][20] = {"WF_FRAME_RATE", "WF_DISPLAY_OPTIONS
     "WF_PAD_CAMERA", "WF_INVERT_PAD", "WF_LOCK_RADIO", "WF_SUBTITLES"};
 constexpr char16_t extraText[extraCount][24] = {u"Frame rate", u"Plugins", u"Controls", u"Key bindings",
     u"Next page", u"Back", u"Cutscene borders", u"Keyboard and mouse", u"Reset to defaults", u"Preset", u"Apply preset",
-    u"Vehicle lights", u"Fusion Fix", u"Restore defaults", u"Field of view", u"HUD aspect ratio",
+    u"Vehicle lights", u"Fusion Fix", u"Restore defaults", u"Field of view", u"HUD constraint",
     u"Skip intro", u"Modern controls", u"Button icons", u"Hold vehicle camera",
     u"Pad camera speed", u"Invert pad Y", u"Keep radio station", u"Subtitles size"};
 // One line of help per row, shown under the menu (nullptr: none).

@@ -24,7 +24,7 @@
     "language.spa": "Espagnol",
     "language.ita": "Italien",
     "language.rus": "Russe",
-    "hudaspect": "Format du HUD",
+    "hudaspect": "Format limite du HUD",
     "hudaspect.description": "Auto répartit l'interface sur tout l'écran, sur ses bords. Un format la garde dans un cadre centré de cette forme, comme 16:9 ou 21:9. Les menus gardent leur disposition 4:3.",
     "hudaspect.auto": "Auto",
     "rawinput": "Entrée souris brute",

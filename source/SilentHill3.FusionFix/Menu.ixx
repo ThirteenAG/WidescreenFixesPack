@@ -416,7 +416,7 @@ namespace
     std::string Label(const RWGTAMenu::Row& row)
     {
         if (row.kind == RowKind::Setting || row.kind == RowKind::Action)
-            return OtherPlugins::Text(*row.plugin, row.setting->label);
+            return OtherPlugins::Label(*row.plugin, *row.setting);
         return Model.Label(row);
     }
 

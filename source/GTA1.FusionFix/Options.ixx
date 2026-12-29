@@ -471,6 +471,7 @@ export namespace GTA1Options
         auto& pages = Model.Pages();
         PageSections.assign(pages.size(), -1);
         std::string fixName = Model.Text("plugin.name");
+        const RWGTAMenu::LoadedPlugin* host = nullptr;
         for (size_t page = 1; page < pages.size(); ++page)
         {
             auto& described = pages[page];
@@ -479,6 +480,7 @@ export namespace GTA1Options
                 if (described.parent != RWGTAMenu::Model::RootPage)
                     continue;
                 fixName = OtherPlugins::Name(*described.plugin);
+                host = described.plugin;
                 for (auto& model : described.rows)
                 {
                     if (model.kind == RWGTAMenu::RowKind::Preset) Sections[0].insert(Sections[0].begin(), row(&model));
@@ -515,7 +517,7 @@ export namespace GTA1Options
                         return token.starts_with("@") ? Model.Text(token.substr(1)) : token;
                     };
                     if (entry.id != "MAIN.ResX")
-                        entry.label = resolve(setting.label);
+                        entry.label = host ? OtherPlugins::Label(*host, setting) : resolve(setting.label);
                     else
                         entry.label = Model.Text("menu.resolution");
                     entry.restart = setting.apply == "restart" && entry.id != "MAIN.ResX" && entry.id != "MAIN.WindowMode";
@@ -1133,7 +1135,7 @@ export namespace GTA1Options
             { "QUIT GAME", nullptr, [](int step) { if (step == 0) { Close(); QueuedEscape = true; } } } };
         Sections[Display] = {
             Resolution(),
-            { "HUD ASPECT RATIO", [] { return Upper(FixSettings().String("MAIN.HudAspectRatioConstraint")); },
+            { "HUD CONSTRAINT", [] { return Upper(FixSettings().String("MAIN.HudAspectRatioConstraint")); },
                 [](int step)
                 {
                     static const char* values[] = { "Auto", "4:3", "16:9", "21:9", "32:9" };

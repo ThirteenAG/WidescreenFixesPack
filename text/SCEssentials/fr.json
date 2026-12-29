@@ -20,7 +20,7 @@
   "FOVFactor.description": "Ajuste le champ de vision en jeu ; les gros plans sur les gadgets gardent leur cadrage d'overlay natif.",
   "HudScale": "Taille du HUD",
   "HudScale.description": "Met à l'échelle le HUD contre le bord de l'écran ou du cadre.",
-  "HudAspectRatioConstraint": "Format du HUD",
+  "HudAspectRatioConstraint": "Format limite du HUD",
   "HudAspectRatioConstraint.description": "Auto place le HUD aux bords de l'écran : jauges de lumière et de bruit, arme et inventaire rapide à droite, objectif et encadrés d'entraînement à gauche, transmissions en haut à gauche. Un format le garde dans un cadre centré (4:3 à 32:9). Les menus, écrans de chargement et vidéos restent centrés dans leur format d'origine.",
   "ForceAspectRatio": "Forcer le format",
   "ForceAspectRatio.description": "Auto suit le format d'affichage de PPSSPP. Saisissez L:H ou un nombre décimal (1:1 à 4:1) pour le remplacer.",

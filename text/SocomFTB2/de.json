@@ -12,7 +12,7 @@
   "aspect": "Seitenverhältnis festlegen",
   "aspect.description": "Auto folgt dem Anzeigeformat von PPSSPP. B:H oder einen Dezimalwert eingeben (1:1 bis 4:1). Das vertikale Sichtfeld bleibt erhalten. Änderungen werden beim Speichern im Plugins-Menü oder in der Konfigurationsdatei angewendet.",
   "auto": "Auto",
-  "hudaspect": "HUD-Seitenverhältnis",
+  "hudaspect": "HUD-Seitenverhältnis begrenzen",
   "hudaspect.description": "Auto platziert seitliche HUD-Elemente an den Bildschirmrändern. Ein Verhältnis begrenzt sie auf einen mittigen Rahmen (4:3 bis 32:9). Weltmarkierungen bleiben bei ihren Objekten. Änderungen werden beim Speichern im Plugins-Menü oder in der Konfigurationsdatei angewendet.",
   "hudscale": "HUD-Größe",
   "hudscale.description": "Skaliert HUD-Text und Grafiken gemeinsam (0,5 bis 1,5). Menüs, Ladebildschirme und Zielmasken behalten ihren ursprünglichen Rahmen. Bildschirmeffekte bleiben bildfüllend. Änderungen werden beim Speichern im Plugins-Menü oder in der Konfigurationsdatei angewendet.",

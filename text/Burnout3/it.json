@@ -13,7 +13,7 @@
   "SkipPressStart.description": "Prosegue automaticamente oltre la schermata del titolo se è collegato un controller. Riavvia il gioco per applicare la modifica.",
   "ForceAspectRatio": "Rapporto dello schermo",
   "ForceAspectRatio.description": "Auto segue lo schermo dell’emulatore. Inserisci larghezza:altezza o un decimale e scegli lo stesso rapporto nell’emulatore. Le modifiche si applicano durante il gioco.",
-  "HudAspectRatioConstraint": "Rapporto HUD",
+  "HudAspectRatioConstraint": "Limite proporzioni HUD",
   "HudAspectRatioConstraint.description": "Auto posiziona gli elementi laterali dell’HUD ai bordi dello schermo. Un rapporto limita questi ancoraggi a un’area centrata. Le modifiche si applicano durante il gioco.",
   "HudScale": "Dimensione HUD",
   "HudScale.description": "Modifica la dimensione degli elementi ancorati dell’HUD durante la guida. Le modifiche si applicano durante il gioco.",

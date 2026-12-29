@@ -20,7 +20,7 @@
   "FOVFactor.description": "Scala il campo visivo di gioco; i primi piani dei dispositivi mantengono l'inquadratura nativa dell'overlay.",
   "HudScale": "Dimensione HUD",
   "HudScale.description": "Scala l'HUD sul bordo dello schermo o del riquadro.",
-  "HudAspectRatioConstraint": "Proporzioni HUD",
+  "HudAspectRatioConstraint": "Limite proporzioni HUD",
   "HudAspectRatioConstraint.description": "Auto posiziona l'HUD ai bordi dello schermo: indicatori di luce e rumore, arma e inventario rapido a destra, obiettivo e riquadri di addestramento a sinistra, trasmissioni in alto a sinistra. Una proporzione lo mantiene in un riquadro centrato (da 4:3 a 32:9). Menu, schermate di caricamento e filmati restano centrati nella forma originale.",
   "ForceAspectRatio": "Forza proporzioni",
   "ForceAspectRatio.description": "Auto segue le proporzioni di visualizzazione di PPSSPP. Inserisci L:A o un numero decimale (da 1:1 a 4:1) per sostituirle.",

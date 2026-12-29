@@ -9,7 +9,7 @@
   "PS2.auto": "Automatique",
   "PS2.ForceAspectRatio": "Format d’image",
   "PS2.ForceAspectRatio.description": "Auto suit l’affichage de l’émulateur ; sinon, saisissez un rapport largeur:hauteur.",
-  "PS2.HudAspectRatioConstraint": "Format de l’ATH",
+  "PS2.HudAspectRatioConstraint": "Format limite de l’ATH",
   "PS2.HudAspectRatioConstraint.description": "Auto place le HUD aux bords de l’écran ; un rapport le limite à une zone centrée.",
   "PS2.FOVFactor": "Champ de vision",
   "PS2.FOVFactor.description": "Multiplie le champ de vision de la caméra en jeu ; 1.0 correspond au cadrage d'origine. Les cinématiques, les scènes scriptées, la visée et les gadgets gardent leur propre cadrage.",

@@ -18,7 +18,7 @@
   "Borderless": "Senza bordi",
   "SkipIntro": "Salta introduzione",
   "SkipIntro.description": "Salta le note legali e i loghi all’avvio. Le scene delle missioni e la storia restano disponibili. Riavvia il gioco per applicare.",
-  "HudAspectRatioConstraint": "Proporzioni dell'HUD",
+  "HudAspectRatioConstraint": "Limite proporzioni HUD",
   "HudAspectRatioConstraint.description": "Auto tiene l'interfaccia ai bordi dello schermo. Un rapporto la tiene in un riquadro centrato di quella forma.",
   "HudAspectRatioConstraint.auto": "Auto",
   "page.compatibility": "Compatibilità",

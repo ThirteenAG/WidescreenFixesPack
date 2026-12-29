@@ -7,7 +7,7 @@
   "ForceAspectRatio.description": "Auto sigue la pantalla del emulador. Si no, escribe ancho:alto o un número decimal y elige el mismo formato en el emulador. Los cambios se aplican durante el juego.",
   "FOVFactor": "Campo de visión",
   "FOVFactor.description": "Multiplica el campo de visión de la cámara de conducción; 1.0 es el encuadre original. Las escenas del inicio de misión conservan su propio encuadre. Los cambios se aplican durante el juego.",
-  "HudAspectRatioConstraint": "Relación de aspecto del HUD",
+  "HudAspectRatioConstraint": "Límite de proporciones del HUD",
   "HudAspectRatioConstraint.description": "Auto coloca los paneles laterales del HUD en los bordes de la pantalla. Una relación los mantiene en los bordes de un recuadro centrado con esa forma. La vista de cabina siempre mantiene su HUD en el salpicadero 4:3. Los cambios se aplican durante el juego.",
   "FMVWidescreenMode": "Visualización de vídeos",
   "FMVWidescreenMode.description": "Original encaja el fotograma 4:3 completo. Llenar amplía la imagen de los vídeos con franjas negras fijas. Los vídeos que usan todo el fotograma conservan toda la imagen. Los cambios se aplican durante el juego.",

@@ -10,7 +10,7 @@
   "auto": "Auto",
   "fov": "Fattore campo visivo",
   "fov.description": "Regola il campo visivo 3D da 0,5 a 2,0. 1,0 mantiene gli angoli del gioco. Riavvia il gioco emulato dopo aver modificato questa impostazione.",
-  "hudaspect": "Proporzioni HUD",
+  "hudaspect": "Limite proporzioni HUD",
   "hudaspect.description": "Auto posiziona gli elementi laterali dell'HUD, come il radar e i messaggi del tutorial, ai bordi dello schermo. Una proporzione li mantiene in un riquadro centrato (da 4:3 a 32:9). I menu restano centrati. Riavvia il gioco emulato dopo aver modificato questa impostazione.",
   "loading": "Caricamento rapido",
   "loading.description": "Velocizza le schermate di caricamento dei livelli. Riavvia il gioco emulato dopo aver modificato questa impostazione.",

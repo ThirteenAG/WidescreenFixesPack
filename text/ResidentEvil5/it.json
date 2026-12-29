@@ -62,7 +62,7 @@
   "WFP_RESTOREDEFAULTS": "Ripristina predefiniti",
   "WFP_RESTOREDEFAULTS_HELP": "Riporta le impostazioni di questa pagina ai valori predefiniti.",
   "WFP_RESTART_WARNING": "Riavvia il gioco per applicare le impostazioni modificate.",
-  "HudAspectRatioConstraint": "Proporzioni dell'HUD",
+  "HudAspectRatioConstraint": "Limite proporzioni HUD",
   "HudAspectRatioConstraint.description": "Auto distribuisce l'HUD su tutto lo schermo, ai suoi bordi. Un rapporto lo tiene in un riquadro centrato di quella forma. I menu mantengono il formato 16:9. Si applica subito.",
   "HudAspectRatioConstraint.auto": "Auto",
   "CutsceneBorders": "Bordi dei filmati",

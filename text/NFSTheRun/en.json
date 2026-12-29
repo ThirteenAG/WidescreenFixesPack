@@ -114,7 +114,8 @@
   "MAIN.HideAutolog.description": "Hides the comparison with the stage leader or the closest friend in the race HUD. Race time and position stay.",
   "MAIN.AutoQuickTimeEvents": "Automatic quick time events",
   "MAIN.AutoQuickTimeEvents.description": "Quick time events play by themselves: no prompts or objective text. Main menu only.",
-  "MAIN.HudAspectRatioConstraint": "HUD aspect ratio",
+  "MAIN.HudAspectRatioConstraint": "HUD aspect ratio constraint",
+  "MAIN.HudAspectRatioConstraint.menu": "HUD constraint",
   "HUD.Auto": "Auto (screen edges)",
   "MAIN.HudAspectRatioConstraint.description": "Auto places side-anchored HUD widgets at the screen edges. A ratio keeps them inside a centered box. Applies immediately."
 }

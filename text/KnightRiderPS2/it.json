@@ -7,7 +7,7 @@
   "ForceAspectRatio.description": "Auto segue lo schermo dell’emulatore. Altrimenti inserisci larghezza:altezza o un numero decimale e scegli lo stesso formato nell’emulatore. Le modifiche si applicano durante il gioco.",
   "FOVFactor": "Campo visivo",
   "FOVFactor.description": "Moltiplica il campo visivo della telecamera di guida; 1.0 è l’inquadratura originale. Le scene a inizio missione mantengono la propria inquadratura. Le modifiche si applicano durante il gioco.",
-  "HudAspectRatioConstraint": "Proporzioni dell’HUD",
+  "HudAspectRatioConstraint": "Limite proporzioni HUD",
   "HudAspectRatioConstraint.description": "Auto mette i pannelli laterali dell’HUD ai bordi dello schermo. Un rapporto li tiene ai bordi di un riquadro centrato di quella forma. La visuale abitacolo mantiene sempre l’HUD sul cruscotto 4:3. Le modifiche si applicano durante il gioco.",
   "FMVWidescreenMode": "Visualizzazione video",
   "FMVWidescreenMode.description": "Originale adatta l’intero fotogramma 4:3. Riempi ingrandisce l’immagine dei video con bande nere fisse. I filmati che usano tutto il fotogramma conservano l’intera immagine. Le modifiche si applicano durante il gioco.",

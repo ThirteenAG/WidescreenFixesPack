@@ -62,7 +62,7 @@
   "WFP_RESTOREDEFAULTS": "Restore defaults",
   "WFP_RESTOREDEFAULTS_HELP": "Sets this page's settings to their defaults.",
   "WFP_RESTART_WARNING": "Restart the game to apply the changed settings.",
-  "HudAspectRatioConstraint": "HUD Aspect Ratio",
+  "HudAspectRatioConstraint": "HUD Aspect Ratio Constraint",
   "HudAspectRatioConstraint.description": "Auto spreads the HUD across the whole screen, at its sides. A ratio keeps it in a centred box of that shape. Menus keep their 16:9 layout. Applies immediately.",
   "HudAspectRatioConstraint.auto": "Auto",
   "CutsceneBorders": "Cutscene Borders",

@@ -18,7 +18,7 @@
   "Borderless": "Sans bordure",
   "SkipIntro": "Passer l’introduction",
   "SkipIntro.description": "Passe les mentions légales et les logos au démarrage. Les scènes de mission et le récit restent disponibles. Redémarrez le jeu pour appliquer.",
-  "HudAspectRatioConstraint": "Format de l'ATH",
+  "HudAspectRatioConstraint": "Format limite de l'ATH",
   "HudAspectRatioConstraint.description": "Auto garde l'interface aux bords de l'écran. Un format la garde dans un cadre centré de cette forme.",
   "HudAspectRatioConstraint.auto": "Auto",
   "page.compatibility": "Compatibilité",

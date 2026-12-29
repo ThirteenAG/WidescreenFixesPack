@@ -13,7 +13,7 @@
   "SkipPressStart.description": "Pasa automáticamente de la pantalla de título si hay un mando conectado. Reinicia el juego para aplicar el cambio.",
   "ForceAspectRatio": "Relación de aspecto",
   "ForceAspectRatio.description": "Auto sigue la pantalla del emulador. Introduce ancho:alto o un decimal y usa la misma proporción en el emulador. Los cambios se aplican durante la partida.",
-  "HudAspectRatioConstraint": "Relación del HUD",
+  "HudAspectRatioConstraint": "Límite de proporciones del HUD",
   "HudAspectRatioConstraint.description": "Auto coloca los elementos laterales del HUD en los bordes de la pantalla. Una proporción limita sus anclajes a un área centrada. Los cambios se aplican durante la partida.",
   "HudScale": "Tamaño del HUD",
   "HudScale.description": "Cambia el tamaño de los elementos anclados del HUD durante la conducción. Los cambios se aplican al jugar.",

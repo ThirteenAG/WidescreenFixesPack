@@ -12,7 +12,7 @@
 
 - **Aspect ratio** - follows the emulator's aspect ratio or window size, at any width; Display Aspect Ratio (FusionFixHub) sets a ratio instead. The view widens on wide screens without stretching.
 - **Field of view** - Field of View (0.5–2.0) widens or narrows the gameplay camera on foot and in vehicles. Cutscenes keep their own framing.
-- **HUD** - health, badge, weapon and ammunition, the phone and the help boxes sit at the screen edges in their original proportions. HUD Aspect Ratio (Auto, 4:3, 16:9, 21:9, 32:9 or a custom ratio) keeps them inside a centered area on wide screens; Auto uses the whole screen. Subtitles and centered messages stay centered.
+- **HUD** - health, badge, weapon and ammunition, the phone and the help boxes sit at the screen edges in their original proportions. HUD Aspect Ratio Constraint (Auto, 4:3, 16:9, 21:9, 32:9 or a custom ratio) keeps them inside a centered area on wide screens; Auto uses the whole screen. Subtitles and centered messages stay centered.
 - **Menus** - the memory card notice, the copyright screen, the title screen, main menu, name entry, save and load screens, pause menu and loading screens keep their 4:3 proportions in the middle of the screen; the 3D backgrounds fill the screen.
 - **Logo video** - the Activision and Luxoflux video is shown at its 4:3 shape with black bars at the sides, never cut off.
 - **Cutscenes** - keep the original framing at any aspect ratio. Cutscene Borders chooses the bars: Off (the cutscene fills the screen), Letterbox (the original bars above and below), Pillarbox (the original 4:3 picture at full height, with bars at the sides) or Both (the original 4:3 picture with its bars, centered). The bars slide in and out like the original unless Animated Cutscene Borders is off.
@@ -40,7 +40,7 @@ The settings are stored in `PLUGINS/TrueCrimeNewYorkCity.PCSX2F.FusionFix.cfg`, 
 
 The HUD moves during play as the game redraws it. The radar uses the new position on its next draw. If a widget keeps its previous position, pause and resume or wait for the next scene to load.
 
-- **Presets** - Vanilla shows the logo video and the title screen and keeps the original letterbox bars, 30 FPS and normal loading speed. Recommended and Enhanced skip the logo video and the title screen, use Both for cutscene borders, and enable 60 FPS and faster loading. All three select Auto for the HUD aspect ratio. Field of view, display aspect ratio and bar animation retain your choices.
+- **Presets** - Vanilla shows the logo video and the title screen and keeps the original letterbox bars, 30 FPS and normal loading speed. Recommended and Enhanced skip the logo video and the title screen, use Both for cutscene borders, and enable 60 FPS and faster loading. All three select Auto for the HUD aspect ratio constraint. Field of view, display aspect ratio and bar animation retain your choices.
 
 ## Known limits
 

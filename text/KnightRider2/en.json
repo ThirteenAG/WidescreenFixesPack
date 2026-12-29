@@ -18,7 +18,7 @@
   "Borderless": "Borderless",
   "SkipIntro": "Skip intro",
   "SkipIntro.description": "Skips the startup legal and logo sequence. Mission scenes and story content remain available. Restart the game to apply.",
-  "HudAspectRatioConstraint": "HUD aspect ratio",
+  "HudAspectRatioConstraint": "HUD aspect ratio constraint",
   "HudAspectRatioConstraint.description": "Auto keeps the HUD at the screen edges. A ratio keeps it in a centred box of that shape.",
   "HudAspectRatioConstraint.auto": "Auto",
   "page.compatibility": "Compatibility",

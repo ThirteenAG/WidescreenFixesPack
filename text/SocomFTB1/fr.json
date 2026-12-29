@@ -12,7 +12,7 @@
   "aspect": "Forcer le format d’image",
   "aspect.description": "Auto suit le format de PPSSPP. Choisissez un format pour le remplacer.",
   "auto": "Auto",
-  "hudaspect": "Format du HUD",
+  "hudaspect": "Format limite du HUD",
   "hudaspect.description": "Auto place le HUD aux bords. Un format le garde dans une zone centree.",
   "hudscale": "Échelle du HUD",
   "hudscale.description": "Modifie la taille du HUD autour de ses points d'ancrage.",

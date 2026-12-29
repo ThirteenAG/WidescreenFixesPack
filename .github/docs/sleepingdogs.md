@@ -32,7 +32,7 @@ The settings are in the game under **Options > Plugins**.
 <td width="58%" valign="middle">
 
 - **Field of View** - multiplies the field of view on foot and in vehicles (0.5 to 2.0). Aiming and cutscenes keep theirs
-- **HUD Aspect Ratio** - Auto uses the whole screen (default); 4:3, 16:9, 21:9 or 32:9 keeps the HUD in a centred area of that shape
+- **HUD Aspect Ratio Constraint** - Auto uses the whole screen (default); 4:3, 16:9, 21:9 or 32:9 keeps the HUD in a centred area of that shape
 - **Cutscene Borders** - cutscenes stay 16:9 on wider screens (default) or fill the whole screen
 - **Window Mode** - Borderless (default) or Windowed (centred), while the game's Fullscreen option is off
 - **Frame Rate Limit** - unlimited by default; a number up to 1,000 FPS, or the refresh rate of the monitor
@@ -74,9 +74,9 @@ The texts of the fix are in English, French, German, Italian and Spanish.
 
 <div align="center">
 
-| HUD Aspect Ratio: Auto | HUD Aspect Ratio: 16:9 |
+| HUD Aspect Ratio Constraint: Auto | HUD Aspect Ratio Constraint: 16:9 |
 |:---:|:---:|
-| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sleepingdogs/hud-auto.webp" alt="HUD Aspect Ratio Auto on a 32:9 screen"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sleepingdogs/hud-16x9.webp" alt="HUD Aspect Ratio 16:9 on a 32:9 screen"> |
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sleepingdogs/hud-auto.webp" alt="HUD Aspect Ratio Constraint Auto on a 32:9 screen"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/sleepingdogs/hud-16x9.webp" alt="HUD Aspect Ratio Constraint 16:9 on a 32:9 screen"> |
 
 </div>
 

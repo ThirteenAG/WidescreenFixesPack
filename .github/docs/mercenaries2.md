@@ -46,7 +46,7 @@
 <td width="58%" valign="middle">
 
 - **Field of View** - values above 1.0 widen the view during play (0.5 to 2.0)
-- **HUD Aspect Ratio** - Auto keeps the HUD near the edges; 4:3, 16:9, 21:9 or 32:9 keeps it inside a centred area of that shape
+- **HUD Aspect Ratio Constraint** - Auto keeps the HUD near the edges; 4:3, 16:9, 21:9 or 32:9 keeps it inside a centred area of that shape
 - **SMAA** - smooths edges before the HUD is drawn. Off by default; turn off the game's own anti-aliasing when you use it
 - **Anisotropic Filtering** - up to 16x (default), as far as the graphics card supports it. Needs a restart
 
@@ -68,7 +68,7 @@ Field of View: 0.75, 1.0, 1.5 and 2.0
 
 ---
 
-## HUD aspect ratio
+## HUD aspect ratio constraint
 
 <div align="center">
 

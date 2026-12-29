@@ -52,7 +52,7 @@ constexpr char keys[optionCount][8] = {"WF_FPS", "WF_MORE", "WF_HUD", "WF_CBOR",
     "WF_FOV", "WF_HUDA", "WF_SKIP", "WF_ICON", "WF_MOD", "WF_PCAM", "WF_PINV", "WF_HOLD"};
 constexpr char captions[optionCount][28] = {"FRAME RATE:", "PLUGINS", "HUD SIZE", "CUTSCENE BORDERS",
     "FAST LOADING", "CONTROLS", "KEYBOARD AND MOUSE", "MOUSE SENSITIVITY", "INVERT MOUSE Y", "KEY BINDINGS",
-    "NEXT PAGE", "RESET TO DEFAULTS", "", "BLUR EFFECT", "PRESET", "APPLY PRESET", "FIELD OF VIEW", "HUD ASPECT RATIO",
+    "NEXT PAGE", "RESET TO DEFAULTS", "", "BLUR EFFECT", "PRESET", "APPLY PRESET", "FIELD OF VIEW", "HUD CONSTRAINT",
     "SKIP INTRO", "BUTTON ICONS", "MODERN CONTROLS", "PAD CAMERA SPEED", "INVERT PAD Y", "HOLD VEHICLE CAMERA"};
 constexpr unsigned pluginRowCount = PluginEnd - FixOptions;
 constexpr char pluginKeys[pluginRowCount][8] = {"WF_FIX", "WF_FDEF", "WF_VLIT", "WF_RAD", "WF_SUBS"};

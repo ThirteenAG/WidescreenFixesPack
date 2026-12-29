@@ -43,7 +43,7 @@ constexpr char16_t captions[optionCount][28] = {u"FRAME RATE:", u"PLUGINS", u"HU
     u"SKIP INTRO:", u"MODERN CONTROLS:", u"MULTIPLAYER RADAR SIZE:", u"DISPLAY AND CAMERA",
     u"GAME AND CONTROLS", u"FUSION FIX", u"PRESET:", u"APPLY PRESET", u"",
     u"VEHICLE LIGHTS:", u"RESTORE DEFAULTS", u"LAYOUT",
-    u"ASPECT RATIO:", u"HUD ASPECT RATIO:", u"PC CHEATS:", u"CONTROLLER ICONS:", u"KEEP RADIO STATION:", u"SUBTITLES SIZE:"};
+    u"ASPECT RATIO:", u"HUD CONSTRAINT:", u"PC CHEATS:", u"CONTROLLER ICONS:", u"KEEP RADIO STATION:", u"SUBTITLES SIZE:"};
 bool Slider(int option) { return option == HudSize || option == RadarSize || option == MultiplayerRadar || option == FieldOfView || option == SubtitlesSize; }
 bool Ours(int action) { return action >= FrameRate && action < OptionEnd; }
 bool Link(int action) { return action == MoreOptions || action == DisplayOptions || action == GameOptions || action == FixOptions || action == LayoutOptions || action == Back; }

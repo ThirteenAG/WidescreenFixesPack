@@ -18,7 +18,7 @@
   "Borderless": "Sin bordes",
   "SkipIntro": "Omitir introducción",
   "SkipIntro.description": "Omite los avisos legales y logotipos iniciales. Las escenas de misión y la historia siguen disponibles. Reinicia el juego para aplicar.",
-  "HudAspectRatioConstraint": "Relación de aspecto del HUD",
+  "HudAspectRatioConstraint": "Límite de proporciones del HUD",
   "HudAspectRatioConstraint.description": "Auto mantiene la interfaz en los bordes de la pantalla. Una proporción la mantiene en un recuadro centrado de esa forma.",
   "HudAspectRatioConstraint.auto": "Auto",
   "page.compatibility": "Compatibilidad",

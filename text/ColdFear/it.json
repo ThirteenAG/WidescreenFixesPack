@@ -24,7 +24,7 @@
   "group.resolution": "Risoluzione",
   "fovfactor": "Campo visivo",
   "fovfactor.description": "Moltiplica il campo visivo durante il gioco, già ampliato in base allo schermo (Hor-plus). I menu e le sequenze in tempo reale mantengono la loro inquadratura.",
-  "hudaspect": "Proporzioni HUD",
+  "hudaspect": "Limite proporzioni HUD",
   "hudaspect.description": "Auto tiene l'HUD ai bordi dello schermo. Un rapporto lo tiene in un riquadro centrato di quella forma; 4:3 è il layout originale.",
   "hudaspect.auto": "Auto",
   "cutsceneborders": "Bande dei filmati",

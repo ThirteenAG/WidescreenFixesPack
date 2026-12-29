@@ -24,7 +24,7 @@
   "group.resolution": "Résolution",
   "fovfactor": "Champ de vision",
   "fovfactor.description": "Multiplie le champ de vision en jeu, déjà élargi avec l’écran (Hor-plus). Les menus et les cinématiques en temps réel conservent leur cadrage.",
-  "hudaspect": "Format du HUD",
+  "hudaspect": "Format limite du HUD",
   "hudaspect.description": "Auto garde le HUD aux bords de l'écran. Un format le garde dans un cadre centré de cette forme ; 4:3 est la disposition d'origine.",
   "hudaspect.auto": "Auto",
   "cutsceneborders": "Bandes des cinématiques",

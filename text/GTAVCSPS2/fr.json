@@ -108,7 +108,7 @@
   "subtitlesscale": "Taille des sous-titres",
   "subtitlesscale.description": "Taille des sous-titres. La taille d'origine est 1.0.",
   "auto": "Auto",
-  "hudaspect": "Format du HUD",
+  "hudaspect": "Format limite du HUD",
   "hudaspect.description": "Garde le HUD dans une zone centrée de ce format (par exemple 16:9 sur un écran ultra-large). Auto utilise tout l'écran.",
   "unthrottleemuduringloading.off": "Désactivé",
   "unthrottleemuduringloading.screens": "Écrans de chargement",

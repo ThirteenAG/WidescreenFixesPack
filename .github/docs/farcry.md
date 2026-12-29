@@ -64,7 +64,7 @@ Open **Options → Plugins → Far Cry Fusion Fix** from the title or pause menu
 
 The native Plugins menu supports English, French, German, Italian and Spanish. Select the text language in FusionFixHub or the CFG and reopen Plugins.
 
-Choose the settings language on fusionfix.io or in FusionFixHub. The first launch writes the settings file next to the fix. FOV factor, HUD aspect constraint, movie framing, cutscene borders, frame rate limit, focus pause, update checks, window mode and cursor confinement apply while the game runs. Intro skipping, SMAA and console gamma require a restart.
+Choose the settings language on fusionfix.io or in FusionFixHub. The first launch writes the settings file next to the fix. FOV factor, HUD aspect ratio constraint, movie framing, cutscene borders, frame rate limit, focus pause, update checks, window mode and cursor confinement apply while the game runs. Intro skipping, SMAA and console gamma require a restart.
 
 Texts are available in English, French, German, Italian and Spanish.
 

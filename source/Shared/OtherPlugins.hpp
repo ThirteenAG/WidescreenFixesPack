@@ -74,6 +74,14 @@ namespace OtherPlugins
         return plugin.file.texts.Resolve(field);
     }
 
+    // The setting's name in a menu: the shorter "<key>.menu" text where the plugin has one, for rows with little room
+    inline std::string Label(const LoadedPlugin& plugin, const Setting& setting)
+    {
+        if (setting.label.starts_with('@') && plugin.file.texts.Has(setting.label.substr(1) + ".menu"))
+            return Text(plugin, setting.label + ".menu");
+        return Text(plugin, setting.label);
+    }
+
     inline std::string Name(const LoadedPlugin& plugin)
     {
         return Text(plugin, plugin.file.description.name);

@@ -85,6 +85,7 @@
   "menu.updatetitle": "Update verfügbar",
   "update.availablehub": "{name} {version} ist verfügbar. FusionFixHub öffnet sich nach dem Beenden.",
   "update.availablesite": "{name} {version} ist auf {page} verfügbar.",
-  "HudAspectRatioConstraint": "HUD-Seitenverhältnis",
+  "HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
+  "HudAspectRatioConstraint.menu": "HUD-Begrenzung",
   "HudAspectRatioConstraint.description": "Auto verteilt HUD und Bildschirmtexte über den ganzen Bildschirm. Ein Verhältnis hält sie in einem zentrierten Rahmen dieser Form. Menüs behalten auf breiteren Bildschirmen ihr 16:9-Layout."
 }

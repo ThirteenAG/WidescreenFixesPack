@@ -92,7 +92,7 @@
   "borders.1": "Oben/unten",
   "borders.2": "Seitlich",
   "borders.3": "Beide",
-  "hudconstraint": "HUD-Seitenverhältnis",
+  "hudconstraint": "HUD-Seitenverhältnis begrenzen",
   "hudconstraint.description": "Auto verankert das seitliche HUD am Bildschirmrand. Ein Format begrenzt es auf einen mittigen Bereich. Menüs, Bilder und mittiger Text behalten ihren Ausschnitt.",
   "fovfactor": "Sichtfeldmultiplikator",
   "fovfactor.description": "Multipliziert das Sichtfeld im Spiel. 1 behält den vorgesehenen Ausschnitt; höhere Werte erweitern ihn. Zwischensequenzen bleiben unverändert.",

@@ -7,7 +7,7 @@
   "ForceAspectRatio.description": "Auto suit le format d'affichage de PPSSPP. Activez « Étirer » dans la disposition d'affichage de PPSSPP pour l'écran large. Saisissez L:H ou un nombre décimal (1:1 à 4:1) pour le remplacer. Les changements s'appliquent pendant le jeu.",
   "FOVFactor": "Facteur de champ de vision",
   "FOVFactor.description": "Modifie le champ de vision de la vue 3D de 0,5 à 2,0 ; 1,0 garde l'angle d'origine. Le survol d'ouverture des courses garde son cadrage. Les changements s'appliquent pendant le jeu.",
-  "HudAspectRatioConstraint": "Format du HUD",
+  "HudAspectRatioConstraint": "Format limite du HUD",
   "HudAspectRatioConstraint.description": "Auto place le HUD de course aux bords de l'écran. Un format le garde dans un cadre centré (4:3 à 32:9). Les changements s'appliquent pendant le jeu. Auto est la valeur par défaut. Les préréglages conservent le format choisi.",
   "HUDScale": "Taille du HUD",
   "HUDScale.description": "Redimensionne le HUD de course autour de ses ancrages aux bords de l'écran (0,5 à 1,5). Les menus et écrans de chargement gardent leur taille d'origine. Les changements s'appliquent pendant le jeu.",

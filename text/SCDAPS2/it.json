@@ -9,7 +9,7 @@
   "PS2.auto": "Automatico",
   "PS2.ForceAspectRatio": "Rapporto dello schermo",
   "PS2.ForceAspectRatio.description": "Auto segue lo schermo dell’emulatore; altrimenti inserisci un rapporto larghezza:altezza.",
-  "PS2.HudAspectRatioConstraint": "Rapporto HUD",
+  "PS2.HudAspectRatioConstraint": "Limite proporzioni HUD",
   "PS2.HudAspectRatioConstraint.description": "Auto colloca l’HUD ai bordi; un rapporto lo limita a un riquadro centrale.",
   "PS2.FOVFactor": "Campo visivo",
   "PS2.FOVFactor.description": "Moltiplica il campo visivo della telecamera di gioco; 1.0 mantiene l'inquadratura originale. Filmati, scene scriptate, mira e visuali dei gadget mantengono la propria inquadratura.",

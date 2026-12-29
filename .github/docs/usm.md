@@ -113,7 +113,7 @@ Open **Options → Plugins → Ultimate Spider-Man Fusion Fix**, or use fusionfi
 
 ---
 
-**FOV factor** accepts 0.5–2.0 with 1.0 preserving corrected native framing. Widening stops at 150 degrees horizontally, preserving a neutral view that is already wider. FOV and HUD aspect-constraint edits apply at the next game frame; Auto HUD uses the full screen width. The multiplier applies only to the player chase view, preserving comic, scripted and zoom framing.
+**FOV factor** accepts 0.5–2.0 with 1.0 preserving corrected native framing. Widening stops at 150 degrees horizontally, preserving a neutral view that is already wider. FOV and HUD aspect ratio constraint edits apply at the next game frame; Auto HUD uses the full screen width. The multiplier applies only to the player chase view, preserving comic, scripted and zoom framing.
 
 **Window modes** keep the chosen size on high-DPI displays and use square corners.
 
@@ -128,7 +128,7 @@ Open **Options → Plugins → Ultimate Spider-Man Fusion Fix**, or use fusionfi
 
 ## Settings
 
-SMAA, console gamma, cursor confinement, field of view, HUD aspect ratio and window mode apply while the game runs; FusionFixHub shows which options need a restart. Defaults include a 60 FPS limit and Auto HUD placement.
+SMAA, console gamma, cursor confinement, field of view, HUD aspect ratio constraint and window mode apply while the game runs; FusionFixHub shows which options need a restart. Defaults include a 60 FPS limit and Auto HUD placement.
 
 ## Known limits
 

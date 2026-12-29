@@ -34,7 +34,7 @@
 
 ## Options
 
-- **HUD aspect ratio** — Auto spreads the HUD and on-screen text over the whole screen; a ratio such as 16:9 keeps them in a centred box. Menus keep their 16:9 layout on wider screens. Applies while the game runs.
+- **HUD aspect ratio constraint** — Auto spreads the HUD and on-screen text over the whole screen; a ratio such as 16:9 keeps them in a centred box. Menus keep their 16:9 layout on wider screens. Applies while the game runs.
 - **Field of view** — Widen or narrow the view in play. Menus keep their framing, as do scripted cameras in Gamer's Edition.
 - **Cutscene borders** — In Gamer's Edition, choose Off, Letterbox, Pillarbox or Both for scripted cameras. Changes apply while the game runs.
 - **Mouse sensitivity** — Adjust the raw mouse multiplier while playing; enabling or disabling raw input requires restarting.

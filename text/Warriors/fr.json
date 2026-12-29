@@ -10,7 +10,7 @@
   "auto": "Auto",
   "fov": "Facteur de champ de vision",
   "fov.description": "Ajuste le champ de vision 3D de 0,5 à 2,0. 1,0 conserve les angles du jeu. Redémarrez le jeu émulé après avoir modifié ce réglage.",
-  "hudaspect": "Format du HUD",
+  "hudaspect": "Format limite du HUD",
   "hudaspect.description": "Auto place les éléments latéraux du HUD, comme le radar et les messages du tutoriel, aux bords de l'écran. Un format les garde dans un cadre centré (4:3 à 32:9). Les menus restent centrés. Redémarrez le jeu émulé après avoir modifié ce réglage.",
   "loading": "Chargement accéléré",
   "loading.description": "Accélère les écrans de chargement des niveaux. Redémarrez le jeu émulé après avoir modifié ce réglage.",

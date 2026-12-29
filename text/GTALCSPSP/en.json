@@ -40,7 +40,7 @@
   "subtitlesscale": "Subtitles Size",
   "subtitlesscale.description": "Size of the subtitles. The original size is 1.0.",
   "auto": "Auto",
-  "hudaspect": "HUD aspect ratio",
+  "hudaspect": "HUD aspect ratio constraint",
   "hudaspect.description": "Keeps the HUD inside a centered box of this aspect ratio (for example 16:9 on an ultrawide screen). Auto uses the whole screen.",
   "cutsceneborders.off": "Off",
   "cutsceneborders.letterbox": "Letterbox",

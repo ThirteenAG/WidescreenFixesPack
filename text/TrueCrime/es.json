@@ -24,7 +24,7 @@
     "language.spa": "Español",
     "language.ita": "Italiano",
     "language.rus": "Ruso",
-    "hudaspect": "Relación de aspecto del HUD",
+    "hudaspect": "Límite de proporciones del HUD",
     "hudaspect.description": "Auto reparte el HUD por toda la pantalla, en sus bordes. Una proporción lo mantiene en un recuadro centrado de esa forma, como 16:9 o 21:9. Los menús conservan su diseño 4:3.",
     "hudaspect.auto": "Auto",
     "rawinput": "Entrada directa del ratón",

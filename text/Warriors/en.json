@@ -10,7 +10,7 @@
   "auto": "Auto",
   "fov": "FOV factor",
   "fov.description": "Scale the 3D field of view from 0.5 to 2.0. 1.0 keeps the game's own angles. Restart the emulated game after changing this setting.",
-  "hudaspect": "HUD aspect ratio",
+  "hudaspect": "HUD aspect ratio constraint",
   "hudaspect.description": "Auto places side HUD elements, such as the radar and tutorial messages, at the screen edges. A ratio keeps them in a centered box (4:3 to 32:9). Menus stay centered. Restart the emulated game after changing this setting.",
   "loading": "Faster loading",
   "loading.description": "Speeds up level loading screens. Restart the emulated game after changing this setting.",

@@ -376,7 +376,7 @@ namespace WFPPlugins
             case Row::Kind::Category:
                 return row.title;
             default:
-                return OtherPlugins::Text(*row.plugin, row.setting->label);
+                return OtherPlugins::Label(*row.plugin, *row.setting);
         }
     }
 

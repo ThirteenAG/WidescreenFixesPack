@@ -62,7 +62,7 @@
   "WFP_RESTOREDEFAULTS": "Rétablir les défauts",
   "WFP_RESTOREDEFAULTS_HELP": "Rétablit les valeurs par défaut des réglages de cette page.",
   "WFP_RESTART_WARNING": "Redémarrez le jeu pour appliquer les réglages modifiés.",
-  "HudAspectRatioConstraint": "Format de l'ATH",
+  "HudAspectRatioConstraint": "Format limite de l'ATH",
   "HudAspectRatioConstraint.description": "Auto répartit l'ATH sur tout l'écran, sur ses bords. Un format le garde dans un cadre centré de cette forme. Les menus gardent leur disposition 16:9. S'applique immédiatement.",
   "HudAspectRatioConstraint.auto": "Auto",
   "CutsceneBorders": "Bandes des cinématiques",

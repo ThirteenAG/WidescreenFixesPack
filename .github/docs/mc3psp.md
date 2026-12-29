@@ -28,7 +28,7 @@
 
 - **In-game menu** - press Start during a race or free roam and choose **Plugins**. The first row opens the settings, **Help** explains each of them. Cross changes the selected value
 - **FOV Factor** - scales the 3D view (0.5 to 2.0)
-- **HUD Aspect Ratio** - Auto uses the screen edges (default); 4:3, 16:9, 21:9 or 32:9 keeps the HUD in a centred area
+- **HUD Aspect Ratio Constraint** - Auto uses the screen edges (default); 4:3, 16:9, 21:9 or 32:9 keeps the HUD in a centred area
 - **HUD Scale** - resizes the HUD (0.5 to 1.5)
 - **Cutscene Borders** - the camera flight before a race: Pillarbox adds bars at the sides of wide screens, Letterbox above and below on narrow ones, Both does both (default), Off fills the screen with a wider view
 - **Frame Rate** - 30 FPS is the original rate of races. 60 FPS draws races and free roam at double the rate, with the game speed unchanged
@@ -47,9 +47,9 @@
 <tr>
 <td width="58%" valign="middle">
 
-FOV factor, HUD aspect ratio, HUD scale, cutscene borders, frame rate and camera speed apply at once; Skip Intro and the dual analog camera need a restart.
+FOV factor, HUD aspect ratio constraint, HUD scale, cutscene borders, frame rate and camera speed apply at once; Skip Intro and the dual analog camera need a restart.
 
-**Vanilla** keeps the intro, the original camera controls and 30 FPS. **Recommended** skips the intro and turns on the right-stick camera. **Enhanced** also runs races at 60 FPS. Presets keep your HUD aspect ratio, FOV factor, HUD scale and camera speed.
+**Vanilla** keeps the intro, the original camera controls and 30 FPS. **Recommended** skips the intro and turns on the right-stick camera. **Enhanced** also runs races at 60 FPS. Presets keep your HUD aspect ratio constraint, FOV factor, HUD scale and camera speed.
 
 The texts follow the system language of the PSP: English, French, German, Italian or Spanish. `TextLanguage` in the `.cfg` file or in FusionFixHub selects another one after a restart.
 
@@ -84,7 +84,7 @@ The right stick turns the camera around the car, and pulling it back looks behin
 
 <div align="center">
 
-| HUD Aspect Ratio: Auto | HUD Aspect Ratio: 16:9 |
+| HUD Aspect Ratio Constraint: Auto | HUD Aspect Ratio Constraint: 16:9 |
 |:---:|:---:|
 | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mc3psp/hud-auto.webp" alt="HUD at the edges of a 32:9 screen"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mc3psp/hud-16x9.webp" alt="HUD in a centred 16:9 area"> |
 

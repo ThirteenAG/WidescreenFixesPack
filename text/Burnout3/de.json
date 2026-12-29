@@ -13,7 +13,7 @@
   "SkipPressStart.description": "Überspringt den Startbildschirm automatisch, sobald ein Controller verbunden ist. Starte das Spiel neu.",
   "ForceAspectRatio": "Bildseitenverhältnis",
   "ForceAspectRatio.description": "Auto folgt der Emulatoranzeige. Alternativ ein Verhältnis Breite:Höhe oder eine Dezimalzahl eingeben; im Emulator dasselbe Verhältnis wählen. Änderungen gelten im Spiel.",
-  "HudAspectRatioConstraint": "HUD-Seitenverhältnis",
+  "HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
   "HudAspectRatioConstraint.description": "Auto platziert seitlich verankerte HUD-Elemente an den Bildschirmrändern. Ein Verhältnis begrenzt diese Anker auf einen zentrierten Bereich. Änderungen gelten im Spiel.",
   "HudScale": "HUD-Größe",
   "HudScale.description": "Ändert die Größe verankerter HUD-Elemente während der Fahrt. Änderungen werden sofort angewendet.",

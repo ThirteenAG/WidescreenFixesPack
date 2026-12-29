@@ -43,6 +43,6 @@
   "update.availablesite": "{name} {version} è disponibile su {page}",
   "startup.unsupported": "Questa versione di ViceCity.exe non è supportata. Il Fusion Fix richiede la versione attuale del gioco (l'aggiornamento di novembre 2024 o successivo). Il gioco parte senza il fix.",
   "auto": "Auto",
-  "hudaspect": "Proporzioni HUD",
+  "hudaspect": "Limite proporzioni HUD",
   "hudaspect.description": "Limita l'HUD a proporzioni come 16:9 o 21:9 sugli schermi più larghi. Auto usa tutto lo schermo."
 }

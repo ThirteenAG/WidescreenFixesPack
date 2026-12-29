@@ -12,7 +12,7 @@
   "aspect": "Forzar relación de aspecto",
   "aspect.description": "Auto sigue el formato de PPSSPP. Elige otro formato para sustituirlo.",
   "auto": "Auto",
-  "hudaspect": "Relación de aspecto del HUD",
+  "hudaspect": "Límite de proporciones del HUD",
   "hudaspect.description": "Auto coloca el HUD en los bordes. Un formato lo mantiene en una caja centrada.",
   "hudscale": "Escala del HUD",
   "hudscale.description": "Cambia el tamano del HUD alrededor de sus puntos de anclaje.",

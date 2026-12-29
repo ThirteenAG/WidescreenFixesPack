@@ -9,7 +9,7 @@
   "PS2.auto": "Automatic",
   "PS2.ForceAspectRatio": "Display aspect ratio",
   "PS2.ForceAspectRatio.description": "Auto follows the emulator display; otherwise enter a width:height ratio.",
-  "PS2.HudAspectRatioConstraint": "HUD aspect ratio",
+  "PS2.HudAspectRatioConstraint": "HUD aspect ratio constraint",
   "PS2.HudAspectRatioConstraint.description": "Auto places HUD elements at screen edges; a ratio constrains them to a centered box.",
   "PS2.FOVFactor": "Field of view",
   "PS2.FOVFactor.description": "Multiplies the gameplay camera's field of view; 1.0 is the original framing. Cutscenes, scripted scenes, aiming and gadget views keep their own framing.",

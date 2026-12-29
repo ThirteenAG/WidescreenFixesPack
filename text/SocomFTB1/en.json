@@ -12,7 +12,7 @@
   "aspect": "Force aspect ratio",
   "aspect.description": "Auto follows PPSSPP's display aspect. Choose a ratio to override it.",
   "auto": "Auto",
-  "hudaspect": "HUD aspect ratio",
+  "hudaspect": "HUD aspect ratio constraint",
   "hudaspect.description": "Auto places HUD groups at the screen edges. Choose a ratio to keep them in a centered box.",
   "hudscale": "HUD scale",
   "hudscale.description": "Change the size of gameplay HUD elements around their anchors.",

@@ -62,7 +62,7 @@
   "WFP_RESTOREDEFAULTS": "Standard wiederherstellen",
   "WFP_RESTOREDEFAULTS_HELP": "Setzt die Einstellungen dieser Seite auf ihre Standardwerte zurück.",
   "WFP_RESTART_WARNING": "Starte das Spiel neu, um die geänderten Einstellungen zu übernehmen.",
-  "HudAspectRatioConstraint": "HUD-Seitenverhältnis",
+  "HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
   "HudAspectRatioConstraint.description": "Auto verteilt das HUD über den ganzen Bildschirm, an seine Ränder. Ein Verhältnis hält es in einem mittigen Rahmen dieser Form. Menüs behalten ihr 16:9-Layout. Wirkt sofort.",
   "HudAspectRatioConstraint.auto": "Auto",
   "CutsceneBorders": "Ränder in Zwischensequenzen",

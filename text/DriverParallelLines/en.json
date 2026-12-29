@@ -112,6 +112,6 @@
   "MAIN.FMVWidescreenMode.description": "Original aspect shows the movies as the game does, whole inside its centred 4:3 frame with black bars around them. Fill fits the whole movie to the screen, without cutting anything off or stretching it.",
   "MAIN.FMVWidescreenMode.0": "Original aspect",
   "MAIN.FMVWidescreenMode.1": "Fill",
-  "MAIN.HudAspectRatioConstraint": "Hud Aspect Ratio Constraint",
+  "MAIN.HudAspectRatioConstraint": "HUD Aspect Ratio Constraint",
   "MAIN.HudAspectRatioConstraint.description": "Limit HUD width to an aspect ratio. Auto follows the display."
 }

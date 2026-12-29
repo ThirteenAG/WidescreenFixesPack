@@ -7,7 +7,7 @@
   "ForceAspectRatio.description": "Auto follows the emulator display. Override with a width:height ratio or decimal; set the emulator display to the same ratio. Changes apply during play.",
   "FOVFactor": "Field of view",
   "FOVFactor.description": "Multiplies the driving camera's field of view; 1.0 is the original framing. Mission start scenes keep their own framing. Changes apply during play.",
-  "HudAspectRatioConstraint": "HUD aspect ratio",
+  "HudAspectRatioConstraint": "HUD aspect ratio constraint",
   "HudAspectRatioConstraint.description": "Auto places the side HUD panels at the screen edges. A ratio keeps them at the edges of a centered box of that shape. The cockpit view always keeps its HUD on the 4:3 dashboard. Changes apply during play.",
   "FMVWidescreenMode": "Video display",
   "FMVWidescreenMode.description": "Original fits the complete 4:3 video frame. Fill enlarges videos with fixed black bars. Clips that use the full frame retain the complete picture. Changes apply during play.",

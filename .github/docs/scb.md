@@ -14,7 +14,7 @@
 
 Open Settings → Plugins → Splinter Cell Blacklist Fusion Fix in the title or pause menu. Each list scrolls with Up and Down, Page Up/Page Down, Home/End or the mouse wheel; categories open their own list, and B or Esc returns to the row you came from. The selected option's help is shown under the title; F1 shows all of it. Restart-only changes show a restart notice. Presets apply to this plugin after confirmation. FusionFixHub and fusionfix.io also edit the settings. The default setup enables split screen and keeps detection failure enabled in Ghost mode. The default frame rate limit is 60 FPS.
 
-Menus and dialogs remain in an undistorted, centered 16:9 area. The 3D view fills the screen, and HUD Aspect Ratio controls the width used by side HUD elements. Ambient occlusion and planar reflections are disabled during split screen.
+Menus and dialogs remain in an undistorted, centered 16:9 area. The 3D view fills the screen, and HUD Aspect Ratio Constraint controls the width used by side HUD elements. Ambient occlusion and planar reflections are disabled during split screen.
 
 ### Startup and input
 
@@ -29,7 +29,7 @@ Menus and dialogs remain in an undistorted, centered 16:9 area. The 3D view fill
 
 - **Window modes** — Use the native video options. Windowed mode preserves the requested client size; borderless uses the monitor resolution. The windowed resolution list includes reported display modes and the current custom size.
 - **Ultrawide** — Keeps menus and dialogs at 16:9 without stretching while the 3D view fills the screen with the correct aspect.
-- **HUD aspect ratio** — Auto places side HUD elements at the screen edges. Choose 4:3, 16:9, 21:9 or a custom ratio to keep them in a centered area. Applies immediately.
+- **HUD aspect ratio constraint** — Auto places side HUD elements at the screen edges. Choose 4:3, 16:9, 21:9 or a custom ratio to keep them in a centered area. Applies immediately.
 - **Cutscene borders** — Both preserves the original 16:9 framing on wide and narrow screens. Letterbox and Pillarbox apply borders on one axis; Off extends the view on widescreen displays.
 - **Video framing** — The 16:9 movies are shown whole at their own aspect, centered, with black bars where the screen is wider or narrower.
 - **Frame rate limit** — Change the limit while playing: 0 is unlimited, -1 follows the monitor refresh rate, and positive limits range from 30 to 1000 FPS. Native Vertical Sync can still limit the frame rate.

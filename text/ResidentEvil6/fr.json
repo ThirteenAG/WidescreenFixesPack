@@ -1,7 +1,8 @@
 {
   "plugin.name": "Resident Evil 6 Fusion Fix",
   "auto": "Auto",
-  "hudaspect": "Format du HUD",
+  "hudaspect": "Format limite du HUD",
+  "hudaspect.menu": "Limite du HUD",
   "hudaspect.description": "Auto utilise toute la largeur de l'écran : les éléments du HUD à gauche et à droite vont aux bords de l'écran. Un format comme 16:9 garde le HUD dans une zone centrée de ce format.",
   "fovfactor": "Champ de vision en jeu",
   "fovfactor.description": "Multiplie le champ de vision normal et en véhicule. Les caméras scriptées, d'armes ou inconnues et les vues cinématiques gardent leur cadrage.",

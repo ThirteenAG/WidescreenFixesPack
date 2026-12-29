@@ -1,7 +1,8 @@
 {
   "plugin.name": "Resident Evil 6 Fusion Fix",
   "auto": "Auto",
-  "hudaspect": "HUD Aspect Ratio",
+  "hudaspect": "HUD Aspect Ratio Constraint",
+  "hudaspect.menu": "HUD Constraint",
   "hudaspect.description": "Auto uses the whole screen width: HUD elements on the left and right sides go to the screen's edges. A ratio such as 16:9 keeps the HUD in a centered box of that aspect.",
   "fovfactor": "Field of View",
   "fovfactor.description": "Multiplies normal and vehicle gameplay FOV. Scripted, weapon and unknown camera types keep their framing; cinematic view modes remain unchanged.",
