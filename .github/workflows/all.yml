@@ -470,6 +470,15 @@ jobs:
         tag: nfstherun
         artifacts: data/Archives/NFSTheRun.FusionFix.zip
 
+    - name: Mercenaries 2 Fusion Fix
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: mercenaries2
+        release_name: 'Mercenaries 2: World in Flames Fusion Fix'
+        artifacts: data/Archives/Mercenaries2.FusionFix.zip
+
     - name: Manhunt Fusion Fix
       uses: ./.github/workflows/release_tag
       with:

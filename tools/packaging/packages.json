@@ -1126,6 +1126,27 @@
       ]
     },
     {
+      "id": "Mercenaries2.FusionFix",
+      "producers": [
+        {
+          "project": "Mercenaries2.FusionFix",
+          "solution": "Win32",
+          "source": "data/Mercenaries2.FusionFix/plugins/Mercenaries2.FusionFix.asi",
+          "destination": "plugins/Mercenaries2.FusionFix.asi",
+          "embedPdb": "if-present",
+          "sign": true
+        }
+      ],
+      "files": [],
+      "dependencies": [
+        {
+          "id": "loader-x86",
+          "member": "*.dll",
+          "destination": "dinput8.dll"
+        }
+      ]
+    },
+    {
       "id": "Manhunt.FusionFix",
       "producers": [
         {

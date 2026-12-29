@@ -794,6 +794,14 @@ project "ResidentEvil6.FusionFix"
    setpaths("RESIDENTEVIL6_DIR", "BH6.exe", "scripts/")
 group ""
 
+project "Mercenaries2.FusionFix"
+   add_postfx()
+   add_overlay_imgui()
+   files { "source/%{prj.name}/resources.rc", "source/%{prj.name}/settings.json", "source/%{prj.name}/FixSettings.hpp", "text/Mercenaries2/*.json" }
+   dependson { "AsiSettingsValidator" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/Mercenaries2/en.json') }
+   setpaths("MERCENARIES2_DIR", "Mercenaries2.exe", "plugins/")
+
 project "Scarface.FusionFix"
    -- D3DX loaded on first use, so the plugin also loads where the DirectX runtime is missing
    linkoptions { "/DELAYLOAD:d3dx9_43.dll" }
