@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="https://thirteenag.github.io/screens/mp2/main2.jpg" width="760" alt="Max Payne 2: The Fall of Max Payne Fusion Fix">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/main.webp" width="760" alt="Max Payne 2: The Fall of Max Payne at 16:9">
 
 **Max Payne 2: The Fall of Max Payne Fusion Fix** corrects widescreen HUD, field of view, and video scaling, with options for graphic novels, cutscene borders, and save loading.
 
@@ -28,7 +28,7 @@ The included ASI loader provides Direct3D 8 to 9 conversion. Keep `dinput.dll`, 
 - **Pause on Focus Loss** — On by default; turn it off to keep the game running in the background.
 - **Frame-rate ownership** — The fix’s Frame Rate Limit controls pacing; there is no second bundled frame cap.
 
-- **In-game options** — The fix's settings sit next to the game's own options, in the main menu and the pause menu: **Video** has Window Mode, Field of View, HUD Aspect Ratio, Anti-Aliasing, Console Gamma, Vertical Sync and Frame Rate Limit; **Game** has Cutscene Borders, Animated Cutscene Borders, Video Framing, Graphic Novel Pages; **Controls** has Controller Icons, Controller Camera Speed, Invert Controller Y and Vibration; **Mouse Settings** has Raw Mouse Input and Mouse Smoothing. The game's Restore Defaults in Video and Controls resets these rows too. Enter steps a setting to its next value, Left and Right step back and forth. One new **Plugins** row at the end of Options lists the fix first, then every other plugin with settings (such as Fusion Rain Droplets): each opens its page with its Preset (Vanilla, Recommended, Enhanced; Apply Preset asks the game's "Are you sure?"), its remaining settings or a submenu per category, and Restore Defaults for all of them. Most settings apply at once; a changed setting that needs a restart shows a separate warning above the native help line until its value is reverted or the game restarts. All settings are stored in `scripts/MaxPayne2.FusionFix.cfg`, which the fix writes with every setting and a comment above each; settings can also be changed on fusionfix.io or in FusionFixHub, which changes them in the running game too.
+- **In-game options** — The fix's settings sit next to the game's own options, in the main menu and the pause menu: **Video** has Window Mode, Field of View, HUD Aspect Ratio Constraint, Anti-Aliasing, Console Gamma, Vertical Sync and Frame Rate Limit; **Game** has Cutscene Borders, Animated Cutscene Borders, Video Framing, Graphic Novel Pages; **Controls** has Controller Icons, Controller Camera Speed, Invert Controller Y and Vibration; **Mouse Settings** has Raw Mouse Input and Mouse Smoothing. The game's Restore Defaults in Video and Controls resets these rows too. Enter steps a setting to its next value, Left and Right step back and forth. One new **Plugins** row at the end of Options lists the fix first, then every other plugin with settings (such as Fusion Rain Droplets): each opens its page with its Preset (Vanilla, Recommended, Enhanced; Apply Preset asks the game's "Are you sure?"), its remaining settings or a submenu per category, and Restore Defaults for all of them. Most settings apply at once; a changed setting that needs a restart shows a separate warning above the native help line until its value is reverted or the game restarts. All settings are stored in `scripts/MaxPayne2.FusionFix.cfg`, which the fix writes with every setting and a comment above each; settings can also be changed on fusionfix.io or in FusionFixHub, which changes them in the running game too.
 - **Field of view** — A multiplier on top of the widescreen (Hor+) field of view. To avoid a near-180° rectilinear projection, multiplier expansion is capped at 150°; high values can reach the same limit on ultrawide screens.
 - **Console gamma** — A custom gamma curve that produces a higher-contrast image with deeper colors. Uses the Direct3D 8 to 9 conversion included in the ASI loader.
 - **Anti-aliasing** — SMAA smooths image edges. Requires the included Direct3D 8 to 9 conversion and the game’s own anti-aliasing disabled.
@@ -56,6 +56,61 @@ Use the retail 1.01 update or the Steam release.
 - The frame rate limit stays at 240 frames per second or below (except Unlimited), because higher rates are untested. Below 60 FPS jumps rise a little higher, as in the original game.
 - Rows show their value in their name; sliders whose name and value would be too long show only the name.
 - The game's help line has room for one line: a longer description is shown in parts, numbered such as [1/3], each for five seconds.
+
+---
+
+## Before / After
+
+<div align="center">
+
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/main.webp" alt="With the fix"> |
+| The view is stretched to 16:9 | Correct proportions, more of the room at the sides |
+
+</div>
+
+### Options compared
+
+<div align="center">
+
+| Graphic Novel Pages: Original | Graphic Novel Pages: Fill Screen |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/novel-original.webp" alt="Graphic Novel Pages: Original"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/novel-fill.webp" alt="Graphic Novel Pages: Fill Screen"> |
+
+</div>
+
+<div align="center">
+
+| HUD Aspect Ratio Constraint: Auto | HUD Aspect Ratio Constraint: 4:3 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/hud-auto.webp" alt="The HUD at the screen edges"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/hud-43.webp" alt="The HUD inside a centred area"> |
+
+</div>
+
+<div align="center">
+
+| Field of view: 1.0 | Field of view: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/fov-10.webp" alt="Field of view: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/fov-15.webp" alt="Field of view: 1.5"> |
+
+</div>
+
+<div align="center">
+
+| Console Gamma: Off | Console Gamma: On |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/gamma-off.webp" alt="Console Gamma: Off"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/gamma-on.webp" alt="Console Gamma: On"> |
+
+</div>
+
+<div align="center">
+
+| Controller Icons: Xbox | Controller Icons: PlayStation |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/icons-xbox.webp" alt="Controller Icons: Xbox"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/mp2/icons-playstation.webp" alt="Controller Icons: PlayStation"> |
+
+</div>
 
 ---
 

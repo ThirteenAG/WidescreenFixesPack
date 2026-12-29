@@ -2,7 +2,7 @@
 
 
 
-<img src="https://thirteenag.github.io/screens/onimusha3/main2.jpg" width="760" alt="Onimusha 3: Demon Siege Fusion Fix">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/main.webp" width="760" alt="Onimusha 3 at 16:9">
 
 
 
@@ -16,64 +16,114 @@
 
 </div>
 
+---
 
+## Fixes
+
+- **Resolution** - uses the size of the desktop, also with Windows display scaling above 100%. Choose another one in the Resolution row of the game or set a width and height on fusionfix.io or in FusionFixHub; it applies at once
+- **HUD** - sits at the screen edges and keeps its proportions
+- **Videos** - always show the whole picture
+- **Frame rate** - the game keeps its original 60 updates per second at any limit
+- **Saves** - stay in the `SAVE` folder of the game. If it can't be written, `Saved Games\Onimusha 3\SAVE` is used, and an existing save is copied there once
 
 ---
 
+## New Options
 
+The game has a new page: **Options > Plugins > Onimusha 3 Fusion Fix**. **Details** shows the whole help text. A warning appears when a change needs a restart.
 
-Extract the release archive into the game directory, preserving folders, then launch the game.
+- **HUD Aspect Ratio Constraint** - Auto uses the screen edges; 4:3, 16:9, 21:9, 32:9 or your own ratio keep the HUD in a centred area
+- **FOV Factor** - field of view of the normal gameplay camera, 1.0 by default
+- **Cutscene Borders** - Off, Letterbox, Pillarbox or Both. **Animated Cutscene Borders** keeps the fade of the game; off shows them at once
+- **Video Mode** - Original keeps the whole 4:3 picture with black bars. Fill enlarges it past the bars stored in the videos until the wide picture fits the screen, nothing is cut off
+- **Frame Limit** - unlimited, the refresh rate of the monitor or 30-1000 FPS
+- **Window Mode** - fullscreen, a resizable window or a borderless window; applies at once
+- **Pause on Focus Loss** and **Confine Cursor** - for windowed play
+- **Skip Intro** - removes the startup logos and the startup logo movie; story and attract movies still play. **Skip Press Start** goes directly to the title menu. Both need a restart
+- **Game Language** - texts and fonts of the game, after a restart. **Text Language** - language of the Plugins page: English, French, German, Italian or Spanish
+- **Check for Updates** - optional, shows a notice on the Plugins page
 
-## Configuration
+| Preset | Cutscene borders | Videos | Frame rate |
+|---|---|---|---|
+| Vanilla | Letterbox | Original | 60 FPS |
+| Recommended | Both | Fill | 60 FPS |
+| Enhanced | Both | Fill | Unlimited |
 
+Presets don't change the resolution or the window mode.
 
+---
 
-Configure on fusionfix.io or in FusionFixHub. Resolution defaults to the desktop size, also with Windows display scaling above 100%; choose another size through the game’s Resolution row or set a width and height in the editor. Resolution changes apply immediately. Window Mode chooses fullscreen, a resizable window or a borderless window on the current monitor; changes apply immediately. A bordered window keeps the chosen client resolution, including at desktop size. Resolution and window mode are excluded from presets. Video Mode changes apply during playback: Original keeps the whole 4:3 picture with black bars, and Fill enlarges it past the black bars stored in the videos until their wide picture fits the screen, without cutting the picture. Recommended and Enhanced use Fill; Vanilla uses Original.
+## Controller
 
+XInput controllers work out of the box, PlayStation controllers through Steam Input or DS4Windows. The settings offer PlayStation icons and Nintendo letters.
 
+| Button | Action |
+|---|---|
+| A | Interact |
+| B | Absorb souls, cancel |
+| X, Y | Attack, magic |
+| LB, RB | Guard, ready the weapon |
+| LT, RT | Map, turn around |
+| Left stick click | Transform |
+| Right stick click | Firefly jump |
+| Back, Start | Inventory, pause |
 
-HUD Box places the gameplay HUD at the screen edges in Auto, or within a centered 4:3, 16:9, 21:9 or 32:9 box. A custom W:H or decimal ratio can also be entered. The HUD keeps its proportions and native margins.
+---
 
+## Before / After
 
+<div align="center">
 
-Cutscene Borders selects Off, Letterbox, Pillarbox or Both. Animated Cutscene Borders keeps the game’s native fade; turn it off for immediate borders. Vanilla keeps the original letterbox; Recommended and Enhanced also add pillarbox bars.
+| Before | After |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/before.webp" alt="Without the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/after.webp" alt="With the fix"> |
+| The original 4:3 picture with black bars | 16:9: more of the scene at the sides |
 
+</div>
 
+### Options compared
 
+<div align="center">
 
+| HUD Aspect Ratio Constraint: Auto | HUD Aspect Ratio Constraint: 4:3 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/hud-auto.webp" alt="The HUD at the screen edges"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/hud-43.webp" alt="The HUD inside a centred area"> |
 
+</div>
 
+<div align="center">
 
-Skip Intro removes startup logos and the optional startup logo movie. Skip Press Start goes directly to the title menu. Save-device checks and their choices remain available. Story and attract movies still play. Restart after changing this option.
+| Cutscene borders: Off | Cutscene borders: Both |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/borders-off.webp" alt="Cutscene borders: Off"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/borders-both.webp" alt="Cutscene borders: Both"> |
 
+</div>
 
+<div align="center">
 
-FOV Factor changes the normal gameplay camera’s field of view. The default is 1.0. Pause on Focus Loss and Confine Cursor apply to windowed play and can be changed while the game is running.
+| FOV factor: 1.0 | FOV factor: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/fov-10.webp" alt="FOV factor: 1.0"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/onimusha3/fov-15.webp" alt="FOV factor: 1.5"> |
 
+</div>
 
-
-Frame Limit accepts 0 for unlimited presentation, -1 for the monitor refresh rate, or a limit of 30–1000 FPS. The game’s simulation keeps its original 60 updates per second. Vanilla and Recommended use 60 FPS. Enhanced removes the presentation cap.
-
-XInput controllers use the bundled Xidi with the supplied Onimusha 3 layout. A interacts, B absorbs souls or cancels, X attacks and Y uses magic. LB guards, RB readies the weapon, LT opens the map and RT turns around. Start pauses, Back opens inventory, LS transforms and RS performs the firefly jump. PlayStation controllers can use Steam Input or DS4Windows; select PlayStation icons or Nintendo letters in the settings.
-
-Game Language selects the game’s own text and fonts after a restart. Text Language selects the plugin’s settings language immediately. Saves stay in the game’s SAVE folder when it is writable. If that folder cannot be written, saves use Saved Games\Onimusha 3\SAVE, copying an existing save only when the destination has none.
+---
 
 ## Known limits
 
+- Backgrounds and menus keep their centred 4:3 design
 
+---
 
-- Startup skip options require a restart.
+## Installation
 
-- Backgrounds and menus retain their centered 4:3 design.
+1. Extract the archive into the game folder, keeping its folders.
+2. Launch the game. Change the settings on the Plugins page, on fusionfix.io or in FusionFixHub.
 
+---
 
+## Support the project
 
-## Notes
-
-
-
-Open Options → Plugins → Onimusha 3 Fusion Fix to change settings in the game. Every list (plugins, categories, settings) scrolls a row at a time as you move through it; **Details** and Back sit below it. Details shows the selected setting's full help, which scrolls a line at a time with Up and Down. Presets are on the plugin's page. Changes that need a restart show a warning; reverting them clears it. The Plugins page supports English, French, German, Italian and Spanish. Check for Updates is optional and shows a notice in this page when a newer release is available.
-
-
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>
