@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="https://thirteenag.github.io/screens/fireteambravo3/main2.jpg" width="760" alt="SOCOM: U.S. Navy SEALs Fireteam Bravo 3 Fusion Fix (PPSSPP)">
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/main.webp" width="760" alt="Fireteam Bravo 3">
 
-**SOCOM: U.S. Navy SEALs Fireteam Bravo 3 Fusion Fix (PPSSPP)** adds widescreen camera and HUD layouts, native settings menus, dual analog controls, controller artwork and a 60 FPS mode.
+**SOCOM: U.S. Navy SEALs Fireteam Bravo 3 Fusion Fix (PPSSPP)** adds widescreen camera and HUD layouts, settings menus inside the game, dual analog controls, controller icons and a 60 FPS mode.
 
 [Website](https://thirteenag.github.io/wfp#fireteambravo3) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/SOCOM.FireteamBravo3.PPSSPP.FusionFix/main.cpp)
 
@@ -10,59 +10,121 @@
 
 ---
 
-## Installation
+## Fixes
 
-1. Use PPSSPP with plugin loading enabled.
-2. Extract the archive beside PPSSPP's `memstick` folder, preserving its directory structure.
-3. Start the game once. The complete configuration is created at `memstick/PSP/PLUGINS/SOCOM.FireteamBravo3.PPSSPP.FusionFix/SOCOM.FireteamBravo3.PPSSPP.FusionFix.cfg`.
-4. Open **Profile Settings > Settings > Plugins** from the main lobby, or **Options > Plugins** from the pause menu. Select the Fusion Fix, then use Triangle for full help and Circle to go back.
+- **Widescreen** - the camera keeps its vertical view and shows more at the sides
+- **HUD** - sits at the screen edges; map, markers, subtitles and text backdrops follow
+- **Menus and loading screens** - keep the proportions of the PSP screen
+- **Movies** - shown whole at their own aspect ratio, including subtitles, with black bars at the sides on wider screens
 
-Settings can also be edited in FusionFixHub or the configuration file. Restart the emulated game after editing the file.
+---
 
-If the game menu data is not recognized, the original menu stays available and a notice reports that the Plugins row could not be added.
+## New Options
 
-If a button texture cannot be replaced, the game keeps its original icon. If the Plugins page's button artwork is unavailable, the page does not open and a notice appears.
+Open **Profile Settings > Settings > Plugins** in the main lobby or **Options > Plugins** in the pause menu. Triangle shows help, Circle goes back.
 
-## Display and camera
+### Controls and start
 
-- **Force aspect ratio:** Auto follows PPSSPP's display shape. A ratio such as `21:9` overrides it. Gameplay keeps its vertical field of view and gains horizontal view on wider displays.
-- **Field of view:** 0.5-2.0, with 1.0 retaining the intended gameplay angle. Changes in Plugins apply when gameplay updates. Aiming, binoculars and scripted cameras keep their own angles.
-- **HUD box:** Auto anchors side elements to the screen edges. The 4:3, 16:9, 21:9 and 32:9 choices constrain them to a centered box. Custom ratios are accepted in the configuration. **HUD scale** adjusts element size from 0.5 to 1.5.
-- Menus and loading screens retain the PSP canvas proportions. Map content, marker art, subtitles and text backdrops follow their relevant screen or HUD layout.
-- **Cutscene borders:** Off, Letterbox, Pillarbox or Both. Both preserves the original framing on narrow and wide displays; Off uses a full-screen view with the normal aspect correction. The game has no original animated cinematic bars, so there is no animation setting.
+<table>
+<tr>
+<td width="58%" valign="middle">
 
-- **Color grading:** Original keeps the game's grey color grading. On PPSSPP's hardware renderers (Vulkan, Direct3D, OpenGL) this pass can leave a ghosted double image of characters and buildings; PPSSPP's software renderer draws it correctly. Off skips the grading for full colors and no ghosting. The Plugins menu switches it immediately.
+- **Controller icons** - Xbox (Auto), PlayStation or Nintendo buttons in the HUD and menus. PlayStation keeps the PSP originals
+- **Dual analog controls** - left stick moves, right stick looks and aims. Xbox-compatible controllers need no extra mapping in PPSSPP for Windows. Inversion and binocular sensitivity follow the settings of the game
+- **Reduced camera smoothing** - needs dual analog controls
 
-Movies are shown whole at their own aspect ratio, including subtitles, with black bars at the sides on wider screens. The PSP movies match the PSP screen, so there is no separate movie setting.
+</td>
+<td width="42%" valign="middle" align="center">
 
-## Controls and frame rate
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/icons-xbox.webp" width="360" alt="The Command HQ menu with an Xbox button">
 
-**Dual analog controls** assigns movement to the left stick and camera/aim to the right stick. Xbox-compatible controllers use stock Windows PPSSPP's XInput axes without additional right-stick mapping; explicit PPSSPP right-analog mappings are also supported. Camera inversion and binocular sensitivity follow the game's settings. Reduced camera smoothing requires dual analog controls. Restart after changing either control option.
+Controller icons: Xbox
 
-**Controller icons** offers Auto, Xbox, PlayStation and Nintendo. Auto uses Xbox art because PPSSPP does not tell the game which controller is connected. PlayStation retains the original PSP button art. Separate button textures in the HUD and menus change with this option; the original illustration of PSP hardware remains native. This setting changes artwork, so control bindings are still configured in PPSSPP.
+</td>
+</tr>
+</table>
 
-**Frame rate** offers the original 30 FPS limit and a 60 FPS mode. Effects, camera-shake decay and text timing use elapsed time. The Plugins menu switches the limit immediately. **Faster loading** temporarily unthrottles loading, then returns to normal speed.
+- **Skip intro** - skips startup logos and notices; story movies and real choices stay
+- **Skip press start** - passes the title screen; profile creation stays
+- **Faster loading** - runs the emulator without its speed limit while the game loads
 
-**Skip intro** skips startup logos and routine notices while retaining story movies and genuine choices. **Skip press start** advances the title screen through the game's normal completion path, preserving profile creation. These options require restarting the emulated game.
+### Picture
 
-## Presets and language
+- **Force aspect ratio** - Auto follows the display shape of PPSSPP, a ratio such as `21:9` overrides it
+- **Field of view** - 0.5 to 2.0. Aiming, binoculars and scripted cameras keep their own angles
+- **HUD Aspect Ratio Constraint** - Auto uses the screen edges; 4:3, 16:9, 21:9, 32:9 or your own ratio in the settings file keep the HUD in a centred area
+- **HUD scale** - 0.5 to 1.5
+- **Cutscene borders** - Off, Letterbox, Pillarbox or Both. Both keeps the original framing on narrow and wide screens, Off fills the screen
+- **Colour grading** - Original keeps the grey grading of the game, Off shows full colours
+- **Frame rate** - 30 or 60 FPS. Effects, camera shake and texts keep their speed
 
-Vanilla keeps the original intros, title screen, controls, PSP icons, 30 FPS and color grading, with letterbox cutscene borders. Recommended and Enhanced enable startup skipping, dual analog controls, reduced camera smoothing, faster loading, Xbox icons and 60 FPS, use both cutscene borders and turn color grading off. Settings shared by all presets, including your FOV, HUD, aspect and language choices, retain your values when switching presets.
+**Presets**: Vanilla keeps the original intros, title screen, controls, PSP icons, 30 FPS and grading, with letterbox borders. Recommended and Enhanced turn on the startup, control and loading options above, use Xbox icons, 60 FPS and both borders and turn colour grading off. Field of view, HUD, aspect ratio and language keep your values.
 
-Plugin text is available in English, French, German, Italian and Spanish. Auto follows the emulated PSP's language when supported, otherwise English. Text language, icon style, aspect, HUD, borders, FOV, frame rate and color grading changes made through Plugins apply without restarting. The menu shows a restart notice for changes to startup or control options.
+Startup and control options apply after restarting the emulated game, the others at once. The texts are in English, French, German, Italian and Spanish; Auto follows the language of the PSP.
+
+---
+
+## Options compared
+
+<div align="center">
+
+| HUD Aspect Ratio Constraint: full width | HUD Aspect Ratio Constraint: 4:3 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/hud-full.webp" alt="The HUD at the screen edges"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/hud-43.webp" alt="The HUD inside a centred area"> |
+
+</div>
+
+<div align="center">
+
+| HUD scale: 0.5 | HUD scale: 1.5 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/scale-05.webp" alt="HUD scale: 0.5"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/scale-15.webp" alt="HUD scale: 1.5"> |
+
+</div>
+
+<div align="center">
+
+| Field of view: 0.75 | Field of view: 1.25 |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/fov-075.webp" alt="Field of view: 0.75"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/fov-125.webp" alt="Field of view: 1.25"> |
+
+</div>
+
+<div align="center">
+
+| Controller icons: Xbox | Controller icons: Nintendo |
+|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/icons-xbox.webp" alt="Controller icons: Xbox"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/fireteambravo3/icons-nintendo.webp" alt="Controller icons: Nintendo"> |
+
+</div>
+
+---
 
 ## Known limits
 
-- The game has no original animated cinematic bars, so there is no border animation setting; the PSP movies match the PSP screen, so there is no movie setting.
-- Original color grading can leave a ghosted double image on PPSSPP's hardware renderers; the software renderer draws it correctly, or turn color grading off.
-- Controller icons change the button artwork only; the illustration of the PSP hardware stays as it is, and bindings are set in PPSSPP.
-- The control options, intro skipping and press-start skipping apply after restarting the emulated game.
-- The PSP has no controller vibration or split-screen mode.
+- The original colour grading can leave a ghosted double image of characters and buildings on PPSSPP's hardware renderers (Vulkan, Direct3D, OpenGL). The software renderer draws it correctly; or turn colour grading off
+- Controller icons change the pictures only, the drawing of the PSP itself stays. Bindings are set in PPSSPP, also those of mouse and keyboard
+- Resolution, rendering scale, anti-aliasing, window modes and display scaling are PPSSPP's own settings
+- If the game data isn't recognized, the original menu or button icon stays and a notice says so
 
-## Compatibility
+---
 
-Supported game IDs: UCUS98716, UCES01242, ULES01242, UCKS45128 and NPHG00032.
+## Supported versions
 
-Resolution, rendering scale, anti-aliasing, window modes, display scaling, focus behavior and host controller support belong to PPSSPP. Configure mouse and keyboard controls there too; button prompts show controller buttons. The PSP has no controller vibration or split-screen mode. Updates are managed through FusionFixHub.
+UCUS98716, UCES01242, ULES01242, UCKS45128 and NPHG00032
+
+---
+
+## Installation
+
+1. Extract the archive beside PPSSPP's `memstick` folder, keeping its folders.
+2. Turn on plugins in PPSSPP and start the game once.
+3. Change the settings on the Plugins page, on fusionfix.io, in FusionFixHub or in the settings file. Restart the emulated game after editing the file. The fix creates `memstick/PSP/PLUGINS/SOCOM.FireteamBravo3.PPSSPP.FusionFix/SOCOM.FireteamBravo3.PPSSPP.FusionFix.cfg` on its first start.
+
+---
+
+## Support the project
+
+This project is only possible because of Fusion Fix sponsors. If you would like to see further updates and improvements, consider supporting it.
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>
