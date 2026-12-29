@@ -48,6 +48,8 @@ export GameRef<float> fCameraFov;                           // radians
 export GameRef<int32_t> bThirdPerson;
 export GameRef<int32_t> nGameMode;                          // 0 play, 1 event, 2 overlay
 export GameRef<int32_t> nSceneFlags;                        // bit 0: scripted scene
+export GameRef<int32_t> bBackgroundScene;                    // the scripted scene plays while the player keeps control
+export GameRef<int16_t> bSceneWithoutBars;
 export GameRef<int32_t> nSceneFlag2;
 export GameRef<int32_t> bControlLocked;
 export GameRef<int32_t> bScriptedCamera;

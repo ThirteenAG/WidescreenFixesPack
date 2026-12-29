@@ -278,15 +278,35 @@ namespace
             Apply(Interface);
     }
 
+    // The darkening of the scene behind an item's description: a sprite of the whole screen
+    int(__cdecl* DrawItemBackdrop)(void* sprite, int mode) = nullptr;
+    int __cdecl ItemBackdrop(void* sprite, int mode)
+    {
+        if (HaveConstants)
+            Apply(Native);
+        const int result = DrawItemBackdrop(sprite, mode);
+        if (HaveConstants)
+            Apply(Interface);
+        return result;
+    }
+
     // Cutscene framing: the camera's zoom
     SafetyHookInline ProjectionHook;
     constexpr float VisibleWithBars = 329.0f / 448.0f;
 
+    // Scenes played in the background leave the camera to the player: the game draws no bars in them
+    bool Cutscene()
+    {
+        return (nSceneFlags & 1) && !bBackgroundScene;
+    }
+
     void ClearFraming()
     {
-        if (FramingCleared || !(nSceneFlags & 1) || !CinematicBars)
+        if (FramingCleared || !Cutscene())
             return;
-        const int mode = CinematicBars;
+        const int mode = bSceneWithoutBars ? CinematicBars & 2 : CinematicBars;
+        if (!mode)
+            return;
         const auto& display = SHDisplay::Get();
         const float width = float(display.backBufferWidth), height = float(display.backBufferHeight);
         const float boxWidth = std::min(width, height * (4.0f / 3.0f));
@@ -307,7 +327,7 @@ namespace
 
     float BaseZoom()
     {
-        const bool contained = (nSceneFlags & 1) && CinematicBars;
+        const bool contained = Cutscene() && CinematicBars;
         return contained ? 1.0f / std::max(1.0f, Screen.Scale) : 1.0f / Screen.Scale;
     }
 
@@ -800,6 +820,9 @@ public:
             auto bars = hook::pattern("E8 ? ? ? ? C7 05 ? ? ? ? 00 00 00 00 E8 ? ? ? ? E8 ? ? ? ? 6A 01 E8");
             DrawCinemaBars = reinterpret_cast<decltype(DrawCinemaBars)>(injector::GetBranchDestination(bars.get_first()).as_int());
             injector::MakeCALL(bars.get_first(), &CinemaBars, true);
+            auto itemBackdrop = hook::pattern("6A 00 6A 42 6A 02 68 ? ? ? ? E8 ? ? ? ? 6A 02 68 ? ? ? ? E8");
+            DrawItemBackdrop = reinterpret_cast<decltype(DrawItemBackdrop)>(injector::GetBranchDestination(itemBackdrop.get_first(23)).as_int());
+            injector::MakeCALL(itemBackdrop.get_first(23), &ItemBackdrop, true);
 
             // 2D constants per batch
             auto constants = hook::pattern("83 EC 48 E8 ? ? ? ? D9 5C 24 00 E8 ? ? ? ? D9 5C 24 04 E8");

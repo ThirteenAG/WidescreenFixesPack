@@ -147,7 +147,7 @@ namespace
     {
         if (!bGameOver.is_initialized() || !pCharacter)
             return false;
-        if (nGameMode != 0 || (nSceneFlags & 1) || nSceneFlag2 || bControlLocked || bScriptedCamera ||
+        if (nGameMode != 0 || ((nSceneFlags & 1) && !bBackgroundScene) || nSceneFlag2 || bControlLocked || bScriptedCamera ||
             bAutoWalk || bCameraOverride || bGameOver)
             return false;
         int status = At<int32_t>(aPlayerStatus->data(), 0xC4);

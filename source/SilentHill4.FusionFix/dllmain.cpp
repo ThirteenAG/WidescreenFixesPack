@@ -150,6 +150,11 @@ void Init()
     ApplyCamera = reinterpret_cast<decltype(ApplyCamera)>(gameCamera.get(0).get<void>(0));
     nGameMode.SetAddress(*hook::pattern("A1 ? ? ? ? 8B 34 85 ? ? ? ? 33 FF").get(0).get<int32_t*>(1));
     nSceneFlags.SetAddress(*hook::pattern("A1 ? ? ? ? 83 E0 01 C3 90 90 90 90 90 90 90 55 8B EC 83 EC 1C").get(0).get<int32_t*>(1));
+    auto sceneBars = hook::pattern("E8 ? ? ? ? 85 C0 75 09 E8 ? ? ? ? 85 C0 74 09 A1 ? ? ? ? 85 C0 74 0F E8");
+    auto withoutBars = injector::GetBranchDestination(sceneBars.get_first(0)).as_int();
+    auto background = injector::GetBranchDestination(sceneBars.get_first(9)).as_int();
+    bSceneWithoutBars.SetAddress(*hook::range_pattern(withoutBars, withoutBars + 8, "0F BF 05 ? ? ? ? C3").get_first<int16_t*>(3));
+    bBackgroundScene.SetAddress(*hook::range_pattern(background, background + 6, "A1 ? ? ? ? C3").get_first<int32_t*>(1));
 
     // System, Camera, Input, Widescreen and Option 4 (Advanced Options) of the Options screen (Menu)
     WFP::onInitEvent().executeAll();
