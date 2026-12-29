@@ -374,14 +374,24 @@
     },
     {
       "tag": "kr",
-      "name": "Knight Rider The Game Fusion Fix [+PCSX2F]",
+      "name": "Knight Rider The Game Fusion Fix",
       "packages": [
-        "KnightRider.FusionFix",
+        "KnightRider.FusionFix"
+      ],
+      "platforms": [
+        "Win32"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "krps2",
+      "name": "Knight Rider The Game Fusion Fix [PCSX2F]",
+      "packages": [
         "KnightRider.PCSX2F.FusionFix"
       ],
       "platforms": [
-        "PCSX2F",
-        "Win32"
+        "PCSX2F"
       ],
       "available": true,
       "unmanagedAssets": []
@@ -1184,12 +1194,22 @@
       "tag": "truecrimenyc",
       "name": "True Crime New York City Fusion Fix",
       "packages": [
-        "TrueCrimeNewYorkCity.FusionFix",
+        "TrueCrimeNewYorkCity.FusionFix"
+      ],
+      "platforms": [
+        "Win32"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "truecrimenycps2",
+      "name": "True Crime New York City Fusion Fix [PCSX2F]",
+      "packages": [
         "TrueCrimeNewYorkCity.PCSX2F.FusionFix"
       ],
       "platforms": [
-        "PCSX2F",
-        "Win32"
+        "PCSX2F"
       ],
       "available": true,
       "unmanagedAssets": []

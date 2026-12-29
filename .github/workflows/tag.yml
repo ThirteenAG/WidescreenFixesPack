@@ -41,6 +41,7 @@ on:
         - justcause
         - kingkong
         - kr
+        - krps2
         - kr2
         - lanoire
         - larush
@@ -106,6 +107,7 @@ on:
         - thug2
         - tod
         - truecrimenyc
+        - truecrimenycps2
         - truecrimesola
         - usm
         - watchdogs
@@ -145,7 +147,8 @@ env:
   hd2: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:HiddenandDangerous2_FusionFix /p:Configuration=Release
   justcause: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:JustCause_FusionFix /p:Configuration=Release
   kingkong: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:KingKong_FusionFix /p:Configuration=Release
-  kr: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:KnightRider_FusionFix /p:Configuration=Release && msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:KnightRider_PCSX2F_FusionFix /p:Configuration=Release
+  kr: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:KnightRider_FusionFix /p:Configuration=Release
+  krps2: msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:KnightRider_PCSX2F_FusionFix /p:Configuration=Release
   kr2: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:KnightRider2_FusionFix /p:Configuration=Release
   lanoire: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:LANoire_FusionFix /p:Configuration=Release
   larush: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:LARush_FusionFix /p:Configuration=Release
@@ -210,7 +213,8 @@ env:
   thug2: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TonyHawks\\TonyHawksUnderground2_FusionFix /p:Configuration=Release
   thaw: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TonyHawks\\TonyHawksAmericanWasteland_FusionFix /p:Configuration=Release
   tod: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TotalOverdose_FusionFix /p:Configuration=Release
-  truecrimenyc: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_FusionFix /p:Configuration=Release && msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_PCSX2F_FusionFix /p:Configuration=Release
+  truecrimenyc: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_FusionFix /p:Configuration=Release
+  truecrimenycps2: msbuild -m build/PCSX2F.WidescreenFixesPack.slnx /t:TrueCrimeNewYorkCity_PCSX2F_FusionFix /p:Configuration=Release
   truecrimesola: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:TrueCrimeStreetsofLA_FusionFix /p:Configuration=Release
   usm: msbuild -m build/Win32.WidescreenFixesPack.slnx /t:UltimateSpiderMan_FusionFix /p:Configuration=Release
   sleepingdogs: msbuild -m build/Win64.WidescreenFixesPack.slnx /t:SleepingDogs_FusionFix /p:Configuration=Release

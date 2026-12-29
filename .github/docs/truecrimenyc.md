@@ -2,7 +2,7 @@
 
 <img src="http://thirteenag.github.io/screens/truecrimenyc/main2.jpg" width="760" alt="True Crime: New York City Fusion Fix">
 
-**True Crime: New York City Fusion Fix** makes the PC version work at any resolution and aspect ratio: a wider view instead of a cut-off one, the HUD at the screen's sides, menus and movies at their own shape, cinematic borders that keep the original framing, window modes, a mouse camera, gamepad support and 60 FPS with the correct game speed. A separate fix for the PlayStation 2 version is described below.
+**True Crime: New York City Fusion Fix** makes the PC version work at any resolution and aspect ratio: a wider view instead of a cut-off one, the HUD at the screen's sides, menus and movies at their own shape, cinematic borders that keep the original framing, window modes, a mouse camera, gamepad support and 60 FPS with the correct game speed.
 
 [Website](http://thirteenag.github.io/wfp#truecrimenyc) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/TrueCrimeNewYorkCity.FusionFix/dllmain.cpp)
 
@@ -67,50 +67,5 @@ Credits:
 - [@Parallellines0451](https://github.com/Parallellines0451) (for Xbox 360 gamma)
 - [@Tervel1337](https://github.com/Tervel1337) (for bloom and depth of field)
 - [@ICantReadYourMind](https://github.com/ICantReadYourMind) (for PostFX module)
-
-## **PCSX2F: True Crime New York City Fusion Fix**
-
-Compatible versions:
-
-- **SLUS-21106** (crc: **42A9C4EC**).
-- **SLES-53616** (crc: **7A9D67B8**).
-- **SLES-53617** (crc: **77B4F13C**).
-- **SLES-53618** (crc: **B1AC3BEB**).
-
-Installation:
-
-- Download and extract [PCSX2F](https://github.com/ASI-Factory/PCSX2-Fork-With-Plugins/releases/tag/latest) (PCSX2 Fork With Plugins; the fix does not work in regular PCSX2).
-- Download and extract plugin archive to the root directory, where exe is located, keeping its `PLUGINS` folder.
-- Change the aspect ratio or window size of the emulator.
-- Launch the game.
-- If the game reports "Jump to unaligned address" after the logo video, try a BIOS from the disc's region.
-
-### Fixes
-
-- **Aspect ratio** — follows the emulator's aspect ratio or window size, at any width; Display Aspect Ratio sets a ratio instead. The view widens on wide screens without stretching.
-- **Field of view** — Field of View (0.5–2.0) widens or narrows the gameplay camera on foot and in vehicles. Cutscenes keep their own framing.
-- **HUD** — health, badge, weapon and ammunition, the phone and the help boxes sit at the screen edges in their original proportions. HUD Aspect Ratio (Auto, 4:3, 16:9, 21:9, 32:9 or a custom ratio) keeps them inside a centered area on wide screens; Auto uses the whole screen. Subtitles and centered messages stay centered.
-- **Menus** — the memory card notice, the copyright screen, the title screen, main menu, name entry, save and load screens, pause menu and loading screens keep their 4:3 proportions in the middle of the screen; the 3D backgrounds fill the screen.
-- **Logo video** — the Activision and Luxoflux video is shown at its 4:3 shape with black bars at the sides, never cut off.
-- **Cutscenes** — keep the original framing at any aspect ratio. Cutscene Borders chooses the bars: Off (the cutscene fills the screen), Letterbox (the original bars above and below), Pillarbox (the original 4:3 picture at full height, with bars at the sides) or Both (the original 4:3 picture with its bars, centered). The bars slide in and out like the original unless Animated Cutscene Borders is off.
-- **60 FPS** — the game runs at 60 frames per second; the one mission that needs the original speed keeps 30.
-- **Faster loading** — the emulator runs at full speed during startup and loading screens.
-- **Skip intro** — skips the logo video at startup. The memory card notice stays.
-- **Skip Press Start** opens the main menu automatically at startup. Memory card prompts still wait for input.
-
-### Settings
-
-The settings are stored in `PLUGINS/TrueCrimeNewYorkCity.PCSX2F.FusionFix.cfg`, which the fix creates on the first start. Change them in FusionFixHub or on fusionfix.io. The texts are in English, French, German, Italian and Spanish. The game's menus are built from its data files, so the fix adds no settings page inside the game. Display settings apply during play within about a second and after loading a save state. Skip Intro, Skip Press Start, 60 FPS and Faster Loading apply the next time the emulated game starts.
-
-- **Presets** — Vanilla shows the logo video and the Press Start screen and keeps the original letterbox bars, 30 FPS and normal loading speed. Recommended and Enhanced skip the logo video and the Press Start screen, use Both for cutscene borders, and enable 60 FPS and faster loading. All three use Auto for the HUD aspect ratio by default. Switching presets in FusionFixHub keeps your field of view, display and HUD aspect ratios, and bar animation choices.
-
-### Known limits
-
-- The 3D view and HUD scale follow changes to the emulator window. HUD elements move as the game redraws them. If an element stays in its previous position, pause and resume or wait for the next scene to load.
-- On screens narrower than 4:3 the HUD and menus are fitted to the screen width.
-- Button prompts show the PlayStation 2 buttons.
-- Resolution, anti-aliasing and window modes are handled by the emulator.
-
-![truecrimenycpcsx2f](https://github.com/user-attachments/assets/5a34aa37-e4a4-4ceb-89c8-f3a0d49a205e)
 
 <p align="center"> <a href="https://patreon.fusionfix.io/" target="_blank"><picture><source media="(max-width: 768px) and (prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark&layout=mobile"><source media="(max-width: 768px)" srcset="https://fusionfix.io/credits/supporters.svg?layout=mobile"><source media="(prefers-color-scheme: dark)" srcset="https://fusionfix.io/credits/supporters.svg?theme=dark"><img width="100%" src="https://fusionfix.io/credits/supporters.svg"></picture></a> <br /> <a href="https://github.com/sponsors/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/github-dark.svg"><img src="https://thirteenag.github.io/img/buttons/github.svg" width="250"></picture></a> <a href="https://ko-fi.com/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/kofi-dark.svg"><img src="https://thirteenag.github.io/img/buttons/kofi.svg" width="250"></picture></a> <a href="https://paypal.me/SergeyP13"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/paypal-dark.svg"><img src="https://thirteenag.github.io/img/buttons/paypal.svg" width="250"></picture></a> <a href="https://www.patreon.com/ThirteenAG"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/patreon-dark.svg"><img src="https://thirteenag.github.io/img/buttons/patreon.svg" width="250"></picture></a> <a href="https://boosty.to/thirteenag"><picture><source media="(prefers-color-scheme: dark)" srcset="https://thirteenag.github.io/img/buttons/boosty-dark.svg"><img src="https://thirteenag.github.io/img/buttons/boosty.svg" width="250"></picture></a><br><br> </p>

@@ -190,13 +190,23 @@ jobs:
         tag: kr2
         artifacts: data/Archives/KnightRider2.FusionFix.zip
 
-    - name: Knight Rider The Game Fusion Fix [+PCSX2F]
+    - name: Knight Rider The Game Fusion Fix
       uses: ./.github/workflows/release_tag
       with:
         token: ${{ secrets.GITHUB_TOKEN }}
         tag_list: ${{ steps.selection.outputs.tags }}
         tag: kr
-        artifacts: data/Archives/KnightRider.FusionFix.zip, data/Archives/KnightRider.PCSX2F.FusionFix.zip
+        release_name: 'Knight Rider: The Game Fusion Fix'
+        artifacts: data/Archives/KnightRider.FusionFix.zip
+
+    - name: Knight Rider The Game Fusion Fix [PCSX2F]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: krps2
+        release_name: 'Knight Rider: The Game Fusion Fix [PCSX2F]'
+        artifacts: data/Archives/KnightRider.PCSX2F.FusionFix.zip
 
     - name: Far Cry Fusion Fix
       uses: ./.github/workflows/release_tag
@@ -748,7 +758,17 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
         tag_list: ${{ steps.selection.outputs.tags }}
         tag: truecrimenyc
-        artifacts: data/Archives/TrueCrimeNewYorkCity.FusionFix.zip, data/Archives/TrueCrimeNewYorkCity.PCSX2F.FusionFix.zip
+        release_name: 'True Crime: New York City Fusion Fix'
+        artifacts: data/Archives/TrueCrimeNewYorkCity.FusionFix.zip
+
+    - name: True Crime New York City Fusion Fix [PCSX2F]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: truecrimenycps2
+        release_name: 'True Crime: New York City Fusion Fix [PCSX2F]'
+        artifacts: data/Archives/TrueCrimeNewYorkCity.PCSX2F.FusionFix.zip
 
     - name: Street Racing Syndicate Fusion Fix
       uses: ./.github/workflows/release_tag
