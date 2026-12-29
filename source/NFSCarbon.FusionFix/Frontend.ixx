@@ -603,7 +603,7 @@ public:
             static auto RenderMovieHook = safetyhook::create_mid(pattern.get_first(27), [](SafetyHookContext& regs)
             {
                 auto movieObject = *reinterpret_cast<uintptr_t*>(regs.ebp + 8);
-                FitMovie(regs.ebx, *reinterpret_cast<MovieQuad*>(regs.esp), *reinterpret_cast<int16_t*>(MovieTexture + 0x44), *reinterpret_cast<int16_t*>(MovieTexture + 0x46), *reinterpret_cast<const char**>(movieObject + 0x24));
+                FitMovie(regs.ebx, *reinterpret_cast<MovieQuad*>(regs.esp), *reinterpret_cast<int16_t*>(MovieTexture + 0x28), *reinterpret_cast<int16_t*>(MovieTexture + 0x2A), *reinterpret_cast<const char**>(movieObject + 0x24));
             });
 
             {
