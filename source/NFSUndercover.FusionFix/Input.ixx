@@ -359,6 +359,10 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            // Show driving actions through Pause. The remaining five profile slots are menu controls.
+            auto actionCount = hook::pattern("B8 1E 00 00 00 C2 08 00 50 6A 03 E8 ? ? ? ? B8 14 00 00 00 C2 08 00");
+            injector::WriteMemory<uint32_t>(actionCount.get_first(17), 25, true);
+
             // The controller name lookup can receive an action-source index beyond the eight controller slots.
             auto controllerName = hook::pattern("83 E8 02 75 ? 8B 44 24 10 8B 04 85 ? ? ? ? EB ? 5F B8 78 56 34 12");
             static auto emptyControllerName = reinterpret_cast<uintptr_t>(controllerName.get_first<uint8_t>(5) + *controllerName.get_first<int8_t>(4));

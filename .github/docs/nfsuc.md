@@ -46,7 +46,9 @@
 - **Display Mode** - borderless, bordered, resizable, or borderless fullscreen; in every mode the picture is neither cropped nor blurred on scaled desktops. A bordered window's inner size is exactly the chosen resolution, and in the resizable window the HUD, field of view and movies follow the window's shape
 - **Pause When Unfocused** - on (the default) pauses and mutes the game while another window is active, like the original; off keeps it running in the background, without taking your keyboard, mouse or controller input
 - **FPS Limit** - synced to the monitor refresh rate, twice the refresh rate, or a fixed value
+- **Control Configuration** - all 25 driving actions are available for the keyboard and controller, including GPS Map, Race Now, Screenshot and Pause.
 - **Gamepad Support** - controllers through Xidi with the game's Xbox 360 layout; PlayStation and Switch pads use Steam Input or DS4Windows. Keep `Xidi.32.dll` and `Xidi.ini` next to the game executable. Sharp Xbox or PlayStation button icons (Xbox in Auto, PlayStation when chosen in the menu), the controller's buttons instead of keyboard keys in the front end, and the Xbox 360 default controls for newer Xbox controllers and other XInput pads, which had no default controls
+- **Controller Buttons** - The menu background no longer shows through the button icons
 <br clear="both">
 
 <img src="https://thirteenag.github.io/screens/nfsuc/race3.jpg" width="360" align="right" style="margin: 0 0 0 24px;" alt="Shadows">
