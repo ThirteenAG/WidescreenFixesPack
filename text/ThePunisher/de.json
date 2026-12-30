@@ -22,6 +22,8 @@
   "HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
   "HudAspectRatioConstraint.menu": "HUD-Begrenzung",
   "HudAspectRatioConstraint.description": "Auto nutzt die ganze Bildschirmbreite. Ein Seitenverhältnis wie 16:9 hält das HUD in einer zentrierten Fläche. Wird sofort übernommen.",
+  "ModernCamera": "Moderne Kamera",
+  "ModernCamera.description": "Die Ansicht dreht sich mit der Maus oder dem rechten Stick frei um den Punisher, und er blickt in seine Laufrichtung. Beim Zielen, Schießen und Werfen blickt er zum Fadenkreuz. Aus verwendet die Originalkamera. Gilt sofort.",
   "HudScale": "HUD-Größe",
   "HudScale.description": "Größe des HUD. Bei 1.00 nimmt es in jeder Auflösung denselben Anteil des Bildes ein wie bei 640x480. Die Anzeigen bleiben an ihren Rändern. Wird sofort übernommen.",
   "SubtitleScale": "Untertitelgröße",

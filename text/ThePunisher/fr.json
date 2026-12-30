@@ -22,6 +22,8 @@
   "HudAspectRatioConstraint": "Format limite du HUD",
   "HudAspectRatioConstraint.menu": "Limite du HUD",
   "HudAspectRatioConstraint.description": "Auto utilise toute la largeur de l'écran. Un format comme 16:9 garde le HUD dans une zone centrée. Prend effet immédiatement.",
+  "ModernCamera": "Caméra moderne",
+  "ModernCamera.description": "La vue tourne librement autour du Punisher avec la souris ou le stick droit, et il regarde dans la direction où il marche. Il fait face au viseur quand il vise, tire ou lance. Désactivé : caméra d’origine. Effet immédiat.",
   "HudScale": "Taille du HUD",
   "HudScale.description": "Taille du HUD. À 1.00, il occupe la même part de l’écran qu’en 640x480, quelle que soit la résolution. Les panneaux restent sur leurs bords. Application immédiate.",
   "SubtitleScale": "Taille des sous-titres",

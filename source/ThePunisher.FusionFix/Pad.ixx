@@ -13,6 +13,7 @@ import ComVars;
 import NativeMenu;
 import Window;
 import Cutscene;
+import ModernCamera;
 
 // The PC game reads only the keyboard and the mouse. The bundled Xidi (Xidi.32.dll and Xidi.ini next to pun.exe)
 // turns the controller into the default keys and mouse: profiles for play, cutscenes and the game's screens. While
@@ -131,7 +132,9 @@ export namespace PunisherPad
             PadLast.store(true, std::memory_order_relaxed);
         }
         XINPUT_STATE state{};
-        if (!Reader.Read(state))
+        const bool connected = Reader.Read(state);
+        ModernCamera::Pad = state.Gamepad;
+        if (!connected)
             return;
         const auto& pad = state.Gamepad;
         const auto moved = [](SHORT value) { return std::abs(int(value)) > 12000; };
@@ -170,7 +173,11 @@ export namespace PunisherPad
             Input(WM_MOUSEWHEEL);
         UpdateTexts();
         const bool cutscene = Cutscene::Active && Cutscene::Active() && Cutscene::Bars();
-        Profile.store(PunMenu::ScreenShown() ? L"Menu" : cutscene ? L"Cutscene" : L"Main", std::memory_order_relaxed);
+        const bool play = !PunMenu::ScreenShown() && !cutscene;
+        const bool sticks = play && ModernCamera::WantsSticks();
+        ModernCamera::Sticks.store(sticks, std::memory_order_relaxed);
+        ModernCamera::PadUsed.store(Pad(), std::memory_order_relaxed);
+        Profile.store(sticks ? L"Buttons" : play ? L"Main" : cutscene && !PunMenu::ScreenShown() ? L"Cutscene" : L"Menu", std::memory_order_relaxed);
         if (NextFrame)
             NextFrame(device);
     }

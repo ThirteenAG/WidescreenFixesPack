@@ -22,6 +22,8 @@
   "HudAspectRatioConstraint": "Limite proporzioni HUD",
   "HudAspectRatioConstraint.menu": "Limite HUD",
   "HudAspectRatioConstraint.description": "Auto usa tutta la larghezza dello schermo. Una proporzione come 16:9 tiene l'HUD in un riquadro centrato. Si applica subito.",
+  "ModernCamera": "Telecamera moderna",
+  "ModernCamera.description": "La visuale ruota liberamente attorno al Punitore con il mouse o la levetta destra, e lui guarda nella direzione in cui cammina. Quando mira, spara o lancia guarda verso il mirino. Disattivata usa la telecamera originale. Effetto immediato.",
   "HudScale": "Dimensione HUD",
   "HudScale.description": "Dimensione dell’HUD. A 1.00 occupa la stessa parte dello schermo che a 640x480, a qualsiasi risoluzione. I pannelli restano ai loro bordi. Si applica subito.",
   "SubtitleScale": "Dimensione sottotitoli",

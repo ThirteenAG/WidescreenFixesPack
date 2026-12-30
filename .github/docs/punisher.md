@@ -18,7 +18,7 @@
 - **Highlights** - leather, hair and metal show glossy highlights from the brightest nearby light, as on the PS2; the PC version never drew them
 - **Menus and loading screens** - keep their proportions in a centred 4:3 area, with black bars at the sides on wider screens. In the pause menu the paused game stays visible at the sides
 - **Cutscenes** - keep their original framing: bars above and below on narrower screens, at the sides on wider ones. With the borders off they fill the screen. The FOV multiplier doesn't change them
-- **Mouse** - high polling rates don't slow the game down; the mouse sensitivity of the game still applies
+- **Mouse** - turns the view directly: the same movement gives the same angle at every frame rate. High polling rates don't slow the game down; the mouse sensitivity of the game still applies
 
 ---
 
@@ -34,6 +34,7 @@ The game has a new page: **Options > Plugins > The Punisher Fusion Fix**. **Game
 | Subtitle scale | 0.50–1.50; subtitles in play and in cutscenes, separate from the HUD; live | 1.00 |
 | Crosshair scale | 0.50–1.25; the aiming reticle and the menu pointer, separate from the HUD; 1.00 is the size at 640x480; live | 1.00 |
 | FOV multiplier | 0.5–2.0; larger values widen the view up to 150° horizontally; live | 1.0 |
+| Modern Camera | On turns the view freely around the Punisher with the mouse or the right stick; Off uses the original camera; live | On |
 | FPS limit | 30–1000, monitor refresh rate, or Unlimited; live | 60 |
 | Video framing | Original aspect or Fill; live | Fill |
 | Text language | Auto follows the Windows display language, or choose English, French, German, Italian or Spanish, in FusionFixHub or the settings file | Auto |
@@ -51,8 +52,8 @@ The game has a new page: **Options > Plugins > The Punisher Fusion Fix**. **Game
 
 ### Presets
 
-- **Vanilla** - shows the intro and uses the original letterbox and video framing. Anisotropic filtering, multisampling and PS2 colour levels are off
-- **Recommended** - skips the intro, uses Fill for videos, 16x filtering, 4x multisampling and PS2 colour levels
+- **Vanilla** - shows the intro and uses the original letterbox and video framing. Modern Camera, anisotropic filtering, multisampling and PS2 colour levels are off
+- **Recommended** - skips the intro, uses Modern Camera, Fill for videos, 16x filtering, 4x multisampling and PS2 colour levels
 - **Enhanced** - as Recommended, with 8x multisampling
 
 HUD, subtitle and crosshair scale are 1.00 in all presets. A preset and Restore Defaults on the Plugins page leave the added rows in Game Settings unchanged; **Restore Default Settings** of the game resets those.
@@ -60,6 +61,17 @@ HUD, subtitle and crosshair scale are 1.00 in all presets. A preset and Restore 
 - The videos are stored at 4:3. Fill enlarges the theatrical clip past its black edges; the whole picture and the titles stay visible
 - Borderless uses the resolution of the desktop. A window as large as the desktop covers the screen, its frame lies outside
 - With **Check for updates** on, a notice appears on the Plugins page when a newer version is available; FusionFixHub opens after the game exits when it is in the game folder
+
+---
+
+## Modern Camera
+
+The view turns freely around the Punisher. He faces the way he walks and keeps his direction while he stands, so the camera can look at him from every side.
+
+- As soon as he aims, fires, throws or dives he faces the crosshair, and for a moment after the last shot
+- Holding people, interrogations, Slaughter Mode and cutscenes work as in the original
+- With a controller he walks and runs in every direction of the left stick. When he walks to the side and the right stick is left alone, the view slowly turns after him, so a full circle can be walked with one stick
+- The game's mouse sensitivity and Invert settings apply to the mouse and the right stick
 
 ---
 

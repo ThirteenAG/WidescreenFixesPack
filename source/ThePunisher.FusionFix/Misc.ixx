@@ -18,6 +18,7 @@ import Hud;
 import Frontend;
 import Cutscene;
 import Camera;
+import ModernCamera;
 import Pad;
 import Graphics;
 
@@ -162,6 +163,7 @@ void InitPatches()
     Camera::Init();
 
     Cutscene::Init();
+    ModernCamera::Init();
     PunisherWindow::Init(Screen.Width, Screen.Height);
     PunisherOverlay::Init();
     PunMenuLayout::Init(Screen.Width, Screen.Height);

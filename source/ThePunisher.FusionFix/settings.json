@@ -338,6 +338,21 @@
       "step": 0.05
     },
     {
+      "id": "MAIN.ModernCamera",
+      "type": "bool",
+      "default": true,
+      "label": "@ModernCamera",
+      "description": "@ModernCamera.description",
+      "page": "display",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": false,
+        "recommended": true,
+        "enhanced": true
+      }
+    },
+    {
       "id": "MAIN.FMVWidescreenMode",
       "type": "choice",
       "default": 1,
