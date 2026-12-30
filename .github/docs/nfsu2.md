@@ -14,6 +14,7 @@
 
 <img src="https://thirteenag.github.io/screens/nfsu2/menu.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
+- **Customization** - zoom in on parts and paint with LT and RT or the mouse wheel.
 - **Resolution** - native support for any display resolution, including ultrawide
 - **Aspect Ratio** - corrected for all rendered elements
 - **HUD** - repositioned and scaled to match the active aspect ratio; optional constraint (Auto, 4:3, 16:9, 21:9, 32:9, or custom), applied at once, including the minimap blips and panel backgrounds
@@ -21,7 +22,7 @@
 
 <img src="https://thirteenag.github.io/screens/nfsu2/race2.jpg" width="360" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
-- **Movies** - **Movie Display**: Original Aspect shows the whole movie at 4:3 in the game's centred frame, at the height the game gives it, so subtitles stay below the picture; Fill Screen (the default) fits full screen movies to the screen, and the story scenes and the opening, whose 16:9 picture sits between bars, fill a 16:9 screen without those bars; the other movies (EA logo, tutorials, district introductions, PSA) are shown whole at 4:3. HD replacement movies are shown with square pixels, other replacements at 4:3; small movies in menus keep their box
+- **Movies** - Original Aspect keeps the whole picture in the original frame. With Fill Screen, HD movies fill the screen, also when bars are part of the file. Small videos in menus stay in their boxes.
 - **Cutscene Borders** - the race intro scenes' black bars: Off, Letterbox (the original bars), Pillarbox (side bars that keep the scene at 16:9 on wider screens) or Both (the default). Off removes the bars and the scene fills the whole screen. **Animated Cutscene Borders** slides the bars in and out with the scene like the original; off shows them at once
 - **Cutscene field of view** - the intro scenes use the player view's hor+ projection, so their framing between the bars is the original's; wider screens see more to the sides, which Pillarbox limits to 16:9
 - **High frame rates** - the game runs at the correct speed above 60 FPS; tick-based gameplay, particles and the in-race slow motion and jump cameras follow real time; a car that blinks after a reset blinks at the same speed as at 60 FPS
@@ -122,7 +123,7 @@ The driving FOV multiplier keeps the original field of view at 1.0 and adjusts t
 ## Known limits
 
 - Cutscenes and network races stay at 60 FPS or lower. Menus and pause screens have a separate frame rate limit; loading screens do not have their own limit.
-- The EA logo movie at startup (shown only with Skip Intro off) keeps its 4:3 box in every Movie Display mode.
+- The original EA logo at startup keeps its 4:3 frame.
 
 ---
 

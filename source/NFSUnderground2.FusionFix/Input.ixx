@@ -287,10 +287,12 @@ export namespace Input
     {
         float x = 0.0f;
         float y = 0.0f;
+        float zoom{};
         SteadyClock::time_point updated = {};
     };
 
     StickInput RightStick[MaxJoysticks] = {};
+    int previewWheel{};
 
     // The mouse wheel's movement since the menus last took it
     std::atomic<int> MenuWheel = 0;
@@ -1144,6 +1146,7 @@ namespace
         {
             std::clamp(state->lRx / 10000.0f, -1.0f, 1.0f),
             std::clamp(state->lRy / 10000.0f, -1.0f, 1.0f),
+            (state->lZ - (GetPadKind(device) == PadKind::Xidi ? state->lRz : 0)) / 10000.0f,
             SteadyClock::now()
         };
 
@@ -1387,6 +1390,7 @@ public:
                 Input::Look.mouseX += state->dx;
                 Input::Look.mouseY += state->dy;
                 Input::MenuWheel += state->wheel;
+                Input::previewWheel = state->wheel;
                 if (state->dx || state->dy || state->wheel)
                     LastKeyboardMouseInput = SteadyClock::now();
             });

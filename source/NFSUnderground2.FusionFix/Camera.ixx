@@ -213,18 +213,100 @@ namespace
 namespace
 {
     // Follow the active package list in input order. The simulation can keep running under a menu.
-    bool RaceMenuHasControl()
+    const char* TopScreen()
     {
         auto instance = static_cast<uint8_t*>(*cFEng::pInstance);
         if (!instance)
-            return false;
+            return nullptr;
         auto engine = *reinterpret_cast<uint8_t**>(instance + 8);
         if (!engine)
-            return false;
+            return nullptr;
         auto package = *reinterpret_cast<uint8_t**>(engine + 0xE4);
         while (package && !*reinterpret_cast<uint32_t*>(package + 0x1C))
             package = *reinterpret_cast<uint8_t**>(package + 4);
-        auto name = package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+        return package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+    }
+
+    bool IsPreview(const char* name)
+    {
+        constexpr const char* screens[] =
+        {
+            "UI_Paint.fng", "UI_ChoosePaintCategory.fng", "UI_ChooseVinylLayer.fng",
+            "UI_Rims_Browser.fng", "UI_ChooseRimBrand.fng", "UI_GenericParts_Browser.fng",
+            "UI_ChooseSpinner.fng", "UI_ChooseUniquePart.fng", "UI_DecalMain.fng",
+            "UI_BuyPerformanceParts.fng", "UI_ChoosePerformancePackage.fng",
+            "UI_ChoosePerformanceCategory.fng", "UI_ChooseCustomizeCategory.fng",
+        };
+        for (auto screen : screens)
+        {
+            if (!_stricmp(name, screen))
+                return true;
+        }
+        return false;
+    }
+
+    // A screen left while zoomed gives the lens back within a moment instead of in one frame.
+    void ReturnLens(float& scale, bool& returning, float seconds)
+    {
+        if (!returning)
+            return;
+        scale = std::pow(scale, std::exp(-10.0f * seconds));
+        if (std::abs(scale - 1.0f) < 0.005f)
+        {
+            scale = 1.0f;
+            returning = false;
+        }
+    }
+
+    // The part camera has its own target and distance. Zoom the lens without leaving that shot.
+    void UpdatePreview(SafetyHookContext& regs)
+    {
+        static const char* previous{};
+        static float scale{ 1.0f };
+        static bool ready{}, returning{};
+        int wheel = std::exchange(Input::previewWheel, 0);
+        float speed{};
+        for (const auto& stick : Input::RightStick)
+        {
+            if (std::chrono::steady_clock::now() - stick.updated < std::chrono::milliseconds(100) && std::abs(stick.zoom) > std::abs(speed))
+                speed = stick.zoom;
+        }
+        auto screen = IsFrontEnd() && !CurrentDialog ? TopScreen() : nullptr;
+        static bool preview{};
+        if (previous != screen)
+        {
+            previous = screen;
+            preview = screen && IsPreview(screen);
+            ready = false;
+            returning = scale != 1.0f;
+        }
+        if (!IsFrontEnd())
+            scale = 1.0f;
+        if (preview && hWnd == GetForegroundWindow())
+        {
+            if (std::abs(speed) < 0.12f)
+                ready = true;
+            if (!ready)
+                speed = 0.0f;
+            if (speed || wheel)
+            {
+                scale *= std::exp(speed * actualDeltaTime * 0.85f - float(wheel) / 1000.0f);
+                returning = false;
+            }
+        }
+        ReturnLens(scale, returning, actualDeltaTime);
+        if (scale != 1.0f && regs.edx)
+        {
+            float angle = float(regs.edx);
+            float adjusted = std::clamp(angle * scale, 14.0f * 65536.0f / 360.0f, 85.0f * 65536.0f / 360.0f);
+            scale = adjusted / angle;
+            regs.edx = static_cast<uint32_t>(adjusted);
+        }
+    }
+
+    bool RaceMenuHasControl()
+    {
+        auto name = TopScreen();
         return name && _strnicmp(name, "HUD", 3) && _strnicmp(name, "2PHud", 5) &&
             _strnicmp(name, "FadeScreen", 10) && _strnicmp(name, "Loading", 7);
     }
@@ -249,6 +331,8 @@ public:
         WFP::onInitEvent() += []()
         {
             auto pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? A1 ? ? ? ? 53 8B 5D ? 56 57");
+            auto lens = hook::pattern("C1 E9 1F 03 D1 66 89 90 C4 00 00 00 A1 ? ? ? ? 85 C0 75 21");
+            static auto LensHook = safetyhook::create_mid(lens.get_first(5), UpdatePreview);
             shDrawCursor = safetyhook::create_inline(pattern.get_first(), DrawCursor);
         };
 
