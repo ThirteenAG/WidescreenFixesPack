@@ -11,6 +11,29 @@ import ComVars;
 
 namespace
 {
+    SafetyHookMid particleHook;
+
+    void FadeNearParticles(SafetyHookContext& regs)
+    {
+        const auto size = *reinterpret_cast<const float*>(regs.eax + 0x1C);
+        const auto depth = *reinterpret_cast<const float*>(regs.esp + 0xCC);
+        const auto sizeSquared = size * size;
+        if (sizeSquared <= depth)
+            return;
+
+        // The PS2 sprite program fades by size squared over view depth,
+        // then discards both triangles when the factor reaches zero.
+        if (sizeSquared >= 2.0f * depth)
+            regs.edi = 0;
+        else
+        {
+            const auto alpha = uint32_t((regs.edi >> 24) * (2.0f - sizeSquared / depth));
+            regs.edi = (regs.edi & 0x00FFFFFFu) | (alpha << 24);
+        }
+        // The first colour is already on the stack. The other five use EDI.
+        *reinterpret_cast<uint32_t*>(regs.esp) = regs.edi;
+    }
+
     using LoadImageFn = void*(__thiscall*)(void*, void*, int, int);
     LoadImageFn LoadImage;
 
@@ -275,6 +298,8 @@ public:
         WFP::onInitEvent() += []()
         {
             InstallMipmaps();
+            auto particle = hook::pattern("D8 64 24 18 D9 5C 24 6C FF 52 10 8B 06 8B 4C 24 4C 6A 00 68 00 00 80 3F");
+            particleHook = safetyhook::create_mid(particle.get_first(8), FadeNearParticles);
             FindObject = hook::pattern("8B C2 25 FF 3F 00 00 3D 70 17 00 00 73 10 8B 0D").get_first<void*(__cdecl)(uint32_t)>(-12);
             auto lighting = hook::pattern("8B 4C 24 18 8B 01 8B 71 10 8D 54 24 08 52 FF 50 34 85 F6");
             lightingHook = safetyhook::create_inline(lighting.get_first(-14), ApplyLighting);
