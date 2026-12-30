@@ -17,6 +17,7 @@ import DeveloperOverlay;
 #endif
 
 #include "NativeMenu.hpp"
+#include "Effects.hpp"
 
 namespace MercenariesInput
 {
@@ -1138,6 +1139,7 @@ namespace
         mode = FixSettings().Int("MAIN.WindowMode");
         gameWindow = *hook::pattern("8D 96 84 05 00 00 52 8B 15 ? ? ? ? 57 52 8B 15").get_first<HWND*>(9);
         MercenariesInput::Init(gameWindow);
+        MercenariesEffects::Init();
 #ifdef ASI_OVERLAY
         MercenariesOverlay::Init();
 #endif

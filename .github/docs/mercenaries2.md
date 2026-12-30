@@ -16,6 +16,7 @@
 - **HUD** - the radar and prompts stay near the edges of the screen, with the same margins as at 16:9
 - **Menus** - menus and the PDA stay centred
 - **Movies** - always keep their aspect ratio
+- **Destruction effects** - billboards release smoke and debris when they break apart
 - **Button icons** - controller prompts use the game's Xbox button icons
 
 ---
