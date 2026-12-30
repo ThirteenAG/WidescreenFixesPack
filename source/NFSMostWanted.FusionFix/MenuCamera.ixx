@@ -99,6 +99,55 @@ namespace
         return false;
     }
 
+    // A screen left while zoomed gives the lens back within a moment instead of in one frame.
+    void ReturnLens(float& scale, bool& returning, float seconds)
+    {
+        if (!returning)
+            return;
+        scale = std::pow(scale, std::exp(-10.0f * seconds));
+        if (std::abs(scale - 1.0f) < 0.005f)
+        {
+            scale = 1.0f;
+            returning = false;
+        }
+    }
+
+    // Adjust the rendered lens only. The mover owns the position, pitch limits and scripted shots.
+    void UpdateLens(SafetyHookContext& regs)
+    {
+        static Package* previous{};
+        static uintptr_t camera{};
+        static float scale{ 1.0f };
+        static bool returning{};
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        bool scripted = !Field<int>(regs.esi, 128);
+        if (camera != regs.esi)
+            scale = 1.0f;
+        if (package != previous || scripted)
+            returning = scale != 1.0f;
+        previous = package;
+        camera = regs.esi;
+        float seconds = Field<float>(regs.ebp, 8);
+        if (!scripted && package && package->name && IsPreview(package->name) && hWnd == GetForegroundWindow())
+        {
+            float speed = Active() ? zoomSpeed : 0.0f;
+            float wheel = mouse.get().wheel && !package->OverControl() ? float(mouse.get().wheel) / 120.0f : 0.0f;
+            if (speed || wheel)
+            {
+                scale *= std::exp(speed * seconds * 0.85f - wheel * 0.12f);
+                returning = false;
+            }
+        }
+        ReturnLens(scale, returning, seconds);
+        if (scale != 1.0f && regs.ecx)
+        {
+            float angle = float(regs.ecx);
+            float adjusted = std::clamp(angle * scale, 14.0f * 65536.0f / 360.0f, 85.0f * 65536.0f / 360.0f);
+            scale = adjusted / angle;
+            regs.ecx = static_cast<uint32_t>(adjusted);
+        }
+    }
+
     void Orbit(uintptr_t mover, float x, float y)
     {
         Horizontal(mover, x);
@@ -242,7 +291,8 @@ export namespace MenuCamera
             return;
         }
         bool map = !_stricmp(package->name, "WorldMapMain.fng");
-        if (!map && _stricmp(package->name, "Showcase.fng"))
+        bool preview = IsPreview(package->name);
+        if (!map && !preview && _stricmp(package->name, "Showcase.fng"))
         {
             previous = nullptr;
             return;
@@ -252,9 +302,9 @@ export namespace MenuCamera
         if (package != previous)
             ready = false;
         previous = package;
-        if (pad.lb && !keyOut)
+        if (!preview && pad.lb && !keyOut)
             actions[out] = 0.0f;
-        if (pad.rb && !keyIn)
+        if (!preview && pad.rb && !keyIn)
             actions[in] = 0.0f;
         if (pad.left < 0.12f && pad.right < 0.12f)
             ready = true;
@@ -302,6 +352,8 @@ export namespace MenuCamera
 
     void Init()
     {
+        auto lens = hook::pattern("C1 E9 1F 03 CA 8B 56 1C 66 89 8A C4 00 00 00");
+        static auto LensHook = safetyhook::create_mid(lens.get_first(8), UpdateLens);
         TopPackage = reinterpret_cast<decltype(TopPackage)>(hook::pattern("8B 40 0C 85 C0 74 0E 8B 48 20 85 C9 75 09 8B 40 08 85 C0 75 F2 33 C0 C3").get_first(-9));
         auto drag = hook::pattern("A1 ? ? ? ? A3 ? ? ? ? A0 ? ? ? ? 84 C0 5F 74 ? DB 05");
         idleDelay.SetAddress(*drag.get_first<int*>(1));

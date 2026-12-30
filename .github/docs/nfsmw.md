@@ -20,7 +20,7 @@
 - **Aspect Ratio** - corrected for all rendered elements; the front end fits screens narrower than 4:3
 - **HUD** - repositioned and scaled to match the active aspect ratio, anchored at the screen edges; optional constraint next to the game's video options (4:3, 16:9, 21:9, 32:9, or a custom ratio set on fusionfix.io or in FusionFixHub), applied at once when changed
 - **Field of View** - corrected for widescreen, matching the Xbox 360 version; **FOV Scale** also offers the original PC field of view or a mathematically correct hor+ one
-- **Movies** - shown at their correct aspect ratio: the game's movies are 2:1 frames made for a 4:3 screen, most with a 16:9 picture between black bars. **Movie Display**: Original Aspect shows the whole movie at 4:3 in the game's centred frame; Fill Screen (the default) fits it to the screen and leaves the black bars out, so the picture fills a 16:9 screen; the EA logo fills its frame and is shown whole. HD replacement movies are shown with square pixels
+- **Movies** - Original Aspect keeps the whole picture in the original frame. With Fill Screen, HD movies fill the screen, also when bars are part of the file.
 - **Movie Colours** - movies have real black and white like on the consoles; the PC version showed black as dark grey and white dimmed
 <br clear="both">
 
@@ -40,7 +40,7 @@
 
 ## New Options
 
-- **Trigger Zoom** - LT zooms out and RT zooms in on the world map and in Showcase, instead of LB and RB
+- **Zoom** - use LT and RT or the mouse wheel while customizing your car. LT and RT also zoom in Showcase and on the world map.
 
 <img src="https://thirteenag.github.io/screens/nfsmw/drag.jpg" width="360" align="left" style="margin: 0 24px 0px 0;" alt="Gameplay">
 

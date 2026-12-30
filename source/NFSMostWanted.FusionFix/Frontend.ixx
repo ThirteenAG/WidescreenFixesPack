@@ -30,11 +30,6 @@ namespace FrontEndFit
 // Movies
 namespace
 {
-    bool IsPowerOfTwo(int value)
-    {
-        return value > 0 && (value & (value - 1)) == 0;
-    }
-
     struct MovieQuad
     {
         float x0, y0, x1, y1, z;
@@ -46,6 +41,38 @@ namespace
     bool HasWidePicture(const char* name, int frameWidth, int frameHeight)
     {
         return name && frameWidth == frameHeight * 2 && _strnicmp(name, "ealogo", 6) != 0;
+    }
+
+    bool OriginalMovieSize(int frameWidth, int frameHeight)
+    {
+        return frameWidth == 1024 && frameHeight == 512;
+    }
+
+    bool pictureInBars{};
+
+    // Sample the outer eighths while the decoded frame is still locked.
+    void SampleMovie(const uint32_t* pixels, int width, int height)
+    {
+        static const auto& movieMode = FixSettings().Int("MAIN.FMVWidescreenMode");
+        if (pictureInBars || movieMode == 0 || !pixels || width <= 0 || height < 16 ||
+            (width >= height * 1.6f && !OriginalMovieSize(width, height)))
+            return;
+
+        for (int row = 0; row < 6; ++row)
+        {
+            int inset = height * (1 + 2 * (row / 2)) / 48;
+            int y = row % 2 ? height - 1 - inset : inset;
+            for (int col = 0; col < 8; ++col)
+            {
+                int x = width * (2 * col + 1) / 16;
+                auto pixel = pixels[y * width + x];
+                if ((pixel & 0xFF) > 24 || ((pixel >> 8) & 0xFF) > 24 || ((pixel >> 16) & 0xFF) > 24)
+                {
+                    pictureInBars = true;
+                    return;
+                }
+            }
+        }
     }
 
     void FitMovie(uintptr_t renderObject, MovieQuad& quad, int frameWidth, int frameHeight, const char* name)
@@ -60,14 +87,13 @@ namespace
         float aspect = GetAspectRatio();
         float canvasWidth = std::max(480.0f * aspect, 640.0f);
 
-        // The game's own movies are anamorphic: power-of-two frames stretched over a 4:3 screen. Replacement movies
-        // narrower than 16:10 are taken the same way, wider ones are shown with square pixels. Movies in menu boxes
-        // keep the game's own fit.
+        // Small movie objects keep their menu layout.
         bool fullScreen = objectWidth >= 600.0f && objectHeight >= 400.0f;
         if (!fullScreen)
             return;
 
-        bool anamorphic = (IsPowerOfTwo(frameWidth) && IsPowerOfTwo(frameHeight)) || frameWidth < frameHeight * 1.6f;
+        bool original = OriginalMovieSize(frameWidth, frameHeight);
+        bool anamorphic = original || frameWidth < frameHeight * 1.6f;
         float contentAspect = anamorphic ? 4.0f / 3.0f : float(frameWidth) / float(frameHeight);
 
         // Original keeps the whole movie in the game's centred 4:3 area at the height of the movie object, which leaves
@@ -84,7 +110,7 @@ namespace
         // Fill: a 16:9 picture between the black bars of a 4:3 movie is zoomed past the bars, as far as the screen
         // is wider than 4:3. Movies whose picture fills the frame are shown whole.
         float crop = 0.0f;
-        if (movieMode != 0 && anamorphic && HasWidePicture(name, frameWidth, frameHeight))
+        if (movieMode != 0 && anamorphic && !pictureInBars && (!original || HasWidePicture(name, frameWidth, frameHeight)))
         {
             float visibleAspect = std::clamp(boxWidth / boxHeight, 4.0f / 3.0f, 16.0f / 9.0f);
             crop = 0.5f * (1.0f - (4.0f / 3.0f) / visibleAspect);
@@ -107,10 +133,11 @@ namespace
         quad.x1 = halfX;
         quad.y1 = halfY;
 
-        // Texture coordinates may be flipped vertically
-        float v = quad.v1 - quad.v0;
-        quad.v0 += v * crop;
-        quad.v1 -= v * crop;
+        // RenderMovie assumes power-of-two padding, but the texture matches the decoded frame.
+        bool flipped = quad.v0 > quad.v1;
+        quad.u1 = 1.0f;
+        quad.v0 = flipped ? 1.0f - crop : crop;
+        quad.v1 = flipped ? crop : 1.0f - crop;
 
         // Black bars around a full screen movie; this is only drawn while one plays
         if (auto device = Direct3DDevice.get())
@@ -543,6 +570,10 @@ public:
             }
 
 
+            // The compressed video stream must fit a complete keyframe, independently of the decoded texture.
+            auto videoBuffer = hook::pattern("C7 44 24 60 00 00 0A 00 88 5C 24 70 89 5C 24 5C");
+            injector::WriteMemory<uint32_t>(videoBuffer.get_first(4), 4 * 1024 * 1024, true);
+
             // cFEngRender::RenderMovie: the movie quad's corners and texture coordinates are pushed for
             // the render object setup call, the render object is in ebx and the movie texture at esp+0x48; the FE
             // movie object (first argument) holds the movie's name at +0x24
@@ -553,6 +584,19 @@ public:
                 auto movieObject = *reinterpret_cast<uintptr_t*>(regs.ebp + 8);
                 if (texture)
                     FitMovie(regs.ebx, *reinterpret_cast<MovieQuad*>(regs.esp), *reinterpret_cast<int16_t*>(texture + 0x44), *reinterpret_cast<int16_t*>(texture + 0x46), *reinterpret_cast<const char**>(movieObject + 0x24));
+            });
+
+            auto createMovie = hook::pattern("C7 07 ? ? ? ? A1 ? ? ? ? 33 ED 3B C5 89 3D ? ? ? ? 75 78");
+            static auto createMovieHook = safetyhook::create_mid(createMovie.get_first(), [](SafetyHookContext&)
+            {
+                pictureInBars = false;
+            });
+
+            auto uploadMovie = hook::pattern("8B 48 40 8B D1 57 8B 7C 24 0C C1 E9 02 F3 A5 8B CA 83 E1 03 F3 A4 A1");
+            static auto uploadMovieHook = safetyhook::create_mid(uploadMovie.get_first(), [](SafetyHookContext& regs)
+            {
+                auto size = reinterpret_cast<const uint16_t*>(regs.eax + 0x44);
+                SampleMovie(reinterpret_cast<const uint32_t*>(regs.esi), size[0], size[1]);
             });
 
             // The movies' brightness goes from 16 to 235, as in television pictures. The game's conversion to RGB takes
