@@ -189,14 +189,17 @@ namespace SwapChain
 
     void HookCinema()
     {
-        // Both classes share the start and stop methods. The destructor identifies the concrete camera state.
+        // Another class shares the start and stop methods. The destructor identifies the table of this one.
+        constexpr size_t DestroyIndex = 0;
+        constexpr size_t StartIndex = 40;
+        constexpr size_t StopIndex = 48;
         auto constructor = Engine::Pattern("48 8D 05 ? ? ? ? 66 C7 83 90 00 00 00 00 00 48 89 03 48 8D 05 ? ? ? ? 48 89 43 08 48 8B C3 48 83 C4 20 5B C3").get_first<uint8_t>();
-        auto destructor = *reinterpret_cast<void**>(constructor + 7 + *reinterpret_cast<int32_t*>(constructor + 3));
+        auto table = reinterpret_cast<void**>(constructor + 7 + *reinterpret_cast<int32_t*>(constructor + 3));
         Engine::Virtual cinema[] =
         {
-            { destructor, 0, reinterpret_cast<void*>(OnDestroyCinema), reinterpret_cast<void**>(&DestroyCinema) },
-            { Engine::Pattern("48 8B F9 E8 ? ? ? ? 48 8B 77 58 48 85 F6 74 2B 48 83 3D ? ? ? ? 00").get_first(-15), 40, reinterpret_cast<void*>(OnStartCinema), reinterpret_cast<void**>(&StartCinema) },
-            { Engine::Pattern("48 8B F1 E8 ? ? ? ? 48 8B 5E 68 48 85 DB 0F 84 36 01 00 00").get_first(-20), 48, reinterpret_cast<void*>(OnStopCinema), reinterpret_cast<void**>(&StopCinema) },
+            { table[DestroyIndex], DestroyIndex, reinterpret_cast<void*>(OnDestroyCinema), reinterpret_cast<void**>(&DestroyCinema) },
+            { table[StartIndex], StartIndex, reinterpret_cast<void*>(OnStartCinema), reinterpret_cast<void**>(&StartCinema) },
+            { table[StopIndex], StopIndex, reinterpret_cast<void*>(OnStopCinema), reinterpret_cast<void**>(&StopCinema) },
         };
         Engine::ReplaceVirtuals(cinema);
 

@@ -101,8 +101,9 @@ public:
             auto pattern = Engine::Pattern("48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 57 48 81 EC 90 00 00 00 48 8B 01 48 8B EA 48 8B F1 FF 50 50");
             StartMenuPage::GotoNextPage = pattern.get_first<void(void*, int64_t)>();
 
-            pattern = Engine::Pattern("83 FA 07 0F 87 ? ? ? ? 48 8B C4 55 57 48 8D 68 D8 48 81 EC 18 01 00 00");
-            MainMenuPage::OnSelectButton = pattern.get_first<void(void*, int32_t)>();
+            // Another plugin can have hooked the start of the function
+            pattern = Engine::Pattern("48 8B C4 55 57 48 8D 68 D8 48 81 EC 18 01 00 00 48 89 58 08 48 89 70 E8 4C 89 60 E0 4C 89 68 D8 48 63 C2 48 8B F9");
+            MainMenuPage::OnSelectButton = pattern.get_first<void(void*, int32_t)>(-9);
 
             pattern = Engine::Pattern("40 53 48 83 EC 30 48 8B 05 ? ? ? ? 48 8B D9 48 83 78 20 00 75 ? 66 41 83 F8 03");
             MainMenuPage::ppMenu = reinterpret_cast<uint8_t**>(pattern.get_first<uint8_t>(13) + *pattern.get_first<int32_t>(9));
@@ -110,7 +111,7 @@ public:
             // CDriverStartMenuPage::Update
             Engine::Virtual start[] =
             {
-                { Engine::Pattern("40 57 48 83 EC 60 48 8B F9 E8 ? ? ? ? 4C 8B 1D ? ? ? ? F2 41 0F 5A 43 28 F3 0F 5C 87").get_first(), 2, reinterpret_cast<void*>(StartMenuPage::OnUpdate), reinterpret_cast<void**>(&StartMenuPage::Update) },
+                { Engine::Pattern("57 48 83 EC ? 48 8B F9 E8 ? ? ? ? 4C 8B 1D ? ? ? ? F2 41 0F 5A 43 28 F3 0F 5C 87").get_first(-1), 2, reinterpret_cast<void*>(StartMenuPage::OnUpdate), reinterpret_cast<void**>(&StartMenuPage::Update) },
             };
             Engine::ReplaceVirtuals(start);
 
