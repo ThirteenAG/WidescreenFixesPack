@@ -27,9 +27,10 @@ namespace tcny
             const auto state = Read<int32_t>(bars + barState);
             const auto height = Read<float>(bars + barHeight);
             const auto world = Read<uintptr_t>(worldPointer);
-            // The world's bars can still be sliding out after the cinematic flag clears.
+            // The cinematic flag doesn't tell: missions also show the bars themselves without setting it (the
+            // drives that follow a cutscene). The front end runs as mission 24 of case 0.
             cinematicDraw = world && Read<uintptr_t>(world + cinemaBarsOffset) == bars &&
-                ((state == 2 && height > 0.0f) || Read<int32_t>(world + cinemaOffset) != 0);
+                !(Read<int32_t>(world + runningOffset) == 0 && Read<int32_t>(world + runningOffset + 4) == 24);
             if (animatedBorders || !cinematicDraw)
             {
                 return;

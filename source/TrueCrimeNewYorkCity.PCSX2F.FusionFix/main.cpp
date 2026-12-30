@@ -198,6 +198,8 @@ extern "C" void init()
     const auto barsBegin = sites::at_20B4C0(), barsHeight = sites::at_20B66C(), barsEnd = sites::at_20B780();
     const auto barsReset = sites::at_20B430(), cinemaStart = sites::at_1F1318();
     const auto cameraConstructor = sites::at_16B4D8(), projection = sites::at_4A1924(), manager = sites::at_204E1C();
+    const auto loadPage = sites::at_234048(), unloadPage = sites::at_234358();
+    const auto frontEnd = sites::at_205E20();
 #ifdef WFP_CONSOLE_DEBUG
     const auto worldView = pattern.get(0, "2D 28 00 02 ? ? ? 0C 2D 20 A0 03 2D 20 20 02 ? ? ? 0C 2D 28 A0 03", 12);
     const auto padPacket = pattern.get(0, "D1 01 05 92 39 00 40 18 01 00 11 24 D2 01 03 92 13 00 71 10 02 00 62 28", 12);
@@ -210,12 +212,14 @@ extern "C" void init()
     const uintptr_t required[] = {load,       processCall, frameCall,  intervalCall, wide,       scale,
                                   width,      layout,      subtitle,   models,       map,        menuBlips,
                                   radarBlips, blips,       radar,      radarDisc,    radarClip,  barsBegin,
-                                  barsHeight, barsEnd,     barsReset,  cinemaStart,  cameraConstructor, projection, manager};
+                                  barsHeight, barsEnd,     barsReset,  cinemaStart,  cameraConstructor, projection, manager,
+                                  loadPage,   unloadPage,  frontEnd};
     const char* names[] = {"loading",    "game state",    "frame",       "interval",       "native widescreen",
                            "projection", "HUD width",     "HUD layout",  "subtitles",      "models",
                            "map",        "menu blips",    "radar blips", "blip origin",    "radar",
                            "radar disc", "radar clip",    "bars",        "bar height",     "bar drawing",
-                           "bar reset",  "cinematic",     "game camera", "world camera", "2D manager"};
+                           "bar reset",  "cinematic",     "game camera", "world camera", "2D manager",
+                           "page load",  "page unload",   "front end"};
     for (unsigned i = 0; i < sizeof(required) / sizeof(*required); ++i)
     {
         // Without the per-frame loading check, boot fast-forward would never end.
@@ -235,13 +239,14 @@ extern "C" void init()
     cinemaOffset = injector::ReadMemory<uint16_t>(cinemaStart + 8);
     cinemaBarsOffset = injector::ReadMemory<uint16_t>(cinemaStart + 0x10);
     worldPointer = Absolute(barsReset + 0x18);
+    runningOffset = injector::ReadMemory<uint16_t>(frontEnd + 0x18);
     // Game camera constructor: lui v1, hi ... addiu v1, v1, lo (its update function).
     gameCamera = (uintptr_t(injector::ReadMemory<uint16_t>(cameraConstructor + 0xC)) << 16) +
                  int16_t(injector::ReadMemory<uint16_t>(cameraConstructor + 0x18));
     hudManager = (uintptr_t(injector::ReadMemory<uint16_t>(manager)) << 16) +
                  int16_t(injector::ReadMemory<uint16_t>(manager + 0x14));
     const auto process = injector::GetBranchDestination(processCall).as_int();
-    InstallTiming(process, frameCall + 16, intervalCall, wide);
+    InstallTiming(process, frameCall + 16, intervalCall, wide, loadPage, unloadPage);
     InstallHud(width, layout, subtitle, models, map, blips, radar, radarDisc, scale);
     InstallCutscene(barsBegin, barsHeight, barsEnd, barsReset);
     InstallCamera(projection);

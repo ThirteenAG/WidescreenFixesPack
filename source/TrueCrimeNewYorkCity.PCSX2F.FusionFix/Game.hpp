@@ -64,8 +64,8 @@ namespace tcny
     inline uintptr_t mapCallers[2];
     inline uint32_t frame;
 
-    // Cutscenes: the world pointer, its cinematic flag and bars, and the game camera.
-    inline uintptr_t worldPointer, cinemaOffset, cinemaBarsOffset, gameCamera;
+    // Cutscenes: the world pointer, its cinematic flag and bars, its running case and mission, and the game camera.
+    inline uintptr_t worldPointer, cinemaOffset, cinemaBarsOffset, runningOffset, gameCamera;
     // The 2D manager that lays out and draws the HUD and menus.
     inline uintptr_t hudManager;
     inline bool Cinema()
@@ -77,7 +77,8 @@ namespace tcny
     void InstallHud(uintptr_t width, uintptr_t layout, uintptr_t subtitles, uintptr_t models, uintptr_t map,
                     uintptr_t blips, uintptr_t radar, uintptr_t radarDisc, uintptr_t scale3D);
     void InstallTraffic(uintptr_t zone);
-    void InstallTiming(uintptr_t process, uintptr_t frameSite, uintptr_t vsyncCall, uintptr_t wide);
+    void InstallTiming(uintptr_t process, uintptr_t frameSite, uintptr_t vsyncCall, uintptr_t wide, uintptr_t load,
+                       uintptr_t unload);
     void InstallCutscene(uintptr_t barsBegin, uintptr_t barsHeight, uintptr_t barsEnd, uintptr_t barsReset);
     void InstallCamera(uintptr_t projectionCall);
     void InstallLauncher(uintptr_t sprite, uintptr_t picture, uintptr_t splash);

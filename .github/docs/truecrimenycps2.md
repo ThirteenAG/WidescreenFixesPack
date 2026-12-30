@@ -38,13 +38,12 @@
 
 The settings are stored in `PLUGINS/TrueCrimeNewYorkCity.PCSX2F.FusionFix.cfg`, which the fix creates on the first start. Change them in FusionFixHub or on fusionfix.io. The game's menus are built from its data files, so the fix adds no settings page inside the game. Display settings are read during play within about a second and after loading a save state. Skip Intro, Skip Press Start, frame rate and Faster Loading apply the next time the emulated game starts.
 
-The HUD moves during play as the game redraws it. The radar uses the new position on its next draw. If a widget keeps its previous position, pause and resume or wait for the next scene to load.
+The HUD follows a changed setting or window size during play.
 
 - **Presets** - Vanilla shows the logo video and the title screen and keeps the original letterbox bars, 30 FPS and normal loading speed. Recommended and Enhanced skip the logo video and the title screen, use Both for cutscene borders, and enable 60 FPS and faster loading. All three select Auto for the HUD aspect ratio constraint. Field of view, display aspect ratio and bar animation retain your choices.
 
 ## Known limits
 
-- Window resizes update the 3D view immediately and the HUD on redraw.
 - On screens narrower than 4:3 the HUD and menus are fitted to the screen width.
 - Button prompts show the PlayStation 2 buttons.
 - Resolution, anti-aliasing and window modes are handled by the emulator.

@@ -13,6 +13,24 @@ namespace tcny
         pcsx2::GameFunction<void(uintptr_t, int32_t, int32_t)> setupScreen;
         uintptr_t screen;
         uint32_t layout;
+        // 2D pages of a manager: load one into its slot, unload one.
+        pcsx2::GameFunction<uint64_t(uintptr_t, uint64_t)> loadPage, unloadPage;
+        // Frames until the HUD is built again for a new screen aspect.
+        uint32_t rebuild;
+
+        // Widgets keep their sizes in pixels of the screen aspect they were made for. The game
+        // builds the HUD page again after the pause menu; a new aspect needs the same.
+        void RebuildHud()
+        {
+            constexpr uintptr_t hudSlot = 1, pages = 12, requests = 76;
+            // Not shown, or the game is about to unload or load it itself.
+            if (!Read<uint32_t>(hudManager + pages + hudSlot * 4) || Read<uint32_t>(hudManager + requests + hudSlot * 4))
+            {
+                return;
+            }
+            unloadPage(hudManager, hudSlot);
+            loadPage(hudManager, hudSlot);
+        }
         // Copy the case/mission ids while the game object is known to be live;
         // no pointer to it outlives this call.
         int caseId = -1, missionId = -1;
@@ -44,11 +62,15 @@ namespace tcny
             {
                 if (layout && screen)
                 {
-                    // HUD pages already shown keep their old placement until the
-                    // game builds them again (pause menu, loading).
                     setupScreen(screen, 0, 0);
+                    // While the window is being resized the aspect changes every few frames.
+                    rebuild = 10;
                 }
                 layout = current;
+            }
+            else if (rebuild && --rebuild == 0)
+            {
+                RebuildHud();
             }
             FrameLimitUnthrottle = unthrottle && loading && *loading != 0;
             if (enable60)
@@ -64,11 +86,14 @@ namespace tcny
         }
     } // namespace
 
-    void InstallTiming(uintptr_t process, uintptr_t frameSite, uintptr_t vsyncCall, uintptr_t wide)
+    void InstallTiming(uintptr_t process, uintptr_t frameSite, uintptr_t vsyncCall, uintptr_t wide, uintptr_t load,
+                       uintptr_t unload)
     {
         // The native widescreen setter (flag stored, then the screen set up).
         screen = (uintptr_t(Read<uint16_t>(wide + 0xC)) << 16) + int16_t(Read<uint16_t>(wide + 0x14));
         setupScreen.bind(injector::GetBranchDestination(wide + 0x2C).as_int());
+        loadPage.bind(load);
+        unloadPage.bind(unload);
         layout = Bits(display.scale);
         processHook = safetymips::create_inline_game(process, Process);
         frameHook = safetymips::create_mid<&Frame>(frameSite);

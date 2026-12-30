@@ -45,10 +45,15 @@ namespace tcny::sites
     inline uintptr_t at_20B430() { return pattern.get(0, "F0 FF BD 27 88 42 01 3C 00 00 81 44 00 00 BF FF 14 00 80 AC 18 00 80 E4 50 00 04 3C ? ? 84 8C", 0); }
     // Cinematic start: sets the world's cinematic flag. The Xbox Rain Droplets plugin hooks the first two instructions.
     inline uintptr_t at_1F1318() { return pattern.get(0, "? ? 02 AE ? ? ? 0C ? ? 04 8E ? ? ? 0C ? ? 04 8E", -8); }
+    // The game's own test for the front end: loads the running case and mission as one pair (ld v1, offset(s0)).
+    inline uintptr_t at_205E20() { return pattern.get(0, "E0 FF BD 27 2D 30 A0 00 10 00 B0 7F 00 00 BF FF 06 00 C0 14 2D 80 80 00 ? ? 03 DE 00 C0 02 34 78 15 02 00", 0); }
     // Game camera constructor: its update function.
     inline uintptr_t at_16B4D8() { return pattern.get(0, "CC 3F 01 3C CD CC 21 34 00 00 81 44 ? ? 03 3C 04 00 26 8E ? ? ? ? ? ? 63 24 0A 00 07 24", 0); }
     // Screen setup: the 2D manager (lui s0, hi ... addiu s0, s0, lo).
     inline uintptr_t at_204E1C() { return pattern.get(0, "? ? 10 3C 00 A0 82 44 00 00 00 00 20 A5 80 46 ? ? ? 0C ? ? 10 26", 0); }
+    // 2D pages of a manager: load one into its slot, unload one (manager, slot).
+    inline uintptr_t at_234048() { return pattern.get(0, "B0 FF BD 27 40 00 B0 7F 30 00 B1 7F 2D 80 80 00 20 00 BF FF 04 00 02 8E ? ? 40 14 2D 88 A0 00", 0); }
+    inline uintptr_t at_234358() { return pattern.get(0, "C0 FF BD 27 10 00 A2 28 10 00 B2 7F 30 00 B0 7F 2D 90 80 00 20 00 B1 7F ? ? 40 10", 0); }
     // World camera projection in the frame's world rendering.
     inline uintptr_t at_4A1924() { return pattern.get(0, "FA 44 01 3C 00 68 81 44 ? ? ? 0C 2D 20 20 02 ? ? 0C C6 ? ? ? 0C 2D 20 20 02", 0); }
     // Ambient car driver: the sideways weight of its removal zone (lui at, 2.0).
