@@ -305,11 +305,60 @@ namespace FieldOfView
     const float* pFovFactor = nullptr;
 }
 
-// Movies (all 16:9) are drawn as a quad over the whole screen on screens wider than 4:3, which stretched them on wider
-// ones, and over 75% of the height on others. The movie always takes the whole-screen quad, sized for the screen: the
-// whole movie at its aspect with black bars.
+// Movies are drawn as a quad over the whole screen on screens wider than 4:3, which stretched them on wider ones, and
+// over 75% of the height on others. The movie always takes the whole-screen quad, sized for the screen: the whole movie
+// at its aspect, black around it.
 namespace Movie
 {
+    float frameAspect = 16.0f / 9.0f;
+    bool pictureInBars{};
+
+    // The decoded frame is still locked here: the luma plane at +4, its pitch at +1Ch, the size at +28h.
+    void ReadFrame(const uintptr_t* frame, bool first)
+    {
+        if (first)
+            pictureInBars = false;
+
+        int width = static_cast<int>(frame[10]);
+        int height = static_cast<int>(frame[11]);
+        float aspect = float(width) / float(height);
+        // Narrower frames are made for a 4:3 screen, whatever their size
+        frameAspect = aspect < 1.6f ? 4.0f / 3.0f : aspect;
+
+        static const auto& movieMode = FixSettings().Int("MAIN.FMVWidescreenMode");
+        if (movieMode == 0 || pictureInBars || aspect >= 1.6f)
+            return;
+
+        // Black bars above and below the picture: sample the outer eighths until something is visible in them
+        auto luma = reinterpret_cast<const uint8_t*>(frame[1]);
+        int pitch = static_cast<int>(frame[7]);
+        for (int row = 0; row < 6; ++row)
+        {
+            int inset = height * (1 + 2 * (row / 2)) / 48;
+            int y = row % 2 ? height - 1 - inset : inset;
+            for (int col = 0; col < 8; ++col)
+            {
+                int x = width * (2 * col + 1) / 16;
+                if (luma[y * pitch + x] > 36)
+                {
+                    pictureInBars = true;
+                    return;
+                }
+            }
+        }
+    }
+
+    // The frame's half size in the screen's units. Fill lets the bars of a 4:3 frame leave the screen, the 16:9 picture
+    // between them always stays whole.
+    void FitFrame(float& width, float& height)
+    {
+        static const auto& movieMode = FixSettings().Int("MAIN.FMVWidescreenMode");
+        bool bars = movieMode != 0 && !pictureInBars && frameAspect < 1.6f;
+        float screen = ScreenAspectRatio();
+        height = std::min(screen / frameAspect, bars ? 4.0f / 3.0f : 1.0f);
+        width = height * frameAspect / screen;
+    }
+
     bool bDrawing = false;      // the movie's quad is drawn next
 
     // The movie's check for a widescreen screen
@@ -322,12 +371,8 @@ namespace Movie
     // Scales the quad's vertices ({x, y, z, w, u, v}, four of them) for the screen
     void Scale(float* vertices)
     {
-        float aspect = ScreenAspectRatio() / (16.0f / 9.0f);
-        float x = 1.0f, y = 1.0f;
-        if (aspect > 1.0f)
-            x = 1.0f / aspect;      // pillarboxes
-        else
-            y = aspect;             // letterboxes
+        float x, y;
+        FitFrame(x, y);
         for (int i = 0; i < 4; ++i)
         {
             vertices[i * 6 + 0] *= x;
@@ -854,6 +899,14 @@ void Init4()
             return wide ? (1.175f - (angle * 360.0f / 65536.0f - 10.0f) * 0.003f) * (nScaling ? 1.3f : 1.24f) : 1.0f;
         });
         regs.ecx = NFSFieldOfView::ScaleDrivingAngle(regs.ecx, *FieldOfView::pFovFactor, maximum);
+    });
+
+    // Movies: the finished frame before its textures are unlocked. The player (ebx) holds no earlier frame at the start
+    // of a movie.
+    pattern = GetPattern("8D 77 44 8D A4 24 00 00 00 00 8B 06 8B 00 8B 08 8B 51 50");
+    static auto MovieFrameHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+    {
+        Movie::ReadFrame(reinterpret_cast<const uintptr_t*>(regs.edi), *reinterpret_cast<uintptr_t*>(regs.ebx + 8) == 0);
     });
 
     // Movies: the movie's widescreen check (before its whole-screen quad) and the quad function's draw call

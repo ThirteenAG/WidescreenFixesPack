@@ -66,6 +66,7 @@ namespace
     constexpr Placement Placements[] = {
         { 62, 116, "MAIN.WindowMode" },                   // Graphic Preferences: Resolution
         { 117, 126, "GRAPHICS.ConsoleGamma" },              // Advanced: Brightness
+        { 117, 126, "MAIN.FMVWidescreenMode" },
         { 117, 127, "GRAPHICS.AntiAliasing" },                      // Anti-Aliasing
         { 117, 129, "MAIN.FPSLimit" },                      // V-Sync
         { 118, 130, "GRAPHICS.ImproveSceneryLOD" },         // World: World Detail
