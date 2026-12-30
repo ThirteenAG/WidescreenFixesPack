@@ -217,6 +217,49 @@ namespace
     }
 }
 
+namespace
+{
+    SafetyHookInline lightingHook;
+    void* (__cdecl* FindObject)(uint32_t id);
+
+    void* Renderable(void* object, size_t engineOffset, size_t handleOffset)
+    {
+        auto engine = Game::Field<void*>(object, engineOffset);
+        auto handle = engine ? Game::Field<void*>(engine, handleOffset) : nullptr;
+        if (!handle)
+            return nullptr;
+
+        auto renderable = Game::Field<void*>(handle, 4);
+        return renderable && Game::Field<uint32_t>(renderable, 100) == Game::Field<uint32_t>(handle, 8) ? renderable : nullptr;
+    }
+
+    void* WeaponHolder(void* renderable)
+    {
+        constexpr uint32_t stateProp = 16;
+        if (Game::Field<uint32_t>(renderable, 84) != stateProp)
+            return nullptr;
+
+        auto player = MainCharacter.get();
+        if (!player)
+            return nullptr;
+
+        auto weapon = FindObject(Game::Field<uint32_t>(player, 688));
+        if (!weapon || Game::Field<uint32_t>(weapon, 340) != Game::Field<uint32_t>(player, 16))
+            return nullptr;
+
+        return Renderable(weapon, 200, 200) == renderable ? Renderable(player, 428, 172) : nullptr;
+    }
+
+    int __fastcall ApplyLighting(void* manager, void*, void* renderable, int mode, bool night)
+    {
+        // The hand can cross a light volume boundary while the character stays inside.
+        // Use the holder's light group and sample position for this draw only.
+        if (auto character = WeaponHolder(renderable))
+            renderable = character;
+        return lightingHook.unsafe_thiscall<int>(manager, renderable, mode, night);
+    }
+}
+
 // WeaponStatePropTemplate: side minimum at +0x60, maximum at +0x64.
 // GetBarrelCreepSideMax in the shipped source returns the minimum by mistake.
 float __fastcall GetBarrelCreepSideMax(void* weapon, void*)
@@ -232,6 +275,9 @@ public:
         WFP::onInitEvent() += []()
         {
             InstallMipmaps();
+            FindObject = hook::pattern("8B C2 25 FF 3F 00 00 3D 70 17 00 00 73 10 8B 0D").get_first<void*(__cdecl)(uint32_t)>(-12);
+            auto lighting = hook::pattern("8B 4C 24 18 8B 01 8B 71 10 8D 54 24 08 52 FF 50 34 85 F6");
+            lightingHook = safetyhook::create_inline(lighting.get_first(-14), ApplyLighting);
             auto& settings = FixSettings();
             auto bSkipIntro = settings.Bool("MAIN.SkipIntro");
 

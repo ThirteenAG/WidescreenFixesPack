@@ -14,6 +14,7 @@
 
 - **High frame rates** - vehicle camera, animations, rage and mortar force stay correct at any frame rate
 - **Weapons** - use their real maximum recoil
+- **Weapon lighting** - the gun in Tony's hand is lit like him; it no longer changes colour on its own near doorways and stairs
 - **Mouse** - movement comes directly from the mouse, with **Mouse Sensitivity** on top of the slider of the game
 - **Distant streets, fences and foliage** - shimmer less in motion
 - **Display** - resolution changes, Alt+Enter and minimizing work, and windows have the right size at any display scaling
