@@ -351,7 +351,56 @@ namespace AspectRatio
     float fScreenAspectRatio = 1.0f;
     double dHudWidth = 4.0 / 3.0;
 
-    // Movies are 16:9 and shown whole: wider screens get pillarboxes, narrower ones letterboxes.
+    // Movies are shown whole, black around them.
+    float frameAspect = 16.0f / 9.0f;
+    bool pictureInBars{};
+
+    // The decoded frame is still locked here: the luma plane at +4, its pitch at +1Ch, the size at +28h.
+    void ReadFrame(const uintptr_t* frame, bool first)
+    {
+        if (first)
+            pictureInBars = false;
+
+        int width = static_cast<int>(frame[10]);
+        int height = static_cast<int>(frame[11]);
+        float aspect = float(width) / float(height);
+        // Narrower frames are made for a 4:3 screen, whatever their size
+        frameAspect = aspect < 1.6f ? 4.0f / 3.0f : aspect;
+
+        static const auto& movieMode = FixSettings().Int("MAIN.FMVWidescreenMode");
+        if (movieMode == 0 || pictureInBars || aspect >= 1.6f)
+            return;
+
+        // Black bars above and below the picture: sample the outer eighths until something is visible in them
+        auto luma = reinterpret_cast<const uint8_t*>(frame[1]);
+        int pitch = static_cast<int>(frame[7]);
+        for (int row = 0; row < 6; ++row)
+        {
+            int inset = height * (1 + 2 * (row / 2)) / 48;
+            int y = row % 2 ? height - 1 - inset : inset;
+            for (int col = 0; col < 8; ++col)
+            {
+                int x = width * (2 * col + 1) / 16;
+                if (luma[y * pitch + x] > 36)
+                {
+                    pictureInBars = true;
+                    return;
+                }
+            }
+        }
+    }
+
+    // The frame's half size in the screen's units. Fill lets the bars of a 4:3 frame leave the screen, the 16:9 picture
+    // between them always stays whole.
+    void FitFrame(float& width, float& height)
+    {
+        static const auto& movieMode = FixSettings().Int("MAIN.FMVWidescreenMode");
+        bool bars = movieMode != 0 && !pictureInBars && frameAspect < 1.6f;
+        float screen = ScreenAspectRatio();
+        height = std::min(screen / frameAspect, bars ? 4.0f / 3.0f : 1.0f);
+        width = height * frameAspect / screen;
+    }
+
     float fMovieTop = 1.0f, fMovieBottom = -1.0f, fMovieLeft = -1.0f, fMovieRight = 1.0f;
 
     void Update()
@@ -359,13 +408,8 @@ namespace AspectRatio
         fScreenAspectRatio = ScreenAspectRatio() * 0.5625f;
         dHudWidth = (4.0 / 3.0) / fScreenAspectRatio;
 
-        float width = 1.0f / fScreenAspectRatio;
-        float height = 1.0f;
-        if (width > 1.0f)
-        {
-            height /= width;
-            width = 1.0f;
-        }
+        float width, height;
+        FitFrame(width, height);
         fMovieLeft = -width;
         fMovieRight = width;
         fMovieTop = height;
@@ -710,11 +754,25 @@ public:
                 regs.ecx = NFSFieldOfView::ScaleDrivingAngle(regs.ecx, *FOV::pFovFactor, maximum);
             });
 
+            // Photo Mode changes the lens separately from the camera distance.
+            static float minimumPhotoFov{ 10.0f };
+            pattern = hook::pattern("0F 2F C2 77 0D F3 0F 10 15 ? ? ? ? 0F 2F D0 76 03 0F 28 C2");
+            Redirect(pattern.get_first(9), &minimumPhotoFov);
+
             // HUD width: 4:3 / the screen aspect ratio
             pattern = hook::pattern("DC 3D ? ? ? ? D9 5C 24 0C F3 0F 10");
             injector::WriteMemory(pattern.get_first(2), &AspectRatio::dHudWidth, true);
 
-            // Movies: 16:9, fitted into the screen
+            // Movies: the finished frame before its textures are unlocked. The player (ebp) holds no earlier frame at
+            // the start of a movie.
+            pattern = hook::pattern("8D 77 44 8D A4 24 00 00 00 00 8B 06 8B 00 8B 08 8B 51 50");
+            static auto MovieFrameHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+            {
+                AspectRatio::ReadFrame(reinterpret_cast<const uintptr_t*>(regs.edi), *reinterpret_cast<uintptr_t*>(regs.ebp + 8) == 0);
+                AspectRatio::Update();
+            });
+
+            // Movies are fitted into the screen
             pattern = hook::pattern("F3 0F 10 ? ? ? ? ? F3 0F 10 ? ? ? ? ? 0F 57 C0 F3 0F 10");
             injector::WriteMemory(pattern.get_first(4), &AspectRatio::fMovieTop, true);
             injector::WriteMemory(pattern.get_first(12), &AspectRatio::fMovieLeft, true);

@@ -71,6 +71,7 @@ namespace
     };
     constexpr Placement Placements[] = {
         { 186, 201, "GRAPHICS.ConsoleGamma" },          // Graphics > Advanced: after brightness
+        { 186, 201, "MAIN.FMVWidescreenMode" },
         { 186, 272, "GRAPHICS.AntiAliasing" },          // after anti aliasing
         { 186, 274, "MAIN.FPSLimit" },                  // after v-sync
         { 186, 274, "MAIN.WindowMode" },

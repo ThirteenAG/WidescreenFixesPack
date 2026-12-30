@@ -213,18 +213,97 @@ namespace
 namespace
 {
     // Follow the active package list in input order. The simulation can keep running under a menu.
-    bool RaceMenuHasControl()
+    const char* TopScreen()
     {
         auto instance = static_cast<uint8_t*>(cFEng::mInstance.get());
         if (!instance)
-            return false;
+            return nullptr;
         auto engine = *reinterpret_cast<uint8_t**>(instance);
         if (!engine)
-            return false;
+            return nullptr;
         auto package = *reinterpret_cast<uint8_t**>(engine + 0xE4);
         while (package && !*reinterpret_cast<uint32_t*>(package + 0x20))
             package = *reinterpret_cast<uint8_t**>(package + 8);
-        auto name = package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+        return package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+    }
+
+    GameRef<uint8_t*> garage;
+
+    // A screen left while zoomed gives the lens back within a moment instead of in one frame.
+    void ReturnLens(float& scale, bool& returning, float seconds)
+    {
+        if (!returning)
+            return;
+        scale = std::pow(scale, std::exp(-10.0f * seconds));
+        if (std::abs(scale - 1.0f) < 0.005f)
+        {
+            scale = 1.0f;
+            returning = false;
+        }
+    }
+
+    // Shots with rotation and zoom of their own (transforming a vinyl, the showcase) are left alone.
+    void UpdatePreview(SafetyHookContext& regs)
+    {
+        static const char* previous{};
+        static float scale{ 1.0f };
+        static bool preview{}, triggers{}, ready{}, returning{};
+        int wheel = std::exchange(Input::previewWheel, 0);
+        auto screen = TopScreen();
+        if (previous != screen)
+        {
+            previous = screen;
+            ready = preview = false;
+            returning = scale != 1.0f;
+            triggers = false;
+            // The wheel zooms on all of these. LT and RT only do on the first ones, the others have their own use for them
+            // (tabs, paint types, the order of the layers).
+            constexpr const char* screens[] =
+            {
+                "FeCustomizationMenu.fng", "FeCustomizePart_LIST.fng",
+                "FeCustomization_TUNING.fng", "FePaint.fng", "FE_Autosculpt.fng", "FeVinylSelect.fng", "FeVinylsLayerList.fng",
+            };
+            constexpr size_t triggerScreens = 2;
+            for (size_t i = 0; i < std::size(screens); ++i)
+            {
+                if (screen && !_stricmp(screens[i], screen))
+                {
+                    preview = true;
+                    triggers = i < triggerScreens;
+                }
+            }
+        }
+        auto viewer = garage.get();
+        if (!viewer)
+            scale = 1.0f;
+        if (!viewer || *reinterpret_cast<uintptr_t*>(viewer + 48) != regs.esi)
+            return;
+        float seconds = *reinterpret_cast<float*>(regs.ebp + 8);
+        if (preview && !(viewer[100] && viewer[101]) && hWnd == GetForegroundWindow())
+        {
+            bool held = std::chrono::steady_clock::now() - Input::lastZoom < std::chrono::milliseconds(100);
+            float speed = triggers && held ? Input::previewZoom : 0.0f;
+            if (!speed)
+                ready = true;
+            if ((ready && speed) || wheel)
+            {
+                scale *= std::exp((ready ? speed : 0.0f) * seconds * 0.85f - float(wheel) / 1000.0f);
+                returning = false;
+            }
+        }
+        ReturnLens(scale, returning, seconds);
+        if (scale != 1.0f && regs.ecx)
+        {
+            float angle = float(regs.ecx);
+            float adjusted = std::clamp(angle * scale, 14.0f * 65536.0f / 360.0f, 85.0f * 65536.0f / 360.0f);
+            scale = adjusted / angle;
+            regs.ecx = static_cast<uint32_t>(adjusted);
+        }
+    }
+
+    bool RaceMenuHasControl()
+    {
+        auto name = TopScreen();
         return name && _strnicmp(name, "HUD", 3) && _strnicmp(name, "2PHud", 5) &&
             _strnicmp(name, "FadeScreen", 10) && _strnicmp(name, "Loading", 7);
     }
@@ -246,6 +325,9 @@ public:
         WFP::onInitEvent() += []()
         {
             auto pattern = hook::pattern("55 8B EC 83 E4 ? 81 EC ? ? ? ? 80 3D ? ? ? ? ? 53 56");
+            garage.SetAddress(*hook::pattern("D9 EE 6A 01 51 D9 1C 24 8B 0D ? ? ? ? E8 ? ? ? ? C3").get_first<uint8_t**>(10));
+            auto lens = hook::pattern("C1 E9 1F 03 CA 8B 56 1C 66 89 8A 84 01 00 00");
+            static auto LensHook = safetyhook::create_mid(lens.get_first(8), UpdatePreview);
             shDrawCursor = safetyhook::create_inline(pattern.get_first(), DrawCursor);
 
             pFreeLook = &FixSettings().Int("CAMERA.FreeLook");

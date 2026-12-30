@@ -194,6 +194,9 @@ export namespace Input
     };
 
     LookInput Look;
+    int previewWheel{};
+    float previewZoom{};
+    SteadyClock::time_point lastZoom{};
     SteadyClock::time_point LastStickUpdate = {};
 
     // The right stick of a pad, when it's read. The game reads all of its joysticks every time, and Xidi offers
@@ -605,6 +608,17 @@ public:
                 float stickY = axis(state->lRy);
                 Input::UpdateStick(device, stickX, stickY);
 
+                static const void* zoomDevice{};
+                float zoom = axis(state->lZ);
+                if (kind == PadKind::Xidi)
+                    zoom -= axis(state->lRz);
+                if (device == zoomDevice || std::abs(zoom) > 0.1f)
+                {
+                    zoomDevice = device;
+                    Input::previewZoom = std::abs(zoom) > 0.1f ? zoom : 0.0f;
+                    Input::lastZoom = SteadyClock::now();
+                }
+
                 bool active = std::fabs(axis(state->lX)) > 0.5f || std::fabs(axis(state->lY)) > 0.5f ||
                     std::fabs(stickX) > 0.5f || std::fabs(stickY) > 0.5f ||
                     (kind == PadKind::Xidi ? (axis(state->lZ) > 0.5f || axis(state->lRz) > 0.5f) : std::fabs(axis(state->lZ)) > 0.5f) ||
@@ -645,6 +659,7 @@ public:
                 }
                 Input::Look.mouseX += state->dx;
                 Input::Look.mouseY += state->dy;
+                Input::previewWheel = state->wheel;
                 if (state->dx || state->dy || state->wheel)
                     LastKeyboardMouseInput = SteadyClock::now();
             });
