@@ -26,7 +26,7 @@
 - **Aspect Ratio** - corrected for all rendered elements; the front end fits screens narrower than 4:3
 - **HUD** - repositioned and scaled to match the active aspect ratio, anchored at the screen edges; optional constraint in Plugins (4:3, 16:9, 21:9, 32:9, or a custom ratio set on fusionfix.io or in FusionFixHub), applied at once when changed
 - **Field of View** - corrected for widescreen, matching the Xbox 360 version; **FOV Scale** also offers the original PC field of view or a mathematically correct hor+ one
-- **Movies** - shown at their correct aspect ratio: the game's movies are 2:1 frames made for a 4:3 screen, most with a 16:9 picture between black bars. **Movie Display**: Original Aspect shows the whole movie at 4:3 in the game's centred frame; Fill Screen (the default) fits it to the screen and leaves the black bars out, so the picture fills a 16:9 screen; the EA logos and the EA Sports adverts fill their frame and are shown whole. HD replacement movies are shown with square pixels; fixes movies that started silent and froze
+- **Movies** - Original Aspect keeps the whole picture in the original frame. With Fill Screen, HD movies fill the screen, also when bars are part of the file. Movies that started silently and froze now play normally.
 - **Lighting** - Console Lighting uses the Xbox 360 lighting, including the rear-view mirror. Headlights shining ahead no longer light up the road behind you in the mirror. Off keeps the original PC lighting. Vanilla and Recommended keep it off; Enhanced turns it on. Changing it requires a restart
 - **Car Shadows** - opacity reduced to match the Xbox 360 version; the shadows no longer partly disappear on curbs and sidewalks
 - **Xenon Effects** - fixed alpha blending state for sparks and contrails
@@ -44,7 +44,7 @@
 
 ## New Options
 
-- **Trigger Zoom** - LT zooms out and RT zooms in on the world map and in Photo Mode, instead of LB and RB
+- **Zoom** - use LT and RT or the mouse wheel while customizing your car, including when painting the wheels. Photo Mode now lets you frame a wider shot or a close-up in the garage and on the road. LT and RT also zoom the world map.
 
 <img src="https://thirteenag.github.io/screens/nfsc/race3.jpg" width="360" align="right" style="margin: 0 0 0 24px;" alt="Visual effects">
 

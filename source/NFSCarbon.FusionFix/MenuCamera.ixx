@@ -77,6 +77,7 @@ namespace
             "FeCustomizeMain.fng",
             "FeCustomizeParts.fng",
             "FeCustomizePerformance.fng",
+            "FePerformanceSlider.fng",
             "FeCustomizeVisuals.fng",
             "FeCustomizeAutozone.fng",
             "FeColourChooser.fng",
@@ -101,6 +102,42 @@ namespace
                 return true;
         }
         return false;
+    }
+
+    // Adjust the rendered lens only. The mover owns the position, pitch limits and scripted shots.
+    void UpdateLens(SafetyHookContext& regs)
+    {
+        static Package* previous{};
+        static uintptr_t camera{};
+        static float scale{ 1.0f };
+        auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
+        if (package != previous || camera != regs.esi || !Field<int>(regs.esi, 144))
+            scale = 1.0f;
+        previous = package;
+        camera = regs.esi;
+        if (!package || !package->name)
+            return;
+
+        bool photo = !_stricmp(package->name, "FePhotoMode.fng");
+        if (!photo && !IsPreview(package->name) && _stricmp(package->name, "FeVinylTransform.fng"))
+            return;
+        if (hWnd == GetForegroundWindow())
+        {
+            float speed = Active() ? zoomSpeed : 0.0f;
+            if (photo && (keyOut || keyIn))
+                speed = float(keyOut) - float(keyIn);
+            float seconds = Field<float>(regs.ebp, 8);
+            float wheel = mouse.get().wheel && !package->OverControl() ? float(mouse.get().wheel) / 120.0f : 0.0f;
+            if (speed || wheel)
+                scale *= std::exp(speed * seconds * 0.85f - wheel * 0.12f);
+        }
+        if (scale != 1.0f && regs.ecx)
+        {
+            float angle = float(regs.ecx);
+            float adjusted = std::clamp(angle * scale, 14.0f * 65536.0f / 360.0f, 95.0f * 65536.0f / 360.0f);
+            scale = adjusted / angle;
+            regs.ecx = static_cast<uint32_t>(adjusted);
+        }
     }
 
     void Orbit(uintptr_t mover, float x, float y)
@@ -200,7 +237,7 @@ namespace
         {
             // The garage already processes the four stick actions.
             auto garage = Field<uintptr_t>(manager, 200);
-            if (garage && (zoomSpeed || zooming))
+            if (garage && Field<uintptr_t>(garage, 68) && (zoomSpeed || zooming))
                 ZoomViewer(Field<uintptr_t>(garage, 68), viewing && Field<bool>(garage, 105), 1.0f);
         }
         else if (photoScreen.get())
@@ -279,7 +316,8 @@ export namespace MenuCamera
             return;
         }
         bool map = !_stricmp(package->name, "WorldMapMain.fng");
-        if (!map && _stricmp(package->name, "FePhotoMode.fng"))
+        bool preview = IsPreview(package->name) || !_stricmp(package->name, "FeVinylTransform.fng");
+        if (!map && !preview && _stricmp(package->name, "FePhotoMode.fng"))
         {
             previous = nullptr;
             return;
@@ -289,9 +327,9 @@ export namespace MenuCamera
         if (package != previous)
             ready = false;
         previous = package;
-        if (pad.lb && !keyOut)
+        if (!preview && pad.lb && !keyOut)
             actions[out] = 0.0f;
-        if (pad.rb && !keyIn)
+        if (!preview && pad.rb && !keyIn)
             actions[in] = 0.0f;
         if (pad.left < 0.12f && pad.right < 0.12f)
             ready = true;
@@ -339,6 +377,8 @@ export namespace MenuCamera
 
     void Init()
     {
+        auto lens = hook::pattern("C1 E9 1F 03 CA 8B 56 1C 66 89 8A E4 00 00 00");
+        static auto LensHook = safetyhook::create_mid(lens.get_first(8), UpdateLens);
         TopPackage = reinterpret_cast<decltype(TopPackage)>(hook::pattern("8B 40 0C 85 C0 74 0E 8B 48 20 85 C9 75 09 8B 40 08 85 C0 75 F2 33 C0 C3").get_first(-9));
         mouse.SetAddress(*hook::pattern("DB 05 ? ? ? ? D9 56 70 D9 54 24 04 D8 1D").get_first<Mouse*>(2));
         auto photo = hook::pattern("8B 49 04 85 C9 7C ? 83 F9 01 7F ? A0 ? ? ? ? 84 C0 75 ? 8B 0D");

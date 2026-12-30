@@ -19,11 +19,6 @@ namespace FrontEndFit
 // Movies
 namespace
 {
-    bool IsPowerOfTwo(int value)
-    {
-        return value > 0 && (value & (value - 1)) == 0;
-    }
-
     struct MovieQuad
     {
         float x0, y0, x1, y1, z;
@@ -42,6 +37,38 @@ namespace
                 return false;
         }
         return true;
+    }
+
+    bool OriginalMovieSize(int frameWidth, int frameHeight)
+    {
+        return frameWidth == 1024 && frameHeight == 512;
+    }
+
+    bool pictureInBars{};
+
+    // Sample the outer eighths while the decoded frame is still locked.
+    void SampleMovie(const uint32_t* pixels, int width, int height)
+    {
+        static const auto& movieMode = FixSettings().Int("MAIN.FMVWidescreenMode");
+        if (pictureInBars || movieMode == 0 || !pixels || width <= 0 || height < 16 ||
+            (width >= height * 1.6f && !OriginalMovieSize(width, height)))
+            return;
+
+        for (int row = 0; row < 6; ++row)
+        {
+            int inset = height * (1 + 2 * (row / 2)) / 48;
+            int y = row % 2 ? height - 1 - inset : inset;
+            for (int col = 0; col < 8; ++col)
+            {
+                int x = width * (2 * col + 1) / 16;
+                auto pixel = pixels[y * width + x];
+                if ((pixel & 0xFF) > 24 || ((pixel >> 8) & 0xFF) > 24 || ((pixel >> 16) & 0xFF) > 24)
+                {
+                    pictureInBars = true;
+                    return;
+                }
+            }
+        }
     }
 
     void FitMovie(uintptr_t renderObject, MovieQuad& quad, int frameWidth, int frameHeight, const char* name)
@@ -63,14 +90,13 @@ namespace
         float aspect = GetAspectRatio();
         float canvasWidth = std::max(480.0f * aspect, 640.0f);
 
-        // The game's own movies are anamorphic: power-of-two frames stretched over a 4:3 screen. Replacement movies
-        // narrower than 16:10 are taken the same way, wider ones are shown with square pixels. Movies in menu boxes
-        // keep the game's own fit.
+        // Small movie objects keep their menu layout.
         bool fullScreen = objectWidth >= 600.0f && objectHeight >= 400.0f;
         if (!fullScreen)
             return;
 
-        bool anamorphic = (IsPowerOfTwo(frameWidth) && IsPowerOfTwo(frameHeight)) || frameWidth < frameHeight * 1.6f;
+        bool original = OriginalMovieSize(frameWidth, frameHeight);
+        bool anamorphic = original || frameWidth < frameHeight * 1.6f;
         float contentAspect = anamorphic ? 4.0f / 3.0f : float(frameWidth) / float(frameHeight);
 
         // Original keeps the whole movie in the game's centred 4:3 area at the height of the movie object, which leaves
@@ -87,7 +113,7 @@ namespace
         // Fill: a 16:9 picture between the black bars of a 4:3 movie is zoomed past the bars, as far as the screen
         // is wider than 4:3. Movies whose picture fills the frame are shown whole.
         float crop = 0.0f;
-        if (movieMode != 0 && anamorphic && HasWidePicture(name, frameWidth, frameHeight))
+        if (movieMode != 0 && anamorphic && !pictureInBars && (!original || HasWidePicture(name, frameWidth, frameHeight)))
         {
             float visibleAspect = std::clamp(boxWidth / boxHeight, 4.0f / 3.0f, 16.0f / 9.0f);
             crop = 0.5f * (1.0f - (4.0f / 3.0f) / visibleAspect);
@@ -604,6 +630,19 @@ public:
             {
                 auto movieObject = *reinterpret_cast<uintptr_t*>(regs.ebp + 8);
                 FitMovie(regs.ebx, *reinterpret_cast<MovieQuad*>(regs.esp), *reinterpret_cast<int16_t*>(MovieTexture + 0x28), *reinterpret_cast<int16_t*>(MovieTexture + 0x2A), *reinterpret_cast<const char**>(movieObject + 0x24));
+            });
+
+            auto createMovie = hook::pattern("8D 4D 10 51 8B C8 89 45 28 E8 ? ? ? ? 8B 74 24 2C 0F AF 74 24 30");
+            static auto createMovieHook = safetyhook::create_mid(createMovie.get_first(), [](SafetyHookContext&)
+            {
+                pictureInBars = false;
+            });
+
+            auto uploadMovie = hook::pattern("8B 4C 24 3C 8B 41 10 8B 10 83 C4 24 6A 00 50 FF 52 50");
+            static auto uploadMovieHook = safetyhook::create_mid(uploadMovie.get_first(), [](SafetyHookContext& regs)
+            {
+                auto args = reinterpret_cast<const uintptr_t*>(regs.esp);
+                SampleMovie(reinterpret_cast<const uint32_t*>(args[6]), args[4], args[5]);
             });
 
             {

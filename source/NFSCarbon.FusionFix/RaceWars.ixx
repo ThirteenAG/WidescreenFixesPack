@@ -27,7 +27,7 @@ public:
                 {
                     auto name = *reinterpret_cast<char**>(regs.esp + 0x58);
                     if (strcmp(name, "(Automatic)") == 0)
-                        strcpy(name, "Intro19B");
+                        memcpy(name, "Intro19B", sizeof("Intro19B"));
                 }
             });
         };
