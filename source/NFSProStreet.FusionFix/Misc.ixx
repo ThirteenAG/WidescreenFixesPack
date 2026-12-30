@@ -808,17 +808,11 @@ public:
 
             // Movies started by the front end, except for its background movie
             pattern = hook::pattern("8D 94 24 7C 01 00 00 55");
-            static auto FETransform = reinterpret_cast<void(*)()>(hook::get_pattern("8D 4C 24 18 51 68 89 13 00 00", -0x9E));
             static auto MovieStartHook = safetyhook::create_mid(pattern.get_first(0), [](SafetyHookContext& regs)
             {
                 std::string_view filename = reinterpret_cast<const char*>(regs.esp + 0x13C);
-                if (filename.find("FE_BG") == std::string_view::npos && !bMovieShown)
-                {
+                if (filename.find("FE_BG") == std::string_view::npos)
                     bMovieShown = true;
-
-                    // The front end transform is updated before the movie player locks it
-                    FETransform();
-                }
             });
 
             pattern = hook::pattern("C7 05 ? ? ? ? 01 00 00 00 A1 ? ? ? ? 85 C0 0F 84 ? ? ? ? 8B 35");

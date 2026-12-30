@@ -1,5 +1,6 @@
 module;
 
+#include <atomic>
 #include "stdafx.h"
 #include "d3d9.h"
 
@@ -182,7 +183,8 @@ export bool IsFrontEnd()
     return TheGameFlowManager->CurrentGameFlowState == GAMEFLOW_STATE_IN_FRONTEND;
 }
 
-export bool bMovieShown = false;
+// Set by the game's main thread, read by its render thread
+export std::atomic_bool bMovieShown = false;
 
 export bool IsRacing()
 {
