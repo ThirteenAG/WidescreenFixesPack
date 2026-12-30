@@ -27,6 +27,44 @@
   ],
   "settings": [
     {
+      "id": "MAIN.FPSLimit",
+      "type": "int",
+      "default": 0,
+      "min": 30,
+      "max": 1000,
+      "unit": "fps",
+      "special": [
+        {
+          "value": 0,
+          "label": "@FPSLimit.0"
+        }
+      ],
+      "suggestions": [
+        {
+          "value": 30
+        },
+        {
+          "value": 60
+        },
+        {
+          "value": 120
+        },
+        {
+          "value": 144
+        }
+      ],
+      "label": "@FPSLimit",
+      "description": "@FPSLimit.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
       "id": "GRAPHICS.AnisotropicFiltering",
       "type": "choice",
       "default": 16,
@@ -57,6 +95,31 @@
         "vanilla": 0,
         "recommended": 16,
         "enhanced": 16
+      }
+    },
+    {
+      "id": "AUDIO.TrainMusicDrop",
+      "type": "int",
+      "default": 12,
+      "min": 0,
+      "max": 12,
+      "step": 1,
+      "unit": "dB",
+      "special": [
+        {
+          "value": 12,
+          "label": "@TrainMusicDrop.12"
+        }
+      ],
+      "label": "@TrainMusicDrop",
+      "description": "@TrainMusicDrop.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 12,
+        "recommended": 12,
+        "enhanced": 12
       }
     },
     {

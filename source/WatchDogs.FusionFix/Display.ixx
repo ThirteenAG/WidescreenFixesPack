@@ -1,6 +1,9 @@
 module;
 
 #include "stdafx.h"
+#include <set>
+#include "FixSettings.hpp"
+#include "Shared/FrameLimit.hpp"
 #include <d3d11.h>
 #include <dxgi.h>
 #pragma comment(lib, "dxgi.lib")
@@ -33,17 +36,13 @@ namespace LoadingScreen
     constexpr ptrdiff_t pScreen = 8;
     constexpr size_t IsShownIndex = 8;
 
-#ifdef ASI_OVERLAY
     std::atomic<bool> ready = false;
-#endif
     uint8_t** ppApplication = nullptr;
 
     bool IsShown()
     {
-#ifdef ASI_OVERLAY
         if (!ready)
             return false;
-#endif
         auto application = *ppApplication;
         auto screen = application ? *reinterpret_cast<void**>(application + pScreen) : nullptr;
         return screen && (*reinterpret_cast<bool (***)(void*)>(screen))[IsShownIndex](screen);
@@ -148,6 +147,83 @@ namespace SwapChain
     }
 
     double fShownAt = 0.0;
+    std::atomic<int> nLimit = 0;
+    uint8_t** ppTimer = nullptr;
+    uint8_t** ppMovie = nullptr;
+    std::atomic<bool> inCinema = false;
+    std::mutex cinemaMutex;
+    std::set<void*> cameras;
+
+    void SetCamera(void* state, bool active)
+    {
+        std::lock_guard lock(cinemaMutex);
+        if (active)
+            cameras.insert(state);
+        else
+            cameras.erase(state);
+        inCinema.store(!cameras.empty(), std::memory_order_relaxed);
+    }
+
+    void* (*DestroyCinema)(void*, unsigned int) = nullptr;
+
+    void* OnDestroyCinema(void* state, unsigned int flags)
+    {
+        SetCamera(state, false);
+        return DestroyCinema(state, flags);
+    }
+
+    void (*StartCinema)(void*) = nullptr;
+    void (*StopCinema)(void*) = nullptr;
+
+    void OnStartCinema(void* state)
+    {
+        SetCamera(state, true);
+        StartCinema(state);
+    }
+
+    void OnStopCinema(void* state)
+    {
+        StopCinema(state);
+        SetCamera(state, false);
+    }
+
+    void HookCinema()
+    {
+        // Both classes share the start and stop methods. The destructor identifies the concrete camera state.
+        auto constructor = Engine::Pattern("48 8D 05 ? ? ? ? 66 C7 83 90 00 00 00 00 00 48 89 03 48 8D 05 ? ? ? ? 48 89 43 08 48 8B C3 48 83 C4 20 5B C3").get_first<uint8_t>();
+        auto destructor = *reinterpret_cast<void**>(constructor + 7 + *reinterpret_cast<int32_t*>(constructor + 3));
+        Engine::Virtual cinema[] =
+        {
+            { destructor, 0, reinterpret_cast<void*>(OnDestroyCinema), reinterpret_cast<void**>(&DestroyCinema) },
+            { Engine::Pattern("48 8B F9 E8 ? ? ? ? 48 8B 77 58 48 85 F6 74 2B 48 83 3D ? ? ? ? 00").get_first(-15), 40, reinterpret_cast<void*>(OnStartCinema), reinterpret_cast<void**>(&StartCinema) },
+            { Engine::Pattern("48 8B F1 E8 ? ? ? ? 48 8B 5E 68 48 85 DB 0F 84 36 01 00 00").get_first(-20), 48, reinterpret_cast<void*>(OnStopCinema), reinterpret_cast<void**>(&StopCinema) },
+        };
+        Engine::ReplaceVirtuals(cinema);
+
+        // Full-screen video has a separate player.
+        auto movie = Engine::Pattern("48 8B 3D ? ? ? ? 48 8B CF E8 ? ? ? ? 84 C0 74 08 48 8B CF E8 ? ? ? ? 48 8B 7C 24 30").get_first<uint8_t>();
+        ppMovie = reinterpret_cast<uint8_t**>(movie + 7 + *reinterpret_cast<int32_t*>(movie + 3));
+    }
+
+    void Pace()
+    {
+        const auto limit = nLimit.load(std::memory_order_acquire);
+        if (!limit)
+            return;
+
+        constexpr ptrdiff_t bFixedStep = 0x81;
+        constexpr ptrdiff_t nEngineLimit = 0x88;
+        constexpr ptrdiff_t bBackground = 0x10A;
+        constexpr ptrdiff_t bPlaying = 0x10B;
+        static FrameLimit::Pacer pacer;
+        const auto timer = *ppTimer;
+        const auto movie = *ppMovie;
+        if (!timer || timer[bFixedStep] || *reinterpret_cast<int*>(timer + nEngineLimit) ||
+            inCinema.load(std::memory_order_relaxed) || (movie && movie[bPlaying] && !movie[bBackground]))
+            pacer.Reset();
+        else
+            pacer.Wait(limit);
+    }
 
     double Now()
     {
@@ -187,6 +263,8 @@ namespace SwapChain
             fShownAt = now;
             syncInterval = 0;
         }
+        else if (!(flags & DXGI_PRESENT_TEST) && swapChain == pGameSwapChain)
+            Pace();
 #ifdef ASI_OVERLAY
         if (!(flags & DXGI_PRESENT_TEST) && swapChain == pGameSwapChain)
             DeveloperOverlay::Present(swapChain);
@@ -263,10 +341,9 @@ public:
             injector::WriteMemory(&table[Factory::CreateSwapChainIndex], reinterpret_cast<void*>(Factory::OnCreateSwapChain), true);
             factory->Release();
         };
-#ifdef ASI_OVERLAY
+        // The game can create its only swap chain while the engine hooks are still being installed.
         WFP::onInitEvent() += hookFactory;
-#endif
-        WFP::onInitEventAsync() += [hookFactory]()
+        WFP::onInitEventAsync() += []()
         {
             // CDriverLegalPrepareLoadingScreenOperation::Update asks the application whether its loading screen is up
             auto pattern = Engine::Pattern("40 53 48 83 EC 20 48 8B D9 E8 ? ? ? ? 48 8B 48 08 48 8B 01 FF 50 40 84 C0 0F 84 ? ? ? ? F3 0F 10 4B 68 0F 2F 0D");
@@ -275,10 +352,18 @@ public:
             LoadingScreen::ppApplication = reinterpret_cast<uint8_t**>(getter + 7 + *reinterpret_cast<int32_t*>(getter + 3));
             LoadingMask::Hook();
 
-#ifndef ASI_OVERLAY
-            hookFactory();
-#else
+            SwapChain::HookCinema();
+            auto timer = Engine::Pattern("48 8B 0D ? ? ? ? E8 ? ? ? ? 48 8B CB E8 ? ? ? ? 80 BF 6D 01 00 00 00").get_first<uint8_t>();
+            SwapChain::ppTimer = reinterpret_cast<uint8_t**>(timer + 7 + *reinterpret_cast<int32_t*>(timer + 3));
+            auto updateLimit = []()
+            {
+                SwapChain::nLimit = FixSettings().Int("MAIN.FPSLimit");
+            };
+            FixSettings().OnChange("MAIN.FPSLimit", updateLimit);
+            updateLimit();
+
             LoadingScreen::ready = true;
+#ifdef ASI_OVERLAY
             DeveloperOverlay::Init();
 #endif
         };

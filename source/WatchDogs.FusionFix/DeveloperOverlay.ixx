@@ -54,7 +54,12 @@ namespace
         {
             if (auto module = GetModuleHandleW(name))
                 if (auto read = GetProcAddress(module, "XInputGetState"))
-                    hook = safetyhook::create_inline(read, Read);
+                {
+                    // The game can poll the pad as soon as the hook is enabled.
+                    hook = safetyhook::create_inline(read, Read, SafetyHookInline::StartDisabled);
+                    if (hook)
+                        (void)hook.enable();
+                }
         }
     };
 

@@ -3,6 +3,7 @@ module;
 #include "stdafx.h"
 #include <mmreg.h>
 #include <objbase.h>
+#include "FixSettings.hpp"
 
 export module Audio;
 
@@ -23,6 +24,9 @@ import Engine;
 // An intercepted conversation has a timer made from the lengths of its recorded lines. The panel stops the
 // dialogue when the timer runs out, even if the last line is still playing. Its update also checks the actual
 // dialogue, so use that result while the speaker is present.
+//
+// On board an L-Train the game fades the bus of the phone's music from +6 dB down to -6 dB. The setting changes the
+// level it fades to. The fades and the other buses the train changes stay as they are.
 
 // XAudio2 2.7, the version the game uses, from the DirectX SDK
 namespace XAudio2
@@ -208,6 +212,101 @@ namespace VoiceActivity
     }
 }
 
+namespace TrainMusic
+{
+    constexpr int OriginalDrop = 12;
+
+    // Ids in the game's sound data
+    constexpr uint32_t PhoneMusicBus = 0x23482;
+    constexpr uint32_t TrainPreset = 0xE3CB9;
+
+    // A change of a bus's level by a preset: fades in, holds, fades out
+    constexpr size_t TimeToNextStepIndex = 14;
+    constexpr ptrdiff_t fFadeEnd = 100;
+    constexpr ptrdiff_t nState = 112;
+    constexpr ptrdiff_t nPreset = 152;
+    constexpr ptrdiff_t fTarget = 176;
+    constexpr ptrdiff_t fLevel = 180;
+    constexpr ptrdiff_t fBaseLevel = 188;       // the bus's own level
+    constexpr ptrdiff_t nBus = 192;
+    constexpr ptrdiff_t nParameter = 196;       // 0 is the volume
+    enum State { FadeIn = 1, Hold = 2 };
+
+    // The sound engine, its buses ({ id, bus }) and the time of a bus's next volume step
+    constexpr ptrdiff_t pBusOwner = 0x47980;
+    constexpr size_t GetBusesIndex = 71;
+    constexpr ptrdiff_t pFirstBus = 16;
+    constexpr ptrdiff_t pLastBus = 24;
+    constexpr ptrdiff_t fNextVolumeStep = 1112 + 288;
+
+    struct Bus
+    {
+        uint32_t id;
+        uint8_t* bus;
+    };
+
+    std::atomic<int> nDrop = OriginalDrop;
+    uint8_t** ppSoundEngine = nullptr;
+
+    template <typename T>
+    T& Field(uint8_t* object, ptrdiff_t offset)
+    {
+        return *reinterpret_cast<T*>(object + offset);
+    }
+
+    // Called for each change of a bus right before the bus takes over its level
+    using TimeToNextStepFn = float(__fastcall*)(uint8_t* change);
+    TimeToNextStepFn TimeToNextStep = nullptr;
+    float __fastcall OnTimeToNextStep(uint8_t* change)
+    {
+        if (Field<uint32_t>(change, nBus) == PhoneMusicBus && Field<uint32_t>(change, nPreset) == TrainPreset && !Field<int>(change, nParameter))
+        {
+            auto target = Field<float>(change, fBaseLevel) - nDrop;
+            auto state = Field<int>(change, nState);
+            Field<float>(change, fTarget) = target;
+            if (state == FadeIn)
+                Field<float>(change, fFadeEnd) = target;
+            else if (state == Hold)
+                Field<float>(change, fLevel) = target;
+        }
+        return TimeToNextStep(change);
+    }
+
+    // A held level is not looked at again until its next step
+    void StepNow()
+    {
+        auto engine = *ppSoundEngine;
+        auto owner = engine ? Field<uint8_t*>(engine, pBusOwner) : nullptr;
+        if (!owner)
+            return;
+        auto buses = (*reinterpret_cast<uint8_t* (***)(void*)>(owner))[GetBusesIndex](owner);
+        for (auto entry = Field<Bus*>(buses, pFirstBus); entry != Field<Bus*>(buses, pLastBus); entry++)
+        {
+            if (entry->id == PhoneMusicBus)
+                Field<float>(entry->bus, fNextVolumeStep) = 0.0f;
+        }
+    }
+
+    void Apply()
+    {
+        static std::mutex mutex;
+        std::lock_guard lock(mutex);
+        nDrop = FixSettings().Int("AUDIO.TrainMusicDrop");
+        if (!TimeToNextStep)
+        {
+            if (nDrop == OriginalDrop)
+                return;
+            auto engine = Engine::Pattern("48 8B 05 ? ? ? ? 48 8B 1B 48 8B 88 80 79 04 00 48 8B 01 FF 90 38 02 00 00");
+            ppSoundEngine = injector::ReadRelativeOffset(engine.get_first(3), 4, true).get<uint8_t*>();
+            auto create = Engine::Pattern("48 89 51 08 33 F6 48 8D 05 ? ? ? ? 48 89 01 48 89 71 10 48 89 71 18 C7 41 20 01 00 00 00 48 8D 05");
+            auto table = injector::ReadRelativeOffset(create.get_first(9), 4, true).get<TimeToNextStepFn>();
+            TimeToNextStep = table[TimeToNextStepIndex];
+            injector::WriteMemory(&table[TimeToNextStepIndex], OnTimeToNextStep, true);
+        }
+        StepNow();
+    }
+}
+
 class Audio
 {
 public:
@@ -240,6 +339,12 @@ public:
             Update = reinterpret_cast<UpdateFn>(Table[1 + UpdateIndex]);
             Table[1 + UpdateIndex] = reinterpret_cast<void*>(OnUpdate);
             WFP::onGameProcessEvent() += OnGameProcess;
+        };
+
+        WFP::onInitEventAsync() += []()
+        {
+            FixSettings().OnChange("AUDIO.TrainMusicDrop", TrainMusic::Apply);
+            TrainMusic::Apply();
         };
 
         // The game makes its engine of XAudio2 well after the start, once its own start-up has run

@@ -26,7 +26,9 @@
 
 ## Options
 
+- **Frame rate limit** — Unlimited by default. Choose a limit from 30 to 1,000 FPS. Loading screens keep their own timing.
 - **Anisotropic filtering** — 16x by default: textures stay sharp on every surface seen at an angle, such as pavements, roads and walls, at any texture quality. The game filters each kind of surface differently, and many not at all, so they turn blurry a short distance away. 4x and 8x raise every surface to at least that degree; Game keeps the game's own filtering. Needs a restart.
+- **Music Volume Drop in Trains** — 12 dB by default, as in the original game: the phone's music gets 12 dB quieter while Aiden is inside an L-Train. Choose a drop from 0 to 12 dB in steps of 1; 0 keeps the music at full volume. Changes apply at once, also on board.
 - **Skip intro** — On by default: the game goes from the loading screen straight to the title screen, past the Ubisoft logo movie, and the legal screen only fades in and out. Off shows them as in the original game. Needs a restart.
 - **Skip menu** — Off by default: the game shows the title screen and the main menu. On passes the title screen by itself and continues the last save, as the Continue button does. Without a save the main menu is shown. Needs a restart.
 
