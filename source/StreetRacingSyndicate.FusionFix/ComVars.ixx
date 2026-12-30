@@ -17,9 +17,9 @@ export struct Screen
 export GameRef<uint8_t> StateTop;
 export GameRef<uint8_t*> WindowRenderer;
 export GameRef<std::array<uint8_t, 174>> App;
-export GameRef<uint8_t> BandActive;
+export GameRef<uint8_t> BandActive, BandOpen;
 export GameRef<int8_t> BandDirection;
-export GameRef<std::array<float, 6>> BandRect, BandTarget;
+export GameRef<std::array<float, 6>> BandRect;
 export GameRef<uint32_t> BarDepth;
 export GameRef<void*> MenuManager;
 export GameRef<int32_t> MenuLanguage;

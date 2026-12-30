@@ -28,12 +28,20 @@ export namespace SRSCamera
     inline void (*ViewBegin)(uint8_t*) = nullptr;
     inline void (*ViewEnd)(uint8_t*) = nullptr;
 
+    // The band is on the screen while it is open and while it slides out. The game leaves its active flag set when a
+    // scripted camera ends without that animation, as after every race intro.
+    inline bool BandShown()
+    {
+        return BandActive.get() && (BandOpen.get() || BandDirection.get() == -1);
+    }
+
     // The band's progress (0 = full view, 1 = band) and its rectangle in pixels
     inline float Progress()
     {
         if (!AnimatedBorders.load(std::memory_order_relaxed))
             return BandDirection.get() == -1 ? 0.0f : 1.0f;
-        return BandTarget.get()[1] > 0.0f ? std::clamp(BandRect.get()[1] / BandTarget.get()[1], 0.0f, 1.0f) : 1.0f;
+        constexpr float bandTop = 57.0f; // the open band's top in the game's 480 lines
+        return std::clamp(BandRect.get()[1] / bandTop, 0.0f, 1.0f);
     }
 
     inline void Band(float& x, float& y, float& w, float& h)
@@ -69,28 +77,19 @@ export namespace SRSCamera
         const int* viewport = reinterpret_cast<int*>(renderer + 36); // x, y, width, height in pixels
         const int viewWidth = viewport[2];
         const int viewHeight = viewport[3];
-        const bool band = BandActive.get() && std::equal(viewport, viewport + 4, BandPixels, [](int a, int b) { return std::abs(a - b) <= 1; });
-        float horizontal = 0.0f, vertical = 0.0f;
+        const bool band = BandShown() && std::equal(viewport, viewport + 4, BandPixels, [](int a, int b) { return std::abs(a - b) <= 1; });
+        if (!band && (viewWidth != Width || viewHeight != Height))
+            return; // mirrors, reflections and other views keep the game's projection
+        const float factor = SRSHud::Driving ? std::clamp(DrivingFovFactor.load(std::memory_order_relaxed), 0.5f, 2.0f) : 1.0f;
+        float vertical = std::tan(std::min(fov * factor * 0.5f, 1.45f)) * 0.75f;
         if (band)
         {
-            // The band's own framing: 16:9 with the game's horizontal view; more around it, never less
-            const float tangent = std::tan(fov * 0.5f);
-            vertical = tangent * (9.0f / 16.0f);
-            horizontal = vertical * aspect;
-            if (aspect < 16.0f / 9.0f)
-            {
-                horizontal = tangent;
-                vertical = tangent / aspect;
-            }
+            // The band's own framing: 16:9 with the game's horizontal view; more around it, never less. The view changes
+            // over to it as the band slides in and back as it slides out.
+            const float framing = std::tan(fov * 0.5f) / std::min(aspect, 16.0f / 9.0f);
+            vertical += (framing - vertical) * Progress();
         }
-        else if (viewWidth == Width && viewHeight == Height)
-        {
-            const float factor = SRSHud::Driving ? std::clamp(DrivingFovFactor.load(std::memory_order_relaxed), 0.5f, 2.0f) : 1.0f;
-            vertical = std::tan(std::min(fov * factor * 0.5f, 1.45f)) * 0.75f;
-            horizontal = vertical * aspect;
-        }
-        else
-            return; // mirrors, reflections and other views keep the game's projection
+        const float horizontal = vertical * aspect;
         *reinterpret_cast<float*>(renderer + 496) = 1.0f / horizontal;
         *reinterpret_cast<float*>(renderer + 516) = 1.0f / vertical;
     }
@@ -130,7 +129,7 @@ export namespace SRSCamera
     inline char __cdecl Bars()
     {
         SRSHud::PictureWidth = static_cast<float>(Width);
-        if (!BandActive.get())
+        if (!BandShown())
             return 0;
         float x, y, w, h;
         Band(x, y, w, h);
@@ -197,11 +196,11 @@ export namespace SRSCamera
 
         auto bars = hook::pattern("A0 ? ? ? ? 84 C0 74 32 A1 ? ? ? ? 6A 00 68 00 00 00 FF 50 68");
         BandActive.SetAddress(*bars.get_first<uint8_t*>(1));
+        BandOpen.SetAddress(*bars.get_first<uint8_t*>(1) + 1);
         BarDepth.SetAddress(*bars.get_first<uint32_t*>(10));
         auto barRects = *bars.get_first<uint8_t*>(23);
         // The band's globals follow the two bar rectangles
         BandRect.SetAddress(reinterpret_cast<float*>(barRects + 0x20));
-        BandTarget.SetAddress(reinterpret_cast<float*>(barRects + 0x38));
         DrawRect = reinterpret_cast<decltype(DrawRect)>(injector::GetBranchDestination(bars.get_first(27)).as_int());
         auto animation = hook::pattern("51 A0 ? ? ? ? 53 33 DB 3A C3 0F 84");
         BandDirection.SetAddress(*animation.get_first<int8_t*>(2));
