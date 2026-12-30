@@ -15,7 +15,7 @@ import WaterD3D8;
 import WaterD3D9;
 
 // Reflective water. The engine renders the scene once more into a texture before the frame, through a copy of the
-// camera mirrored at the water surface, with the projection's near plane moved onto the water so nothing below it
+// camera mirrored at the water surface, which may be tilted, with the projection's near plane moved onto the water so nothing below it
 // is drawn. The water itself is then drawn with animated wave normals, a fresnel mix of the reflection and the
 // game's own water texture, and a sun highlight: with shader model 1.4 on Direct3D 8, or with shader model 2 when the
 // game runs through d3d8to9.
@@ -61,7 +61,6 @@ namespace Water
     bool reflectionReady = false;
     bool direct3D9 = false;
     uintptr_t reflectionScene = 0, reflectionCamera = 0;
-    float reflectionHeight = 0.0f;
     float reflectionMatrix[16]{};
     uint32_t reflectionWidth = 0, reflectionHeightPixels = 0;
     uint32_t reflectionFrame = 0x40000000;
@@ -75,10 +74,33 @@ namespace Water
     void* stage0 = nullptr;
     bool stage0Water = false;
 
+    // The points p with dot(normal, p) == distance; the normal points up
+    struct Level
+    {
+        float normal[3], distance;
+
+        float Above(const float* p) const
+        {
+            return normal[0] * p[0] + normal[1] * p[1] + normal[2] * p[2] - distance;
+        }
+        float Height(float x, float z) const
+        {
+            return (distance - normal[0] * x - normal[2] * z) / normal[1];
+        }
+    };
+    Level reflectionLevel{ { 0.0f, 1.0f, 0.0f }, 0.0f };
+
     struct Surface
     {
-        float height, spread;
+        Level level;
         float bounds[4];
+
+        // The point of the bounds closest to a position, on the surface
+        std::array<float, 3> Closest(const float* position) const
+        {
+            const float x = std::clamp(position[0], bounds[0], bounds[1]), z = std::clamp(position[2], bounds[2], bounds[3]);
+            return { x, level.Height(x, z), z };
+        }
     };
     // The water meshes seen, with their vertices; some missions move and tilt the water to rock it
     struct Mesh
@@ -86,6 +108,8 @@ namespace Water
         uint64_t buffer;
         uint32_t first, count, stride;
         std::vector<float> positions;
+        // Three points of the mesh's own plane, when its vertices lie on one
+        std::optional<std::array<std::array<float, 3>, 3>> flat;
         float world[16];
         std::optional<Surface> surface;
     };
@@ -168,9 +192,64 @@ namespace Water
         return setTextureHooks[I].stdcall<HRESULT>(d, stage, texture);
     }
 
-    // The water plane of a mesh drawn with the given world matrix: the median height of its vertices, if they are
-    // close to one plane (the 10th to 90th percentile within 4 m, or a slope under 1 %) at least 8 m across. Small
-    // water, like a glass or a bucket, keeps the game's look.
+    // Three points of the plane the vertices lie on, if they do within 0.25 m: the plane through their center,
+    // across the direction they vary least in
+    std::optional<std::array<std::array<float, 3>, 3>> FlatPlane(const std::vector<float>& positions)
+    {
+        const size_t vertices = positions.size() / 3;
+        if (vertices < 3)
+            return std::nullopt;
+        double center[3]{}, m[3][3]{}, axes[3][3]{ { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } };
+        for (size_t i = 0; i < vertices * 3; ++i)
+            center[i % 3] += positions[i] / static_cast<double>(vertices);
+        for (size_t i = 0; i < vertices; ++i)
+            for (int j = 0; j < 3; ++j)
+                for (int k = 0; k < 3; ++k)
+                    m[j][k] += (positions[i * 3 + j] - center[j]) * (positions[i * 3 + k] - center[k]) / static_cast<double>(vertices);
+        // The axes of the symmetric matrix, by Jacobi rotations
+        for (int sweep = 0; sweep < 24; ++sweep)
+        {
+            for (const auto [p, q] : { std::pair{ 0, 1 }, std::pair{ 0, 2 }, std::pair{ 1, 2 } })
+            {
+                if (std::abs(m[p][q]) < 1e-12)
+                    continue;
+                const double angle = 0.5 * std::atan2(2.0 * m[p][q], m[q][q] - m[p][p]);
+                const double c = std::cos(angle), n = std::sin(angle);
+                for (int k = 0; k < 3; ++k)
+                {
+                    const double a = m[k][p], b = m[k][q];
+                    m[k][p] = c * a - n * b;
+                    m[k][q] = n * a + c * b;
+                }
+                for (int k = 0; k < 3; ++k)
+                {
+                    const double a = m[p][k], b = m[q][k];
+                    m[p][k] = c * a - n * b;
+                    m[q][k] = n * a + c * b;
+                }
+                for (int k = 0; k < 3; ++k)
+                {
+                    const double a = axes[k][p], b = axes[k][q];
+                    axes[k][p] = c * a - n * b;
+                    axes[k][q] = n * a + c * b;
+                }
+            }
+        }
+        int order[3]{ 0, 1, 2 };
+        std::sort(order, order + 3, [&](int a, int b) { return m[a][a] > m[b][b]; });
+        // A strip too narrow doesn't tell how it is tilted across
+        if (m[order[1]][order[1]] < 1.0 || m[order[2]][order[2]] > 0.25 * 0.25)
+            return std::nullopt;
+        std::array<std::array<float, 3>, 3> points{};
+        for (int i = 0; i < 3; ++i)
+            for (int k = 0; k < 3; ++k)
+                points[i][k] = static_cast<float>(center[k] + (i ? axes[k][order[i - 1]] * 100.0 : 0.0));
+        return points;
+    }
+
+    // The surface of a mesh drawn with the given world matrix, at least 8 m across: the plane its vertices lie on,
+    // tilted by up to 15 degrees, else a level one at their median height, if they are close to it (the 10th to 90th
+    // percentile within 4 m, or a slope under 1 %). Small water, like a glass or a bucket, keeps the game's look.
     std::optional<Surface> SurfaceOf(uint32_t minIndex, uint32_t count, const float world[16], uint64_t buffer, uint32_t stride)
     {
         UINT base = 0;
@@ -187,6 +266,7 @@ namespace Water
         {
             if (!WaterD3D8::Positions(device, first, count, transient.positions))
                 return std::nullopt;
+            transient.flat = FlatPlane(transient.positions);
             if (buffer)
             {
                 if (meshes.size() >= 64)
@@ -206,7 +286,7 @@ namespace Water
         if (!vertices)
             return std::nullopt;
         std::vector<float> heights(vertices);
-        Surface surface{ 0.0f, 0.0f, { FLT_MAX, -FLT_MAX, FLT_MAX, -FLT_MAX } };
+        Surface surface{ { { 0.0f, 1.0f, 0.0f }, 0.0f }, { FLT_MAX, -FLT_MAX, FLT_MAX, -FLT_MAX } };
         for (size_t i = 0; i < vertices; ++i)
         {
             const float* p = &mesh->positions[i * 3];
@@ -218,11 +298,32 @@ namespace Water
             surface.bounds[2] = std::min(surface.bounds[2], z);
             surface.bounds[3] = std::max(surface.bounds[3], z);
         }
-        std::sort(heights.begin(), heights.end());
-        surface.height = heights[vertices / 2];
-        surface.spread = heights[vertices * 9 / 10] - heights[vertices / 10];
         const float extent = std::max(surface.bounds[1] - surface.bounds[0], surface.bounds[3] - surface.bounds[2]);
-        if (extent >= 8.0f && (surface.spread < 4.0f || surface.spread < extent * 0.01f))
+        if (extent < 8.0f)
+            return std::nullopt;
+        if (mesh->flat)
+        {
+            float p[3][3];
+            for (int i = 0; i < 3; ++i)
+                for (int k = 0; k < 3; ++k)
+                    p[i][k] = (*mesh->flat)[i][0] * world[k] + (*mesh->flat)[i][1] * world[4 + k] + (*mesh->flat)[i][2] * world[8 + k] + world[12 + k];
+            const float u[3] = { p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2] };
+            const float v[3] = { p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2] };
+            float n[3] = { u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0] };
+            const float length = std::copysign(std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]), n[1]);
+            if (length != 0.0f && n[1] / length > 0.966f)
+            {
+                for (auto& c : n)
+                    c /= length;
+                surface.level = { { n[0], n[1], n[2] }, n[0] * p[0][0] + n[1] * p[0][1] + n[2] * p[0][2] };
+                mesh->surface = surface;
+                return mesh->surface;
+            }
+        }
+        std::sort(heights.begin(), heights.end());
+        surface.level.distance = heights[vertices / 2];
+        const float spread = heights[vertices * 9 / 10] - heights[vertices / 10];
+        if (spread < 4.0f || spread < extent * 0.01f)
             mesh->surface = surface;
         return mesh->surface;
     }
@@ -246,7 +347,32 @@ namespace Water
         Multiply(world, view, m);
         Multiply(m, projection, m);
         Rows(m, &water.worldViewProj[0][0], 4);
-        Rows(world, &water.world[0][0], 3);
+
+        // The waves are laid out, and lit, as if the water was level: the smallest rotation that levels it, around
+        // the point of the water below the camera
+        const float* camera = &Field<float>(pRenderedCamera, CameraWorld + 48);
+        const auto& n = reflectionLevel.normal;
+        const float k = 1.0f / (1.0f + n[1]);
+        float level[16] =
+        {
+            1.0f - n[0] * n[0] * k, n[0], -n[0] * n[2] * k, 0.0f,
+            -n[0], n[1], -n[2], 0.0f,
+            -n[0] * n[2] * k, n[2], 1.0f - n[2] * n[2] * k, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        const auto turned = [&level](const float* v, float w)
+        {
+            std::array<float, 3> out;
+            for (int i = 0; i < 3; ++i)
+                out[i] = v[0] * level[i] + v[1] * level[4 + i] + v[2] * level[8 + i] + w * level[12 + i];
+            return out;
+        };
+        const float below[3] = { camera[0], reflectionLevel.Height(camera[0], camera[2]), camera[2] };
+        const auto moved = turned(below, 1.0f);
+        for (int i = 0; i < 3; ++i)
+            level[12 + i] = below[i] - moved[i];
+        Multiply(world, level, m);
+        Rows(m, &water.world[0][0], 3);
 
         // Clip space of the reflection to its texture, as (u w, v w, w, w), scaled down to keep ps 1.4 in range
         const float scale = 0.01f;
@@ -286,10 +412,10 @@ namespace Water
         water.fog[1] = end > start ? 1.0f / (end - start) : 0.0f;
         water.fog[2] = water.fog[3] = 0.0f;
 
-        const float* camera = &Field<float>(pRenderedCamera, CameraWorld + 48);
-        water.camera[0] = camera[0];
-        water.camera[1] = camera[1];
-        water.camera[2] = camera[2];
+        const auto eye = turned(camera, 1.0f);
+        water.camera[0] = eye[0];
+        water.camera[1] = eye[1];
+        water.camera[2] = eye[2];
         water.camera[3] = 1.0f;
 
         float direction[3], color[3];
@@ -299,9 +425,10 @@ namespace Water
             memcpy(sunColor, color, sizeof(color));
             sunKnown = true;
         }
-        water.sun[0] = sunDirection[0];
-        water.sun[1] = sunDirection[1];
-        water.sun[2] = sunDirection[2];
+        const auto sun = turned(sunDirection, 0.0f);
+        water.sun[0] = sun[0];
+        water.sun[1] = sun[1];
+        water.sun[2] = sun[2];
         water.sun[3] = sunKnown && sunDirection[1] > 0.0f ? 1.0f : 0.0f;
         water.sunColor[0] = sunColor[0];
         water.sunColor[1] = sunColor[1];
@@ -353,7 +480,9 @@ namespace Water
             entry = seen.insert(seen.end(), { scene, camera, {} });
         if (entry->drawn.size() < 64)
             entry->drawn.push_back(*surface);
-        if (!reflectionReady || scene != reflectionScene || camera != reflectionCamera || std::abs(surface->height - reflectionHeight) > 1.5f)
+        if (!reflectionReady || scene != reflectionScene || camera != reflectionCamera)
+            return draw();
+        if (std::abs(reflectionLevel.Above(surface->Closest(&Field<float>(camera, CameraWorld + 48)).data())) > 1.5f)
             return draw();
         WaterDraw water{};
         Constants(water, world, view, projection);
@@ -415,7 +544,7 @@ namespace Water
 
     // The water plane: of the surfaces drawn the last time the scene was rendered, the one closest to the camera, the
     // larger one when equally close
-    std::optional<float> Plane(uintptr_t scene, uintptr_t camera, const float* position)
+    std::optional<Level> Plane(uintptr_t scene, uintptr_t camera, const float* position)
     {
         auto entry = std::find_if(seen.begin(), seen.end(), [&](const Seen& s) { return s.scene == scene && s.camera == camera; });
         if (entry == seen.end() || entry->drawn.empty())
@@ -435,9 +564,9 @@ namespace Water
                 bestArea = area;
             }
         }
-        const float height = best->height;
+        const Level level = best->level;
         entry->drawn.clear();
-        return height;
+        return level;
     }
 
     // Moves the near plane of a projection onto a view space plane, keeping x, y and w
@@ -469,9 +598,9 @@ namespace Water
             return;
         const float* world = &Field<float>(camera, CameraWorld);
         const auto plane = Plane(scene, camera, world + 12);
-        if (!plane || Field<uint8_t>(camera, CameraOrthographic) || !(Field<uint8_t>(camera, CameraFlags) & 0x20) || world[13] - *plane < 0.2f)
+        if (!plane || Field<uint8_t>(camera, CameraOrthographic) || !(Field<uint8_t>(camera, CameraFlags) & 0x20) || plane->Above(world + 12) < 0.2f)
             return;
-        const float height = *plane;
+        const auto& n = plane->normal;
 
         auto device9 = WaterD3D9::Device(static_cast<IUnknown*>(device));
         direct3D9 = device9 && WaterD3D9::Supported(device9);
@@ -483,11 +612,17 @@ namespace Water
         const uintptr_t reflected = reinterpret_cast<uintptr_t>(mirror.data());
         memcpy(mirror.data(), reinterpret_cast<void*>(camera), CameraSize);
         float* m = &Field<float>(reflected, CameraWorld);
-        m[1] = -m[1];
-        m[4] = -m[4];
-        m[6] = -m[6];
-        m[9] = -m[9];
-        m[13] = 2.0f * height - m[13];
+        const float above = plane->Above(m + 12);
+        float along[3];
+        for (int row = 0; row < 3; ++row)
+        {
+            float* axis = m + row * 4;
+            along[row] = axis[0] * n[0] + axis[1] * n[1] + axis[2] * n[2];
+            for (int i = 0; i < 3; ++i)
+                axis[i] = (axis[i] - 2.0f * along[row] * n[i]) * (row == 1 ? -1.0f : 1.0f);
+        }
+        for (int i = 0; i < 3; ++i)
+            m[12 + i] -= 2.0f * above * n[i];
         Field<uint8_t>(reflected, CameraFlags) |= 0x20;
         auto table = *reinterpret_cast<uintptr_t**>(reflected);
         reinterpret_cast<void(__thiscall*)(uintptr_t)>(table[0x44 / sizeof(uintptr_t)])(reflected);
@@ -496,7 +631,7 @@ namespace Water
         Field<uint32_t>(reflected, CameraSeenRevision) = Field<uint32_t>(reflected, CameraRevision) - 1;
 
         // The water plane in view space; the world matrix maps view to world, so a plane goes the other way with it
-        const float clip[4] = { m[1], m[5], m[9], m[13] - height + 0.05f };
+        const float clip[4] = { -along[0], along[1], -along[2], 0.05f - above };
         float* view = &Field<float>(reflected, CameraView);
         for (size_t projection : { CameraProjection, CameraNearProjection })
             Oblique(&Field<float>(reflected, projection), clip);
@@ -561,7 +696,7 @@ namespace Water
         reflectionReady = true;
         reflectionScene = scene;
         reflectionCamera = camera;
-        reflectionHeight = height;
+        reflectionLevel = *plane;
     }
 }
 
