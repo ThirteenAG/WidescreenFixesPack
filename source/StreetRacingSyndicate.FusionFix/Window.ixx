@@ -167,14 +167,19 @@ export namespace SRSWindow
             setAttribute(window, 33, &square, sizeof(square));
     }
 
-    inline bool IsGameDevice(IDirect3DDevice9* device)
+    inline IDirect3DDevice9* GameDevice()
     {
         auto* renderer = WindowRenderer.is_initialized() ? WindowRenderer.get() : nullptr;
         if (!renderer)
-            return false;
+            return nullptr;
         // The renderer's D3D wrapper holds the current device used by its native Reset.
         auto* d3d = *reinterpret_cast<uint8_t**>(renderer + 0x0C);
-        return device && d3d && device == *reinterpret_cast<IDirect3DDevice9**>(d3d + 0x1C);
+        return d3d ? *reinterpret_cast<IDirect3DDevice9**>(d3d + 0x1C) : nullptr;
+    }
+
+    inline bool IsGameDevice(IDirect3DDevice9* device)
+    {
+        return device && device == GameDevice();
     }
 
     inline void Frame(IDirect3DDevice9* device)
@@ -235,6 +240,15 @@ export namespace SRSWindow
         WindowRenderer.SetAddress(*renderer.get_first<uint8_t**>(1));
         auto app = hook::pattern("53 33 DB 53 B9 ? ? ? ? E8 ? ? ? ? 68 ? ? ? ? C7 05");
         App.SetAddress(*app.get_first<uint8_t*>(5));
+        // The game resets a lost device only when its window becomes active again (+174). A device lost while the window
+        // stays active kept the last picture, so the reset now follows the device's own state.
+        auto resetCheck = hook::pattern("38 9E AE 00 00 00 74 ? 8B 8E A8 00 00 00");
+        static SafetyHookMid ResetCheckHook = safetyhook::create_mid(resetCheck.get_first(), [](SafetyHookContext& regs)
+        {
+            auto* device = GameDevice();
+            if (device && device->TestCooperativeLevel() == D3DERR_DEVICENOTRESET)
+                *reinterpret_cast<uint8_t*>(regs.esi + 174) = 1;
+        });
         // Wakes the waiting game loop, which then follows the new setting
         const auto updatePause = []()
         {
@@ -282,6 +296,8 @@ export namespace SRSWindow
         D3D9Options::presentParameters = PresentParameters;
         D3D9Options::frame = Frame;
         D3D9Options::beforeReset = BeforeReset;
+        D3D9Options::waitForDevice = true;
+        D3D9Options::waitInFullScreen = false;
         D3D9Options::HookCreation();
     }
 }

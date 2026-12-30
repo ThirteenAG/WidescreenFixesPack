@@ -18,6 +18,7 @@
 - **Menus** - Menus, loading screens, the pause pages and the title keep their 4:3 layout without stretching; fades and dimming cover the whole screen. On 5:4 screens it gets black bars above and below, so nothing is cut off.
 - **Movies** - The story movies are 16:9 pictures; Original shows them as the game does, inside the 4:3 frame, and Fill shows them as large as the screen allows. Nothing is cropped.
 - **Scripted camera moments** - The start of street events and other scripted camera moments keep their 16:9 framing with borders by your choice.
+- **Frozen picture** - The game keeps drawing after another program changes the display mode or takes over full screen.
 - **Window modes** - Fullscreen, Windowed or Borderless; a window has a picture area of exactly the chosen resolution, also at high display scaling. In window modes the game is no longer minimized when another window is active.
 - **Display scaling** - The game stays sharp on scaled (high-DPI) desktops.
 
