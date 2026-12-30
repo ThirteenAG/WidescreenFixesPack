@@ -30,7 +30,7 @@ namespace CutsceneClock
         if (State == nSkippingState || Time < fLastTime || std::abs(Error) > ResyncSeconds)
             fLastTime = AudioTime;
         else
-            fLastTime = NextTime + *pTimeStep * Error / PullSeconds;
+            fLastTime = NextTime + Error * std::min(*pTimeStep / PullSeconds, 1.0f);
 
         return fLastTime;
     }

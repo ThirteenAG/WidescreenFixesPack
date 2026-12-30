@@ -1,10 +1,23 @@
 <div align="center">
 
-**Grand Theft Auto V Enhanced Fusion Fix** skips the startup logo movie and the legal screen, and can start Story Mode without the landing page.
+**Grand Theft Auto V Enhanced Fusion Fix** smooths out cutscenes and minimap rotation, skips the startup logo movie and the legal screen, and can start Story Mode without the landing page.
 
 [Website](https://thirteenag.github.io/wfp#gtavenhanced) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/GTAVEnhanced.FusionFix/dllmain.cpp)
 
 </div>
+
+---
+
+## Fixes
+
+Always active:
+
+- **Cutscenes** — Characters and cameras move evenly at any frame rate and stay in step with the sound.
+- **Minimap** — The map, its markers and the north sign turn smoothly with the camera instead of one whole degree at a time.
+
+| Cutscenes | Minimap |
+|---|---|
+| <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/gtavenhanced/cutscenes.webp" alt="Timing of a cutscene before and after the fix"> | <img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/gtavenhanced/minimap.webp" alt="Heading of the minimap before and after the fix"> |
 
 ---
 

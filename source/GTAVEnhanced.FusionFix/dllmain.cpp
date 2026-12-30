@@ -7,6 +7,9 @@ import DevOverlay;
 
 ASI_SETTINGS_EXPORT(FixSettings())
 
+import Cutscenes;
+import Minimap;
+
 namespace IntroMovie
 {
     int32_t* pCurrentMovieIndex = nullptr;
