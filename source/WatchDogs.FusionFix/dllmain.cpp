@@ -22,6 +22,7 @@ CEXP void InitializeASI()
 {
     std::call_once(CallbackHandler::flag, []()
     {
+        WindowStyle::FollowClass(L"Watch_Dogs");
         FixSettings();
         asi_settings::LiveLink::Start();
         // The engine's code is unpacked when it loads: CPlayVideoIntro::Start

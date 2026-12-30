@@ -19,6 +19,9 @@ import Wheels;
 // modules within a few seconds, and nothing of this is needed before the first logo
 void Init()
 {
+    // The engine creates the game window on its own thread.
+    IATHook::Replace(Engine::Module(), "USER32.dll",
+        std::forward_as_tuple("CreateWindowExW", WindowStyle::CreateGameWindow));
 #ifdef ASI_OVERLAY
     DeveloperOverlay::Init();
 #endif

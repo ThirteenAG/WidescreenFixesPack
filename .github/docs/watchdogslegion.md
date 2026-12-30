@@ -10,6 +10,10 @@
 
 ---
 
+## Fixes
+
+- **Windowed mode** - Windows 11 keeps the corners square. At desktop resolution the picture fills the monitor, with the title bar off screen and the taskbar behind the game.
+
 ## New Options
 
 - **Skip Intro** - starts without the Ubisoft and NVIDIA logo movies and the photosensitivity warning. The notice that the game is a work of fiction stays while the game signs in to Ubisoft Connect. On by default; needs a restart

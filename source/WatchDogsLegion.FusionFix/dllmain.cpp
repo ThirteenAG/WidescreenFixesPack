@@ -24,6 +24,7 @@ CEXP void InitializeASI()
 {
     std::call_once(CallbackHandler::flag, []()
     {
+        WindowStyle::FollowClass(L"NomadWD2");
         FixSettings();
         asi_settings::LiveLink::Start();
         CallbackHandler::RegisterCallbackAtGetSystemTimeAsFileTime(Init, Engine::Pattern(Intro::pExecute));

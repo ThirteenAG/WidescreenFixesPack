@@ -10,6 +10,7 @@
 
 ## Fixes
 
+- **Windowed mode** — Windows 11 keeps the corners square. At desktop resolution the picture fills the monitor, with the title bar off screen and the taskbar behind the game.
 - **Mouse** — The game drives the camera with the mouse as if it were a stick: faster movements turn much further than slow ones over the same distance, the turn depends on the frame rate, and aim assistance pulls the view. The camera now turns by the same angle for every count of the mouse, at any speed, frame rate and polling rate (up to 8000 Hz), without aim assistance, on foot, when aiming and when driving. The view keeps turning as you press or release the aim button, and the turn speed changes smoothly. In a vehicle the camera waits after a mouse movement before it turns back behind the vehicle, as it does with a stick. At 50% sensitivity, a steady movement of 1,000 counts per second gives the original turn rate on foot, while aiming and while driving. The sensitivity sliders keep their original response, and both invert settings still apply.
 - **Stereo sound** — The game always mixes for 5.1 speakers and leaves the fold-down to stereo to Windows' audio engine, which plays it about 9 dB too quietly, dialogue included. On stereo output the 5.1 mix is now folded down with the standard levels, at full volume. 5.1 and 7.1 output are unchanged.
 - **Intercepted calls** — The profiler waits for the conversation to finish so its timer no longer cuts off the last words.

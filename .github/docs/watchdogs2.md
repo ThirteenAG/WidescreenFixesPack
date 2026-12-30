@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Windowed mode** - Windows 11 keeps the corners square. At desktop resolution the picture fills the monitor, with the title bar off screen and the taskbar behind the game.
 - **Sky flicker** - the sky and the distant haze no longer darken for single frames on NVIDIA graphics cards
 - **Movie colours** - logo movies, the menu background, full-screen movies and the screens in the city show the colours they were made with. They had too much contrast
 - **Frame pacing** - the frame limit in the display menu keeps an even pace and uses less of the processor

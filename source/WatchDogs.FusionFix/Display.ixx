@@ -298,6 +298,54 @@ namespace Factory
     using CreateSwapChainFn = HRESULT(__stdcall*)(IDXGIFactory* factory, IUnknown* device, DXGI_SWAP_CHAIN_DESC* desc, IDXGISwapChain** swapChain);
     CreateSwapChainFn CreateSwapChain = nullptr;
 
+    // The swap chain is created on the render thread. Install the subclass on the window thread.
+    UINT WindowMessage()
+    {
+        static const UINT message = RegisterWindowMessageW(L"WatchDogs.FusionFix.Window");
+        return message;
+    }
+
+    std::atomic<HHOOK> pending = nullptr;
+
+    LRESULT CALLBACK WindowThread(int code, WPARAM remove, LPARAM data)
+    {
+        if (code == HC_ACTION && remove == PM_REMOVE)
+        {
+            const auto& message = *reinterpret_cast<MSG*>(data);
+            if (message.message == WindowMessage())
+            {
+                auto hook = reinterpret_cast<HHOOK>(message.lParam);
+                if (hook && pending.compare_exchange_strong(hook, nullptr))
+                {
+                    UnhookWindowsHookEx(hook);
+                    WindowStyle::Follow(message.hwnd, message.wParam != 0);
+                }
+            }
+        }
+        return CallNextHookEx(nullptr, code, remove, data);
+    }
+
+    void FollowWindow(const DXGI_SWAP_CHAIN_DESC& desc)
+    {
+        const auto thread = GetWindowThreadProcessId(desc.OutputWindow, nullptr);
+        if (!thread || !WindowMessage())
+            return;
+        if (auto hook = pending.exchange(nullptr))
+            UnhookWindowsHookEx(hook);
+        if (thread == GetCurrentThreadId())
+            WindowStyle::Follow(desc.OutputWindow, !desc.Windowed);
+        else
+        {
+            auto hook = SetWindowsHookExW(WH_GETMESSAGE, WindowThread, nullptr, thread);
+            pending = hook;
+            if (hook && !PostMessageW(desc.OutputWindow, WindowMessage(), !desc.Windowed, reinterpret_cast<LPARAM>(hook)))
+            {
+                pending = nullptr;
+                UnhookWindowsHookEx(hook);
+            }
+        }
+    }
+
     // Puts the old swap chain in a window when the new one is to be fullscreen
     void LeaveFullscreen(const DXGI_SWAP_CHAIN_DESC* desc)
     {
@@ -315,6 +363,7 @@ namespace Factory
         auto result = CreateSwapChain(factory, device, desc, swapChain);
         if (SUCCEEDED(result))
         {
+            FollowWindow(*desc);
             Filtering::Attach(device);
 #ifdef ASI_OVERLAY
             DeveloperOverlay::Attach(*swapChain);
