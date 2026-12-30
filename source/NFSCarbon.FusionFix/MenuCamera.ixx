@@ -104,33 +104,52 @@ namespace
         return false;
     }
 
+    // A screen left while zoomed gives the lens back within a moment instead of in one frame.
+    void ReturnLens(float& scale, bool& returning, float seconds)
+    {
+        if (!returning)
+            return;
+        scale = std::pow(scale, std::exp(-10.0f * seconds));
+        if (std::abs(scale - 1.0f) < 0.005f)
+        {
+            scale = 1.0f;
+            returning = false;
+        }
+    }
+
     // Adjust the rendered lens only. The mover owns the position, pitch limits and scripted shots.
     void UpdateLens(SafetyHookContext& regs)
     {
         static Package* previous{};
         static uintptr_t camera{};
         static float scale{ 1.0f };
+        static bool returning{};
         auto package = *cFEng::pInstance ? TopPackage(*cFEng::pInstance) : nullptr;
-        if (package != previous || camera != regs.esi || !Field<int>(regs.esi, 144))
+        bool scripted = !Field<int>(regs.esi, 144);
+        if (camera != regs.esi)
             scale = 1.0f;
+        if (package != previous || scripted)
+            returning = scale != 1.0f;
         previous = package;
         camera = regs.esi;
-        if (!package || !package->name)
-            return;
 
-        bool photo = !_stricmp(package->name, "FePhotoMode.fng");
-        if (!photo && !IsPreview(package->name) && _stricmp(package->name, "FeVinylTransform.fng"))
-            return;
-        if (hWnd == GetForegroundWindow())
+        auto name = package && package->name ? package->name : "";
+        bool photo = !_stricmp(name, "FePhotoMode.fng");
+        bool zoomable = photo || IsPreview(name) || !_stricmp(name, "FeVinylTransform.fng");
+        float seconds = Field<float>(regs.ebp, 8);
+        if (!scripted && zoomable && hWnd == GetForegroundWindow())
         {
             float speed = Active() ? zoomSpeed : 0.0f;
             if (photo && (keyOut || keyIn))
                 speed = float(keyOut) - float(keyIn);
-            float seconds = Field<float>(regs.ebp, 8);
             float wheel = mouse.get().wheel && !package->OverControl() ? float(mouse.get().wheel) / 120.0f : 0.0f;
             if (speed || wheel)
+            {
                 scale *= std::exp(speed * seconds * 0.85f - wheel * 0.12f);
+                returning = false;
+            }
         }
+        ReturnLens(scale, returning, seconds);
         if (scale != 1.0f && regs.ecx)
         {
             float angle = float(regs.ecx);

@@ -48,65 +48,95 @@ namespace cFEng
     static void* s_currentRightGroup = nullptr;
     SafetyHookInline shDestroyGroup;
 
-    void UpdateDialogBackdrop()
+    void UpdateBackdrops()
     {
         if (!FE::Object::FindObject || !mInstance || !*mInstance || !*static_cast<void**>(*mInstance))
             return;
-        // The dialog's dimmed backdrop is made for 16:9: three centered layers 1200 wide and a darker one (x 78, 887
-        // wide) that runs off the right side. On wider screens they grow to the screen's edges, the darker one keeps
-        // its left edge.
-        float halfScreen = 240.0f * ScreenAspectRatio() + 40.0f;
-        float width = std::max(1200.0f, 2.0f * halfScreen);
-        constexpr float DarkX = 78.0f, DarkWidth = 887.0f, DarkLeft = DarkX - DarkWidth / 2.0f;
-        float darkWidth = std::max(DarkWidth, halfScreen - DarkLeft);
-        struct Layer { uint32_t hash; float width; std::optional<float> x; };
-        for (auto& layer : { Layer{ 0xC6AFDD7Eu, width }, Layer{ 0xE03FF6FBu, width }, Layer{ 0xF019AE2Bu, width },
-            Layer{ 0xF019AE2Cu, darkWidth, DarkLeft + darkWidth / 2.0f } })
+        // The dimmed backdrop of the dialogs is made for 16:9: layers 1200 wide in the center of their group and a darker
+        // one (887 wide) that runs off the right side. On wider screens they grow to the screen's edges, the darker one
+        // keeps its left edge.
+        struct Backdrop { const char* package; float group, dark; uint32_t base; };   // base: a layer outside the group
+        constexpr Backdrop Backdrops[] =
         {
-            auto object = static_cast<FEObject*>(FE::Object::FindObject("FeDialog.fng", layer.hash));
-            if (!object || !object->pData)
-                continue;
-            auto& x = *reinterpret_cast<float*>(object->pData + 28);    // position
-            auto& size = *reinterpret_cast<float*>(object->pData + 56);
-            if (size != layer.width || (layer.x && x != *layer.x))
+            { "FeDialog.fng", 0.0f, 78.0f, 0xC6AFDD7E },
+            { "FE_ModeSelect.fng", 0.0f, 78.0f, 0 },
+            { "FEDyno.fng", 117.0f, 156.0f, 0x321D4173 },
+            { "FEBlueprint_Summary.fng", 87.0f, 78.0f, 0 },
+            { "FEGarageRepairDialog.fng", 87.0f, 78.0f, 0 },
+        };
+        constexpr float Width = 1200.0f, DarkWidth = 887.0f;
+        for (auto& backdrop : Backdrops)
+        {
+            float halfScreen = 240.0f * ScreenAspectRatio() + 40.0f;
+            float width = std::max(Width, 2.0f * (halfScreen + backdrop.group));
+            float darkLeft = backdrop.dark - DarkWidth / 2.0f;
+            float darkWidth = std::max(DarkWidth, halfScreen - backdrop.group - darkLeft);
+            struct Layer { uint32_t hash; float width; std::optional<float> x; };
+            for (auto& layer : { Layer{ backdrop.base, width }, Layer{ 0xE03FF6FBu, width }, Layer{ 0xF019AE2Bu, width },
+                Layer{ 0xF019AE2Cu, darkWidth, darkLeft + darkWidth / 2.0f } })
             {
-                size = layer.width;
-                if (layer.x)
-                    x = *layer.x;
-                object->Flags |= 0x400000;
+                if (!layer.hash)
+                    continue;
+                auto object = static_cast<FEObject*>(FE::Object::FindObject(backdrop.package, layer.hash));
+                if (!object || !object->pData)
+                    continue;
+                auto& x = *reinterpret_cast<float*>(object->pData + 28);    // position
+                auto& size = *reinterpret_cast<float*>(object->pData + 56);
+                if (size != layer.width || (layer.x && x != *layer.x))
+                {
+                    size = layer.width;
+                    if (layer.x)
+                        x = *layer.x;
+                    object->Flags |= 0x400000;
+                }
             }
         }
     }
 
-    // Options pages park their value list (x 1145 in the page) and slider row (x 1307) right of a 16:9 screen until
-    // they're used; on screens wider than about 3:1 they showed at the right edge. They're parked further out there
-    // (the game puts them at the row when opened and back at the parked spot when closed).
-    void UpdateParkedOptions()
+    // Panels wait just right of a 16:9 screen until they're shown, so their edge showed on wider ones. They wait further
+    // out there. The way in grows with it: a panel ends up at its own place and still slides without a jump.
+    void UpdateParkedPanels()
     {
         if (!FE::Object::FindObject || !mInstance || !*mInstance || !*static_cast<void**>(*mInstance))
             return;
-        float extra = std::max(0.0f, 240.0f * ScreenAspectRatio() - 708.0f);
-        struct Parked { uint32_t hash; float x; };
-        constexpr float None = std::numeric_limits<float>::quiet_NaN();
-        static float written[2][2] = { { None, None }, { None, None } };
-        constexpr const char* Packages[] = { "FeMainMenu.fng", "FePauseMain.fng" };
-        constexpr Parked Groups[] = { { 0xDF4DFD48u, 1145.0f }, { 0x4322CEB6u, 1307.0f } };
-        for (size_t p = 0; p < std::size(Packages); ++p)
+        struct Panel
         {
-            for (size_t g = 0; g < std::size(Groups); ++g)
+            const char* package;
+            uint32_t hash;
+            float shown, parked;    // x of its group
+            float edge;             // half width of the screen up to which it's out of view, in units of 480 a screen height
+            float game, written;
+        };
+        constexpr float None = std::numeric_limits<float>::quiet_NaN();
+        // The value list and the slider row of the options pages
+        constexpr uint32_t Values = 0xDF4DFD48u, Slider = 0x4322CEB6u;
+        static Panel panels[] =
+        {
+            { "FeMainMenu.fng", Values, 285.0f, 1145.0f, 680.0f, None, None },
+            { "FeMainMenu.fng", Slider, 447.0f, 1307.0f, 680.0f, None, None },
+            { "FePauseMain.fng", Values, 285.0f, 1145.0f, 680.0f, None, None },
+            { "FePauseMain.fng", Slider, 447.0f, 1307.0f, 680.0f, None, None },
+            { "FEHubOnline.fng", Values, 285.0f, 1145.0f, 680.0f, None, None },
+            { "FEHubOnline.fng", Slider, 447.0f, 1307.0f, 680.0f, None, None },
+            { "FePhotoMode.fng", 0x42B0F63Fu, 0.0f, 341.0f, 530.0f, None, None },           // controls of the showcase
+            { "FECustomizePart_LIST.fng", 0x4A2D53E9u, 108.0f, 689.0f, 830.0f, None, None },
+        };
+        for (auto& panel : panels)
+        {
+            auto object = static_cast<FEObject*>(FE::Object::FindObject(panel.package, panel.hash));
+            if (!object || !object->pData)
+                continue;
+            auto& x = *reinterpret_cast<float*>(object->pData + 28);    // position
+            if (x != panel.written)
+                panel.game = x;
+            float extra = std::max(0.0f, 240.0f * ScreenAspectRatio() - panel.edge);
+            float target = panel.game + extra * std::max(0.0f, (panel.game - panel.shown) / (panel.parked - panel.shown));
+            if (x != target)
             {
-                auto object = static_cast<FEObject*>(FE::Object::FindObject(Packages[p], Groups[g].hash));
-                if (!object || !object->pData)
-                    continue;
-                auto& x = *reinterpret_cast<float*>(object->pData + 28);    // position
-                float parked = Groups[g].x + extra;
-                if (x != parked && (x == Groups[g].x || x == written[p][g]))
-                {
-                    x = parked;
-                    written[p][g] = parked;
-                    object->Flags |= 0x400000;
-                }
+                x = target;
+                object->Flags |= 0x400000;
             }
+            panel.written = target;
         }
     }
 
@@ -153,8 +183,8 @@ namespace cFEng
 
     void ServiceHud()
     {
-        UpdateDialogBackdrop();
-        UpdateParkedOptions();
+        UpdateBackdrops();
+        UpdateParkedPanels();
         bool changed = HudAspectRatioPending.exchange(false);
         if (changed)
             fHudAspectRatioConstraint = ParseWidescreenHudOffset(FixSettings().String("MAIN.HudAspectRatioConstraint"));
