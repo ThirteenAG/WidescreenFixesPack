@@ -132,11 +132,25 @@ std::array<ScriptLayout, 96> ScriptTextLayouts{};
 std::array<ScriptLayout, 128> ScriptRectangleLayouts{};
 std::array<const CRunningScript*, 96> ScriptTextOwners{};
 std::array<const CRunningScript*, 128> ScriptRectangleOwners{};
+GameRef<std::array<bool, 2>> ScriptMenusInUse;
+std::array<bool, 2> FlightSchoolMenus{};
 
 std::array<SafetyHookInline, 24> ScriptCommandHooks;
 template<size_t Index>
 char __fastcall ProcessScriptCommand(CRunningScript* script, void*, int32_t opcode)
 {
+    if (opcode == 0x08D4) // CREATE_MENU
+    {
+        const auto inUse = ScriptMenusInUse.get();
+        const char result = ScriptCommandHooks[Index].unsafe_thiscall<char>(script, opcode);
+        for (size_t i = 0; i < inUse.size(); ++i)
+        {
+            if (!inUse[i] && (*ScriptMenusInUse)[i])
+                FlightSchoolMenus[i] = _strnicmp(script->m_szName, "DESERT5", 8) == 0;
+        }
+        return result;
+    }
+
     // Only drawing opcodes need ownership tracking; keep the usual dispatch cheap.
     const bool drawsText = opcode == 0x033E || opcode == 0x045A || opcode == 0x045B || opcode == 0x051F || opcode == 0x07FC;
     const bool drawsRect = opcode == 0x038D || opcode == 0x038E || opcode == 0x074B || opcode == 0x0880 || opcode == 0x08AE || opcode == 0x0937;
@@ -268,6 +282,25 @@ static float GetScriptRectangleOffset(size_t index, const ScriptRectangle& rect,
     return GetScriptOffset(layout, leftX, rightX);
 }
 
+static const ScriptRectangle* SchoolWindow = nullptr;
+
+static bool IsSchoolWindow(size_t index, const ScriptRectangle& rect, float scaleX)
+{
+    const auto owner = ScriptRectangleOwners[index];
+    if (!owner || rect.type != 2) return false;
+
+    const auto left = std::lround(rect.cornerA.x / scaleX);
+    const auto right = std::lround(rect.cornerB.x / scaleX);
+    const auto top = std::lround(rect.cornerA.y * 448.0f / SCREEN_HEIGHT);
+    if (std::lround(rect.cornerB.y * 448.0f / SCREEN_HEIGHT) != 400) return false;
+
+    if (left == 160 && right == 490 && (top == 200 || top == 220))
+        return _strnicmp(owner->m_szName, "DSKOOL", 8) == 0 || _strnicmp(owner->m_szName, "BSKOOL", 8) == 0;
+    if (((left == 122 && right == 520) || (left == 152 && right == 490)) && (top == 220 || top == 240))
+        return _strnicmp(owner->m_szName, "BOAT", 8) == 0;
+    return false;
+}
+
 static float GetScriptTextOffset(size_t index, const ScriptText& text, float scaleX)
 {
     if (ScriptTextLayouts[index] != ScriptLayout::Center)
@@ -317,11 +350,13 @@ export namespace CHud
         {
             auto& rect = (*ScriptRectangles)[i];
             if (!rect.type || rect.beforeFade != priority) continue;
+            if (IsSchoolWindow(i, rect, scaleX)) SchoolWindow = &rect;
             const float offset = GetScriptRectangleOffset(i, rect, scaleX);
             rect.cornerA.x += offset;
             if (rect.type != 1) rect.cornerB.x += offset;
         }
         shDrawScriptText.unsafe_ccall(priority);
+        SchoolWindow = nullptr;
         CFont::DrawFonts();
         *ScriptTexts = texts;
         *ScriptRectangles = rectangles;
@@ -393,7 +428,7 @@ struct ScriptMenu
 static_assert(sizeof(ScriptMenu) == 0x418);
 static_assert(offsetof(ScriptMenu, position) == 0x40C);
 GameRef<std::array<ScriptMenu*, 2>> ScriptMenus;
-GameRef<std::array<bool, 2>> ScriptMenusInUse;
+static bool DrawingFlightResults = false;
 std::array<SafetyHookInline, 2> ScriptMenuDrawHooks;
 template<size_t Index>
 void __cdecl DisplayScriptMenu(uint8_t id, uint8_t bright)
@@ -412,7 +447,11 @@ void __cdecl DisplayScriptMenu(uint8_t id, uint8_t bright)
     CFont::DrawFonts();
     const float originalX = panel ? panel->position.x : 0.0f;
     if (panel) panel->position.x = originalX + offset;
+    DrawingFlightResults = panel && FlightSchoolMenus[id] && !FrontendMenuManager->m_bDrawingMap
+        && panel->columns == 2 && std::lround(originalX / SCREEN_SCALE_X(1.0f)) == 184
+        && std::lround(panel->position.y * 448.0f / SCREEN_HEIGHT) == 200;
     ScriptMenuDrawHooks[Index].unsafe_ccall(id, bright);
+    DrawingFlightResults = false;
     CFont::DrawFonts();
     if (panel) panel->position.x = originalX;
 }
@@ -435,6 +474,20 @@ injector::hook_back<void(__cdecl*)(CRect*, uint8_t*)> hbDrawRect;
 void __cdecl DrawRect(CRect* rect, uint8_t* rgbaColor)
 {
     CRect copy = *rect;
+    // DrawWindow also positions the title from this rectangle. Change only the fill.
+    if (DrawingFlightResults)
+    {
+        // The columns scale with HUD width, but their origin stays fixed.
+        // Mirror the farther edge to keep both columns and key names inside.
+        copy.left = std::min(rect->left, SCREEN_WIDTH - rect->right);
+        copy.right = SCREEN_WIDTH - copy.left;
+    }
+    else if (SchoolWindow && rect->left == SchoolWindow->cornerA.x && rect->right == SchoolWindow->cornerB.x
+        && std::min(rect->top, rect->bottom) == SchoolWindow->cornerA.y && std::max(rect->top, rect->bottom) == SchoolWindow->cornerB.y)
+    {
+        copy.left = (SCREEN_WIDTH - (rect->right - rect->left)) * 0.5f;
+        copy.right = SCREEN_WIDTH - copy.left;
+    }
     hbDrawRect.fun(&copy, rgbaColor);
 }
 
