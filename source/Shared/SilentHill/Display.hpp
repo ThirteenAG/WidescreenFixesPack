@@ -117,15 +117,7 @@ namespace SHDisplay
             auto& state = Get();
             if (!state.window)
                 return;
-            using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-            static auto setAttribute = []() -> SetAttribute
-            {
-                auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-                return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-            }();
-            const int preference = 1;
-            if (setAttribute)
-                setAttribute(state.window, 33, &preference, sizeof(preference));
+            WindowStyle::Follow(state.window, state.mode == Mode::Fullscreen);
             if (state.mode == Mode::Fullscreen)
             {
                 const auto monitor = MonitorRect(state.window);

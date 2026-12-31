@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Windowed mode** - At desktop resolution the picture fills the monitor and the taskbar stays behind the game.
 - **Resolution** - the Video Resolution list of the game has every mode of your display, sorted by size and with the highest refresh rate. Choose one and press OK
 - **HUD** - health, cash, weapon and radar sit at the screen edges and keep their size and proportions
 - **Menus** - keep a centred 4:3 layout on wide screens and fit inside narrower windows. Character creation shows the whole character

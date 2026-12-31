@@ -174,17 +174,7 @@ export namespace PsychonautsDisplay
             WindowedModeWrapper::AdjustFrame(&frame, style, FALSE, exStyle);
         const int left = mode == 1 ? bounds.left + (bounds.right - bounds.left - width) / 2 : bounds.left;
         const int top = mode == 1 ? bounds.top + (bounds.bottom - bounds.top - height) / 2 : bounds.top;
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static const auto setAttribute = []() -> SetAttribute
-        {
-            const auto dwm = LoadLibraryW(L"dwmapi.dll");
-            return dwm ? reinterpret_cast<SetAttribute>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        if (setAttribute)
-        {
-            const DWORD square = 1;
-            setAttribute(hwnd, 33, &square, sizeof(square));
-        }
+        WindowStyle::Follow(hwnd, mode == 0);
         WindowStyle::detail::AllowSize(hwnd, frame.right - frame.left, frame.bottom - frame.top);
         return SetWindowPos(hwnd, nullptr, left + frame.left, top + frame.top,
             frame.right - frame.left, frame.bottom - frame.top,

@@ -54,19 +54,6 @@ export namespace GodfatherWindow
         return info;
     }
 
-    void Corners(HWND target)
-    {
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static auto setAttribute = []() -> SetAttribute
-        {
-            const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const DWORD preference = 1;
-        if (setAttribute)
-            setAttribute(target, 33, &preference, sizeof(preference));
-    }
-
     RECT Placement(HWND target, int mode, int clientWidth, int clientHeight, DWORD style, DWORD extended);
 
     void Place()
@@ -155,7 +142,7 @@ export namespace GodfatherWindow
         CursorConfinement::Detach();
         window = target;
         originalProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrA(target, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(Procedure)));
-        Corners(target);
+        WindowStyle::Follow(target, mode == 0);
         CursorConfinement::Attach(target);
     }
 

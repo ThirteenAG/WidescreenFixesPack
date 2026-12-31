@@ -66,17 +66,7 @@ export namespace CondemnedWindow
                 }
                 flags &= ~(SWP_NOMOVE | SWP_NOSIZE);
             }
-            using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-            static const auto setAttribute = []()
-            {
-                auto dwm = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-                return dwm ? reinterpret_cast<SetAttribute>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
-            }();
-            if (setAttribute)
-            {
-                const DWORD square = 1;
-                setAttribute(window, 33, &square, sizeof(square));
-            }
+            WindowStyle::Follow(window);
         }
         return OriginalPosition(window, after, x, y, width, height, flags);
     }

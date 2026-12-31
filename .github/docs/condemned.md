@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Taskbar** - The taskbar stays behind the game when its window covers the monitor.
 - **Resolution** - more display resolutions in `Config.exe`
 - **Aspect ratio** - correct at any aspect ratio
 - **HUD** - uses the whole screen, also on screens narrower than 16:9
