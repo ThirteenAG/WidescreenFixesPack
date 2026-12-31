@@ -11,6 +11,7 @@ module;
 export module Input;
 
 import ComVars;
+import Keyboard;
 import TexturePack;
 
 import PostFX;
@@ -1160,6 +1161,18 @@ namespace
         if (DeveloperOverlay::BlocksInput())
             return;
         TrackPadActivity(index, *state);
+        unsigned keys = overlayButtons;
+        if (state->rgbButtons[PadLTButton] & 0x80) keys |= 0x100;
+        if (state->rgbButtons[PadRTButton] & 0x80) keys |= 0x200;
+        if (std::abs(state->lX) > 5000 || std::abs(state->lY) > 5000) keys |= 0x10000;
+        if (ProfileKeyboard::Pad(keys))
+        {
+            Channel::At<uint32_t>(channel, Channel::ActionMaskLow) = ~0u;
+            Channel::At<uint32_t>(channel, Channel::ActionMaskHigh) = ~0u;
+            Channel::At<uint8_t>(channel, Channel::SteerByte) = AxisToByte(overlayButtons & 0x80 ? -10000 : overlayButtons & 0x20 ? 10000 : state->lX);
+            Channel::At<uint8_t>(channel, Channel::PedalsByte) = AxisToByte(overlayButtons & 0x10 ? -10000 : overlayButtons & 0x40 ? 10000 : state->lY);
+            return;
+        }
 
         SteerDragRace(channel, pov);
 
@@ -1196,6 +1209,7 @@ public:
     {
         WFP::onInitEvent() += []()
         {
+            ProfileKeyboard::Init();
             RawMouse::Enabled.store(FixSettings().Bool("MAIN.RawInputMouse"));
             FixSettings().OnChange("MAIN.RawInputMouse", []()
             {
@@ -1204,6 +1218,7 @@ public:
             });
             WFP::onGameProcessEvent() += []()
             {
+                ProfileKeyboard::Tick(Input::UsingGamepad(), static_cast<ProfileKeyboard::Icons>(CurrentIconStyle.load()));
                 ProcessQuitRequest();
                 RawMouse::Update(hWnd.get());
                 if (WFP::DeveloperOverlay && OverlayPadActive && SteadyClock::now() - LastOverlayPadUpdate > std::chrono::milliseconds(100))
