@@ -21,6 +21,7 @@ export namespace BullyWindow
     HWND Window = nullptr;
     bool Changing = false;
     std::atomic<HWND> Pending = nullptr;
+    std::atomic<bool> SizeCheck = false;
     RECT FramedRect{};
     bool HaveFramedRect = false;
     int FramedWidth = 0, FramedHeight = 0;
@@ -195,20 +196,36 @@ export namespace BullyWindow
         return ChangeDisplaySettingsExA(monitor.szDevice, mode, nullptr, flags, nullptr);
     }
 
+    // A minimized window has no client area; its size comes back when it is restored.
+    void MatchSize()
+    {
+        RECT client{};
+        if (Mode && Window && !IsIconic(Window) && GetClientRect(Window, &client) &&
+            (client.right != DisplayWidth || client.bottom != DisplayHeight))
+            Place();
+    }
+
     int* __cdecl Options(int* options)
     {
         auto result = OptionsHook.ccall<int*>(options);
         WindowedMode = Mode != 0;
+        // The game also asks for the size from its worker threads while the main thread waits for them. Changing the
+        // window there sends messages to the main thread, and both would wait for each other forever.
+        if (Window && GetWindowThreadProcessId(Window, nullptr) != GetCurrentThreadId())
+        {
+            *options = DisplayWidth;
+            options[1] = DisplayHeight;
+            options[5] = (options[5] & ~0xFF) | (Mode != 0);
+            SizeCheck = true;
+            return result;
+        }
         BorderlessResolution();
         if (Mode == 2 && OnResolutionChanged)
             OnResolutionChanged();
         *options = DisplayWidth;
         options[1] = DisplayHeight;
         options[5] = (options[5] & ~0xFF) | (Mode != 0);
-        RECT client{};
-        if (Mode && Window && GetClientRect(Window, &client) &&
-            (client.right != DisplayWidth || client.bottom != DisplayHeight))
-            Place();
+        MatchSize();
         return result;
     }
 
@@ -291,6 +308,8 @@ export namespace BullyWindow
     int __cdecl Frame()
     {
         BullyRawMouse::Attach(BullyOverlay::BlocksInput() ? nullptr : Window);
+        if (SizeCheck.exchange(false))
+            MatchSize();
         if (RendererState.is_initialized() && RendererState.get())
             BullyOverlay::Attach(*reinterpret_cast<IDirect3DDevice9**>(RendererState.get() + 164));
         BullyOverlay::Keyboard(Window);

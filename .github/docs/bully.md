@@ -19,7 +19,7 @@
 - **Cutscenes** — Cutscenes keep the height of the original letterboxed 4:3 picture; screens up to 16:9 show more at the sides, wider screens get side borders. Off removes the borders and widens the view to fill the screen. Normal gameplay framing returns after the cutscene.
 - **Videos** — the 16:9 videos are shown whole at their own aspect, with black bars where the screen is wider or narrower.
 - **Resolution** — ultrawide resolutions are supported and kept between launches. The Video menu lists the display modes your adapter reports; it has room for 128 entries, and if there are more it keeps 640×480, your desktop and current sizes and the largest modes.
-- **Window modes** — fullscreen, a framed window or desktop borderless. Alt+Enter switches between fullscreen and the last window mode and remembers the framed position. Switching to another application leaves the game window open.
+- **Window modes** — fullscreen, a framed window or desktop borderless. Alt+Enter switches between fullscreen and the last window mode and remembers the framed position. Switching to another application leaves the game window open. The game can be minimized in every mode without freezing.
 - **Cursor** — Confine Cursor keeps the cursor inside the active game window and lets it go when you switch applications or move the window.
 - **Focus** — Pause When Unfocused (on by default) pauses the game while another window is active. Turned off, the game keeps running in the background and ignores controls while another application has focus.
 - **Mouse** — Raw Mouse Input uses raw relative mouse movement and removes the game's horizontal movement bias; the game's sensitivity and bindings stay.
