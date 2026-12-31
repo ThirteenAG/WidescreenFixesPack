@@ -17,6 +17,9 @@ export namespace SniperWindow
     inline decltype(&MoveWindow) NativeMoveWindow{};
     inline SafetyHookMid WindowedSwitch;
     inline SafetyHookInline WindowProcHook;
+    inline SafetyHookMid FrameHook;
+    inline uintptr_t AfterFrame = 0;
+    inline bool Closing = false;
     inline std::atomic<HWND> Window{ nullptr };
     inline std::atomic<bool> PauseInBackground{ true };
     inline UINT RefreshActivity = 0;
@@ -133,6 +136,14 @@ export namespace SniperWindow
         LRESULT handled = 0;
         if (Message && Message(window, message, wParam, lParam, handled))
             return handled;
+        // The game drops the quit message and runs on without its window. Closing the window ends its main loop instead,
+        // as leaving the game from the menu does; the quit message only ends the wait of an inactive window.
+        if (message == WM_CLOSE)
+        {
+            Closing = true;
+            PostQuitMessage(0);
+            return 0;
+        }
         if (message == WM_ACTIVATEAPP && !wParam && !PauseInBackground.load(std::memory_order_relaxed))
             return 0;
         // Fullscreen: on activation the game waits inside this message until its lost device can be reset, but the
@@ -188,6 +199,15 @@ export namespace SniperWindow
             WindowedMode = uint8_t(Mode != 0);
         });
         WindowProcHook = safetyhook::create_inline(procedure.get_first(), WindowProc);
+        auto frame = hook::pattern("E8 ? ? ? ? E8 ? ? ? ? 84 C0 A0 ? ? ? ? 74 ? 84 C0 74");
+        AfterFrame = reinterpret_cast<uintptr_t>(frame.get_first(10));
+        FrameHook = safetyhook::create_mid(frame.get_first(5), [](SafetyHookContext& regs)
+        {
+            if (!Closing)
+                return;
+            regs.eax = 0;
+            regs.eip = AfterFrame;
+        });
         NativeMoveWindow = MoveWindow;
         auto original = IATHook::Replace(GetModuleHandleW(nullptr), "USER32.dll", std::forward_as_tuple("CreateWindowExA", CreateGameWindow),
             std::forward_as_tuple("MoveWindow", MoveGameWindow));
