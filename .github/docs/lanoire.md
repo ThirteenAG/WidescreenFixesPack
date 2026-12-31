@@ -14,6 +14,7 @@
 
 - **Mouse** - walking, driving and aiming follow the mouse directly: the view turns in the frame the mouse moves, and quick movements are no longer cut off
 - **High polling rates** - no mouse movement is lost
+- **Windowed mode** - Windows 11 no longer rounds the corners of the picture
 
 The sensitivity and the inverted axis in the game's options keep working. Examining objects and the controller are unchanged.
 

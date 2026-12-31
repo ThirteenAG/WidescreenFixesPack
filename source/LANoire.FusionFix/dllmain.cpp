@@ -17,6 +17,7 @@ CEXP void InitializeASI()
 {
     std::call_once(CallbackHandler::flag, []()
     {
+        WindowStyle::FollowClass(L"L.A. Noire");
         FixSettings();
         asi_settings::LiveLink::Start();
         // The code is unpacked after start: UIMainMenu3D::UpdateMain
