@@ -17,7 +17,7 @@
 
 <img src="https://thirteenag.github.io/screens/nfsps/menu.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
-- **Aspect Ratio** - corrected for all rendered elements, including ultrawide; the front end is scaled down to fit screens narrower than 16:9, and 16:10 is no longer stretched. On screens wider than 16:9, loading screens, the race match-up and the Race Day map get black sides instead of the world or the parked menu objects beside them, dialogs dim the whole screen and the options menus' parked lists stay out of view; the resizable window follows its own shape
+- **Aspect Ratio** - corrected for all rendered elements, including ultrawide; the front end is scaled down to fit screens narrower than 16:9, and 16:10 is no longer stretched. On screens wider than 16:9, loading screens, the race match-up and the Race Day map get black sides instead of the world or the parked menu objects beside them, the dimmed backdrop behind dialogs and menus reaches both edges and the options menus' parked lists stay out of view; the resizable window follows its own shape
 - **HUD** - repositioned and scaled to match the active aspect ratio; **HUD Aspect Ratio Constraint** (Options > Interface, under the game's HUD options) is Auto (the whole screen, the HUD at its edges), 4:3, 16:9, 21:9, 32:9 or a custom ratio set on fusionfix.io or in FusionFixHub, applied live
 - **Field of View** - corrected for widescreen, matching the Xbox 360 version; **FOV Scale** also offers the original field of view or a mathematically correct hor+ one
 - **Startup** - the game no longer hangs or crashes now and then when an intro movie starts or is skipped

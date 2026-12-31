@@ -225,14 +225,14 @@ export __declspec(noinline) WindowMessage<HWND, UINT, WPARAM, LPARAM>& onWindowM
 }
 
 // Front end objects
-struct FEMinNode
+export struct FEMinNode
 {
     void* __vftable;
     FEMinNode* next;
     FEMinNode* prev;
 };
 
-struct FEMinList
+export struct FEMinList
 {
     void* __vftable;
     uint32_t numElements;

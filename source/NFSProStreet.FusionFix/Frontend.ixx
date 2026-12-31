@@ -48,46 +48,116 @@ namespace cFEng
     static void* s_currentRightGroup = nullptr;
     SafetyHookInline shDestroyGroup;
 
+    // The dimmed backdrop behind the dialogs and many menu screens: layers 1200 wide in the center of their group and a
+    // darker one (887 wide) that runs off the right side. Some screens have another full-width layer outside the group.
+    struct Backdrop
+    {
+        FEMinNode* package;
+
+        struct Layer
+        {
+            FEObject* object;
+            bool dark;
+            float width, x, written;    // width and x as the game has them
+        };
+        std::vector<FEObject*> groups;  // its group and the ones around it
+        std::vector<Layer> layers;
+    };
+    std::vector<Backdrop> Backdrops;
+    bool SearchBackdrops = false;
+
+    float& PositionX(FEObject* object)
+    {
+        return *reinterpret_cast<float*>(object->pData + 28);
+    }
+
+    float& SizeX(FEObject* object)
+    {
+        return *reinterpret_cast<float*>(object->pData + 56);
+    }
+
+    void FindBackdrop(FEMinNode* package)
+    {
+        constexpr uint32_t Group = 0xFCEC9630, Dark = 0xF019AE2C;
+        constexpr float Width = 1200.0f;
+        Backdrop backdrop{ package };
+        std::vector<FEObject*> parents;
+        auto visit = [&](auto& self, FEMinNode* node) -> void
+        {
+            for (; node; node = node->next)
+            {
+                auto object = static_cast<FEObject*>(node);
+                if (!object->pData)
+                    continue;
+                if (object->Type == FE_Group)
+                {
+                    parents.push_back(object);
+                    if (object->NameHash == Group)
+                        backdrop.groups = parents;
+                    self(self, reinterpret_cast<FEMinList*>(object + 1)->head);
+                    parents.pop_back();
+                }
+                else if (object->Type == FE_Image || object->Type == FE_ColoredImage)
+                {
+                    bool dark = object->NameHash == Dark;
+                    if (dark || SizeX(object) == Width)
+                        backdrop.layers.push_back({ object, dark, SizeX(object), PositionX(object), PositionX(object) });
+                }
+            }
+        };
+        visit(visit, reinterpret_cast<FEMinList*>(reinterpret_cast<uint8_t*>(package) + 0x44)->head);
+        // The loading screens and the race match-up have theirs in the center of the screen and black sides
+        auto dark = std::ranges::find(backdrop.layers, true, &Backdrop::Layer::dark);
+        if (!backdrop.groups.empty() && dark != backdrop.layers.end() && *reinterpret_cast<float*>(dark->object->pData + 32) != 0.0f)
+            Backdrops.push_back(std::move(backdrop));
+    }
+
+    // The backdrops are made for 16:9. On wider screens they grow to the screen's edges, the darker layer keeps its left edge.
     void UpdateBackdrops()
     {
-        if (!FE::Object::FindObject || !mInstance || !*mInstance || !*static_cast<void**>(*mInstance))
+        if (!mInstance || !*mInstance || !*static_cast<void**>(*mInstance))
             return;
-        // The dimmed backdrop of the dialogs is made for 16:9: layers 1200 wide in the center of their group and a darker
-        // one (887 wide) that runs off the right side. On wider screens they grow to the screen's edges, the darker one
-        // keeps its left edge.
-        struct Backdrop { const char* package; float group, dark; uint32_t base; };   // base: a layer outside the group
-        constexpr Backdrop Backdrops[] =
+        // The screens are only searched when one was opened or closed. DestroyGroup drops the backdrops that are gone.
+        static std::vector<std::pair<FEMinNode*, FEMinNode*>> previous, packages;
+        packages.clear();
+        for (auto package = reinterpret_cast<FEMinList*>(*static_cast<uint8_t**>(*mInstance) + 0xD8)->head; package; package = package->next)
+            packages.emplace_back(package, reinterpret_cast<FEMinList*>(reinterpret_cast<uint8_t*>(package) + 0x44)->head);
+        if (packages != previous || std::exchange(SearchBackdrops, false))
         {
-            { "FeDialog.fng", 0.0f, 78.0f, 0xC6AFDD7E },
-            { "FE_ModeSelect.fng", 0.0f, 78.0f, 0 },
-            { "FEDyno.fng", 117.0f, 156.0f, 0x321D4173 },
-            { "FEBlueprint_Summary.fng", 87.0f, 78.0f, 0 },
-            { "FEGarageRepairDialog.fng", 87.0f, 78.0f, 0 },
-        };
-        constexpr float Width = 1200.0f, DarkWidth = 887.0f;
+            for (auto& package : packages)
+            {
+                if (!std::ranges::contains(Backdrops, package.first, &Backdrop::package))
+                    FindBackdrop(package.first);
+            }
+            previous = packages;
+        }
+
         for (auto& backdrop : Backdrops)
         {
+            float group = 0.0f;
+            for (auto object : backdrop.groups)
+                group += PositionX(object);
+            group = std::clamp(group, -120.0f, 120.0f);     // further out it's on its way in
             float halfScreen = 240.0f * ScreenAspectRatio() + 40.0f;
-            float width = std::max(Width, 2.0f * (halfScreen + backdrop.group));
-            float darkLeft = backdrop.dark - DarkWidth / 2.0f;
-            float darkWidth = std::max(DarkWidth, halfScreen - backdrop.group - darkLeft);
-            struct Layer { uint32_t hash; float width; std::optional<float> x; };
-            for (auto& layer : { Layer{ backdrop.base, width }, Layer{ 0xE03FF6FBu, width }, Layer{ 0xF019AE2Bu, width },
-                Layer{ 0xF019AE2Cu, darkWidth, darkLeft + darkWidth / 2.0f } })
+            for (auto& layer : backdrop.layers)
             {
-                if (!layer.hash)
-                    continue;
-                auto object = static_cast<FEObject*>(FE::Object::FindObject(backdrop.package, layer.hash));
-                if (!object || !object->pData)
-                    continue;
-                auto& x = *reinterpret_cast<float*>(object->pData + 28);    // position
-                auto& size = *reinterpret_cast<float*>(object->pData + 56);
-                if (size != layer.width || (layer.x && x != *layer.x))
+                auto& x = PositionX(layer.object);
+                auto& size = SizeX(layer.object);
+                if (x != layer.written)
+                    layer.x = x;
+                float width = std::max(layer.width, 2.0f * (halfScreen + std::abs(group)));
+                layer.written = layer.x;
+                if (layer.dark)
                 {
-                    size = layer.width;
-                    if (layer.x)
-                        x = *layer.x;
-                    object->Flags |= 0x400000;
+                    float left = layer.x - layer.width / 2.0f;
+                    width = std::max(layer.width, halfScreen - group - left);
+                    layer.written = left + width / 2.0f;
+                }
+                if (x != layer.written || size != width)
+                {
+                    x = layer.written;
+                    size = width;
+                    layer.object->Flags |= 0x400000;
                 }
             }
         }
@@ -143,6 +213,8 @@ namespace cFEng
     int __fastcall DestroyGroup(void* object, void*)
     {
         HudPositions.Retire(object);
+        std::erase_if(Backdrops, [&](auto& backdrop) { return std::ranges::contains(backdrop.groups, static_cast<FEObject*>(object)); });
+        SearchBackdrops = true;
         if (s_currentLeftGroup == object)
             s_currentLeftGroup = nullptr;
         if (s_currentRightGroup == object)
