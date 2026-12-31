@@ -48,6 +48,17 @@ namespace UWindowsViewport
             PostMessage(hGameWindow, WM_KEYUP, VK_LWIN, 0);
         }
 
+        // Restoring the minimized fullscreen window adds the size of a frame it doesn't have
+        if (Msg == WM_WINDOWPOSCHANGING && PresentParams.is_initialized() && !PresentParams->Windowed && !IsIconic(window))
+        {
+            auto position = reinterpret_cast<WINDOWPOS*>(lParam);
+            if (!(position->flags & SWP_NOSIZE) && PresentParams->BackBufferWidth && PresentParams->BackBufferHeight)
+            {
+                position->cx = PresentParams->BackBufferWidth;
+                position->cy = PresentParams->BackBufferHeight;
+            }
+        }
+
         if (Screen.bRawInputMouse)
         {
             const bool inactive = Msg == WM_KILLFOCUS || (Msg == WM_ACTIVATEAPP && !wParam) ||

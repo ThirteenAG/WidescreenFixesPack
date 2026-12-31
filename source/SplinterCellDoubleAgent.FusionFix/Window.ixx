@@ -30,20 +30,6 @@ namespace NativeWindow
         return frame;
     }
 
-    // No rounded corners on Windows 11 (DWMWA_WINDOW_CORNER_PREFERENCE = DWMWCP_DONOTROUND), nothing happens before it
-    void SquareCorners(HWND window)
-    {
-        using SetAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static auto setAttribute = []() -> SetAttributeFn
-        {
-            auto dwm = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return dwm ? reinterpret_cast<SetAttributeFn>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        int preference = 1;
-        if (setAttribute)
-            setAttribute(window, 33, &preference, sizeof(preference));
-    }
-
     // Borderless covers the monitor. A window is centered in the work area when it fits, otherwise its client area is centered
     // on the monitor and the frame goes past the edges (at the desktop resolution it covers the screen like borderless).
     void Place(HWND window, int width, int height)
@@ -84,9 +70,9 @@ namespace NativeWindow
         }
         SetWindowLong(window, GWL_STYLE, style);
         SetWindowLong(window, GWL_EXSTYLE, exStyle);
+        WindowStyle::Follow(window);
         WindowStyle::detail::AllowSize(window, rect.right - rect.left, rect.bottom - rect.top);
         SetWindowPos(window, HWND_NOTOPMOST, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
-        SquareCorners(window);
     }
 
 }
