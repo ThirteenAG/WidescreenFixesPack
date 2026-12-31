@@ -18,6 +18,7 @@ import Input;
 import Windowed;
 import HUD;
 import Fixes;
+import Loading;
 import FramerateVigilante;
 import PostFX;
 import VehicleGlass;

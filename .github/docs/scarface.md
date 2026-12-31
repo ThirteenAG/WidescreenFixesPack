@@ -18,6 +18,8 @@
 - **Mouse** - movement comes directly from the mouse, with **Mouse Sensitivity** on top of the slider of the game
 - **Distant streets, fences and foliage** - shimmer less in motion
 - **Display** - resolution changes, Alt+Enter and minimizing work, and windows have the right size at any display scaling
+- The game recovers when another program takes over the screen
+- Loading no longer stops for good at the start of the game or on a loading screen
 - **Vibration** - stops when you turn it off or leave the game window
 
 ---

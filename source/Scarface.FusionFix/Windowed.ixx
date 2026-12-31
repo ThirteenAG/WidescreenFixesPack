@@ -11,6 +11,7 @@ module;
 
 export module Windowed;
 
+import LostBuffers;
 import Focus;
 import ComVars;
 
@@ -121,8 +122,15 @@ namespace
             result = api->CreateDevice(adapter, type, window, flags, parameters, device);
             if (SUCCEEDED(result))
             {
-                D3D9Options::HookDevice(*device);
-                return result;
+                if (LostBuffers::Attach(*device))
+                {
+                    D3D9Options::HookDevice(*device);
+                    return result;
+                }
+                // Lost again already.
+                (*device)->Release();
+                *device = nullptr;
+                result = D3DERR_DEVICELOST;
             }
             if (result != D3DERR_DEVICELOST && result != D3DERR_NOTAVAILABLE)
                 break;
@@ -418,7 +426,9 @@ public:
 
             auto creation = hook::range_pattern(displayMethod, displayMethod + 4096, "FF 52 40 50 E8 ? ? ? ? 8B ? ? E8 ? ? ? ? 8B 06 83 C4 08");
             // Replace the virtual call and its empty diagnostic call. The caller later pops the saved HRESULT.
+            D3D9Options::waitForDevice = true;
             D3D9Options::beforeReset = PrepareDisplayReset;
+            D3D9Options::afterReset = LostBuffers::Restore;
             injector::MakeCALL(creation.get_first(), CreateDisplayDevice, true);
             injector::WriteMemory<uint8_t>(creation.get_first(5), 0x50, true);
             injector::MakeNOP(creation.get_first(6), 3);
