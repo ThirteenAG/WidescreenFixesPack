@@ -146,7 +146,8 @@ The added in-game settings use English when Russian is selected.
 | Menu | Pause | Start |
 | LS / RS | Look back / Pull back camera | |
 | LS + RS | | Quit |
-| D-pad | Engage event, HUD, steer | Navigate |
+| D-pad right / left | Messages / World map (change lanes in drag races) | Navigate |
+| D-pad up / down | Engage (events, shops) / Race sheet | Navigate |
 | Right stick | Free look | Rotate the car |
 
 <details>

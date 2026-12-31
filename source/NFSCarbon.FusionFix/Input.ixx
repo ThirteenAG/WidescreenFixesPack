@@ -332,8 +332,8 @@ namespace
         // Race and free roam
         Bind(ActionGas, rightTrigger);
         Bind(ActionBrake, leftTrigger);
-        Bind(ActionSteerLeft, AxisLow(AxisX), Pov(PovLeft));
-        Bind(ActionSteerRight, AxisHigh(AxisX), Pov(PovRight));
+        Bind(ActionSteerLeft, AxisLow(AxisX));
+        Bind(ActionSteerRight, AxisHigh(AxisX));
         Bind(ActionHandbrake, Button(PadA));
         Bind(ActionNitrous, Button(PadB));
         Bind(ActionSpeedbreaker, Button(PadX));
@@ -346,8 +346,8 @@ namespace
         Bind(ActionCrew, Button(PadRS));
         Bind(ActionPullback, {});
         Bind(ActionEngageEvent, Pov(PovUp));
-        Bind(ActionHudLeft, {});
-        Bind(ActionHudRight, {});
+        Bind(ActionHudLeft, Pov(PovLeft));     // world map
+        Bind(ActionHudRight, Pov(PovRight));   // messages
         Bind(ActionSkipNIS, Button(PadA), Button(PadStart));
 
         // Front end

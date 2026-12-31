@@ -301,8 +301,8 @@ namespace
         // Race and free roam
         Bind(ActionGas, rightTrigger);
         Bind(ActionBrake, leftTrigger);
-        Bind(ActionSteerLeft, AxisLow(AxisX), Pov(PovLeft));
-        Bind(ActionSteerRight, AxisHigh(AxisX), Pov(PovRight));
+        Bind(ActionSteerLeft, AxisLow(AxisX));
+        Bind(ActionSteerRight, AxisHigh(AxisX));
         Bind(ActionHandbrake, Button(PadA));
         Bind(ActionNitrous, Button(PadB));
         Bind(ActionSpeedbreaker, Button(PadX));
@@ -314,9 +314,9 @@ namespace
         Bind(ActionLookBack, Button(PadLS));
         Bind(ActionPullback, Button(PadRS));
         Bind(ActionEngageEvent, Pov(PovUp));
-        Bind(ActionHudDown, Pov(PovDown));
-        Bind(ActionHudLeft, {});
-        Bind(ActionHudRight, {});
+        Bind(ActionHudDown, Pov(PovDown));     // race sheet
+        Bind(ActionHudLeft, Pov(PovLeft));     // world map
+        Bind(ActionHudRight, Pov(PovRight));   // messages
         Bind(ActionSkipNIS, Button(PadA), Button(PadStart));
 
         // Front end
@@ -335,6 +335,39 @@ namespace
         Bind(ActionFEKey2, Button(PadX));
         Bind(ActionFEKey3, Button(PadBack));
         Bind(ActionFEKey4, Button(PadStart));
+    }
+}
+
+// There are no messages and no world map in a race: in a drag race d-pad left and right change lanes like the left stick
+namespace
+{
+    const uint8_t** RaceStatus = nullptr;
+    int(__fastcall* GetRaceType)(const void* race) = nullptr;
+    std::atomic<bool> DragRace = false;     // set by the game's thread, read with the joystick's state
+
+    void UpdateDragRace()
+    {
+        constexpr int PlayModeRacing = 1, RaceTypeDrag = 2;
+        auto status = *RaceStatus;
+        auto race = status ? *reinterpret_cast<const void* const*>(status + 0x1968) : nullptr;
+        DragRace = race && *reinterpret_cast<const int*>(status + 0x1960) == PlayModeRacing && GetRaceType(race) == RaceTypeDrag &&
+            !GameFlowManager::IsPaused();
+    }
+
+    void SteerDragRace(DIJOYSTATE2& state)
+    {
+        auto& pov = state.rgdwPOV[0];
+        if (!DragRace || (pov != 9000 && pov != 27000))
+            return;
+
+        // Not if the player has something else on it
+        bool right = pov == 9000;
+        const auto& binding = Actions[right ? ActionHudRight : ActionHudLeft].joystick[0];
+        if (binding.type != BindPov || binding.index != (right ? PovRight : PovLeft))
+            return;
+
+        state.lX = right ? 65535 : 0;
+        pov = DWORD(-1);
     }
 }
 
@@ -552,6 +585,7 @@ namespace
     void __fastcall PollActions(uintptr_t poll, void* edx)
     {
         shPollActions.unsafe_fastcall(poll, edx);
+        UpdateDragRace();
         if (!*reinterpret_cast<int*>(poll + 0x24))
             MenuCamera::PollZoom(*reinterpret_cast<float**>(poll + 0x20), ActionFEPrevious, ActionFENext);
 
@@ -596,6 +630,12 @@ public:
 
             pattern = hook::pattern("55 8B EC 83 E4 F8 81 EC 4C 03 00 00 8B 45 0C 8B 4D 08 53 56 57 50 68");
             shGetBindingName = safetyhook::create_inline(pattern.get_first(), GetBindingName);
+
+            // The race being driven
+            pattern = hook::pattern("8B 0D ? ? ? ? 8B 81 60 19 00 00");
+            RaceStatus = *pattern.get_first<const uint8_t**>(2);
+            pattern = hook::pattern("56 8B F1 8B 46 04 85 C0 74 06 0F BE 40 2B 5E C3");
+            GetRaceType = reinterpret_cast<decltype(GetRaceType)>(pattern.get_first());
 
             // Q in the main menu
             pattern = hook::pattern("83 FE 71 74 05 83 FE 51 75 17 8B 0D ? ? ? ? 68 FF 00 00 00 6A 00 68 ? ? ? ? E8");
@@ -653,6 +693,8 @@ public:
                     Input::Look.stickX = Input::Look.stickY = 0.0f;
                     return;
                 }
+
+                SteerDragRace(*state);
 
                 float stickX = axis(state->lRx);
                 float stickY = axis(state->lRy);

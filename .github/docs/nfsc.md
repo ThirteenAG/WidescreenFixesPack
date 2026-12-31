@@ -145,7 +145,8 @@ The added in-game settings use English when Russian is selected.
 | Menu | Pause | Start |
 | LS / RS | Look back / Crew ability | |
 | LS + RS | | Quit |
-| D-pad | Engage event, steer | Navigate |
+| D-pad right / left | Messages / World map | Navigate |
+| D-pad up | Engage (events, shops) | Navigate |
 | Right stick | Free look | Rotate the car |
 
 <details>
