@@ -19,6 +19,8 @@ import Windowed;
 import HUD;
 import Fixes;
 import Loading;
+import VertexBuffers;
+import ProcessorCores;
 import FramerateVigilante;
 import PostFX;
 import VehicleGlass;

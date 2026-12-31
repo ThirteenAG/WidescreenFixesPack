@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Torn geometry** - characters, cars and streets no longer break into stretched triangles on current systems
 - **High frame rates** - vehicle camera, animations, rage and mortar force stay correct at any frame rate
 - **Weapons** - use their real maximum recoil
 - **Weapon lighting** - the gun in Tony's hand is lit like him; it no longer changes colour on its own near doorways and stairs
