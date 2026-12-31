@@ -41,20 +41,6 @@ namespace SCWindow
         return frame;
     }
 
-    // No rounded corners on Windows 11 (DWMWA_WINDOW_CORNER_PREFERENCE = DWMWCP_DONOTROUND), nothing happens before it
-    inline void SquareCorners(HWND window)
-    {
-        using SetAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static auto setAttribute = []() -> SetAttributeFn
-        {
-            auto dwm = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return dwm ? reinterpret_cast<SetAttributeFn>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        int preference = 1;
-        if (setAttribute)
-            setAttribute(window, 33, &preference, sizeof(preference));
-    }
-
     // The window's style in each mode. Every style write gets the same one: a frame that changes without the window
     // being told leaves its old outline on screen, over the edges of the picture.
     inline LONG ModeStyle(LONG style, bool bBorderless)
@@ -101,8 +87,8 @@ namespace SCWindow
         }
         SetWindowLong(window, GWL_STYLE, style);
         SetWindowLong(window, GWL_EXSTYLE, exStyle);
+        WindowStyle::Follow(window);
         SetWindowPos(window, HWND_NOTOPMOST, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
-        SquareCorners(window);
     }
 
     inline constexpr wchar_t StateProperty[] = L"FusionFix.SCWindow";

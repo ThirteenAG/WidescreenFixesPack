@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Taskbar** - The taskbar stays behind the game when its window covers the monitor.
 - **In-game options** - The Options screen has a new Plugins item with every setting of this fix and the language and keyboard controls of the original setup program. Most changes apply at once, including the resolution. During gameplay, Esc or Back on a controller opens a pause menu with Resume, Plugins and Quit Game.
 - **Resolution** - Set the width and height, or leave either at 0 to follow the desktop, also with Windows display scaling above 100%. The in-game resolution list (F11) offers modern modes. Resolutions up to 7680×4320 are supported.
 - **HUD** - Text, portraits, weapon icons and messages scale independently of the world. The HUD keeps a small inset from the screen edges, and **HUD Aspect Ratio Constraint** keeps the HUD in a centred box of an aspect ratio such as 16:9 (Auto: the whole screen); world arrows and floating labels keep their camera projection.

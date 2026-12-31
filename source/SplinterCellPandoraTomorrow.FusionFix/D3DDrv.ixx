@@ -202,7 +202,7 @@ int __fastcall UD3DRenderDeviceSetRes(void* UD3DRenderDevice, void* edx, void* U
     Screen.fFMVoffsetEndY = Screen.fFMVoffsetStartY + videoHeight;
 
     SCWindow::Track(PresentParams->hDeviceWindow, mode, PresentParams->Windowed != FALSE, Screen.Width, Screen.Height);
-    SCWindow::SquareCorners(PresentParams->hDeviceWindow);
+    WindowStyle::Follow(PresentParams->hDeviceWindow, !PresentParams->Windowed);
 
     if (Screen.Width < 640 || Screen.Height < 480)
         return ret;

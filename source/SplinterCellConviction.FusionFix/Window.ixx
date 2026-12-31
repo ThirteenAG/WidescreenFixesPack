@@ -250,7 +250,7 @@ BOOL WINAPI SetWindowPosHook(HWND hWnd, HWND hWndInsertAfter, int X, int Y, int 
         return SetWindowPos(hWnd, hWndInsertAfter, X, Y, cx, cy, uFlags);
     GameWindow = hWnd;
     hGameWindow = hWnd;
-    SCWindow::SquareCorners(hWnd);
+    WindowStyle::Follow(hWnd, !DeviceWindowed);
     const int width = BackBufferWidth;
     const int height = BackBufferHeight;
     if (!bEnableSplitscreen)
@@ -321,6 +321,6 @@ export void InitWindow()
         BackBufferHeight = PresentationParameters->BackBufferHeight;
         DeviceWindowed = PresentationParameters->Windowed != FALSE;
         hGameWindow = PresentationParameters->hDeviceWindow;
-        SCWindow::SquareCorners(PresentationParameters->hDeviceWindow);
+        WindowStyle::SquareCorners(PresentationParameters->hDeviceWindow);
     });
 }

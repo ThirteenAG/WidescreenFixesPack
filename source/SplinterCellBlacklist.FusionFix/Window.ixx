@@ -221,6 +221,7 @@ namespace Window
             }
         }
         lastMode = newMode;
+        WindowStyle::Follow(WindowHandle, newMode == ExclusiveFullscreen);
         auto result = shSetRes.fastcall<int>(device, edx, viewport, width, height, mode, refresh, adapter);
         // While another program holds the screen in a mode of its own, the Direct3D 9 renderer's setup fails: its format
         // checks fail before the device exists, or the existing device is lost and its reset fails. The game went on
@@ -279,7 +280,7 @@ namespace Window
     {
         if (window == WindowHandle)
         {
-            SCWindow::SquareCorners(window);
+            WindowStyle::SquareCorners(window);
             auto position = PlaceWindowed(window, width, height, Frame(GetWindowLongA(window, GWL_STYLE), GetWindowLongA(window, GWL_EXSTYLE)));
             x = position.x;
             y = position.y;
@@ -291,7 +292,7 @@ namespace Window
     BOOL WINAPI SetWindowPosHook(HWND window, HWND after, int x, int y, int width, int height, UINT flags)
     {
         if (window == WindowHandle)
-            SCWindow::SquareCorners(window);
+            WindowStyle::SquareCorners(window);
         return SetWindowPos(window, after, x, y, width, height, flags);
     }
 

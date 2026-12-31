@@ -130,7 +130,7 @@ int __fastcall UD3DRenderDeviceSetRes(void* UD3DRenderDevice, void* edx, void* U
         }
     }
     SCWindow::Track(PresentParams->hDeviceWindow, mode, PresentParams->Windowed != FALSE, Screen.Width, Screen.Height);
-    SCWindow::SquareCorners(PresentParams->hDeviceWindow);
+    WindowStyle::Follow(PresentParams->hDeviceWindow, !PresentParams->Windowed);
 
     if (nativeResolution)
     {

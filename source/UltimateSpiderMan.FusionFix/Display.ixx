@@ -100,19 +100,6 @@ export namespace USMWindow
         DesktopSizes[info.szDevice] = { info.rcMonitor.right - info.rcMonitor.left, info.rcMonitor.bottom - info.rcMonitor.top };
     }
 
-    inline void SquareCorners(HWND window)
-    {
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static auto setAttribute = []() -> SetAttribute
-        {
-            const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const int preference = 1;
-        if (setAttribute)
-            setAttribute(window, 33, &preference, sizeof(preference));
-    }
-
     inline void StoreParameters(const D3DPRESENT_PARAMETERS& value)
     {
         static_assert(sizeof(value) == 56);
@@ -154,7 +141,7 @@ export namespace USMWindow
         }
         SetWindowPos(Window, Mode == 0 ? HWND_TOP : HWND_NOTOPMOST, x, y, rect.right - rect.left, rect.bottom - rect.top,
             SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOSENDCHANGING);
-        SquareCorners(Window);
+        WindowStyle::Follow(Window, Mode == 0);
     }
 
     inline Snapshot Save()
@@ -185,6 +172,7 @@ export namespace USMWindow
         SetWindowPos(Window, (value.exStyle & WS_EX_TOPMOST) ? HWND_TOPMOST : HWND_NOTOPMOST, value.rect.left, value.rect.top,
             value.rect.right - value.rect.left, value.rect.bottom - value.rect.top,
             SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOSENDCHANGING);
+        WindowStyle::Follow(Window, Mode == 0);
     }
 
     inline void CaptureReset(SafetyHookContext& regs)
@@ -369,7 +357,7 @@ export namespace USMWindow
         }
         Window = window;
         Attached = true;
-        SquareCorners(window);
+        WindowStyle::Follow(window, Mode == 0);
     }
 
     inline void Shutdown()

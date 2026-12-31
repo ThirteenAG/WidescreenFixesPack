@@ -37,7 +37,7 @@ The game has a new page: **Options > Plugins > Onimusha 3 Fusion Fix**. **Detail
 - **Cutscene Borders** - Off, Letterbox, Pillarbox or Both. **Animated Cutscene Borders** keeps the fade of the game; off shows them at once
 - **Video Mode** - Original keeps the whole 4:3 picture with black bars. Fill enlarges it past the bars stored in the videos until the wide picture fits the screen, nothing is cut off
 - **Frame Limit** - unlimited, the refresh rate of the monitor or 30-1000 FPS
-- **Window Mode** - fullscreen, a resizable window or a borderless window; applies at once
+- **Window Mode** - fullscreen, a resizable window or a borderless window; applies at once. At desktop resolution the taskbar stays behind the game.
 - **Pause on Focus Loss** and **Confine Cursor** - for windowed play
 - **Skip Intro** - removes the startup logos and the startup logo movie; story and attract movies still play. **Skip Press Start** goes directly to the title menu. Both need a restart
 - **Game Language** - texts and fonts of the game, after a restart. **Text Language** - language of the Plugins page: English, French, German, Italian or Spanish

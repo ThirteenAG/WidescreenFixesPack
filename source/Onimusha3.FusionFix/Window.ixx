@@ -129,19 +129,6 @@ export namespace OnimushaWindow
         return info.rcMonitor;
     }
 
-    inline void SquareCorners()
-    {
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static const auto set = []()
-        {
-            auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const DWORD preference = 1;
-        if (set)
-            set(Window, 33, &preference, sizeof(preference));
-    }
-
     inline void Place(int width, int height)
     {
         if (!Window || Placing || !Windowed)
@@ -166,9 +153,9 @@ export namespace OnimushaWindow
             x = std::max(x, int(monitor.left));
             y = std::max(y, int(monitor.top));
         }
+        WindowStyle::Follow(Window);
         NativePosition(Window, nullptr, x, y, frame.right - frame.left, frame.bottom - frame.top,
             SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        SquareCorners();
         Placing = false;
     }
 
@@ -241,7 +228,7 @@ export namespace OnimushaWindow
         {
             Window = window;
             SetWindowSubclass(window, Procedure, 0, 0);
-            SquareCorners();
+            WindowStyle::Follow(window, Mode == 0);
         }
         return window;
     }

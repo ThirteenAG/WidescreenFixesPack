@@ -26,7 +26,7 @@
 ## Options
 
 - **Startup skips** — Separately skip startup intros and the "Press any key" screen.
-- **Window mode** — Choose fullscreen, a framed window or monitor-sized borderless. The mode applies after restarting.
+- **Window mode** — Choose fullscreen, a framed window or monitor-sized borderless. The mode applies after restarting. At desktop resolution the taskbar stays behind the game.
 - **Frame rate limit** — Defaults to 60 FPS and changes live. Use 0 for unlimited or -1 for the monitor refresh rate. Turn off Vertical Sync in Advanced Video Options for rates above the monitor refresh rate.
 - **Mouse input** — Optionally disable mouse smoothing, and use raw mouse input so high polling rate mice don't lose movement.
 - **Gamepad camera speed** — Adjust how fast the stick turns the camera.

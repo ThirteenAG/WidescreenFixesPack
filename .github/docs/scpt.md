@@ -62,6 +62,7 @@ The game has a new page: **Options > Plugins**, in English, French, German, Ital
 - **Xbox Checkpoints** - restores the checkpoint saves of the Xbox release (on by default)
 - **Skip Intro** - skips the intro
 - **Skip Prompt** - skips "Press Fire to Continue"
+- **Taskbar** - in windowed and borderless modes at desktop resolution the taskbar stays behind the game
 - **Pause on Focus Loss** - the game pauses while another window is active, as in the original. Off keeps it running in windowed and borderless modes
 - **Save Location** - optional: keeps profiles and saves in Documents\My Games\Splinter Cell Pandora Tomorrow instead of the Save folder of the game. Existing saves are not moved; copy them over to keep playing them
 - **Developer Console** - optional: opens with the tilde key

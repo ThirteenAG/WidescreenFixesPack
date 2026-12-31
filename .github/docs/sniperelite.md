@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Taskbar** - The taskbar stays behind the game when its window covers the monitor.
 - **Resolution** - Any resolution; 0 uses the desktop's.
 - **Field of view** - Wide screens show more at the sides; the field of view factor widens the view further, up to 150 degrees across.
 - **HUD** - The compass, health and weapon panels sit at the edges of the screen, or in a centred area of the ratio you choose. Messages follow it; menus, briefings, loading screens and the scope keep their proportions.

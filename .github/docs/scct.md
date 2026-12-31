@@ -13,7 +13,7 @@
 ## Fixes
 
 - **Aspect ratio and HUD** - correct proportions on wide screens
-- **Window modes** - the game always forced fullscreen at startup. Fullscreen, windowed and borderless work now, sharp on scaled desktops. Alt+Enter switches between fullscreen and the window mode
+- **Window modes** - the game always forced fullscreen at startup. Fullscreen, windowed and borderless work now, sharp on scaled desktops. Alt+Enter switches between fullscreen and the window mode. At desktop resolution the taskbar stays behind the game.
 - **EAX** - works again through [DSOAL](https://github.com/kcat/dsoal)
 - **Saved settings** - no longer reset on each launch
 - **High frame rates** - camera hit, tilt and shake effects, ledge grabs while falling, cloth and animated textures keep their normal speed above 60 FPS

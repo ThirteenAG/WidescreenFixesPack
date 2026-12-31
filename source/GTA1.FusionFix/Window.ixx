@@ -310,10 +310,10 @@ export namespace GTA1Window
             Placement = area;
         else
             Placement = WindowStyle::WindowRect(area, std::min(ModeWidth, mw), std::min(ModeHeight, mh), WindowStyle::FrameOf(Window));
+        WindowStyle::Follow(Window);
         WindowStyle::detail::AllowSize(Window, Placement.right - Placement.left, Placement.bottom - Placement.top);
         SetWindowPos(Window, HWND_NOTOPMOST, Placement.left, Placement.top, Placement.right - Placement.left, Placement.bottom - Placement.top,
             SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-        WindowStyle::SquareCorners(Window);
     }
     // MGL places its window itself, at the top left corner and topmost: keep it where it belongs.
     BOOL WINAPI PositionWindow(HWND window, HWND after, int x, int y, int width, int height, UINT flags)

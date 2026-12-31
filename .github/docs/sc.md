@@ -58,7 +58,7 @@ The game has a new page: **Plugins**, in English, French, German, Italian and Sp
 ### Picture
 
 - **Resolution** - set it in FusionFixHub or on fusionfix.io
-- **Window mode** - Fullscreen, Windowed or Borderless, after a restart
+- **Window mode** - Fullscreen, Windowed or Borderless, after a restart. At desktop resolution the taskbar stays behind the game
 - **HUD Aspect Ratio Constraint** - Auto keeps the HUD at the screen edges, a ratio keeps it in a centred area
 - **Field of view** - widens the normal following camera, up to 150 degrees across. Aiming, gadgets and cinematics keep their own framing
 - **Video framing** - Original keeps the whole video in the centred 4:3 area, Fill fits it to the screen

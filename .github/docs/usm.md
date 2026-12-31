@@ -60,7 +60,7 @@ Open **Options → Plugins → Ultimate Spider-Man Fusion Fix**, or use fusionfi
 - **Camera Auto-Center** - Original uses the game’s immediate following camera. Delayed defaults to a one-second idle delay and blends the return when native following resumes; fast movement shortens the delay. Off retains your chosen view. A stationary camera keeps the game’s native look-around behavior
 - **Videos** - Original shows them as the game does, whole inside its centred 4:3 frame with black bars around them; Fill fits the whole movie to the screen. Nothing is cut off or stretched
 - **Game Language** - Auto preserves the game’s selection. English, French, German, Spanish and Italian are available only when their language files are installed. Restart to apply; the registry is unchanged
-- **Window Mode** - Fullscreen, a framed window, or a borderless window covering its monitor. Changes apply while the game runs; Alt+Enter switches between fullscreen and the last window mode, restoring the framed position and size
+- **Window Mode** - Fullscreen, a framed window, or a borderless window covering its monitor. Changes apply while the game runs; Alt+Enter switches between fullscreen and the last window mode, restoring the framed position and size. At desktop resolution the taskbar stays behind the game.
 - **Keep Cursor in the Game** - Keeps the cursor inside the window while the game is active. Alt+Tab releases it; turning it off applies immediately
 - **Pause When Unfocused** - Pauses the game while another window is active. Turn it off to keep the game running in the background
 

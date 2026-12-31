@@ -94,16 +94,7 @@ export namespace SniperWindow
         const auto result = NativeCreateWindow(extended, name, title, style, x, y, width, height, parent, menu, instance, parameter);
         if (game && result)
         {
-            using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-            static const auto setAttribute = []() -> SetAttribute
-            {
-                const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-                return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-            }();
-            const DWORD square = 1;
-            if (setAttribute)
-                setAttribute(result, 33, &square, sizeof(square));
-
+            WindowStyle::Follow(result, Mode == 0);
             Window.store(result, std::memory_order_release);
             Fit(result);
         }
