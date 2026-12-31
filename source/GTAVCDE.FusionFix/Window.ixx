@@ -259,8 +259,13 @@ LRESULT CustomWndProc(void* application, HWND window, UINT message, WPARAM wPara
     if (DebugMessage(window, message, wParam, lParam))
         return 0;
 #endif
-    if (window == GetForegroundWindow())
+    if (gameWindow != window && window == GetForegroundWindow())
+    {
         gameWindow = window;
+        WindowStyle::Follow(window);
+    }
+    if (message == WM_NCDESTROY && gameWindow == window)
+        gameWindow = nullptr;
     // A minimized window reports a 0x0 client area. The game then frees its
     // scene targets while frames keep rendering and crashes on restore.
     // Keep the last size; the restore message brings back the same size.
@@ -386,6 +391,21 @@ public:
             FixSettings().OnChange("MAIN.ConfineCursor", []() { LockCursor(); });
             wndProcHook = safetyhook::create_inline(WindowProcedureAddress(), CustomWndProc);
             MessagePumpGuard::Install(GetModuleHandleW(nullptr));
+            // The game limits a window's resolution to the work area less the title bar. At the monitor's own size the
+            // title bar and the taskbar take no room: the client area is the whole monitor.
+            auto pattern = hook::pattern("8B 44 24 7C 2B 44 24 74 8B 54 24 78 2B C6 2B 54 24 70 41 39 17");
+            static auto WindowSizeLimitHook = safetyhook::create_mid(pattern.get_first(18), [](SafetyHookContext& context)
+            {
+                const auto& monitor = *reinterpret_cast<RECT*>(context.rsp + 0x60);
+                const auto width = *reinterpret_cast<LONG*>(context.r15);
+                const auto height = *reinterpret_cast<LONG*>(context.r14);
+                if (!WindowStyle::CoversMonitor(monitor, width, height))
+                    return;
+
+                const auto border = static_cast<LONG>(context.xmm6.f32[0]) + 1; // the game subtracts it next
+                context.rdx = width;
+                context.rax = height + border;
+            });
             // Use the assembled report for this handle without reading its first packet again.
             auto* rawRead = RawInputReadAddress();
             rawReadReturn = reinterpret_cast<uintptr_t>(rawRead) + 6;
