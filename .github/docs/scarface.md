@@ -110,6 +110,22 @@ The texts of the fix are in English, French, German, Italian and Spanish and fol
 
 </div>
 
+<div align="center">
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/scarface/map.webp" width="760" alt="The Empire map with the original PC colours and with the darker PlayStation 2 colours">
+
+Street colours on the maps
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/scarface/night-lights.webp" width="760" alt="A billboard and a hotel wall at night, dark before and lit after">
+
+Night lights on billboards and building fronts
+
+<img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/scarface/smoke.webp" width="760" alt="A wall of grey smoke before, a clear view of the mansion hall after">
+
+Smoke close to the camera
+
+</div>
+
 ### Options compared
 
 <div align="center">
