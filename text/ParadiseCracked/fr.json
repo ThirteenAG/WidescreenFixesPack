@@ -15,8 +15,8 @@
   "ResX.description": "Largeur de la résolution des missions en pixels ; elle remplace la résolution choisie dans le programme d’options du jeu. Zéro utilise la résolution du bureau. Les valeurs inférieures à 800x600 utilisent 800x600. Redémarrez le jeu pour appliquer.",
   "ResY": "Hauteur de résolution",
   "ResY.description": "Hauteur de la résolution des missions en pixels ; elle remplace la résolution choisie dans le programme d’options du jeu. Zéro utilise la résolution du bureau. Les valeurs inférieures à 800x600 utilisent 800x600. Redémarrez le jeu pour appliquer.",
-  "HudAspectRatioConstraint": "Format limite de l’interface",
-  "HudAspectRatioConstraint.menu": "Limite de l’interface",
+  "HudAspectRatioConstraint": "Format limite du HUD",
+  "HudAspectRatioConstraint.menu": "Limite du HUD",
   "HudAspectRatioConstraint.description": "Auto garde l’interface des missions aux bords de l’écran. Un format la garde dans un cadre centré de cette forme. Application immédiate.",
   "HudAspectRatioConstraint.auto": "Auto",
   "FMVWidescreenMode": "Cadrage des vidéos",
@@ -59,6 +59,7 @@
   "menu.restoredefaultshelp": "Rétablit les valeurs par défaut des réglages de cette page.",
   "menu.restartwarning": "Certains réglages nécessitent un redémarrage du jeu.",
   "FPSLimit": "Limite d'images par seconde",
+  "FPSLimit.menu": "Limite IPS",
   "FPSLimit.description": "Limite les images par seconde. 0 : illimité ; Fréquence du moniteur suit l'écran. La vitesse du jeu reste la même quelle que soit la limite. Application immédiate.",
   "FPSLimit.unlimited": "Illimitée",
   "FPSLimit.monitor": "Fréquence du moniteur"

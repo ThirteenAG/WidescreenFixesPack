@@ -59,6 +59,7 @@
   "menu.restoredefaultshelp": "Riporta le impostazioni di questa pagina ai valori predefiniti.",
   "menu.restartwarning": "Alcune impostazioni richiedono il riavvio del gioco.",
   "FPSLimit": "Limite fotogrammi",
+  "FPSLimit.menu": "Limite FPS",
   "FPSLimit.description": "Limita i fotogrammi al secondo. 0 è illimitato; Frequenza del monitor segue lo schermo. La velocità del gioco resta uguale con qualsiasi limite. Si applica subito.",
   "FPSLimit.unlimited": "Illimitato",
   "FPSLimit.monitor": "Frequenza del monitor"

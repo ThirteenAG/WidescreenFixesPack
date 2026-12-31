@@ -59,6 +59,7 @@
   "menu.restoredefaultshelp": "Setzt die Einstellungen dieser Seite auf ihre Standardwerte zurück.",
   "menu.restartwarning": "Einige Einstellungen gelten erst nach einem Neustart des Spiels.",
   "FPSLimit": "Bildratenbegrenzung",
+  "FPSLimit.menu": "FPS-Limit",
   "FPSLimit.description": "Begrenzt die Bilder pro Sekunde. 0 ist unbegrenzt; Bildwiederholrate des Monitors folgt dem Bildschirm. Das Spieltempo bleibt bei jeder Grenze gleich. Wirkt sofort.",
   "FPSLimit.unlimited": "Unbegrenzt",
   "FPSLimit.monitor": "Bildwiederholrate des Monitors"

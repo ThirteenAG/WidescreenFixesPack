@@ -15,8 +15,8 @@
   "ResX.description": "Mission resolution width in pixels; it replaces the resolution set in the game's options program. Zero uses the desktop resolution. Values below 800x600 use 800x600. Restart the game to apply.",
   "ResY": "Resolution height",
   "ResY.description": "Mission resolution height in pixels; it replaces the resolution set in the game's options program. Zero uses the desktop resolution. Values below 800x600 use 800x600. Restart the game to apply.",
-  "HudAspectRatioConstraint": "HUD aspect ratio constraint",
-  "HudAspectRatioConstraint.menu": "HUD constraint",
+  "HudAspectRatioConstraint": "HUD Aspect Ratio Constraint",
+  "HudAspectRatioConstraint.menu": "HUD Constraint",
   "HudAspectRatioConstraint.description": "Auto keeps the mission interface at the screen edges. A ratio keeps it in a centred box of that shape. Applies immediately.",
   "HudAspectRatioConstraint.auto": "Auto",
   "FMVWidescreenMode": "Movie framing",
@@ -59,6 +59,7 @@
   "menu.restoredefaultshelp": "Sets the settings of this page to their defaults.",
   "menu.restartwarning": "The game must be restarted to apply some settings.",
   "FPSLimit": "Frame Rate Limit",
+  "FPSLimit.menu": "FPS Limit",
   "FPSLimit.description": "Limits frames per second. 0 is Unlimited; Monitor refresh rate follows the display. The game's speed stays the same at any limit. Applies immediately.",
   "FPSLimit.unlimited": "Unlimited",
   "FPSLimit.monitor": "Monitor refresh rate"

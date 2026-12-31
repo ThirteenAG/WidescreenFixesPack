@@ -55,6 +55,8 @@ namespace ParadiseMenu
         void* options = nullptr;
         void* tab = nullptr;
         void* panel = nullptr;
+        void* compact[HelpRow]{};
+        int rowWidth[HelpRow]{};
         void* help[Slots - HelpRow]{};
         int tabShown = -1;
         std::string labels[Slots], values[Slots], helpText[Slots - HelpRow];
@@ -183,12 +185,32 @@ namespace ParadiseMenu
         auto& window = model.Window(modelPage);
         window.SetSlots(ListRows);
         const auto shown = model.Shown(modelPage, false);
-        auto set = [](int row, const std::string& label, const std::string& value)
+        // Save names and dates use ten pixels per Windows-1251 character. Leave one cell between them.
+        auto fits = [](int row, const std::string& label, const std::string& value)
         {
-            if (label != current->labels[row])
-                SetText(LeftText(*current, row), current->labels[row] = label);
-            if (value != current->values[row])
-                SetText(RightText(*current, row), current->values[row] = value);
+            return 10 * int(label.size() + value.size() + !value.empty()) <= current->rowWidth[row];
+        };
+        auto set = [&](int row, const std::string& label, const std::string& value)
+        {
+            if (label == current->labels[row] && value == current->values[row])
+                return;
+            current->labels[row] = label;
+            current->values[row] = value;
+            const bool compact = !fits(row, label, value);
+            SetText(LeftText(*current, row), compact ? "" : label);
+            SetText(RightText(*current, row), compact ? "" : value);
+            // The dialog font fits two lines in a save slot, as in the help below.
+            std::string text;
+            if (compact)
+            {
+                const size_t cells = current->rowWidth[row] / 7;
+                const auto line = [cells](const std::string& s)
+                {
+                    return s.size() <= cells ? s : s.substr(0, cells - 3) + "...";
+                };
+                text = line(label) + "\n" + line(value);
+            }
+            SetText(current->compact[row], text);
         };
         // The title; on its right the marks of rows above and below the shown ones
         set(TitleRow, TitleText(), std::string(window.Above() ? "^" : "") + (window.Above() && window.Below() ? " " : "")
@@ -198,9 +220,13 @@ namespace ParadiseMenu
             std::string label, value;
             if (s < int(shown.size()) && shown[s])
             {
-                label = Game(model.Label(*shown[s]));
-                if (!RWGTAMenu::Model::Opens(*shown[s]))
-                    value = Game(model.Value(*shown[s]));
+                const auto& row = *shown[s];
+                if (!RWGTAMenu::Model::Opens(row))
+                    value = Game(model.Value(row));
+                if (row.setting)
+                    label = Game(OtherPlugins::Text(*row.plugin, row.setting->label));
+                if (!row.setting || !fits(FirstRow + s, label, value))
+                    label = Game(model.Label(row));
             }
             set(FirstRow + s, label, value);
         }
@@ -573,6 +599,14 @@ namespace ParadiseMenu
             SetText(RightText(page, s), " ");
             // The value a little inside the row's frame, as the name
             const auto left = Rect(LeftText(page, s));
+            if (s < HelpRow)
+            {
+                char name[24];
+                sprintf_s(name, "fusionfix row%d", s);
+                page.rowWidth[s] = left[2] - 6 - left[0];
+                page.compact[s] = AddText(page.panel, name, "mila_s", s == TitleRow ? Red : White, 8,
+                    left[0], left[1], left[2] - 6, left[3]);
+            }
             Virtual<void(__thiscall*)(void*, int, int, int, int, int)>(RightText(page, s), 156)(RightText(page, s),
                 left[0], left[1], left[2] - 6, left[3], 0);
         }
