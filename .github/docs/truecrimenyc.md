@@ -15,6 +15,7 @@
 ### Picture
 
 - **Any resolution** - the settings dialog of the game (shown on the first start, or with Ctrl held) lists every display mode. In a window any size works
+- **Window and full screen** - at desktop resolution the picture fills the monitor exactly and the taskbar stays behind the game
 - **Aspect ratio** - wide screens show more at the sides instead of losing the top and bottom of the picture
 - **HUD** - health, badge meter, weapon and money stay at the right side of the screen, the radar, crime alerts, button prompts and phone at the left side, the street sign and objectives in the middle. Mission timers and meters keep their side too. Nothing is stretched
 - **Menus, map and loading screens** - keep their 4:3 shape in the middle of the screen, with the map markers in place

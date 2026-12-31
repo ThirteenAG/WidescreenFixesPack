@@ -45,7 +45,7 @@ namespace TCWindow
             monitor.rcMonitor = { 0, 0, GetSystemMetrics(SM_CXSCREEN), GetSystemMetrics(SM_CYSCREEN) };
             monitor.rcWork = monitor.rcMonitor;
         }
-        if (Mode == 2)
+        if (Mode != 1)
             return monitor.rcMonitor;
         const int width = nResolutionWidth, height = nResolutionHeight;
         RECT rectangle{ 0, 0, width, height };
@@ -60,19 +60,6 @@ namespace TCWindow
             || height >= monitor.rcMonitor.bottom - monitor.rcMonitor.top ? monitor.rcMonitor : monitor.rcWork;
         OffsetRect(&rectangle, area.left + (area.right - area.left - width) / 2, area.top + (area.bottom - area.top - height) / 2);
         return rectangle;
-    }
-
-    void Corners(HWND window)
-    {
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static const auto setAttribute = []() -> SetAttribute
-        {
-            const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const DWORD preference = 1; // DWMWCP_DONOTROUND
-        if (setAttribute)
-            setAttribute(window, 33, &preference, sizeof(preference)); // DWMWA_WINDOW_CORNER_PREFERENCE
     }
 
     void Place(HWND window)
@@ -120,7 +107,8 @@ namespace TCWindow
                 result = DefWindowProcA(window, message, wParam, lParam);
                 return true;
             }
-            return false;
+            if (message != WM_WINDOWPOSCHANGING)
+                return false;
         }
         if (message == 0x02E0) // WM_DPICHANGED
         {
@@ -133,7 +121,8 @@ namespace TCWindow
             auto& position = *reinterpret_cast<WINDOWPOS*>(lParam);
             if (!(position.flags & SWP_NOSIZE))
             {
-                // The game asks for one pixel more than its client size; the client keeps the back buffer's size
+                // The game asks for one pixel more than its client size, in fullscreen too, where the window then starts
+                // at -1, -1; the client keeps the back buffer's size
                 const auto rectangle = Placement(window, DWORD(GetWindowLongPtrW(window, GWL_STYLE)),
                     DWORD(GetWindowLongPtrW(window, GWL_EXSTYLE)));
                 position.x = rectangle.left;
@@ -211,7 +200,10 @@ namespace TCWindow
             Window.store(result, std::memory_order_relaxed);
             asi_debug::FreeCamera::window = result;
             SetRawInputWindow(result);
-            Corners(result);
+            // Fullscreen too: the window stays on screen without focus, so the taskbar has to come back over it
+            WindowStyle::Follow(result);
+            if (Mode == 1)
+                Place(result);
             WindowCursor::Attach(result);
         }
         return result;
