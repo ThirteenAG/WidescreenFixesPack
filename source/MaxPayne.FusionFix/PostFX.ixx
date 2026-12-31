@@ -58,6 +58,22 @@ namespace P_D3D
         shBeginScene.unsafe_fastcall(_this, edx);
     }
 
+    // A window being restored is no longer minimised but still has no size. Direct3D 8 refuses to present to it, which
+    // the driver reports as an error that ends the game. Nobody can see that frame, so it isn't presented.
+    bool HasPictureArea()
+    {
+        RECT client{};
+        return !GetClientRect(WindowedModeWrapper::GameHWND, &client) || !IsRectEmpty(&client);
+    }
+
+    // The driver calls Present here
+    SafetyHookInline shSwapBuffer = {};
+    void __fastcall DRV_swapBuffer(uint8_t* _this, void* edx, const RECT& rect)
+    {
+        if (HasPictureArea())
+            shSwapBuffer.unsafe_fastcall(_this, edx, &rect);
+    }
+
     // Video mode changes and quitting release the device
     SafetyHookInline shFreeMode = {};
     void __fastcall DRV_freeMode(uint8_t* _this, void* edx)
@@ -197,6 +213,8 @@ export void InitPostFXDriver()
     auto freeMode = hook::module_pattern(e2_d3d8_driver_mfc, "56 8B F1 E8 ? ? ? ? 8B 86 D0 00 00 00 85 C0 74 2A 8B 08 50 FF 51 08 85 C0 74 16 50 68 ? ? ? ? FF 15");
     P_D3D::shBeginScene = safetyhook::create_inline(beginScene.get_first(), P_D3D::DRV_beginScene);
     P_D3D::shFreeMode = safetyhook::create_inline(freeMode.get_first(), P_D3D::DRV_freeMode);
+    auto swapBuffer = hook::module_pattern(e2_d3d8_driver_mfc, "55 8B EC 6A FF 68 ? ? ? ? 64 A1 ? ? ? ? 50 64 89 25 ? ? ? ? 83 EC 1C 53 56 57 8B F1 8B 86 F4 00 00 00 33 FF");
+    P_D3D::shSwapBuffer = safetyhook::create_inline(swapBuffer.get_first(), P_D3D::DRV_swapBuffer);
 }
 
 export void ShutdownPostFXDriver()
@@ -206,6 +224,7 @@ export void ShutdownPostFXDriver()
     P_D3D::pDevice = nullptr;
     P_D3D::shBeginScene.reset();
     P_D3D::shFreeMode.reset();
+    P_D3D::shSwapBuffer.reset();
 }
 
 class PostFX

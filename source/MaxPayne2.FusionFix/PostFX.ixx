@@ -57,12 +57,21 @@ namespace P_D3D
         shBeginScene.unsafe_fastcall(_this, edx);
     }
 
+    // A window being restored is no longer minimised but still has no size. Direct3D 8 refuses to present to it, which
+    // the driver reports as an error that ends the game. Nobody can see that frame, so it isn't presented.
+    bool HasPictureArea()
+    {
+        RECT client{};
+        return !GetClientRect(WindowedModeWrapper::GameHWND, &client) || !IsRectEmpty(&client);
+    }
+
     // The driver calls Present here, after all game and HUD drawing has finished.
     SafetyHookInline shSwapBuffer = {};
     void __fastcall DRV_swapBuffer(uint8_t* _this, void* edx, const RECT& rect)
     {
         MaxPayneOverlay::Draw(pDevice);
-        shSwapBuffer.unsafe_fastcall(_this, edx, &rect);
+        if (HasPictureArea())
+            shSwapBuffer.unsafe_fastcall(_this, edx, &rect);
     }
 
     // Video mode changes and quitting release the device
