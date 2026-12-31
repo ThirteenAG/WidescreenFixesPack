@@ -151,10 +151,17 @@ namespace USMUpdates
 std::atomic<bool> PauseOnFocusLoss{ true };
 
 SafetyHookInline shWindowProc;
+GameRef<bool> AsksBeforeQuitting;
 LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (message == WM_ACTIVATEAPP)
         WFP::onActivateApp().executeAll(wParam != 0);
+    // The game asks before it quits, but ignores the close while it starts and can't show the question in the background
+    if (message == WM_CLOSE && (!AsksBeforeQuitting || GetForegroundWindow() != window))
+    {
+        PostQuitMessage(0);
+        return 0;
+    }
     LRESULT result = 0;
     if (USMOverlay::Message(window, message, wParam, lParam, result))
         return result;
@@ -197,6 +204,7 @@ void Init()
 
 
     pattern = hook::pattern("53 8B 5C 24 0C 81 FB 01 01 00 00 55 8B 6C 24 18"); // 0x5941A0
+    AsksBeforeQuitting.SetAddress(*hook::pattern("A0 ? ? ? ? 84 C0 74 ? 8B 0D ? ? ? ? B3 01 88 1D").get_first<bool*>(1)); // 0x594281
     shWindowProc = safetyhook::create_inline(pattern.get_first(), WindowProc);
 
 
