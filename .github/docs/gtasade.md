@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Windowed mode** - Windows 11 keeps the corners square. At desktop resolution the picture fills the monitor, with the title bar off screen and the taskbar behind the game.
 - **Mouse camera** - the problems of the PC mouse camera are fixed, and aim sensitivity follows the field of view
 - **HUD on wide screens** - the HUD sits at the screen edges, with sizes based on the screen height
 - **World objects** - the game no longer runs out of room for them when the whole map streams in
@@ -104,7 +105,7 @@ Field of view is 1.0 in every preset. The save slot and the classic object LODs 
 
 - Cutscene field of view and cutscene borders are the game's own and aren't changed by the fix
 - No settings menu inside the game; use fusionfix.io or FusionFixHub
-- Resolution, window modes, frame rate, anti-aliasing and DLSS, menus, controller support and videos are the Definitive Edition's own and aren't touched by the fix
+- Resolution, frame rate, anti-aliasing and DLSS, menus, controller support and videos are the Definitive Edition's own and aren't touched by the fix
 
 ---
 
