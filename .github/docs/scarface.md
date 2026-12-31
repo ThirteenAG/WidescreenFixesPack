@@ -35,6 +35,8 @@ The game has a new page: **Options > Plugins > Scarface Fusion Fix**. A line in 
 - **Character Highlights** - the PlayStation 2 light reflections on skin and clothing. On by default
 - **Character Blood** - blood on characters, as on PlayStation 2. On by default
 - Smoke, fire and dust fade out close to the camera, as on PlayStation 2, so the smoke in the mansion no longer fills the screen
+- The minimap and Empire map use the darker street colours from PlayStation 2
+- Billboards and building fronts light up at night as on PlayStation 2
 - **Window Damage** - cracked glass on damaged car windows, which the PC version never draws. On by default
 - **Anti-Aliasing** - SMAA. On by default
 - **Console Gamma** - the deeper colours and stronger contrast of the console versions. On in Enhanced

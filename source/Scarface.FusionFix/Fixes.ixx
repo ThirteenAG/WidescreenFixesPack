@@ -34,6 +34,32 @@ namespace
         *reinterpret_cast<uint32_t*>(regs.esp) = regs.edi;
     }
 
+    SafetyHookMid mapColourHook;
+    using ReadWordFn = uint32_t(__thiscall*)(void*);
+    ReadWordFn ReadWord;
+
+    void LoadMapColours(SafetyHookContext& regs)
+    {
+        const std::string_view path{ reinterpret_cast<const char*>(regs.esi) };
+        if (!path.starts_with("frontend/") || (!path.ends_with("_All.p3d") && !path.contains("_hudmap_")))
+            return;
+
+        auto* stream = reinterpret_cast<void*>(regs.eax);
+        auto** methods = *reinterpret_cast<void***>(stream);
+        auto setColour = reinterpret_cast<void(__thiscall*)(void*, uint32_t, int)>(methods[11]);
+        auto advance = reinterpret_cast<void(__thiscall*)(void*)>(methods[24]);
+
+        // PS2 map colours are halved before packing into VIF V4_5.
+        // Unpacking restores the high five bits and leaves the low three clear.
+        while (regs.ebx)
+        {
+            const auto colour = ReadWord(reinterpret_cast<void*>(regs.esi));
+            setColour(stream, (colour & 0xFF000000u) | ((colour & 0x00F0F0F0u) >> 1), 0);
+            advance(stream);
+            --regs.ebx;
+        }
+    }
+
     using LoadImageFn = void*(__thiscall*)(void*, void*, int, int);
     LoadImageFn LoadImage;
 
@@ -144,12 +170,23 @@ namespace
     SafetyHookMid MaterialHook;
     uintptr_t SimpleShader, LitShader, DecalShader;
 
-    // The alpha test and its reference value belong to the material, which is
-    // loaded after the images. Match the top level's coverage at each distance.
-    void PreserveCoverage(SafetyHookContext& regs)
+    void FixMaterial(SafetyHookContext& regs)
     {
         auto shader = Game::Field<void*>(reinterpret_cast<void*>(regs.edi), 0xC);
         if (!shader) return;
+
+        // The glow quads on signs and facades can face into the wall.
+        // Use the material's two-sided flag and keep the normal night schedule.
+        const std::string_view name{ reinterpret_cast<const char*>(regs.esp + 0x84) };
+        if (name.starts_with("GlobalShader_g_bb_glow.tga_nightlight_"))
+        {
+            auto** methods = *reinterpret_cast<void***>(shader);
+            auto setInt = reinterpret_cast<void(__thiscall*)(void*, uint32_t, int)>(methods[6]);
+            setInt(shader, MAKEFOURCC('2', 'S', 'I', 'D'), 1);
+        }
+
+        // The alpha test and its reference value belong to the material, which is
+        // loaded after the images. Match the top level's coverage at each distance.
         const auto table = Game::Field<uintptr_t>(shader, 0);
         if ((table != SimpleShader && table != LitShader && table != DecalShader) || !Game::Field<bool>(shader, 0x28))
             return;
@@ -228,7 +265,7 @@ namespace
         LitShader = ScarfaceRTTI::FindVtable(".?AVd3dSimpleCBVLitShader@pure3d@@");
         DecalShader = ScarfaceRTTI::FindVtable(".?AVd3dDecalShader@pure3d@@");
         auto material = hook::pattern("8B 94 24 88 04 00 00 8D 84 24 84 00 00 00 6A 00 50 89 3A E8");
-        MaterialHook = safetyhook::create_mid(material.get_first(), PreserveCoverage);
+        MaterialHook = safetyhook::create_mid(material.get_first(), FixMaterial);
 
         auto call = hook::pattern("8B E8 8B 44 24 18 75 12 8B 4C 24 14 50 51 55 8B CB E8 ? ? ? ? 8B F8 EB 12").get_first(17);
         LoadImage = reinterpret_cast<LoadImageFn>(injector::GetBranchDestination(call).as_int());
@@ -298,6 +335,9 @@ public:
         WFP::onInitEvent() += []()
         {
             InstallMipmaps();
+            auto colours = hook::pattern("F6 41 1C 20 0F 84 ? ? ? ? 8B CE E8 ? ? ? ? 8B 17 8B CF 8B D8 FF 52 10 85 DB 8B E8");
+            ReadWord = reinterpret_cast<ReadWordFn>(injector::GetBranchDestination(colours.get_first(12)).as_int());
+            mapColourHook = safetyhook::create_mid(colours.get_first(26), LoadMapColours);
             auto particle = hook::pattern("D8 64 24 18 D9 5C 24 6C FF 52 10 8B 06 8B 4C 24 4C 6A 00 68 00 00 80 3F");
             particleHook = safetyhook::create_mid(particle.get_first(8), FadeNearParticles);
             FindObject = hook::pattern("8B C2 25 FF 3F 00 00 3D 70 17 00 00 73 10 8B 0D").get_first<void*(__cdecl)(uint32_t)>(-12);
