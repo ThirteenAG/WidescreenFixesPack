@@ -15,7 +15,6 @@ export GameRef<volatile int> game_menuOpen;
 export GameRef<volatile int> game_menuActive;
 export GameRef<volatile int> game_menuPage;
 export GameRef<volatile int> game_menuSelection;
-export GameRef<volatile int> game_introDone;
 export GameRef<volatile int> game_matrixIndex;
 export GameRef<volatile int> game_matrixDirty;
 export GameRef<volatile int> game_matrixUpdate;
@@ -31,7 +30,7 @@ export GameRef<volatile float> game_viewOffsetX;
 export GameRef<volatile float> game_viewOffsetY;
 export GameRef<volatile float> game_viewAspect;
 export GameRef<volatile float> game_viewScale;
-export GameRef<uint8_t> game_menuCommands;
+export GameRef<int> game_menuCommands;
 export GameRef<uint8_t> game_matrixStack;
 
 export GameRef<void*> cameraPrimary;
@@ -58,7 +57,7 @@ export namespace DeerMenu
         uintptr_t worldState, demoState, levelState, transitionState, consoleState;
         // Nonzero while the game hides its gameplay HUD
         uintptr_t hudBlock1, hudBlock2;
-        uintptr_t menuOpen, menuActive, menuPage, menuSelection, menuCommands, introDone;
+        uintptr_t menuOpen, menuActive, menuPage, menuSelection, menuCommands;
         // Scene objects
         uintptr_t world, camera, engine, viewportCamera;
         // Viewport: size, offset, aspect and the matrix stack
@@ -68,7 +67,7 @@ export namespace DeerMenu
         // HUD sprite table
         uintptr_t sprites;
         // Functions
-        uintptr_t title, key, menu, menuDraw, draw, frame, app;
+        uintptr_t title, key, menu, menuDraw, frame, app;
         uintptr_t createTypeface, destroyTypeface, drawText;
     };
 
@@ -109,8 +108,6 @@ export namespace DeerMenu
             game_menuSelection.SetAddress(a.menuSelection);
             a.menuCommands = data("39 35 ? ? ? ? 0F 84 ? ? ? ? 33 F6 56 56 56 6A 0E", 2);
             game_menuCommands.SetAddress(a.menuCommands);
-            a.introDone = data("6A 00 6A 1A C7 05 ? ? ? ? 00 00 00 00 E8 ? ? ? ? 6A 00", 6);
-            game_introDone.SetAddress(a.introDone);
             a.world = data("A1 ? ? ? ? 6A 0D", 1);
             game_world.SetAddress(a.world);
             a.camera = data("8B 2D ? ? ? ? 51", 2);
@@ -149,7 +146,6 @@ export namespace DeerMenu
             a.key = code("A1 ? ? ? ? 85 C0 74 14 8B 44 24 08 8B 4C 24 04 50 51 FF 15 ? ? ? ? 83 C4 08 C3 B8 02 00 00 00 C3 90 90 90 90 90 90 90 90 90 90 90 90 90 A1");
             a.menu = code("A1 ? ? ? ? 83 EC 50 53 55 56 57 BF 0A 00 00 00 3B C7 0F 87");
             a.menuDraw = code("A1 ? ? ? ? 83 EC 08 57");
-            a.draw = code("A1 ? ? ? ? 56 57 8B 3D ? ? ? ?");
             a.frame = code("6A FF 68 ? ? ? ? 64 A1 00 00 00 00 50 64 89 25 00 00 00 00 81 EC 14 02 00 00");
             a.app = code("8B 44 24 04 81 EC 80 01 00 00");
             a.createTypeface = code("57 56 55 53 8B 6C 24 14 83 EC 1C 33 FF");

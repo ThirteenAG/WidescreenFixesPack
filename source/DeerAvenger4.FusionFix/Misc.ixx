@@ -46,7 +46,7 @@ namespace DeerControls
     }
 
     // A windowed DirectInput mouse only gets accelerated cursor movement, so its state comes from raw input instead.
-    int ReadMouse(JoystickState* joystick, DIMOUSESTATE* mouse)
+    int SampleMouse(JoystickState* joystick, DIMOUSESTATE* mouse)
     {
         const auto result = readDevices(joystick, mouse);
         if (!rawMouse)
@@ -70,6 +70,14 @@ namespace DeerControls
         mouse->lZ = raw.wheel;
         for (size_t button = 0; button < 4; ++button)
             mouse->rgbButtons[button] = ((raw.down | raw.pressed) & (1u << button)) ? 0x80 : 0;
+        return result;
+    }
+
+    int ReadMouse(JoystickState* joystick, DIMOUSESTATE* mouse)
+    {
+        const auto result = SampleMouse(joystick, mouse);
+        if (result == DI_OK && DeerMenu::PauseMouse(mouse->lZ, mouse->rgbButtons[0] & 0x80, mouse->rgbButtons[1] & 0x80))
+            *mouse = {};
         return result;
     }
 

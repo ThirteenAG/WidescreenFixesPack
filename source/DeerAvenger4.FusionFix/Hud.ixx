@@ -10,6 +10,7 @@ module;
 #include "safetyhook.hpp"
 #include <atomic>
 #include <optional>
+#include <d3d.h>
 
 export module Hud;
 
@@ -18,7 +19,7 @@ import ComVars;
 
 export namespace DeerHud
 {
-    enum class Anchor { Left, Centre, Right };
+    enum class Anchor { Left, Centre, Right, Loading };
 
     struct Matrix
     {
@@ -127,15 +128,33 @@ export namespace DeerHud
         constraintSetting = parsed && *parsed > 0.0f && *parsed <= 32.0f / 9.0f ? *parsed : 0.0f;
     }
 
+    constexpr int LoadingSprite = 261;
+    inline void** deviceContext = nullptr;
+
+    // The loading sprite fades over the world. Clear only the margins so the fade inside the picture survives.
+    inline void LoadingBars()
+    {
+        const LONG width = LONG(game_viewportWidth.get());
+        const LONG height = LONG(game_viewportHeight.get());
+        const LONG margin = (width - height * 4 / 3) / 2;
+        if (margin <= 0)
+            return;
+        auto device = *reinterpret_cast<IDirect3DDevice7**>(static_cast<uint8_t*>(*deviceContext) + 8);
+        D3DRECT bars[] = { { 0, 0, margin, height }, { width - margin, 0, width, height } };
+        device->Clear(2, bars, D3DCLEAR_TARGET, 0xFF000000, 1.0f, 0);
+    }
+
     // The game's sprite table: F1-F4 and health on the left; F7/F8, compass, F5/F6 and the tracker
     // devices on the right; crosshair, scope and prompts centred.
     inline std::optional<Anchor> Sprite(void* path, void* brush)
     {
         for (int i = 0; i < 262; ++i)
         {
-            const uintptr_t sprite = DeerMenu::Game().sprites + i * 124;
+            const uintptr_t sprite = DeerMenu::Game().sprites + i * DeerMenu::Sprites::RecordSize;
             if (DeerMenu::Global<void*>(sprite + 96) != path || DeerMenu::Global<void*>(sprite + 92) != brush)
                 continue;
+            if (i == LoadingSprite)
+                return Anchor::Loading;
             if (i < 4 || (i >= 11 && i < 15))
                 return Anchor::Left;
             if ((i >= 4 && i < 6) || i == 9 || i == 10 || (i >= 45 && i <= 76))
@@ -224,12 +243,16 @@ export namespace DeerHud
         std::optional<Anchor> anchor;
         if (Gameplay(camera, aspect, span, spanY, fit))
             anchor = fit ? std::optional<Anchor>{ Anchor::Centre } : Sprite(path, brush);
-        else if (Sprite(path, brush) && Screen(aspect, span, spanY))
+        else
         {
             // Every other screen keeps its 4:3 design in a centred box.
-            anchor = Anchor::Centre;
+            anchor = Sprite(path, brush);
+            if (!anchor || !Screen(aspect, span, spanY))
+                return pathHook.ccall<void*>(path, brush);
             fit = true;
         }
+        if (anchor == Anchor::Loading)
+            fit = true;
         const int index = (DeerMenu::Game(), game_matrixIndex.get());
         if (!anchor || index < 0 || index >= 32)
             return pathHook.ccall<void*>(path, brush);
@@ -249,13 +272,22 @@ export namespace DeerHud
         } active;
         MatrixScope scope(matrix, transform, reinterpret_cast<int*>((DeerMenu::Game(), reinterpret_cast<uintptr_t>(game_matrixDirty.get_ptr()))),
             reinterpret_cast<int*>((DeerMenu::Game(), reinterpret_cast<uintptr_t>(game_matrixUpdate.get_ptr()))));
-        return pathHook.ccall<void*>(path, brush);
+        auto result = pathHook.ccall<void*>(path, brush);
+        if (anchor == Anchor::Loading)
+            LoadingBars();
+        return result;
     }
 
     inline void Init()
     {
         // The sprite path wrapper; an identical wrapper elsewhere calls a different function
         auto path = hook::pattern("53 8B 5C 24 08 83 EC 08 89 1C 24 8B 44 24 14 89 44 24 04 E8 08 00 00 00 83 C4 08 8B C3 5B C3");
+        // The loading quad normally overscans the top and left by one percent. Fit the full texture.
+        auto bounds = reinterpret_cast<float*>(DeerMenu::Game().sprites + LoadingSprite * DeerMenu::Sprites::RecordSize + 32);
+        bounds[0] = 0.0f;
+        bounds[1] = bounds[2] = bounds[3] = 1.0f;
+        // The current Direct3D device at EndScene, replaced on a mode change.
+        deviceContext = *hook::pattern("A1 ? ? ? ? C7 05 ? ? ? ? 00 00 00 00 8B 40 08 50 8B 00 FF 50 18 85 C0 74 06 33 C0 8B E5 5D C3").get_first<void**>(1);
         UpdateConstraint();
         FixSettings().OnChange("MAIN.HudAspectRatioConstraint", [] { UpdateConstraint(); });
         pathHook = safetyhook::create_inline(path.get_first(), Draw);

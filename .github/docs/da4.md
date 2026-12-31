@@ -24,7 +24,7 @@
 
 ## New Options
 
-The launcher has a **Plugins** button, and the pause menu has a **Plugins** entry below Exit Game.
+The launcher has a **Plugins** button, and the pause menu has a **Plugins** entry between Retire to Cave and Exit Game. In the pause menu, scroll the mouse wheel to move, left-click to select and right-click to go back.
 
 - **Gameplay Field of View** - 0.5 to 2.0, in the hunting levels. Aiming, scripted views and the cave keep their own framing
 - **HUD Aspect Ratio Constraint** - Automatic uses the full screen width, a ratio keeps the HUD inside a centred area of that shape

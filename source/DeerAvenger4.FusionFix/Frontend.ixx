@@ -76,67 +76,23 @@ export namespace DeerMenu
         void* world{};
         void* camera{};
         void* engine{};
-        void* raster{};
-        int width{};
-        int height{};
 
         bool Alive() const
         {
-            return world && camera && engine && raster &&
-                (DeerMenu::Game(), game_world.get()) == world && (DeerMenu::Game(), game_camera.get()) == camera &&
-                (DeerMenu::Game(), game_engine.get()) == engine && (DeerMenu::Game(), game_worldState.get()) == 1 &&
-                Read<void*>(reinterpret_cast<uintptr_t>(camera) + 96) == raster &&
-                Read<int>(reinterpret_cast<uintptr_t>(raster) + 12) == width &&
-                Read<int>(reinterpret_cast<uintptr_t>(raster) + 16) == height;
+            // Sprite positions use the current viewport. A resize keeps the same pause session.
+            return world && camera && engine && game_worldState.get() == 1 &&
+                game_world.get() == world && game_camera.get() == camera && game_engine.get() == engine;
+        }
+
+        static bool PauseShown()
+        {
+            // The game draws page 5 even when its window is inactive.
+            return game_worldState.get() == 1 && game_menuOpen.get() != 0 && game_menuPage.get() == 5;
         }
 
         bool Current() const
         {
-            // Ordinary in-world pause only. Loading/cutscene/exhibition, console,
-            // deactivation and stock confirmations are independently excluded.
-            return (DeerMenu::Game(), game_demoState.get()) == 0 && (DeerMenu::Game(), game_levelState.get()) != 0 &&
-                (DeerMenu::Game(), game_menuOpen.get()) == 1 && (DeerMenu::Game(), game_menuActive.get()) == 1 &&
-                (DeerMenu::Game(), game_menuPage.get()) == 5 && (DeerMenu::Game(), game_transitionState.get()) == 0 &&
-                (DeerMenu::Game(), game_consoleState.get()) == 0 && (DeerMenu::Game(), game_introDone.get()) == 1 && Alive();
-        }
-
-        bool Rendering() const
-        {
-            // Font geometry reads the currently begun RenderWare camera. This
-            // stronger predicate belongs to the actual draw boundary, not the
-            // outer-frame logical queue where EndUpdate may clear that camera.
-            if (!Current())
-                return false;
-            const float nearClip = Read<float>(reinterpret_cast<uintptr_t>(camera) + 128);
-            const float screenZ = Read<float>(reinterpret_cast<uintptr_t>(engine) + 24);
-            return Read<void*>(reinterpret_cast<uintptr_t>(engine)) == camera &&
-                std::isfinite(nearClip) && nearClip > 0.0f && std::isfinite(screenZ);
-        }
-
-        // Cheap pre-check before Capture: only the in-world pause menu qualifies.
-        static bool PauseShown()
-        {
-            return (DeerMenu::Game(), game_menuPage.get()) == 5 && (DeerMenu::Game(), game_menuOpen.get()) == 1 && (DeerMenu::Game(), game_menuActive.get()) == 1 &&
-                (DeerMenu::Game(), game_worldState.get()) == 1;
-        }
-
-        bool Capture(void* renderWorld, void* renderCamera)
-        {
-            world = renderWorld;
-            camera = renderCamera;
-            engine = (DeerMenu::Game(), game_engine.get());
-            if (!camera || !engine)
-                return false;
-            raster = Read<void*>(reinterpret_cast<uintptr_t>(camera) + 96);
-            if (!raster)
-                return false;
-            width = Read<int>(reinterpret_cast<uintptr_t>(raster) + 12);
-            height = Read<int>(reinterpret_cast<uintptr_t>(raster) + 16);
-            const float nearClip = Read<float>(reinterpret_cast<uintptr_t>(camera) + 128);
-            const float screenZ = Read<float>(reinterpret_cast<uintptr_t>(engine) + 24);
-            return width >= 320 && height >= 240 && width <= 16384 && height <= 16384 &&
-                std::isfinite(nearClip) && nearClip > 0.0f && std::isfinite(screenZ) &&
-                Rendering();
+            return PauseShown() && Alive();
         }
     };
 }
@@ -714,26 +670,18 @@ export namespace DeerMenu
         {
             if (!Alive())
                 return false;
-            RECT client{}, exit{}, modes{};
-            if (!GetClientRect(dialog, &client) || !GetWindowRect(controls[2], &exit) ||
-                !GetWindowRect(controls[5], &modes))
+            RECT play{}, options{};
+            if (!GetWindowRect(controls[0], &play) || !GetWindowRect(controls[1], &options))
                 return false;
+            // The mode label is painted on the background. Stay in the button column.
+            const LONG height = options.bottom - options.top;
+            const LONG gap = options.top - play.bottom - height;
+            if (gap < 0)
+                return false;
+            result = options;
+            OffsetRect(&result, 0, play.bottom + gap / 2 - options.top);
             SetLastError(0);
-            if (!MapWindowPoints(nullptr, dialog, reinterpret_cast<POINT*>(&exit), 2) && GetLastError())
-                return false;
-            SetLastError(0);
-            if (!MapWindowPoints(nullptr, dialog, reinterpret_cast<POINT*>(&modes), 2) && GetLastError())
-                return false;
-            const auto gap = std::max(4L, (exit.bottom - exit.top) / 2);
-            result = {std::max(exit.right + gap, client.left), std::max(exit.top, client.top),
-                std::min(modes.left - gap, client.right), std::min(exit.bottom, client.bottom)};
-            // The native Exit button sits at 11,344 (62x22); the mode combo starts at 250,336.
-            // Derive the spare horizontal band from actual child rectangles so
-            // window/DPI coordinates stay in the same Win32 native space; keep the new row inside the client.
-            return Alive() && result.left >= client.left && result.top >= client.top &&
-                result.right <= client.right && result.bottom <= client.bottom &&
-                result.right - result.left >= 80 && result.bottom - result.top >= 12 &&
-                result.bottom - result.top <= 128;
+            return MapWindowPoints(nullptr, dialog, reinterpret_cast<POINT*>(&result), 2) || !GetLastError();
         }
     };
 }
@@ -1322,7 +1270,7 @@ export namespace DeerMenu
                 Remove();
                 return false;
             }
-            ShowWindow(entry, SW_SHOW);
+            SetWindowPos(entry, context.controls[0], 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
             if (!Alive()) { Remove(); return false; }
             return true;
         }
@@ -1935,7 +1883,7 @@ export namespace DeerMenu
 {
     inline HMODULE module = nullptr;
     inline std::shared_ptr<Pause> pauseHost;
-    inline SafetyHookInline titleHook, keyHook, menuHook, menuDrawHook, drawHook, frameHook, appHook;
+    inline SafetyHookInline titleHook, keyHook, menuHook, menuDrawHook, frameHook, appHook;
     inline bool attempted = false, draining = false, stopping = false;
     inline unsigned frameDepth = 0, drawDepth = 0, inputDepth = 0, menuDepth = 0, appDepth = 0, titleDepth = 0;
 
@@ -2076,6 +2024,32 @@ export namespace DeerMenu
         return result;
     }
 
+    // The hunt uses a relative mouse without a pointer. Scroll the highlight and click to select or go back.
+    inline bool PauseMouse(int wheel, bool left, bool right)
+    {
+        static MenuList::WheelNotches notches;
+        static bool held = false;
+        const bool pressed = !held && (left || right);
+        held = left || right;
+        auto host = pauseHost;
+        if (!host || !host->Current() || !host->entryPainted || game_consoleState.get())
+        {
+            notches.Clear();
+            return false;
+        }
+        Depth depth(inputDepth);
+        try
+        {
+            const int steps = notches.Take(wheel);
+            for (int i = 0; i < std::abs(steps); ++i)
+                host->Key(steps > 0 ? 147 : 148);
+            if (pressed && !host->Key(right ? 128 : 171) && !host->Private())
+                game_menuCommands.get_ptr()[right ? 7 : 0] = 1;
+        }
+        catch (...) { Cancel("pause mouse input failure"); }
+        return true;
+    }
+
     inline int __cdecl Menu()
     {
         Depth depth(menuDepth);
@@ -2096,9 +2070,27 @@ export namespace DeerMenu
     inline int __cdecl MenuDraw()
     {
         Depth depth(drawDepth);
+        if (stopping || !PauseContext::PauseShown())
+            return menuDrawHook.unsafe_ccall<int>();
+        // Prepare the panel before the first pause draw, including after a camera resize.
         auto host = pauseHost;
-        // The pause page in the game's sprites: its panel with our Plugins item, or our pages in a panel like it
-        if (!stopping && host && host->Current() && PauseContext::PauseShown() && Sprites::Ready())
+        if (!host)
+        {
+            try
+            {
+                host = std::make_shared<Pause>();
+                host->context = { game_world.get(), game_camera.get(), game_engine.get() };
+                if (!host->Prepare(module))
+                    return menuDrawHook.unsafe_ccall<int>();
+                pauseHost = host;
+            }
+            catch (...)
+            {
+                Log("pause menu creation failed");
+                return menuDrawHook.unsafe_ccall<int>();
+            }
+        }
+        if (host->Current() && Sprites::Ready())
         {
             Depth pauseSprites(pauseSpriteDepth);
             Sprites::api.state(6, 0);
@@ -2112,37 +2104,6 @@ export namespace DeerMenu
                 return 0;
         }
         return menuDrawHook.unsafe_ccall<int>();
-    }
-
-    inline int __cdecl Draw()
-    {
-        Depth depth(drawDepth);
-        const int result = drawHook.unsafe_ccall<int>();
-        if (stopping) return result;
-        try
-        {
-            if (!PauseContext::PauseShown())
-                return result;
-            PauseContext context;
-            if (!context.Capture((DeerMenu::Game(), game_world.get()), (DeerMenu::Game(), game_camera.get())))
-                return result;
-            auto host = pauseHost;
-            if (!host)
-            {
-                host = std::make_shared<Pause>();
-                host->context = context;
-                pauseHost = host;
-            }
-            if (!host->context.Alive())
-            {
-                host->Retire();
-                return result;
-            }
-            if (!host->Prepare(module))
-                Cancel("pause source/viewport contract refused");
-        }
-        catch (...) { Cancel("pause font/draw failure"); }
-        return result;
     }
 
     inline void __cdecl Frame()
@@ -2238,7 +2199,6 @@ export namespace DeerMenu
         menuHook = safetyhook::create_inline(reinterpret_cast<void*>(Game().menu), Menu);
         Sprites::Init(Game().menuDraw);
         menuDrawHook = safetyhook::create_inline(reinterpret_cast<void*>(Game().menuDraw), MenuDraw);
-        drawHook = safetyhook::create_inline(reinterpret_cast<void*>(Game().draw), Draw);
         frameHook = safetyhook::create_inline(reinterpret_cast<void*>(Game().frame), Frame);
         appHook = safetyhook::create_inline(reinterpret_cast<void*>(Game().app), App);
         InitUpdates();
