@@ -36,12 +36,12 @@ namespace
         ActionShiftDown = 0x08,
         ActionLookBack = 0x09,
         ActionCamera = 0x0A,
-        ActionHUD = 0x0B,
         ActionPause = 0x0C,
         ActionRespot = 0x0E,
         ActionEngage = 0x0F,
         ActionWorldMap = 0x10,
         ActionSMS = 0x11,
+        ActionCareerStatistics = 0x12,
         ActionSteerLeft = 0x03,
         ActionSteerRight = 0x04,
         ActionThrottle = 0x01,
@@ -760,14 +760,15 @@ namespace
             Channel::At<uint32_t>(channel, Channel::ButtonMenuActionSecondary + i * 4) = ActionNone;
         }
 
-        // D-pad: up for messages, down for the HUD, left/right steer. Menu navigation is set up by the game.
+        // D-pad as the arrows of the HUD show it: up enters events and shops, right opens the messages, left the
+        // world map and down the career statistics. Menu navigation is set up by the game.
         for (int pov = 0; pov < 4; ++pov)
         {
             uint32_t* directions = &Channel::At<uint32_t>(channel, Channel::PovGameAction + pov * 16);
-            directions[0] = ActionHUD;
-            directions[1] = ActionSMS;
-            directions[2] = ActionSteerLeft;
-            directions[3] = ActionSteerRight;
+            directions[0] = ActionCareerStatistics;
+            directions[1] = ActionEngage;
+            directions[2] = ActionWorldMap;
+            directions[3] = ActionSMS;
 
             uint32_t* secondary = &Channel::At<uint32_t>(channel, Channel::PovGameActionSecondary + pov * 16);
             std::fill(secondary, secondary + 4, ActionNone);
@@ -1069,6 +1070,25 @@ namespace
         pedal(2, Channel::BrakeByte);
     }
 
+    // There are no messages and no world map in a drag race: d-pad directions assigned to them change lanes instead
+    const uint8_t* IsDragRace = nullptr;
+
+    void SteerDragRace(uintptr_t channel, DWORD pov)
+    {
+        constexpr int Racing = 4;   // not the countdown, the pause menu or the results
+        auto coordinator = *GameFlowManager::pRaceCoordinator;
+        if (!*IsDragRace || nGameState != GameStateRacing || !coordinator || *coordinator != Racing || CurrentDialog || (pov != 9000 && pov != 27000))
+            return;
+
+        bool right = pov == 9000;
+        auto action = Channel::At<uint32_t>(channel, Channel::PovGameAction + (right ? 3 : 2) * 4);
+        if (action != ActionSMS && action != ActionWorldMap)
+            return;
+
+        Channel::At<uint32_t>(channel, Channel::ActionMaskLow) |= 1u << action;
+        Channel::At<uint8_t>(channel, Channel::SteerByte) = AxisToByte(right ? 10000 : -10000);
+    }
+
     void ProcessJoystickChannel(uintptr_t channel)
     {
         if (Channel::At<int32_t>(channel, Channel::DeviceType) == Channel::KeyboardType)
@@ -1140,6 +1160,8 @@ namespace
         if (DeveloperOverlay::BlocksInput())
             return;
         TrackPadActivity(index, *state);
+
+        SteerDragRace(channel, pov);
 
         // The right stick drives the camera
         Input::RightStick[index] =
@@ -1249,6 +1271,10 @@ public:
 #endif
                 }
             });
+
+            // Set while the track of a drag race is loaded
+            pattern = hook::pattern("8A 0D ? ? ? ? 84 C9 B8 ? ? ? ? 75 08 39 3D ? ? ? ? 74 07 B8");
+            IsDragRace = *pattern.get_first<uint8_t*>(2);
 
             // The game reads the joysticks' states: add the stick directions and triggers as buttons
             pattern = hook::pattern("8D 95 ? ? ? ? 8D 3C 28 8B F2 52 B9 44 00 00 00 89 7C 24 ? F3 A5 8B 04 9D ? ? ? ? 8B 08 68 10 01 00 00 50 FF 51 24 8B F0 85 F6");

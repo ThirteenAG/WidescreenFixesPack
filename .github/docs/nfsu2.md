@@ -147,7 +147,8 @@ The driving FOV multiplier keeps the original field of view at 1.0 and adjusts t
 | Menu | Pause | |
 | LS / RS | Look back / Reset car | |
 | LS + RS | | Quit |
-| D-pad | Messages, HUD, steer | Navigate |
+| D-pad right / left | Messages / World map (change lanes in drag races) | Navigate |
+| D-pad up / down | Engage (events, shops) / Career statistics | Navigate |
 | Right stick | Free look | |
 
 <details>
