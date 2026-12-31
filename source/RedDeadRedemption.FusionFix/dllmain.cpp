@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "FixSettings.hpp"
+#include "Shared/FrameLimit.hpp"
 #include "Shared/PadInput.hpp"
 #include "Shared/WidescreenFixConflict.hpp"
 #include "rawinput.hpp"
@@ -11,6 +12,62 @@ import NativeMenu;
 import SkipMenu;
 
 ASI_SETTINGS_EXPORT(FixSettings())
+
+namespace FramePacing
+{
+    struct SwapChain
+    {
+        uint8_t pad[0x70];
+        int syncInterval;
+        uint8_t pad2[0x9C - 0x74];
+        float frameSeconds;
+    };
+
+    struct Game
+    {
+        uint8_t pad[0x34];
+        bool loading;
+        uint8_t pad2[0x6E8 - 0x35];
+        void* movie;
+    };
+
+    Game** game;
+    uint8_t* frameGeneration;
+    uintptr_t present;
+    SafetyHookMid waitHook{};
+
+    void Wait(SafetyHookContext& ctx)
+    {
+        auto chain = reinterpret_cast<SwapChain*>(ctx.rbx);
+        auto state = *game;
+        if (chain->syncInterval || *frameGeneration || !state || state->loading || state->movie ||
+            chain->frameSeconds < 1.0f / 144.5f || chain->frameSeconds > 1.0f / 29.5f)
+            return;
+
+        // A missed frame must not shorten the next one by the entire overrun.
+        static FrameLimit::Pacer pacer;
+        static int64_t last = 0;
+        const int rate = static_cast<int>(std::round(1.0f / chain->frameSeconds));
+        if (FrameLimit::Now() - last > FrameLimit::Frequency() / rate + FrameLimit::Frequency() / 1000)
+            pacer.Reset();
+        pacer.Wait(rate);
+        last = FrameLimit::Now();
+        ctx.rip = present;
+    }
+
+    void Init()
+    {
+        auto load = hook::pattern("48 8B 1D ? ? ? ? 80 7B 34 00 0F 84 ? ? ? ? 48 8B 0D ? ? ? ? 40 32 F6").get_first<uint8_t>();
+        game = reinterpret_cast<Game**>(load + 7 + *reinterpret_cast<int32_t*>(load + 3));
+        auto set = hook::pattern("48 8D 0D ? ? ? ? 88 15 ? ? ? ? E9 ? ? ? ? CC CC CC CC CC CC CC CC CC CC CC CC CC CC 0F B6 42 5A").get_first<uint8_t>();
+        frameGeneration = set + 13 + *reinterpret_cast<int32_t*>(set + 9);
+
+        // The game has already checked the cap. The preceding branch skips the wait and goes to Present.
+        auto wait = hook::pattern("0F 86 ? ? ? ? 48 8D 8B 60 01 00 00 E8 ? ? ? ? F3 0F 10 8B 80 01 00 00 0F 5A C9").get_first<uint8_t>(6);
+        present = reinterpret_cast<uintptr_t>(wait + *reinterpret_cast<int32_t*>(wait - 4));
+        waitHook = safetyhook::create_mid(wait, Wait);
+    }
+}
 
 namespace rdrFlashIntroHandler
 {
@@ -146,6 +203,7 @@ void Init()
     RdrDebug::Init();
 #endif
     MouseCursor::Init();
+    FramePacing::Init();
 
     // The window's message loop ran until the queue was empty; with a high polling rate mouse the moves kept coming
     // and frames stalled for hundreds of milliseconds. The loop now ends after a mouse move (Windows merges the moves

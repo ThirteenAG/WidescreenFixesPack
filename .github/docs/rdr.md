@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Frame pacing** - the game's Framerate Cap spaces frames more evenly during gameplay when V-Sync and DLSS Frame Generation are off. Choose the rate under Options > Graphics
 - **High polling rate mice** - mice with up to 8000 Hz no longer stall frames, and none of their movement is lost
 - **Mouse pointer** - hidden while you play with a controller; it comes back as soon as you move or click the mouse
 
@@ -48,7 +49,8 @@ Skip intro and Skip menu need a restart. The texts of the fix are in English, Fr
 
 ## Known limits
 
-- The PC version already has widescreen, window modes, a resolution list, anti-aliasing, frame rate options and controller support, so the fix adds nothing there
+- The game keeps its original frame rate choices of 30, 60, 90, 120 and 144 FPS
+- The PC version already has widescreen, window modes, a resolution list, anti-aliasing and controller support, so the fix adds nothing there
 - The "Precompiling shaders" screen still appears when the game needs it
 
 ---
