@@ -24,7 +24,7 @@
   <Target Name="WFPHeaderUnitInputs" Condition="'$(WFPSharedDependencyProducer)'=='true'">
     <ItemGroup>
       <_WFPHeaderUnitDirectory Include="external\injector\minhook\include;external\injector\utility;external\injector\safetyhook\include;external\injector\zydis;external\hooking;external\injector\include;external\inireader;external\spdlog\include;external\modutils;external\FusionFixUtils;includes;source;includes\LED;external\minidx9\Include" />
-      <_WFPHeaderUnitInput Include="$(MSBuildThisFileFullPath);$(ProjectDir)..\includes\*.h;$(ProjectDir)..\includes\*.hpp;$(ProjectDir)..\external\hooking\*.h;$(ProjectDir)..\external\inireader\**\*.h;$(ProjectDir)..\external\modutils\**\*.h*;$(ProjectDir)..\external\injector\include\**\*.h*;$(ProjectDir)..\external\injector\safetyhook\include\**\*.hpp;$(ProjectDir)..\external\injector\utility\*.hpp;$(ProjectDir)..\external\injector\zydis\*.h;$(ProjectDir)..\external\spdlog\include\**\*.h" />
+      <_WFPHeaderUnitInput Include="$(MSBuildThisFileFullPath);$(ProjectDir)..\includes\*.h;$(ProjectDir)..\includes\*.hpp;$(ProjectDir)..\external\hooking\*.h;$(ProjectDir)..\external\FusionFixUtils\include\*.h*;$(ProjectDir)..\external\inireader\**\*.h;$(ProjectDir)..\external\modutils\**\*.h*;$(ProjectDir)..\external\injector\include\**\*.h*;$(ProjectDir)..\external\injector\safetyhook\include\**\*.hpp;$(ProjectDir)..\external\injector\utility\*.hpp;$(ProjectDir)..\external\injector\zydis\*.h;$(ProjectDir)..\external\spdlog\include\**\*.h" />
     </ItemGroup>
   </Target>
   <Target Name="WFPCompileHeaderUnit" Condition="'$(WFPSharedDependencyProducer)'=='true'" DependsOnTargets="WFPHeaderUnitInputs"
