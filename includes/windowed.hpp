@@ -114,42 +114,6 @@ namespace WindowedModeWrapper
             return { screen.left + (screenWidth - width) / 2, screen.top + (screenHeight - height) / 2, width, height };
         }
 
-        // A framed window as large as its monitor plus the frame keeps its client area exactly on the monitor, the
-        // caption above it. Moves that put the caption back on screen (restoring from the taskbar, wrappers that keep
-        // captions visible) are undone after the window procedures had the move.
-        inline LRESULT CALLBACK KeepDesktopClient(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
-        {
-            using DefSubclassProcFn = LRESULT(WINAPI*)(HWND, UINT, WPARAM, LPARAM);
-            static const auto defSubclassProc = reinterpret_cast<DefSubclassProcFn>(GetProcAddress(WindowStyle::detail::System(L"comctl32.dll"), "DefSubclassProc"));
-            const LRESULT result = defSubclassProc(window, message, wParam, lParam);
-            if (message != WM_WINDOWPOSCHANGING || bBorderlessWindowed)
-                return result;
-
-            auto pos = reinterpret_cast<WINDOWPOS*>(lParam);
-            if (pos->flags & SWP_NOMOVE)
-                return result;
-            RECT rect{ pos->x, pos->y, pos->x + pos->cx, pos->y + pos->cy };
-            if (pos->flags & SWP_NOSIZE)
-            {
-                RECT current{};
-                GetWindowRect(window, &current);
-                rect.right = rect.left + (current.right - current.left);
-                rect.bottom = rect.top + (current.bottom - current.top);
-            }
-            const auto frame = WindowStyle::FrameOf(window);
-            MONITORINFO info{ sizeof(info) };
-            if (frame.Height() <= 0 || !GetMonitorInfo(MonitorFromRect(&rect, MONITOR_DEFAULTTONEAREST), &info))
-                return result;
-            const RECT& monitor = info.rcMonitor;
-            if (rect.right - rect.left == monitor.right - monitor.left + frame.Width() &&
-                rect.bottom - rect.top == monitor.bottom - monitor.top + frame.Height())
-            {
-                pos->x = monitor.left + frame.left;
-                pos->y = monitor.top + frame.top;
-            }
-            return result;
-        }
-
         // Windows limits a window to about the screen plus its side borders, so a framed window with a desktop-size
         // client area loses the caption's height; this raises the limit to the screen (or the client size) plus a frame
         inline void AllowFramedSize(LONG style, LONG exStyle)
@@ -158,11 +122,6 @@ namespace WindowedModeWrapper
             const LONG width = (std::max)(GetSystemMetrics(SM_CXVIRTUALSCREEN), desiredClientWidth) + frame.Width();
             const LONG height = (std::max)(GetSystemMetrics(SM_CYVIRTUALSCREEN), desiredClientHeight) + frame.Height();
             WindowStyle::detail::AllowSize(GameHWND, width, height);
-
-            using SetWindowSubclassFn = BOOL(WINAPI*)(HWND, SUBCLASSPROC, UINT_PTR, DWORD_PTR);
-            static const auto setWindowSubclass = reinterpret_cast<SetWindowSubclassFn>(GetProcAddress(WindowStyle::detail::System(L"comctl32.dll"), "SetWindowSubclass"));
-            if (setWindowSubclass && GetWindowThreadProcessId(GameHWND, nullptr) == GetCurrentThreadId())
-                setWindowSubclass(GameHWND, &KeepDesktopClient, 0x46464443, 0);
         }
 
         // Puts the game's window in the middle of its monitor at its current client size
@@ -216,9 +175,7 @@ namespace WindowedModeWrapper
         else
             SetWindowPos(GameHWND, nullptr, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOZORDER | SWP_FRAMECHANGED);
 
-        // Square corners on Windows 11 (earlier Windows ignore it)
-        if (GameHWND)
-            WindowStyle::SquareCorners(GameHWND);
+        WindowStyle::Follow(GameHWND);
     }
 
     namespace detail
