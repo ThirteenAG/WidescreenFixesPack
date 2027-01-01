@@ -1,0 +1,25 @@
+{
+  "sources": [
+    "main.cpp",
+    "../../external/injector/include/ps2/log.c",
+    "../../external/injector/include/ps2/memalloc.c",
+    "../../external/injector/include/ps2/patterns.c",
+    "../../external/injector/include/ps2/injector.c",
+    "../../external/injector/include/ps2/mips.c"
+  ],
+  "includes": [
+    "..",
+    "../../external/injector/include"
+  ],
+  "output": "../../data/GTASA.PCSX2F.FusionFix/PLUGINS/GTASA.PCSX2F.FusionFix.elf",
+  "cxx_flags": [
+    "-std=gnu++17",
+    "-fno-exceptions",
+    "-fno-rtti",
+    "-fno-strict-aliasing",
+    "-fno-threadsafe-statics"
+  ],
+  "cflags": [
+    "-ffp-contract=off"
+  ]
+}

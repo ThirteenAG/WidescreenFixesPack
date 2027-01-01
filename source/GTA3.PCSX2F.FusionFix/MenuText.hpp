@@ -1,0 +1,105 @@
+#pragma once
+
+namespace frontend
+{
+    constexpr const char16_t* labels[][33] = {
+        {
+            u"Preset", u"Aspect ratio", u"HUD Aspect Ratio Constraint", u"HUD size",
+            u"Field of view", u"Cutscene borders", u"Disable trails", u"Skip intro",
+            u"Fast loading", u"PC controls", u"Modern controls", u"Mouse sensitivity",
+            u"Invert mouse Y", u"Stick speed", u"Invert stick Y", u"Hold car camera",
+            u"Frame rate", u"Subtitle size", u"Keep station", u"Button labels", u"Speed shake", u"Near light squares", u"Text outline",
+            u"Restore defaults",
+            u"Vanilla", u"Recommended", u"Enhanced", u"Custom",
+            u"Off", u"Letterbox", u"Pillarbox", u"Both",
+            u"On",
+        },
+        {
+            u"Profil", u"Format", u"Format limite du HUD", u"Taille du HUD",
+            u"Champ de vision", u"Bandes noires", u"Sans flou", u"Passer intro",
+            u"Chargement", u"Commandes PC", u"Mode moderne", u"Vitesse souris",
+            u"Inverser souris", u"Vitesse stick", u"Inverser stick", u"Vue voiture",
+            u"Images par sec.", u"Sous-titres", u"Garder radio", u"Boutons", u"Vibrations", u"Feux proches", u"Contour du texte",
+            u"Par defaut",
+            u"Original", u"Conseille", u"Ameliore", u"Personnel",
+            u"Non", u"Horizontales", u"Verticales", u"Les deux",
+            u"Oui",
+        },
+        {
+            // The PS2 font uses GXT codes 0x9A for ä and 0xA2 for í.
+            u"Profil", u"Bildformat", u"HUD-Seitenverh\x009Altnis begrenzen", u"HUD-Groesse",
+            u"Sichtfeld", u"Filmbalken", u"Ohne Spuren", u"Intro aus",
+            u"Schnell laden", u"PC-Steuerung", u"Modernes Pad", u"Maustempo",
+            u"Maus umkehren", u"Sticktempo", u"Stick umkehren", u"Autokamera",
+            u"Bildrate", u"Untertitel", u"Radio merken", u"Tastenstil", u"Kamerawackeln", u"Lichtquadrate", u"Textumriss",
+            u"Zuruecksetzen",
+            u"Original", u"Empfohlen", u"Erweitert", u"Eigenes",
+            u"Aus", u"Horizontal", u"Vertikal", u"Beide",
+            u"Ein",
+        },
+        {
+            u"Profilo", u"Formato", u"Limite proporzioni HUD", u"Scala HUD",
+            u"Campo visivo", u"Bande nere", u"Senza scie", u"Salta intro",
+            u"Carica rapido", u"Comandi PC", u"Pad moderno", u"Velocita mouse",
+            u"Inverti mouse", u"Velocita leva", u"Inverti leva", u"Vista auto",
+            u"Fotogrammi", u"Sottotitoli", u"Tieni radio", u"Pulsanti", u"Vibrazione", u"Luci vicine", u"Bordo del testo",
+            u"Ripristina",
+            u"Originale", u"Consigliato", u"Avanzato", u"Personale",
+            u"No", u"Orizzontali", u"Verticali", u"Entrambe",
+            u"Si",
+        },
+        {
+            u"Perfil", u"Formato", u"L\x00A2mite de proporciones del HUD", u"Tamano HUD",
+            u"Campo visual", u"Bandas negras", u"Sin estelas", u"Saltar intro",
+            u"Carga rapida", u"Controles PC", u"Mando moderno", u"Velocidad raton",
+            u"Invertir raton", u"Velocidad stick", u"Invertir stick", u"Camara coche",
+            u"Fotogramas", u"Subtitulos", u"Mantener radio", u"Botones", u"Vibracion", u"Luces cercanas", u"Borde del texto",
+            u"Restablecer",
+            u"Original", u"Recomendado", u"Mejorado", u"Personal",
+            u"No", u"Horizontales", u"Verticales", u"Ambas",
+            u"Si",
+        },
+    };
+    constexpr const char16_t* help[][24] = {
+        {
+            u"Choose a group of settings", u"Auto follows the emulator", u"Limit HUD width", u"Resize the interface",
+            u"Change the gameplay view", u"Frame the cutscenes", u"Remove motion blur", u"Applies on next launch",
+            u"Unlock speed while loading", u"Use keyboard and mouse", u"Drive and fire with triggers", u"Adjust camera response",
+            u"Reverse vertical movement", u"Adjust the right stick", u"Reverse vertical movement", u"Wait 2 seconds to return",
+            u"Select 30 or 60 FPS", u"Resize dialogue text", u"Carry radio between cars", u"Choose controller labels", u"Shake the camera at high speed", u"Show light squares on nearby cars", u"Outline HUD text instead of shadows",
+            u"Reset all options",
+        },
+        {
+            u"Choisir un profil", u"Auto suit le format du jeu", u"Limiter la largeur", u"Ajuster les indicateurs",
+            u"Modifier la vue en jeu", u"Encadrer les sequences", u"Supprimer le flou", u"Au prochain lancement",
+            u"Charger sans limite", u"Activer clavier et souris", u"Utiliser les gachettes", u"Regler la camera",
+            u"Inverser la verticale", u"Regler le stick droit", u"Inverser la verticale", u"Retour apres 2 secondes",
+            u"Choisir 30 ou 60 FPS", u"Ajuster les dialogues", u"Garder la station", u"Style des boutons", u"Vibrer a grande vitesse", u"Afficher les feux carres proches", u"Entourer le texte du HUD",
+            u"Retablir les options",
+        },
+        {
+            u"Profil auswaehlen", u"Auto folgt dem Emulator", u"HUD-Breite begrenzen", u"Anzeigen skalieren",
+            u"Sicht im Spiel anpassen", u"Filmszenen einrahmen", u"Bewegungsfilter aus", u"Ab dem naechsten Start",
+            u"Ohne Tempolimit laden", u"Tastatur und Maus", u"Mit Triggern fahren", u"Maus einstellen",
+            u"Y-Achse umkehren", u"Rechten Stick einstellen", u"Y-Achse umkehren", u"2 Sekunden warten",
+            u"30 oder 60 FPS", u"Textgroesse anpassen", u"Sender beibehalten", u"Tastennamen waehlen", u"Bei hohem Tempo wackeln", u"Nahe Lichtquadrate zeigen", u"HUD Text umranden",
+            u"Alle Optionen erneuern",
+        },
+        {
+            u"Scegli un profilo", u"Auto segue il formato", u"Limita la larghezza", u"Ridimensiona HUD",
+            u"Regola la visuale", u"Inquadra le scene", u"Rimuovi le scie", u"Al prossimo avvio",
+            u"Carica senza limiti", u"Usa mouse e tastiera", u"Usa i grilletti", u"Regola la visuale",
+            u"Inverti asse verticale", u"Regola la leva destra", u"Inverti asse verticale", u"Attendi 2 secondi",
+            u"Scegli 30 o 60 FPS", u"Ridimensiona dialoghi", u"Mantieni la stazione", u"Scegli i pulsanti", u"Vibra ad alta velocita", u"Mostra le luci quadrate vicine", u"Contorna il testo HUD",
+            u"Ripristina le opzioni",
+        },
+        {
+            u"Elige un perfil", u"Auto sigue al emulador", u"Limita el ancho", u"Ajusta los indicadores",
+            u"Ajusta la vista al jugar", u"Enmarca las escenas", u"Elimina el desenfoque", u"Al reiniciar el juego",
+            u"Carga sin limite", u"Usa teclado y raton", u"Usa los gatillos", u"Ajusta la camara",
+            u"Invierte el eje vertical", u"Ajusta el stick derecho", u"Invierte el eje vertical", u"Espera 2 segundos",
+            u"Elige 30 o 60 FPS", u"Ajusta los dialogos", u"Conserva la emisora", u"Elige los botones", u"Vibra a alta velocidad", u"Muestra los cuadros de luz", u"Dibuja el borde del texto HUD",
+            u"Reinicia las opciones",
+        },
+    };
+}

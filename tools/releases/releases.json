@@ -165,6 +165,42 @@
       ]
     },
     {
+      "tag": "gta3ps2",
+      "name": "Grand Theft Auto III Fusion Fix [PCSX2F]",
+      "packages": [
+        "GTA3.PCSX2F.FusionFix"
+      ],
+      "platforms": [
+        "PCSX2F"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "gtavcps2",
+      "name": "Grand Theft Auto Vice City Fusion Fix [PCSX2F]",
+      "packages": [
+        "GTAVC.PCSX2F.FusionFix"
+      ],
+      "platforms": [
+        "PCSX2F"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
+      "tag": "gtasaps2",
+      "name": "Grand Theft Auto San Andreas Fusion Fix [PCSX2F]",
+      "packages": [
+        "GTASA.PCSX2F.FusionFix"
+      ],
+      "platforms": [
+        "PCSX2F"
+      ],
+      "available": true,
+      "unmanagedAssets": []
+    },
+    {
       "tag": "gtalcs",
       "name": "Grand Theft Auto Liberty City Stories Fusion Fix [PCSX2F]",
       "packages": [

@@ -443,6 +443,42 @@
       "dependencies": []
     },
     {
+      "id": "GTA3.PCSX2F.FusionFix",
+      "producers": [
+        {
+          "project": "GTA3.PCSX2F.FusionFix",
+          "solution": "PCSX2F",
+          "source": "data/GTA3.PCSX2F.FusionFix/PLUGINS/GTA3.PCSX2F.FusionFix.elf",
+          "destination": "PLUGINS/GTA3.PCSX2F.FusionFix.elf"
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "GTAVC.PCSX2F.FusionFix",
+      "producers": [
+        {
+          "project": "GTAVC.PCSX2F.FusionFix",
+          "solution": "PCSX2F",
+          "source": "data/GTAVC.PCSX2F.FusionFix/PLUGINS/GTAVC.PCSX2F.FusionFix.elf",
+          "destination": "PLUGINS/GTAVC.PCSX2F.FusionFix.elf"
+        }
+      ],
+      "dependencies": []
+    },
+    {
+      "id": "GTASA.PCSX2F.FusionFix",
+      "producers": [
+        {
+          "project": "GTASA.PCSX2F.FusionFix",
+          "solution": "PCSX2F",
+          "source": "data/GTASA.PCSX2F.FusionFix/PLUGINS/GTASA.PCSX2F.FusionFix.elf",
+          "destination": "PLUGINS/GTASA.PCSX2F.FusionFix.elf"
+        }
+      ],
+      "dependencies": []
+    },
+    {
       "id": "GTALCS.PCSX2F.FusionFix",
       "producers": [
         {

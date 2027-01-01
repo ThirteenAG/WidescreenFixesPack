@@ -1189,6 +1189,34 @@ project "Burnout3.PCSX2F.FusionFix"
    writelinkfile_ps2("Burnout3.PCSX2F.FusionFix")
 
 group "GrandTheftAuto"
+project "GTASA.PCSX2F.FusionFix"
+   files { "source/%{prj.name}/settings.json", "text/GTASAPS2/*.json" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTASAPS2/en.json') }
+   kind "Makefile"
+   add_ps2sdk()
+   targetextension ".elf"
+   setbuildpaths_ps2("PCSX2F_DIR", "pcsx2-qtx64-clang.exe", "PLUGINS/", "%{wks.location}/../external/ps2sdk/ee/bin/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "GTASA.PCSX2F.FusionFix", "GTASAPS2")
+
+project "GTAVC.PCSX2F.FusionFix"
+   files { "source/%{prj.name}/settings.json", "text/GTAVCPS2/*.json" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTAVCPS2/en.json') }
+   kind "Makefile"
+   add_ps2sdk()
+   targetextension ".elf"
+   setbuildpaths_ps2("PCSX2F_DIR", "pcsx2-qtx64-clang.exe", "PLUGINS/", "%{wks.location}/../external/ps2sdk/ee/bin/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "GTAVC.PCSX2F.FusionFix", "GTAVCPS2")
+   writemakefile_ps2("GTAVC.PCSX2F.FusionFix", "PLUGINS/", "-l:libc.a -l:libm.a -l:libgcc.a", "../../external/injector/include/ps2/log.o",
+   "../../external/injector/include/ps2/memalloc.o", "../../external/injector/include/ps2/patterns.o", "../../external/injector/include/ps2/injector.o", "../../external/injector/include/ps2/rini.o",
+   "../../external/injector/include/ps2/inireader.o", "../../external/injector/include/ps2/mips.o")
+   writelinkfile_ps2("GTAVC.PCSX2F.FusionFix")
+
+project "GTA3.PCSX2F.FusionFix"
+   files { "source/%{prj.name}/settings.json", "text/GTA3PS2/*.json" }
+   prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTA3PS2/en.json') }
+   kind "Makefile"
+   add_ps2sdk()
+   targetextension ".elf"
+   setbuildpaths_ps2("PCSX2F_DIR", "pcsx2-qtx64-clang.exe", "PLUGINS/", "%{wks.location}/../external/ps2sdk/ee/bin/vsmake.ps1", "%{wks.location}/../source/%{prj.name}/", "GTA3.PCSX2F.FusionFix", "GTA3PS2")
+
 project "GTALCS.PCSX2F.FusionFix"
    files { "source/%{prj.name}/settings.json", "text/GTALCSPS2/*.json" }
    prebuildcommands { settings_check('%{wks.location}../source/%{prj.name}/settings.json', '%{wks.location}../text/GTALCSPS2/en.json') }

@@ -1,0 +1,1048 @@
+{
+  "format": "asi-settings",
+  "version": "1.0",
+  "plugin": {
+    "name": "@plugin.name",
+    "priority": 100
+  },
+  "pages": [
+    {
+      "id": "graphics",
+      "title": "@page.graphics",
+      "section": "graphics"
+    },
+    {
+      "id": "advanced",
+      "title": "@page.advanced",
+      "section": "advanced"
+    },
+    {
+      "id": "controls",
+      "title": "@page.controls",
+      "section": "controls"
+    }
+  ],
+  "settings": [
+    {
+      "id": "MAIN.FPSLimit",
+      "type": "choice",
+      "default": 30,
+      "label": "@main.fpslimit",
+      "description": "@main.fpslimit.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "choices": [
+        {
+          "value": 30,
+          "label": "30 FPS"
+        },
+        {
+          "value": 60,
+          "label": "60 FPS"
+        }
+      ],
+      "presets": {
+        "vanilla": 30,
+        "recommended": 30,
+        "enhanced": 60
+      }
+    },
+    {
+      "id": "MAIN.SkipIntro",
+      "type": "bool",
+      "default": 1,
+      "label": "@main.skipintro",
+      "description": "@main.skipintro.description",
+      "page": "advanced",
+      "visibility": "menu",
+      "apply": "restart",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "MAIN.UnthrottleEmuDuringLoading",
+      "type": "bool",
+      "default": 1,
+      "label": "@main.unthrottleemuduringloading",
+      "description": "@main.unthrottleemuduringloading.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "MAIN.DisableBlur",
+      "type": "bool",
+      "default": 1,
+      "label": "@main.disableblur",
+      "description": "@main.disableblur.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "MAIN.HudScale",
+      "type": "float",
+      "default": 1.0,
+      "label": "@hud.hudscale",
+      "description": "@hud.hudscale.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.1
+    },
+    {
+      "id": "MAIN.CutsceneBorders",
+      "type": "choice",
+      "default": 3,
+      "choices": [
+        {
+          "value": 0,
+          "label": "@cutsceneborders.off"
+        },
+        {
+          "value": 1,
+          "label": "@cutsceneborders.letterbox"
+        },
+        {
+          "value": 2,
+          "label": "@cutsceneborders.pillarbox"
+        },
+        {
+          "value": 3,
+          "label": "@cutsceneborders.both"
+        }
+      ],
+      "label": "@display.cutsceneborders",
+      "description": "@display.cutsceneborders.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 1,
+        "recommended": 3,
+        "enhanced": 3
+      }
+    },
+    {
+      "id": "MAIN.HudAspectRatioConstraint",
+      "type": "string",
+      "default": "Auto",
+      "special": [
+        {
+          "value": "Auto",
+          "label": "@auto"
+        }
+      ],
+      "suggestions": [
+        {
+          "value": "4:3"
+        },
+        {
+          "value": "16:9"
+        },
+        {
+          "value": "21:9"
+        },
+        {
+          "value": "32:9"
+        }
+      ],
+      "label": "@hudaspect",
+      "description": "@hudaspect.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": "Auto",
+        "recommended": "Auto",
+        "enhanced": "Auto"
+      },
+      "maxLength": 14
+    },
+    {
+      "id": "MAIN.ForceAspectRatio",
+      "type": "string",
+      "default": "Auto",
+      "special": [
+        {
+          "value": "Auto",
+          "label": "@auto"
+        }
+      ],
+      "suggestions": [
+        {
+          "value": "4:3"
+        },
+        {
+          "value": "16:9"
+        },
+        {
+          "value": "21:9"
+        },
+        {
+          "value": "32:9"
+        }
+      ],
+      "label": "@forceaspect",
+      "description": "@forceaspect.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "maxLength": 14
+    },
+    {
+      "id": "MAIN.FOVFactor",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.5,
+      "max": 2.0,
+      "step": 0.05,
+      "label": "@fovfactor",
+      "description": "@fovfactor.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "CONTROLS.ModernControlScheme",
+      "type": "bool",
+      "default": 1,
+      "label": "@controls.moderncontrolscheme",
+      "description": "@controls.moderncontrolscheme.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "CONTROLS.PCControlScheme",
+      "type": "bool",
+      "default": 0,
+      "label": "@controls.pccontrolscheme",
+      "description": "@controls.pccontrolscheme.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "MAIN.GamepadCameraSpeed",
+      "type": "float",
+      "default": 1.0,
+      "min": 0.25,
+      "max": 4.0,
+      "step": 0.25,
+      "label": "@controls.gamepadcameraspeed",
+      "description": "@controls.gamepadcameraspeed.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "MAIN.InvertGamepadY",
+      "type": "bool",
+      "default": 0,
+      "label": "@controls.invertgamepady",
+      "description": "@controls.invertgamepady.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "CONTROLS.HoldVehicleCamera",
+      "type": "bool",
+      "default": 0,
+      "label": "@controls.holdvehiclecamera",
+      "description": "@controls.holdvehiclecamera.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "MAIN.MouseSensitivity",
+      "type": "float",
+      "default": 1.0,
+      "label": "@controls.mousesensitivity",
+      "description": "@controls.mousesensitivity.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "min": 0.05,
+      "max": 10.0,
+      "step": 0.25
+    },
+    {
+      "id": "MAIN.InvertMouseY",
+      "type": "bool",
+      "default": 0,
+      "label": "@controls.invertmousey",
+      "description": "@controls.invertmousey.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "MAIN.SubtitlesScale",
+      "type": "float",
+      "default": 1.0,
+      "label": "@subtitlesscale",
+      "description": "@subtitlesscale.description",
+      "page": "graphics",
+      "visibility": "menu",
+      "apply": "live",
+      "min": 0.5,
+      "max": 2.0,
+      "step": 0.05
+    },
+    {
+      "id": "MAIN.GamepadIcons",
+      "type": "choice",
+      "default": 0,
+      "choices": [
+        {
+          "value": 0,
+          "label": "@gamepadicons.auto"
+        },
+        {
+          "value": 1,
+          "label": "@gamepadicons.xbox"
+        },
+        {
+          "value": 2,
+          "label": "@gamepadicons.playstation"
+        },
+        {
+          "value": 3,
+          "label": "@gamepadicons.nintendo"
+        }
+      ],
+      "label": "@gamepadicons",
+      "description": "@gamepadicons.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 2,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
+      "id": "MAIN.LockRadioStation",
+      "type": "bool",
+      "default": 0,
+      "label": "@lockradio",
+      "description": "@lockradio.description",
+      "page": "advanced",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 0
+      }
+    },
+    {
+      "id": "BINDINGS.Forward",
+      "type": "string",
+      "default": "W",
+      "label": "@binding.forward",
+      "description": "@binding.forward.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Backward",
+      "type": "string",
+      "default": "S",
+      "label": "@binding.backward",
+      "description": "@binding.backward.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Left",
+      "type": "string",
+      "default": "A",
+      "label": "@binding.left",
+      "description": "@binding.left.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Right",
+      "type": "string",
+      "default": "D",
+      "label": "@binding.right",
+      "description": "@binding.right.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Sprint",
+      "type": "string",
+      "default": "SHIFT",
+      "label": "@binding.sprint",
+      "description": "@binding.sprint.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Walk",
+      "type": "string",
+      "default": "ALT",
+      "label": "@binding.walk",
+      "description": "@binding.walk.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Jump",
+      "type": "string",
+      "default": "SPACE",
+      "label": "@binding.jump",
+      "description": "@binding.jump.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Crouch",
+      "type": "string",
+      "default": "CTRL",
+      "label": "@binding.crouch",
+      "description": "@binding.crouch.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Attack",
+      "type": "string",
+      "default": "LMB, NUM0",
+      "label": "@binding.attack",
+      "description": "@binding.attack.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Aim",
+      "type": "string",
+      "default": "RMB",
+      "label": "@binding.aim",
+      "description": "@binding.aim.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.NextTarget",
+      "type": "string",
+      "default": "E",
+      "label": "@binding.nexttarget",
+      "description": "@binding.nexttarget.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.PrevTarget",
+      "type": "string",
+      "default": "Q",
+      "label": "@binding.prevtarget",
+      "description": "@binding.prevtarget.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.EnterVehicle",
+      "type": "string",
+      "default": "F",
+      "label": "@binding.entervehicle",
+      "description": "@binding.entervehicle.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.NextWeapon",
+      "type": "string",
+      "default": "WHEELDOWN",
+      "label": "@binding.nextweapon",
+      "description": "@binding.nextweapon.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.PrevWeapon",
+      "type": "string",
+      "default": "WHEELUP",
+      "label": "@binding.prevweapon",
+      "description": "@binding.prevweapon.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.LookBehind",
+      "type": "string",
+      "default": "C, MMB",
+      "label": "@binding.lookbehind",
+      "description": "@binding.lookbehind.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Camera",
+      "type": "string",
+      "default": "V",
+      "label": "@binding.camera",
+      "description": "@binding.camera.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.ZoomIn",
+      "type": "string",
+      "default": "WHEELUP, PAGEUP",
+      "label": "@binding.zoomin",
+      "description": "@binding.zoomin.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.ZoomOut",
+      "type": "string",
+      "default": "WHEELDOWN, PAGEDOWN",
+      "label": "@binding.zoomout",
+      "description": "@binding.zoomout.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Phone",
+      "type": "string",
+      "default": "TAB",
+      "label": "@binding.phone",
+      "description": "@binding.phone.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Mission",
+      "type": "string",
+      "default": "2, NUMPLUS",
+      "label": "@binding.mission",
+      "description": "@binding.mission.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Accelerate",
+      "type": "string",
+      "default": "W",
+      "label": "@binding.accelerate",
+      "description": "@binding.accelerate.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Brake",
+      "type": "string",
+      "default": "S",
+      "label": "@binding.brake",
+      "description": "@binding.brake.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.SteerLeft",
+      "type": "string",
+      "default": "A",
+      "label": "@binding.steerleft",
+      "description": "@binding.steerleft.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.SteerRight",
+      "type": "string",
+      "default": "D",
+      "label": "@binding.steerright",
+      "description": "@binding.steerright.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Handbrake",
+      "type": "string",
+      "default": "SPACE",
+      "label": "@binding.handbrake",
+      "description": "@binding.handbrake.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Horn",
+      "type": "string",
+      "default": "H",
+      "label": "@binding.horn",
+      "description": "@binding.horn.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.VehicleFire",
+      "type": "string",
+      "default": "LMB, NUM0",
+      "label": "@binding.vehiclefire",
+      "description": "@binding.vehiclefire.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.NextRadio",
+      "type": "string",
+      "default": "WHEELUP",
+      "label": "@binding.nextradio",
+      "description": "@binding.nextradio.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.PrevRadio",
+      "type": "string",
+      "default": "WHEELDOWN",
+      "label": "@binding.prevradio",
+      "description": "@binding.prevradio.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.LookLeft",
+      "type": "string",
+      "default": "Q",
+      "label": "@binding.lookleft",
+      "description": "@binding.lookleft.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.LookRight",
+      "type": "string",
+      "default": "E",
+      "label": "@binding.lookright",
+      "description": "@binding.lookright.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.LeanForward",
+      "type": "string",
+      "default": "SHIFT, NUM8",
+      "label": "@binding.leanforward",
+      "description": "@binding.leanforward.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.LeanBack",
+      "type": "string",
+      "default": "CTRL, NUM5",
+      "label": "@binding.leanback",
+      "description": "@binding.leanback.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.TurretLeft",
+      "type": "string",
+      "default": "NUM4",
+      "label": "@binding.turretleft",
+      "description": "@binding.turretleft.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.TurretRight",
+      "type": "string",
+      "default": "NUM6",
+      "label": "@binding.turretright",
+      "description": "@binding.turretright.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.TurretUp",
+      "type": "string",
+      "default": "NUM8",
+      "label": "@binding.turretup",
+      "description": "@binding.turretup.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.TurretDown",
+      "type": "string",
+      "default": "NUM5",
+      "label": "@binding.turretdown",
+      "description": "@binding.turretdown.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "BINDINGS.Pause",
+      "type": "string",
+      "default": "ESC, BACKTICK",
+      "label": "@binding.pause",
+      "description": "@binding.pause.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live"
+    },
+    {
+      "id": "MAIN.TextLanguage",
+      "type": "choice",
+      "default": "auto",
+      "label": "@menulanguage",
+      "description": "@menulanguage.description",
+      "page": "advanced",
+      "apply": "menu",
+      "visibility": "editor",
+      "choices": [
+        {
+          "value": "auto",
+          "label": "Auto"
+        },
+        {
+          "value": "en",
+          "label": "English"
+        },
+        {
+          "value": "fr",
+          "label": "Français"
+        },
+        {
+          "value": "de",
+          "label": "Deutsch"
+        },
+        {
+          "value": "it",
+          "label": "Italiano"
+        },
+        {
+          "value": "es",
+          "label": "Español"
+        }
+      ]
+    },
+    {
+      "id": "MISC.VCSCamShake",
+      "type": "bool",
+      "default": 0,
+      "label": "@vcscamshake",
+      "description": "@vcscamshake.description",
+      "page": "advanced",
+      "visibility": "editor",
+      "apply": "restart"
+    },
+    {
+      "id": "MISC.VCSCamShakeMinSpeed",
+      "type": "int",
+      "default": 117,
+      "min": 30,
+      "max": 250,
+      "step": 1,
+      "unit": "km/h",
+      "label": "@vcscamshakeminspeed",
+      "description": "@vcscamshakeminspeed.description",
+      "page": "advanced",
+      "visibleIf": {
+        "setting": "MISC.VCSCamShake",
+        "equals": true
+      },
+      "visibility": "editor",
+      "apply": "restart"
+    },
+    {
+      "id": "MISC.VCSCamShakeIntensity",
+      "type": "int",
+      "default": 100,
+      "min": 10,
+      "max": 300,
+      "step": 10,
+      "unit": "%",
+      "label": "@vcscamshakeintensity",
+      "description": "@vcscamshakeintensity.description",
+      "page": "advanced",
+      "visibleIf": {
+        "setting": "MISC.VCSCamShake",
+        "equals": true
+      },
+      "visibility": "editor",
+      "apply": "restart"
+    },
+    {
+      "id": "MISC.ReplaceTextShadowWithOutline",
+      "type": "choice",
+      "default": 0,
+      "choices": [
+        {
+          "value": 0,
+          "label": "@cutsceneborders.off"
+        },
+        {
+          "value": 1,
+          "label": "@textoutline.thin"
+        },
+        {
+          "value": 2,
+          "label": "@textoutline.thick"
+        }
+      ],
+      "label": "@textoutline",
+      "description": "@textoutline.description",
+      "page": "advanced",
+      "visibility": "editor",
+      "apply": "restart"
+    },
+    {
+      "id": "GRAPHICS.NearLightSquares",
+      "type": "bool",
+      "default": 0,
+      "label": "@nearlightsquares",
+      "description": "@nearlightsquares.description",
+      "page": "advanced",
+      "visibility": "editor",
+      "apply": "restart"
+    },
+    {
+      "id": "GRAPHICS.TransparentMenu",
+      "type": "bool",
+      "default": 0,
+      "label": "@transparentmenu",
+      "description": "@transparentmenu.description",
+      "page": "advanced",
+      "visibility": "editor",
+      "apply": "restart"
+    },
+    {
+      "id": "MAIN.HudWidthScale",
+      "type": "float",
+      "default": 1.0,
+      "label": "@hudwidthscale",
+      "description": "@hudwidthscale.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live",
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "id": "MAIN.HudHeightScale",
+      "type": "float",
+      "default": 1.0,
+      "label": "@hudheightscale",
+      "description": "@hudheightscale.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live",
+      "min": 0.5,
+      "max": 1.5,
+      "step": 0.05
+    },
+    {
+      "id": "MAIN.RadarWidth",
+      "type": "int",
+      "default": 90,
+      "label": "@radarwidth",
+      "description": "@radarwidth.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live",
+      "min": 45.0,
+      "max": 135.0,
+      "step": 1
+    },
+    {
+      "id": "MAIN.RadarHeight",
+      "type": "int",
+      "default": 84,
+      "label": "@radarheight",
+      "description": "@radarheight.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live",
+      "min": 42.0,
+      "max": 126.0,
+      "step": 1
+    },
+    {
+      "id": "MAIN.FreeCamera",
+      "type": "bool",
+      "default": 0,
+      "label": "@freecamera",
+      "description": "@freecamera.description",
+      "page": "controls",
+      "visibility": "editor",
+      "apply": "live"
+    },
+    {
+      "id": "MAIN.FPSLimitMenus",
+      "type": "choice",
+      "default": 0,
+      "label": "@fpslimitmenus",
+      "description": "@fpslimitmenus.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live",
+      "choices": [
+        {
+          "value": 0,
+          "label": "Auto"
+        },
+        {
+          "value": 30,
+          "label": "30 FPS"
+        },
+        {
+          "value": 60,
+          "label": "60 FPS"
+        }
+      ]
+    },
+    {
+      "id": "MAIN.AnimatedCutsceneBorders",
+      "type": "bool",
+      "default": 0,
+      "label": "@animatedcutsceneborders",
+      "description": "@animatedcutsceneborders.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live"
+    },
+    {
+      "id": "MISC.CarSpeedDependantFOV",
+      "type": "bool",
+      "default": 0,
+      "label": "@speedfov",
+      "description": "@speedfov.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live"
+    },
+    {
+      "id": "MAIN.MenuAspectRatioConstraint",
+      "type": "string",
+      "default": "Auto",
+      "special": [
+        {
+          "value": "Auto",
+          "label": "@auto"
+        }
+      ],
+      "suggestions": [
+        {
+          "value": "4:3"
+        },
+        {
+          "value": "16:9"
+        },
+        {
+          "value": "21:9"
+        },
+        {
+          "value": "32:9"
+        }
+      ],
+      "label": "@menuratio",
+      "description": "@menuratio.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live",
+      "presets": {
+        "vanilla": "Auto",
+        "recommended": "Auto",
+        "enhanced": "Auto"
+      },
+      "maxLength": 14
+    },
+    {
+      "id": "GRAPHICS.FullscreenMenuBackground",
+      "type": "bool",
+      "default": 0,
+      "label": "@menufill",
+      "description": "@menufill.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live"
+    },
+    {
+      "id": "MISC.HQRadarDisc",
+      "type": "bool",
+      "default": 0,
+      "label": "@smoothdisc",
+      "description": "@smoothdisc.description",
+      "page": "graphics",
+      "visibility": "editor",
+      "apply": "live"
+    }
+  ]
+}

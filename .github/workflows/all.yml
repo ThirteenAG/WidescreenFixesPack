@@ -134,6 +134,30 @@ jobs:
         tag: gtavcspsp
         artifacts: data/Archives/GTAVCS.PPSSPP.FusionFix.zip
 
+    - name: Grand Theft Auto III Fusion Fix [PCSX2F]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: gta3ps2
+        artifacts: data/Archives/GTA3.PCSX2F.FusionFix.zip
+
+    - name: Grand Theft Auto Vice City Fusion Fix [PCSX2F]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: gtavcps2
+        artifacts: data/Archives/GTAVC.PCSX2F.FusionFix.zip
+
+    - name: Grand Theft Auto San Andreas Fusion Fix [PCSX2F]
+      uses: ./.github/workflows/release_tag
+      with:
+        token: ${{ secrets.GITHUB_TOKEN }}
+        tag_list: ${{ steps.selection.outputs.tags }}
+        tag: gtasaps2
+        artifacts: data/Archives/GTASA.PCSX2F.FusionFix.zip
+
     - name: Grand Theft Auto Liberty City Stories Fusion Fix [PCSX2F]
       uses: ./.github/workflows/release_tag
       with:

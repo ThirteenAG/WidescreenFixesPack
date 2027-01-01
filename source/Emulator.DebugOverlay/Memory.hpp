@@ -114,7 +114,7 @@ inline Link* locate()
     if (!running || !memory || !size || !symbol || !running()) return nullptr;
     const auto base = memory(), length = size();
     if (!base || length < sizeof(Link)) return nullptr;
-    for (auto name : {"GTALCS", "GTAVCS", "Burnout3", "KnightRider", "SplinterCellDoubleAgent", "TrueCrimeNewYorkCity"})
+    for (auto name : {"GTA3", "GTAVC", "GTASA", "GTALCS", "GTAVCS", "Burnout3", "KnightRider", "SplinterCellDoubleAgent", "TrueCrimeNewYorkCity"})
     {
         const auto file = std::string(name) + ".PCSX2F.FusionFix.elf";
         const auto offset = symbol(file.c_str(), "WFPDebugLink");
