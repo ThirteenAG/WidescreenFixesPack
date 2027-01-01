@@ -13,12 +13,12 @@ ALIASES = {
     0: ["Use", "Utiliser", "Benutzen", "Usa", "Usar"],
     1: ["Look Back", "Regarder derrière", "Umsehen", "Guarda dietro", "Mirar atrás"],
     2: ["Reload", "Recharger", "Nachladen", "Ricarica", "Recargar"],
-    4: ["Inventory Swap", "Echanger objet", "Inventar blättern", "Scorri inventario", "Cambio inventario", "Inventory button", "touche Inventaire", "Inventar-Taste", "tasto Inventario"],
+    4: ["Inventory Swap", "Echanger objet", "Inventar blättern", "Scorri inventario", "Cambio inventario", "Inventory button", "touche Inventaire", "Inventar-Taste", "tasto Inventario", "botón de Inventario"],
     6: ["Action", "Action 1", "Aktionstaste", "Azione", "Acción"],
     8: ["Action2", "Action 2", "Aktionstaste2", "Azione2", "Azione 2", "Acción2", "Acción 2"],
-    18: ["Peek Left", "Coup d'oeil à gauche", "Links-Spähen", "Sbircia a sinistra", "Mirar izquierda"],
-    19: ["Peek Right", "Coup d'oeil à droite", "Rechts-Spähen", "Sbircia a destra", "Mirar derecha"],
-    20: ["Pause button", "touche Pause", "Pause-Taste", "tasto Pausa", "botón Pausa"],
+    18: ["Peek Left", "Coup d'oeil à gauche", "Links-Spähen", "Sbircia a sinistra", "Mirar izquierda", "Vistazo izquierda", "Vistazo a la izquierda"],
+    19: ["Peek Right", "Coup d'oeil à droite", "Rechts-Spähen", "Sbircia a destra", "Mirar derecha", "Vistazo derecha", "Vistazo a la derecha"],
+    20: ["Pause button", "touche Pause", "Pause-Taste", "tasto Pausa", "botón de pausa"],
     23: ["Run", "Courir", "Rennen", "Corri", "Correr"],
     24: ["Sneak", "Se faufiler", "Schleichen", "Furtivo", "Sigilo"],
     31: ["First Person", "1ère personne", "Ego-Ansicht", "Prima persona", "Primera persona", "Erste Person Ansichts Taste"],
@@ -26,7 +26,7 @@ ALIASES = {
     37: ["Inventory Down", "Inventaire bas", "Inventar ab", "Inventario giù", "Inventario abajo"],
     14: ["keyboard", "clavier", "Tastatur", "tastiera", "teclado", "touche fléchée gauche ou droite", "même touche fléchée", "tasto freccia sinistra o destra", "tasto freccia nella stessa direzione"],
     38: ["mouse", "souris", "Maus", "ratón"],
-    39: ["Inventory Item", "Objet inventaire", "Inventar Gegenstand", "Oggetto Inventario"],
+    39: ["Inventory Item", "Objet inventaire", "Inventar Gegenstand", "Oggetto Inventario", "Objeto de inventario"],
 }
 
 
@@ -60,6 +60,7 @@ def build(game):
     aliases = sorted(((word, action) for action, words in ALIASES.items() for word in words), key=lambda pair: -len(pair[0]))
     pattern = re.compile(r"(?<!\w)(?:" + "|".join(re.escape(word) for word, _ in aliases) + r")(?!\w)", re.I)
     actions = {word.casefold(): action for word, action in aliases}
+    capitalized = {word.casefold() for word, _ in aliases if word[0].isupper()}
     rows = {}
     for path in paths:
         keys = tutorials.get(path.parent, set())
@@ -73,6 +74,12 @@ def build(game):
             for match in selected_pattern.finditer(text):
                 # The first words of some sentences are verbs, not control names.
                 if match.start() == 0 and match[0].casefold() in ("use", "usa"):
+                    continue
+                # The texts write control names with a capital letter; the same word in lower case is a verb.
+                if match[0].casefold() in capitalized and match[0][0].islower():
+                    continue
+                # German also has the verb as a noun: only "Schleichen-Taste" is the control.
+                if match[0] == "Schleichen" and not text.startswith("-Taste", match.end()):
                     continue
                 offset = len(text[:match.start()].encode("utf-16-le")) // 2
                 length = len(match[0].encode("utf-16-le")) // 2
