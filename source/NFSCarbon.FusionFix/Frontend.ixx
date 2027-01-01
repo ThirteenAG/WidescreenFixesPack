@@ -621,6 +621,27 @@ public:
             }
 
 
+            // Dialog backgrounds, fades and dividers are 1200 canvas units wide. Some are offset by ten.
+            auto fitBackdrop = [](SafetyHookContext& regs)
+            {
+                float width = 480.0f * GetAspectRatio();
+                if (width <= 1200.0f)
+                    return;
+
+                auto matrix = reinterpret_cast<const D3DMATRIX*>(regs.ebx + 0x30);
+                if (std::abs(std::abs(matrix->_11) - 1200.0f) > 0.01f || std::abs(matrix->_12) > 0.01f)
+                    return;
+
+                auto quad = reinterpret_cast<float*>(regs.esp);
+                float half = (width * 0.5f + std::abs(matrix->_41 - 320.0f)) / 1200.0f;
+                quad[0] = -half;
+                quad[2] = half;
+            };
+            auto image = hook::pattern("68 00 00 80 3F 68 00 00 00 3F 68 00 00 00 3F 68 00 00 00 BF 68 00 00 00 BF 8B CB E8 ? ? ? ? 8B 54 24 14 8B CB 89 53 14");
+            auto gradient = hook::pattern("68 00 00 80 3F 68 00 00 00 3F 68 00 00 00 3F 68 00 00 00 BF 68 00 00 00 BF 8B CB E8 ? ? ? ? 8B 94 24 8C 00 00 00 8B CB 89 53 14");
+            static auto RenderImageHook = safetyhook::create_mid(image.get_first(27), fitBackdrop);
+            static auto RenderGradientHook = safetyhook::create_mid(gradient.get_first(27), fitBackdrop);
+
             // RenderMovie: the movie quad's corners and texture coordinates are pushed for the render
             // object setup call, the render object is in ebx; the movie texture is set right after. The FE movie
             // object (first argument) holds the movie's name at +0x24

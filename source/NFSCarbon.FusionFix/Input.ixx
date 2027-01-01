@@ -11,6 +11,7 @@ module;
 export module Input;
 
 import ComVars;
+import Keyboard;
 import TexturePack;
 import MenuCamera;
 
@@ -800,6 +801,23 @@ public:
                     MarkInput(LastPadInput);
                 }
 
+                unsigned keys = overlayButtons;
+                if (axis(state->lZ) > 0.5f) keys |= 0x100;
+                if (std::fabs(axis(state->lX)) > 0.5f || std::fabs(axis(state->lY)) > 0.5f) keys |= 0x10000;
+                bool allowNavigation;
+                if (ProfileKeyboard::Pad(keys, allowNavigation))
+                {
+                    // Leave navigation to the package. FEAccept would also confirm the dialog underneath.
+                    std::fill(std::begin(state->rgbButtons), std::end(state->rgbButtons), uint8_t(0));
+                    state->lZ = state->lRz = 32767;
+                    if (!allowNavigation)
+                    {
+                        state->lX = state->lY = 32767;
+                        state->rgdwPOV[0] = DWORD(-1);
+                    }
+                    return;
+                }
+
                 // The right stick of the pad in use turns the camera; other pads at rest don't reset it
                 static IDirectInputDevice8A* lookDevice = nullptr;
                 if (active)
@@ -904,7 +922,13 @@ public:
                 RawMouse::Enabled.store(FixSettings().Bool("MAIN.RawInputMouse"));
                 RawMouse::Clear();
             });
-            WFP::onGameProcessEvent() += []() { RawMouse::Update(hWnd.get()); };
+            ProfileKeyboard::Init();
+            onWindowMessage() += ProfileKeyboard::Mouse;
+            WFP::onGameProcessEvent() += []()
+            {
+                RawMouse::Update(hWnd.get());
+                ProfileKeyboard::Tick(Input::UsingGamepad(), CurrentIconStyle == IconStyle::PlayStation);
+            };
             onWindowMessage() += RawMouse::Message;
 
             onWindowMessage() += [](HWND, UINT msg, WPARAM wParam, LPARAM)
