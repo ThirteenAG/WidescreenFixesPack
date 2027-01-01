@@ -39,7 +39,7 @@
   "KnifeParry": "Parata col coltello",
   "page.controls": "Comandi",
   "page.gameplay": "Gioco",
-  "ModernControls.description": "Telecamera libera sulla spalla, movimento relativo alla visuale e mira verso la visuale. Cammina mentre miri, usi il coltello, ricarichi o cambi arma. Rotazione rapida e schivate laterali/indietro. Ricarica con X/Quadrato sul controller o il tasto configurato. Solo offline.",
+  "ModernControls.description": "Telecamera libera sulla spalla, movimento relativo alla visuale e mira verso la visuale. Con un controller, la telecamera gira con te quando cammini di lato, finché non la muovi tu. Cammina mentre miri, usi il coltello, ricarichi o cambi arma. Rotazione rapida e schivate laterali/indietro. Ricarica con X/Quadrato sul controller o il tasto configurato. Solo offline.",
   "KnifeParry.description": "Un fendente di coltello al momento giusto para i colpi ravvicinati degli Ooze comuni e li stordisce per un attacco successivo. Non blocca prese, proiettili, esplosioni o attacchi dei boss. Solo offline.",
   "auto": "Auto",
   "menu.title": "Plugins",

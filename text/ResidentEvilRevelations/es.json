@@ -39,7 +39,7 @@
   "KnifeParry": "Parada con cuchillo",
   "page.controls": "Controles",
   "page.gameplay": "Juego",
-  "ModernControls.description": "Cámara libre al hombro, movimiento relativo a la cámara y apuntado hacia la vista. Camina al apuntar, usar el cuchillo, recargar o cambiar de arma. Giro rápido y esquivas laterales/hacia atrás. Recarga con X/Cuadrado en mando o la tecla configurada. Solo sin conexión.",
+  "ModernControls.description": "Cámara libre al hombro, movimiento relativo a la cámara y apuntado hacia la vista. Con un mando, la cámara gira contigo al caminar hacia un lado, hasta que la muevas tú. Camina al apuntar, usar el cuchillo, recargar o cambiar de arma. Giro rápido y esquivas laterales/hacia atrás. Recarga con X/Cuadrado en mando o la tecla configurada. Solo sin conexión.",
   "KnifeParry.description": "Un cuchillazo a tiempo para los golpes cuerpo a cuerpo de los Ooze comunes y los aturde para un ataque posterior. No bloquea agarres, proyectiles, explosiones ni ataques de jefes. Solo sin conexión.",
   "auto": "Auto",
   "menu.title": "Plugins",

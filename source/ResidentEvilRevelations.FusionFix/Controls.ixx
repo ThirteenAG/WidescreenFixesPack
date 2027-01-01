@@ -13,6 +13,8 @@ namespace
 {
     using namespace RevPlayer;
     constexpr float Pi{ 3.14159265358979323846f };
+    constexpr float FollowSpeed{ 1.3f };    // radians a second with the stick fully to the side
+    constexpr float FollowResponse{ 6.0f }; // how fast the turning starts and changes
     bool (__thiscall* QuickTurn)(uintptr_t, int){};
     SafetyHookInline InputHook;
     SafetyHookInline ViewHook;
@@ -28,6 +30,7 @@ namespace
         float pitch{};
         float lookX{};
         float lookY{};
+        float follow{};
         bool aiming{};
         bool directionLocked{};
         float lockedAngle{};
@@ -114,6 +117,17 @@ namespace
             view.inputTime = view.viewTime = now;
         }
         view.time = now;
+    }
+
+    // While the player walks, the view turns along with the sideways part of the left stick
+    float Follow(uintptr_t control, float rate, float dt)
+    {
+        auto x = Field<float>(control, 40);
+        auto tilt = std::hypot(x, Field<float>(control, 44));
+        if (!(tilt > 0.01f))
+            return 0.0f;
+        auto wanted = -FollowSpeed * x / (std::max)(tilt, 1.0f);
+        return rate + (wanted - rate) * (1.0f - std::exp(-FollowResponse * dt));
     }
 
     bool Dodge(uintptr_t ch, uintptr_t pad)
@@ -221,6 +235,7 @@ namespace
     {
         auto manager = Field<uintptr_t>(camera, 0x50);
         auto ch = manager ? Field<uintptr_t>(manager, 0x78) : 0;
+        auto follow = std::exchange(view.follow, 0.0f);
         if (!Offline(ch) || !Ordinary(ch) || Manager(ch) != manager || Field<uint8_t>(ch, 4433))
         {
             ViewHook.unsafe_thiscall(camera, arg);
@@ -274,6 +289,11 @@ namespace
         if (!std::isfinite(x) || !std::isfinite(y))
             return;
         auto scale = keyboard ? 1.0f : (Now() - view.inputTime < 0.1 ? dt : 0.0f);
+        if (!keyboard && x == 0.0f && y == 0.0f && !view.directionLocked)
+        {
+            view.follow = Follow(control, follow, scale);
+            view.yaw += view.follow * scale;
+        }
         view.yaw = Wrap(view.yaw - x * scale);
         view.pitch = std::clamp(view.pitch - y * scale, -Pi * 0.42f, Pi * 0.42f);
         auto relative = Wrap(view.yaw - Yaw(ch));

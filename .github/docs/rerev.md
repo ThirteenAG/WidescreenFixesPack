@@ -50,7 +50,7 @@ The game has a new page: **Options > Plugins > Resident Evil Revelations Fusion 
 | Logitech RGB lighting | Shows the player's health on supported Logitech keyboards; restart | On |
 | Raw mouse input | Reads the mouse directly for looking and aiming, so slow movements and mice with a high polling rate lose nothing; restart | On |
 | Mouse sensitivity | 0.1–5.0, multiplies the mouse speed set in the game's own options; live | 1.0 |
-| Modern controls | Free shoulder camera, camera-relative movement, walking while aiming, side/back dodges; offline only; live | Off |
+| Modern controls | Free shoulder camera that turns along while you walk to the side with a controller, until you move it yourself; camera-relative movement, walking while aiming, side/back dodges; offline only; live | Off |
 | Knife parry | A well-timed knife swing parries ordinary Ooze melee attacks; offline only; live | Off |
 | Check for updates | Off makes no network request; live | Off |
 

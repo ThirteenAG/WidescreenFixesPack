@@ -39,7 +39,7 @@
   "KnifeParry": "Knife Parry",
   "page.controls": "Controls",
   "page.gameplay": "Gameplay",
-  "ModernControls.description": "Free shoulder camera, camera-relative movement and aiming toward the view. Walk while aiming, using the knife, reloading or changing weapons. Quick turn and side/back dodges. Reload with X/Square on pad or your configured keyboard key. Offline only.",
+  "ModernControls.description": "Free shoulder camera, camera-relative movement and aiming toward the view. With a controller, the camera turns along while you walk to the side, until you move it yourself. Walk while aiming, using the knife, reloading or changing weapons. Quick turn and side/back dodges. Reload with X/Square on pad or your configured keyboard key. Offline only.",
   "KnifeParry.description": "A well-timed knife swing parries ordinary Ooze melee swings and staggers the attacker for a melee follow-up. Does not block grabs, projectiles, explosions or boss attacks. Offline only.",
   "auto": "Auto",
   "menu.title": "Plugins",

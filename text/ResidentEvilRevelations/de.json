@@ -39,7 +39,7 @@
   "KnifeParry": "Messer-Parade",
   "page.controls": "Steuerung",
   "page.gameplay": "Spiel",
-  "ModernControls.description": "Freie Schulterkamera, kamerabezogene Bewegung und Zielen in Blickrichtung. Gehen beim Zielen, Messereinsatz, Nachladen und Waffenwechsel. Kehrtwende und seitliche/rückwärtige Ausweichschritte. Nachladen mit X/Quadrat am Controller oder der belegten Tastaturtaste. Nur offline.",
+  "ModernControls.description": "Freie Schulterkamera, kamerabezogene Bewegung und Zielen in Blickrichtung. Mit einem Controller dreht sich die Kamera beim Gehen zur Seite mit, bis du sie selbst bewegst. Gehen beim Zielen, Messereinsatz, Nachladen und Waffenwechsel. Kehrtwende und seitliche/rückwärtige Ausweichschritte. Nachladen mit X/Quadrat am Controller oder der belegten Tastaturtaste. Nur offline.",
   "KnifeParry.description": "Ein gut getimter Messerhieb pariert Nahkampfschläge gewöhnlicher Ooze und bringt sie für einen Folgeangriff ins Taumeln. Blockiert keine Griffe, Projektile, Explosionen oder Bossangriffe. Nur offline.",
   "auto": "Auto",
   "menu.title": "Plugins",

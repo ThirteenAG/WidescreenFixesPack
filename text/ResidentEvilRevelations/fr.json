@@ -39,7 +39,7 @@
   "KnifeParry": "Parade au couteau",
   "page.controls": "Commandes",
   "page.gameplay": "Jeu",
-  "ModernControls.description": "Caméra libre à l’épaule, déplacements relatifs à la caméra et visée vers la vue. Marchez en visant, en utilisant le couteau, en rechargeant ou en changeant d’arme. Demi-tour et esquives latérales/arrière. Recharge avec X/Carré à la manette ou la touche clavier configurée. Hors ligne uniquement.",
+  "ModernControls.description": "Caméra libre à l’épaule, déplacements relatifs à la caméra et visée vers la vue. À la manette, la caméra tourne avec vous quand vous marchez sur le côté, jusqu’à ce que vous la déplaciez vous-même. Marchez en visant, en utilisant le couteau, en rechargeant ou en changeant d’arme. Demi-tour et esquives latérales/arrière. Recharge avec X/Carré à la manette ou la touche clavier configurée. Hors ligne uniquement.",
   "KnifeParry.description": "Un coup de couteau bien synchronisé pare les coups de mêlée des Ooze ordinaires et les étourdit pour une attaque au corps à corps. Ne bloque pas les saisies, projectiles, explosions ou attaques de boss. Hors ligne uniquement.",
   "auto": "Auto",
   "menu.title": "Plugins",
