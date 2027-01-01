@@ -348,6 +348,20 @@
       }
     },
     {
+      "id": "MAIN.ModernCamera",
+      "type": "bool",
+      "default": 1,
+      "label": "@moderncamera",
+      "description": "@moderncamera.description",
+      "page": "controls",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.RawInputMouse",
       "type": "bool",
       "default": 1,

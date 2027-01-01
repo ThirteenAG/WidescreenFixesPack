@@ -22,6 +22,7 @@ namespace P_D3D
 
     // Of the current video mode, refreshed whenever the driver begins a scene
     IDirect3DDevice9* pDevice = nullptr;
+    void* pDevice8 = nullptr;
 
     IDirect3DDevice9* GetDevice9(uint8_t* _this)
     {
@@ -39,6 +40,7 @@ namespace P_D3D
     SafetyHookInline shBeginScene = {};
     void __fastcall DRV_beginScene(uint8_t* _this, void* edx)
     {
+        pDevice8 = *(void**)(_this + DEVICE);
         auto pDevice9 = GetDevice9(_this);
         if (pDevice9 != pDevice)
         {
@@ -50,7 +52,6 @@ namespace P_D3D
         bool bReset = pDevice && pDevice->TestCooperativeLevel() == D3DERR_DEVICENOTRESET;
         if (bReset)
         {
-            MaxPayneOverlay::BeforeReset();
             CPostFX::Shutdown();
             CPostFX::OnDeviceReset();
         }
@@ -81,6 +82,7 @@ namespace P_D3D
         MaxPayneOverlay::Release();
         CPostFX::ReleaseDevice();
         pDevice = nullptr;
+        pDevice8 = nullptr;
         shFreeMode.unsafe_fastcall(_this, edx);
     }
 }
@@ -91,6 +93,7 @@ export void PrepareVideoModeChange()
     MaxPayneOverlay::Release();
     CPostFX::ReleaseDevice();
     P_D3D::pDevice = nullptr;
+    P_D3D::pDevice8 = nullptr;
 }
 
 export int RegisterAutomationFrameCallback(int stage, AsiAutomationFrameCallback callback, void* context)
@@ -100,7 +103,7 @@ export int RegisterAutomationFrameCallback(int stage, AsiAutomationFrameCallback
 
 export void RenderDeveloperOverlay()
 {
-    MaxPayneOverlay::Draw(P_D3D::pDevice);
+    MaxPayneOverlay::Draw(P_D3D::pDevice8, WindowedModeWrapper::GameHWND);
 }
 
 export HWND GetRenderWindow()
@@ -222,6 +225,7 @@ export void ShutdownPostFXDriver()
     MaxPayneOverlay::Release();
     CPostFX::ReleaseDevice();
     P_D3D::pDevice = nullptr;
+    P_D3D::pDevice8 = nullptr;
     P_D3D::shBeginScene.reset();
     P_D3D::shFreeMode.reset();
     P_D3D::shSwapBuffer.reset();

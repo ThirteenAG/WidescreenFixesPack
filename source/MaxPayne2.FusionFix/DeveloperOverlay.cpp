@@ -1,6 +1,7 @@
 #include "stdafx.h"
+#include <minidx8/d3d8.h>
 #include "DeveloperOverlay.hpp"
-#include "overlay/OverlayD3D9.hpp"
+#include "overlay/OverlayD3D8.hpp"
 #include "overlay/DebugPage.hpp"
 #include <commctrl.h>
 
@@ -11,7 +12,7 @@ namespace MaxPayneOverlay
 {
     namespace
     {
-        asi_overlay::D3D9Overlay Overlay;
+        asi_overlay::D3D8Overlay Overlay;
         HMODULE Host = nullptr;
         HWND Window = nullptr;
         bool LegacyWheel = false;
@@ -67,7 +68,6 @@ namespace MaxPayneOverlay
 
         void Initialize()
         {
-            Overlay.pretransformed = true;
             GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                                reinterpret_cast<LPCWSTR>(&Initialize), &Host);
             static auto version = VersionString(L"ProductVersion");
@@ -77,7 +77,7 @@ namespace MaxPayneOverlay
                                           {
                                               ui.Value("Version", version.c_str());
                                               ui.Value("Build time (UTC)", built.c_str());
-                                              ui.Value("Graphics API", "Direct3D 9");
+                                              ui.Value("Graphics API", "Direct3D 8");
                                               auto resolution = std::to_string(Width) + " x " + std::to_string(Height);
                                               ui.Value("Resolution", resolution.c_str());
                                           });
@@ -125,28 +125,24 @@ namespace MaxPayneOverlay
         }
     }
 
-    void Draw(void* current)
+    void Draw(void* current, HWND window)
     {
         if constexpr (!WFP::DeveloperOverlay)
             return;
 
-        auto device = static_cast<IDirect3DDevice9*>(current);
-        if (!device)
+        auto device = static_cast<IDirect3DDevice8*>(current);
+        if (!device || !window)
             return;
         static std::once_flag initialized;
         std::call_once(initialized, Initialize);
-        D3DDEVICE_CREATION_PARAMETERS parameters{};
-        if (FAILED(device->GetCreationParameters(&parameters)))
-            return;
-        auto window = parameters.hFocusWindow;
         if (Window && Window != window)
             Release();
         RawMouse = HasRawMouse(window);
         asi_debug::FreeCamera::window = window;
         if (Overlay.IsOpen())
         {
-            IDirect3DSurface9* surface = nullptr;
-            if (SUCCEEDED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &surface)))
+            IDirect3DSurface8* surface = nullptr;
+            if (SUCCEEDED(device->GetBackBuffer(0, D3DBACKBUFFER_TYPE_MONO, &surface)))
             {
                 D3DSURFACE_DESC desc{};
                 if (SUCCEEDED(surface->GetDesc(&desc)))
@@ -157,14 +153,9 @@ namespace MaxPayneOverlay
                 surface->Release();
             }
         }
-        Overlay.Present(device, Host);
+        Overlay.Present(device, Host, nullptr, window);
         if (Window != window && Overlay.context && SetWindowSubclass(window, WindowProc, SubclassId, 0))
             Window = window;
-    }
-
-    void BeforeReset()
-    {
-        Overlay.BeforeReset();
     }
 
     void Release()

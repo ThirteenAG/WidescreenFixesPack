@@ -93,6 +93,8 @@
   "skipintro.description": "Skips the logo movie at startup.",
   "ConfineCursor": "Confine Cursor",
   "ConfineCursor.description": "Keep the cursor inside the active game window. It is released on focus loss or when disabled.",
+  "moderncamera": "Modern Camera",
+  "moderncamera.description": "Turn the camera around Max freely. He runs where you steer and faces the view to shoot, dodge and zoom in.",
   "rawinputmouse": "Raw Mouse Input",
   "rawinputmouse.description": "Reads relative mouse movement directly, preserving high polling-rate input. The game's sensitivity, invert Y and mouse smoothing settings still apply.",
   "WFP_RESTART_WARNING": "Restart the game to apply the changed settings.",

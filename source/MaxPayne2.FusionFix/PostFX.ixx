@@ -49,7 +49,6 @@ namespace P_D3D
         bool bReset = pDevice && pDevice->TestCooperativeLevel() == D3DERR_DEVICENOTRESET;
         if (bReset)
         {
-            MaxPayneOverlay::BeforeReset();
             CPostFX::Shutdown();
             CPostFX::OnDeviceReset();
         }
@@ -69,7 +68,7 @@ namespace P_D3D
     SafetyHookInline shSwapBuffer = {};
     void __fastcall DRV_swapBuffer(uint8_t* _this, void* edx, const RECT& rect)
     {
-        MaxPayneOverlay::Draw(pDevice);
+        MaxPayneOverlay::Draw(*(void**)(_this + DEVICE), WindowedModeWrapper::GameHWND);
         if (HasPictureArea())
             shSwapBuffer.unsafe_fastcall(_this, edx, &rect);
     }

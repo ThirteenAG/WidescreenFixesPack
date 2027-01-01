@@ -93,6 +93,8 @@
   "skipintro.description": "Passe la vidéo des logos au démarrage.",
   "ConfineCursor": "Limiter le curseur",
   "ConfineCursor.description": "Garde le curseur dans la fenêtre active du jeu. Le libère en arrière-plan ou si désactivé.",
+  "moderncamera": "Caméra moderne",
+  "moderncamera.description": "La caméra tourne librement autour de Max. Il court dans la direction choisie et se tourne vers la vue pour tirer, esquiver et zoomer.",
   "rawinputmouse": "Souris brute",
   "rawinputmouse.description": "Lit directement les mouvements relatifs de la souris, même à haute fréquence. La sensibilité, l'inversion de l'axe Y et le lissage du jeu restent actifs.",
   "WFP_RESTART_WARNING": "Redémarrez le jeu pour appliquer les paramètres modifiés.",

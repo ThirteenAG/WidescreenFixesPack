@@ -13,6 +13,9 @@ module;
 
 export module RawMouse;
 
+// Counts the game's reads of the mouse, so one movement is never used twice
+export uint32_t MouseUpdates = 0;
+
 namespace
 {
     std::atomic<bool> Enabled{ false };
@@ -161,6 +164,7 @@ namespace
             ClearMovement();
         }
         MouseUpdateHook.unsafe_fastcall(self, edx, delta);
+        ++MouseUpdates;
     }
 
     bool MouseRegistration(RAWINPUTDEVICE& mouse)

@@ -93,6 +93,8 @@
   "skipintro.description": "Überspringt das Logo-Video beim Start.",
   "ConfineCursor": "Cursor begrenzen",
   "ConfineCursor.description": "Hält den Cursor im aktiven Spielfenster. Gibt ihn bei Fokusverlust oder Deaktivierung frei.",
+  "moderncamera": "Moderne Kamera",
+  "moderncamera.description": "Die Kamera dreht sich frei um Max. Er läuft in die gesteuerte Richtung und wendet sich zum Schießen, Ausweichen und Zoomen der Blickrichtung zu.",
   "rawinputmouse": "Rohe Mauseingabe",
   "rawinputmouse.description": "Liest relative Mausbewegungen direkt, auch bei hoher Abfragerate. Empfindlichkeit, Y-Achsen-Umkehrung und Mausglättung des Spiels gelten weiterhin.",
   "WFP_RESTART_WARNING": "Starte das Spiel neu, um die geänderten Einstellungen anzuwenden.",

@@ -4,6 +4,7 @@ module;
 #include "FixSettings.hpp"
 #include "DeveloperOverlay.hpp"
 #include "Shared/MaxPayne/GamepadButtons.hpp"
+#include "Shared/MaxPayne/ModernCamera.hpp"
 #include "Shared/MaxPayne/NativeIcons.hpp"
 #include "Shared/MaxPayne/Pad.hpp"
 #include "Shared/MaxPayne/Vibration.hpp"
@@ -13,6 +14,7 @@ export module input;
 
 import ComVars;
 import xidi;
+import RawMouse;
 
 void UpdateInput()
 {
@@ -206,10 +208,77 @@ namespace MaxPayne_InputControl
     }
 
     SafetyHookInline shgetFloat = {};
+    char __fastcall getButton(void* _this, void* edx, int a2);
+
+    // The right stick: 1 is sideways, 2 up and down
+    float GetCameraStick(void* _this, uint32_t inputType)
+    {
+        const auto stick = MaxPaynePad::RightStick();
+        const float speed = FixSettings().Float("MAIN.GamepadCameraSpeed") * GetAimZoomSensitivity();
+        if (inputType == 1)
+            return stick.x * speed;
+        float stickY = stick.y * speed;
+        if (_this == MaxPayne_ConfiguredInput::AimUpDown)
+        {
+            auto Mouse = (uintptr_t)X_Input::getMouse();
+            bool bInvertY = (*(uint8_t*)(Mouse + 81)) != 0;
+            if (bInvertY)
+                stickY = -stickY;
+        }
+        if (FixSettings().Bool("MAIN.InvertGamepadY"))
+            stickY = -stickY;
+        return stickY;
+    }
+
+    // For the free camera: the turn of the view in this frame in radians, and the stick without snapped directions.
+    // The mouse gives the distance it moved, whatever the frame time; keys and the stick turn at a speed.
+    float SampleCamera(void* _this, void* edx)
+    {
+        auto& camera = MaxPayneCamera::input;
+        float value = shgetFloat.unsafe_fastcall<float>(_this, edx);
+        if (_this == MaxPayne_ConfiguredInput::LeftRight || _this == MaxPayne_ConfiguredInput::ForwardBackward)
+        {
+            if (value != 0.0f)
+                return value;
+            const auto stick = MaxPaynePad::LeftStick();
+            value = _this == MaxPayne_ConfiguredInput::LeftRight ? -stick.x : -stick.y;
+            if (value != 0.0f)
+                camera.stickSteers = true;
+            return value;
+        }
+        const float speed = MaxPayneCamera::Pi * camera.time;
+        if (getButton(_this, edx, 0) || getButton(_this, edx, 1))
+            return value * speed;
+        const auto inputType = *(uint32_t*)((uintptr_t)_this + 0x24);
+        if (inputType != 1 && inputType != 2)
+            return value * speed;
+        if (value != 0.0f)
+        {
+            static std::array<uint32_t, 2> used;
+            if (std::exchange(used[inputType - 1], MouseUpdates) == MouseUpdates)
+                return 0.0f;
+            camera.mouseMoved = true;
+            return value * X_InputDeviceMouse::GetFrameTime() * MaxPayneCamera::Pi;
+        }
+        const auto stick = MaxPaynePad::RightStick();
+        return GetCameraStick(_this, inputType) * MaxPayneCamera::StickCurve(stick.x, stick.y) * speed;
+    }
+
     float __fastcall getFloat(void* _this, void* edx)
     {
         if (MaxPayneOverlay::BlocksInput())
             return 0.0f;
+        if (MaxPayneCamera::input.sampling)
+            return SampleCamera(_this, edx);
+        if (MaxPayneCamera::input.steering)
+        {
+            if (_this == MaxPayne_ConfiguredInput::ForwardBackward)
+                return MaxPayneCamera::input.forward;
+            if (_this == MaxPayne_ConfiguredInput::LeftRight)
+                return MaxPayneCamera::input.left;
+            if (_this == MaxPayne_ConfiguredInput::AimLeftRight)
+                return 0.0f;
+        }
         auto ret = shgetFloat.unsafe_fastcall<float>(_this, edx);
         if (ret != 0.0f)
             return ret;
@@ -226,24 +295,10 @@ namespace MaxPayne_InputControl
                     ret = -stick.y;
                 break;
             }
-            case 1: // Right stick X
+            case 1: // Right stick
+            case 2:
             {
-                ret = MaxPaynePad::RightStick().x * FixSettings().Float("MAIN.GamepadCameraSpeed") * GetAimZoomSensitivity();
-                break;
-            }
-            case 2: // Right stick Y
-            {
-                float stickY = MaxPaynePad::RightStick().y * FixSettings().Float("MAIN.GamepadCameraSpeed") * GetAimZoomSensitivity();
-                if (_this == MaxPayne_ConfiguredInput::AimUpDown)
-                {
-                    auto Mouse = (uintptr_t)X_Input::getMouse();
-                    bool bInvertY = (*(uint8_t*)(Mouse + 81)) != 0;
-                    if (bInvertY)
-                        stickY = -stickY;
-                }
-                if (FixSettings().Bool("MAIN.InvertGamepadY"))
-                    stickY = -stickY;
-                ret = stickY;
+                ret = GetCameraStick(_this, inputType);
                 break;
             }
             case 3: // D-pad weapon scrolling
@@ -376,6 +431,11 @@ namespace MaxPayne_InputControl
         }
         return result;
     }
+}
+
+export bool IsControlHeld(void* control)
+{
+    return MaxPayne_InputControl::getButton(control, nullptr, 0) != 0;
 }
 
 export std::string GetControlIcon(int id)

@@ -4,8 +4,8 @@
 
 namespace MaxPayneOverlay
 {
-    void Draw(void* device);
-    void BeforeReset();
+    // The Direct3D 8 device and the window of the game
+    void Draw(void* device, HWND window);
     void Release();
     bool BlocksInput();
     void Gamepad(uint16_t buttons, int8_t x, int8_t y);

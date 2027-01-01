@@ -93,6 +93,8 @@
   "skipintro.description": "Salta el vídeo de logotipos al iniciar.",
   "ConfineCursor": "Limitar el cursor",
   "ConfineCursor.description": "Mantiene el cursor dentro de la ventana activa del juego. Lo libera al perder el foco o al desactivarlo.",
+  "moderncamera": "Cámara moderna",
+  "moderncamera.description": "La cámara gira libremente alrededor de Max. Corre hacia donde lo guías y se orienta hacia la vista para disparar, esquivar y usar el zoom.",
   "rawinputmouse": "Entrada directa del ratón",
   "rawinputmouse.description": "Lee directamente el movimiento relativo del ratón, incluso a altas frecuencias. Se mantienen la sensibilidad, la inversión del eje Y y el suavizado del juego.",
   "WFP_RESTART_WARNING": "Reinicia el juego para aplicar la configuración modificada.",

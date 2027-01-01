@@ -93,6 +93,8 @@
   "skipintro.description": "Salta il video dei loghi all'avvio.",
   "ConfineCursor": "Limita il cursore",
   "ConfineCursor.description": "Mantiene il cursore nella finestra di gioco attiva. Lo rilascia in secondo piano o se disattivato.",
+  "moderncamera": "Visuale moderna",
+  "moderncamera.description": "La visuale ruota liberamente intorno a Max. Corre dove lo guidi e si gira verso la visuale per sparare, schivare e usare lo zoom.",
   "rawinputmouse": "Input diretto del mouse",
   "rawinputmouse.description": "Legge direttamente i movimenti relativi del mouse, anche ad alta frequenza. Restano valide la sensibilità, l'inversione Y e la fluidificazione del gioco.",
   "WFP_RESTART_WARNING": "Riavvia il gioco per applicare le impostazioni modificate.",

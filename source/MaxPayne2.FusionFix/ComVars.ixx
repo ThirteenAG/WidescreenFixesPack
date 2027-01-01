@@ -596,6 +596,12 @@ export namespace X_InputDeviceMouse
         auto pMouse = X_Input::getMouse ? (uint8_t*)X_Input::getMouse() : nullptr;
         return pMouse ? *(float*)(pMouse + 0x87) : 1.0f;
     }
+
+    // The time its movement is divided by
+    float GetFrameTime()
+    {
+        return *(float*)((uint8_t*)X_Input::getMouse() + 0x4D);
+    }
 }
 
 export namespace P_VirtualObject
