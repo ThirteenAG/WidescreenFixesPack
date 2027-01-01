@@ -11,6 +11,7 @@ module;
 export module Input;
 
 import ComVars;
+import Keyboard;
 import TexturePack;
 import MenuCamera;
 
@@ -713,6 +714,23 @@ public:
                     LastPad = device;
                 }
 
+                unsigned keys = overlayButtons;
+                if (axis(state->lZ) > 0.5f) keys |= 0x100;
+                if (std::fabs(axis(state->lX)) > 0.5f || std::fabs(axis(state->lY)) > 0.5f) keys |= 0x10000;
+                bool allowSelect;
+                if (ProfileKeyboard::Pad(keys, allowSelect))
+                {
+                    // The native package owns spatial navigation and activation of the focused key.
+                    std::fill(std::begin(state->rgbButtons) + int(allowSelect), std::end(state->rgbButtons), uint8_t(0));
+                    state->lZ = state->lRz = 32767;
+                    if (!allowSelect)
+                    {
+                        state->lX = state->lY = 32767;
+                        state->rgdwPOV[0] = DWORD(-1);
+                    }
+                    return;
+                }
+
                 // Keep the meaning of Start until release, even if the menu changes.
                 enum class StartPress { Released, Normal, Resume };
                 static std::map<IDirectInputDevice8A*, StartPress> startPress;
@@ -805,7 +823,17 @@ public:
                 RawMouse::Enabled.store(FixSettings().Bool("MAIN.RawInputMouse"));
                 RawMouse::Clear();
             });
-            WFP::onGameProcessEvent() += []() { RawMouse::Update(hWnd.get()); };
+            ProfileKeyboard::Init();
+            onWindowMessage() += [](HWND window, UINT msg, WPARAM w, LPARAM l)
+            {
+                if (msg == WM_LBUTTONDOWN && !DeveloperOverlay::BlocksInput())
+                    ProfileKeyboard::Mouse(window, msg, w, l);
+            };
+            WFP::onGameProcessEvent() += []()
+            {
+                ProfileKeyboard::Tick(Input::UsingGamepad(), CurrentIconStyle == IconStyle::PlayStation);
+                RawMouse::Update(hWnd.get());
+            };
             onWindowMessage() += RawMouse::Message;
 
             onWindowMessage() += [](HWND, UINT msg, WPARAM wParam, LPARAM)
