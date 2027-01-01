@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Taskbar** - The taskbar stays behind the game when its window covers the monitor.
 - **Resolution** - Settings > Video > Screen Resolution lists the monitor's own resolutions, up to six, the desktop's included; the choice applies after a restart.
 - **Field of view** - The view widens with the screen; the field of view factor widens it further, up to 150 degrees across. Cinematics keep their framing.
 - **HUD** - The health bar and weapon selector sit at the left edge, the minimap with its markers, the meter beside it and the distance display at the right edge, or in a centred box of the ratio you choose. Objectives, messages and subtitles stay in the central area.

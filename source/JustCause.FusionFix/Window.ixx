@@ -61,7 +61,8 @@ export namespace JCWindow
     inline HWND WINAPI CreateNativeWindow(DWORD extended, LPCSTR name, LPCSTR title, DWORD style,
         int x, int y, int width, int height, HWND parent, HMENU menu, HINSTANCE instance, LPVOID parameter)
     {
-        if (appliedMode != 0 && !parent && !(style & WS_CHILD) && width >= 256 && height >= 256)
+        const bool gameWindow = appliedMode != 0 && !parent && !(style & WS_CHILD) && width >= 256 && height >= 256;
+        if (gameWindow)
         {
             style = (style & ~(WS_POPUP | WS_THICKFRAME | WS_MAXIMIZEBOX)) | Style();
             RECT frame{ 0, 0, Screen.nWidth, Screen.nHeight };
@@ -69,7 +70,10 @@ export namespace JCWindow
             width = frame.right - frame.left;
             height = frame.bottom - frame.top;
         }
-        return originalWindow(extended, name, title, style, x, y, width, height, parent, menu, instance, parameter);
+        const auto created = originalWindow(extended, name, title, style, x, y, width, height, parent, menu, instance, parameter);
+        if (gameWindow)
+            WindowStyle::Follow(created);
+        return created;
     }
 
     inline LRESULT CALLBACK Procedure(HWND target, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR, DWORD_PTR)
@@ -155,7 +159,13 @@ export namespace JCWindow
     inline void Place(int width, int height)
     {
         const auto mode = appliedMode;
-        if (!window || mode == 0) return;
+        if (!window) return;
+        if (mode == 0)
+        {
+            // The fullscreen window stays on screen without focus, so the taskbar has to come back over it
+            WindowStyle::Follow(window);
+            return;
+        }
         MONITORINFO monitor{ sizeof(monitor) };
         if (!GetMonitorInfoW(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitor)) return;
         const auto style = Style();
@@ -165,17 +175,10 @@ export namespace JCWindow
         WindowedModeWrapper::AdjustFrame(&frame, style, FALSE, static_cast<DWORD>(GetWindowLongPtrW(window, GWL_EXSTYLE)));
         const auto x = monitor.rcMonitor.left + (monitor.rcMonitor.right - monitor.rcMonitor.left - width) / 2 + frame.left;
         const auto y = monitor.rcMonitor.top + (monitor.rcMonitor.bottom - monitor.rcMonitor.top - height) / 2 + frame.top;
+        WindowStyle::Follow(window);
         WindowStyle::detail::AllowSize(window, frame.right - frame.left, frame.bottom - frame.top);
         SetWindowPos(window, nullptr, x, y, frame.right - frame.left, frame.bottom - frame.top,
             SWP_FRAMECHANGED | SWP_NOACTIVATE | SWP_NOZORDER);
-        const DWORD corners = 1;
-        if (const auto library = LoadLibraryW(L"dwmapi.dll"))
-        {
-            using Attribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-            if (const auto attribute = reinterpret_cast<Attribute>(GetProcAddress(library, "DwmSetWindowAttribute")))
-                attribute(window, 33, &corners, sizeof(corners));
-            FreeLibrary(library);
-        }
     }
 
     inline void Parameters(D3DPRESENT_PARAMETERS* parameters, HWND focus, bool reset)
