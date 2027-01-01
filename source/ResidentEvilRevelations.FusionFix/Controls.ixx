@@ -231,6 +231,20 @@ namespace
         return result;
     }
 
+    // The view's own direction goes over to the player when the aim begins, a few frames later for the Genesis. Until
+    // then the game lets the view swing back to where the player faces while the left stick is held: he turns to the
+    // view instead
+    void KeepAimDirection(uintptr_t ch, uintptr_t manager, uintptr_t camera, float pitch, float yaw)
+    {
+        if (Field<uint8_t>(camera, 208) || (pitch == 0.0f && yaw == 0.0f))
+            return;
+        SetYaw(ch, Wrap(Yaw(ch) + yaw));
+        Write(camera, 200, pitch);
+        Write(camera, 204, 0.0f);
+        Write(manager, 0x150, pitch);
+        Write(manager, 0x154, 0.0f);
+    }
+
     void __fastcall UpdateView(uintptr_t camera, void*, int arg)
     {
         auto manager = Field<uintptr_t>(camera, 0x50);
@@ -238,7 +252,12 @@ namespace
         auto follow = std::exchange(view.follow, 0.0f);
         if (!Offline(ch) || !Ordinary(ch) || Manager(ch) != manager || Field<uint8_t>(ch, 4433))
         {
+            const bool aims = Offline(ch) && Ordinary(ch) && Manager(ch) == manager;
+            const auto pitch = aims ? Field<float>(manager, 0x150) : 0.0f;
+            const auto yaw = aims ? Field<float>(manager, 0x154) : 0.0f;
             ViewHook.unsafe_thiscall(camera, arg);
+            if (aims)
+                KeepAimDirection(ch, manager, camera, pitch, yaw);
             if (ch && Local(ch) && manager)
             {
                 view.yaw = Wrap(Yaw(ch) + Field<float>(manager, 0x154));
