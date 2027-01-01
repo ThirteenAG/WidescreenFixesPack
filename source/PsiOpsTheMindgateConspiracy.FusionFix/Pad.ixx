@@ -220,15 +220,37 @@ export namespace PsiOpsPad
         return FindString.ccall<const char*>(key);
     }
 
-    // The game's menus get their texts when they load: the inventory's key legends and the "(ESC)" of the menus'
-    // Cancel and Back follow the device here
-    struct LiveText
+    inline int TextSet()
     {
-        const char* key;
-        const char* symbols;    // the font's symbols for the controller: the left stick and its directions
-        std::string keys;
+        return Pad() ? IconSet.load(std::memory_order_relaxed) + 1 : 0;
+    }
+
+    // The game expands ^_control_shoot^ and similar tokens only when setting the text.
+    // Keep the source so an open tip can go through the same formatter after a device change.
+    struct Tip
+    {
+        std::string source, expanded;
+        int set;
     };
-    inline std::array<LiveText, 2> LiveTexts{ { { "inventory_dpad_one", "\xB9 \xAC\xB3:" }, { "inventory_dpad_two", "\xB9 \xB2\xB5:" } } };
+    inline std::map<void*, Tip> Tips;
+    inline SafetyHookInline SetLine;
+    inline void __fastcall Set(void* text, void*, const PsiOpsMenu::GameString* value, bool wrap)
+    {
+        using namespace PsiOpsMenu;
+        const auto source = rawString(value);
+        const bool tip = source && std::strstr(source, "^_control_");
+        if (tip)
+            Tips[text] = { source, {}, TextSet() };
+        else
+            Tips.erase(text);
+        SetLine.thiscall<void>(text, value, wrap);
+        if (tip)
+            Tips[text].expanded = rawString(reinterpret_cast<GameString*>(reinterpret_cast<uintptr_t>(text) + 28));
+    }
+
+    // Menus keep complete lines after loading. Match any previous device or button set,
+    // including lines hidden while the player changed the setting.
+    using Variants = std::array<std::string, 4>;
     inline void TextDrawn(void* text)
     {
         using namespace PsiOpsMenu;
@@ -243,34 +265,51 @@ export namespace PsiOpsPad
             destroyString(&string);
         };
         const std::string_view shown(current);
+        const auto index = TextSet();
+        if (const auto tip = Tips.find(text); tip != Tips.end() && tip->second.expanded == shown)
+        {
+            if (tip->second.set != index)
+                replace(tip->second.source);
+            return;
+        }
+        static const Variants back{ " (ESC)", " (" + Label(164, false, 0) + ")",
+            " (" + Label(164, false, 1) + ")", " (" + Label(164, false, 2) + ")" };
+        static const auto lines = []()
+        {
+            const auto line = [](const char* key, const std::string& symbols)
+            {
+                return Variants{ FindString.ccall<const char*>(key), symbols, symbols, symbols };
+            };
+            auto next = line("Press_action__space__to_continue_", "");
+            for (int set = 0; set < 3; ++set)
+                next[set + 1] = FixText("pad.continue", Label(189, false, set).c_str());
+            // The French Cancel ends in (Echap) and the Italian one has no space before (ESC).
+            auto cancel = line("Cancel__ESC_", "");
+            const auto prefix = cancel[0].substr(0, cancel[0].rfind('('));
+            for (int set = 1; set <= 3; ++set)
+                cancel[set] = prefix + back[set].substr(1);
+            return std::array{ next, cancel, line("Change_Targets", FixText("pad.targets", "")),
+                line("inventory_dpad_one", "\xB9 \xAC\xB3:"), line("inventory_dpad_two", "\xB9 \xB2\xB5:") };
+        }();
+        for (const auto& line : lines)
+        {
+            if (std::find(line.begin(), line.end(), shown) == line.end())
+                continue;
+            if (shown != line[index])
+                replace(line[index]);
+            return;
+        }
         if (shown.ends_with(')'))
         {
-            // " (ESC)", then the button of each set
-            std::string suffixes[4]{ " (ESC)" };
-            for (int set = 0; set < 3; ++set)
-                suffixes[set + 1] = " (" + Label(164, false, set) + ")";
-            const auto& wanted = suffixes[Pad() ? IconSet.load(std::memory_order_relaxed) + 1 : 0];
-            for (const auto& suffix : suffixes)
+            for (const auto& suffix : back)
             {
                 if (shown.ends_with(suffix))
                 {
-                    if (suffix != wanted)
-                        replace(std::string(shown.substr(0, shown.size() - suffix.size())) + wanted);
-                    break;
+                    if (suffix != back[index])
+                        replace(std::string(shown.substr(0, shown.size() - suffix.size())) + back[index]);
+                    return;
                 }
             }
-            return;
-        }
-        for (auto& live : LiveTexts)
-        {
-            if (live.keys.empty())
-                live.keys = FindString.ccall<const char*>(live.key);
-            if (shown != live.keys && shown != live.symbols)
-                continue;
-            const std::string_view wanted = Pad() ? std::string_view(live.symbols) : std::string_view(live.keys);
-            if (wanted != shown)
-                replace(std::string(wanted));
-            return;
         }
     }
 
@@ -340,6 +379,7 @@ export namespace PsiOpsPad
             if (frame)
                 frame(device);
         };
+        SetLine = safetyhook::create_inline(PsiOpsMenu::setText, Set);
         PsiOpsMenu::textDrawn = TextDrawn;
         LoadXidi();
     }

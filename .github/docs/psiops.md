@@ -71,7 +71,7 @@ An Xbox-style controller works without setup, laid out like the console version.
 | Back / Start | Inventory / pause | Inventory / back |
 
 - While telekinesis is held, the D-pad raises and lowers the object; through the sniper scope it zooms in and out
-- Objectives, tips and menus show the buttons or keys of the device used last. **Controller buttons** PlayStation uses the symbols of the console version
+- Objectives, tips and menus show the buttons or keys of the device used last. The prompt below a quick tip changes as soon as you switch devices or change **Controller buttons**. PlayStation uses the symbols of the console version
 - The controller layout doesn't follow changed key bindings
 
 ---
