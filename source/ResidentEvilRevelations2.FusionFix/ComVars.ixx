@@ -11,6 +11,7 @@ export constexpr float defaultAspectRatio = 16.0f / 9.0f;
 // Game objects, found in dllmain before the modules initialize
 export GameRef<uintptr_t> pGameMode;    // game mode manager; mode 1 = local split screen (+0x8F4)
 export GameRef<uintptr_t> pRender;      // renderer: resolution +0x1E0, player viewports (left, top, right, bottom) from +0x48
+export GameRef<uint8_t*> pInputMode;    // the input device in use at +0x15C4BC: 1 = keyboard and mouse
 export GameRef<uint8_t*> pCameraSystem; // sBioCamera: the players' cameras every 400 bytes from +52
 
 // The backbuffer size is published together so a live device reset cannot mix two resolutions.
@@ -27,6 +28,11 @@ export bool IsSplitScreenActive()
 {
     auto ptr = pGameMode.get();
     return ptr && *(uint32_t*)(ptr + 0x8F4) == 1;
+}
+
+export bool UsesMouseAndKeyboard()
+{
+    return *(const int32_t*)(pInputMode.get() + 0x15C4BC) == 1;
 }
 
 export int32_t GetResX()

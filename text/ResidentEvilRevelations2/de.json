@@ -105,6 +105,8 @@
   "ConfineCursor": "Mauszeiger begrenzen",
   "ConfineCursor.description": "Hält den Mauszeiger im Spielfenster, solange es aktiv ist.",
   "page.controls": "Steuerung",
+  "FollowCamera": "Mitdrehende Kamera",
+  "FollowCamera.description": "Mit einem Controller dreht sich die Kamera beim Gehen zur Seite mit, bis du sie selbst bewegst. Aus lässt sie wie im Originalspiel in ihrer Richtung stehen.",
   "RawInputMouse": "Direkte Mauseingabe",
   "RawInputMouse.description": "Liest die Maus zum Umsehen und Zielen direkt aus. Langsame Bewegungen und Mäuse mit hoher Abfragerate verlieren nichts.",
   "MouseSmoothing": "Mausglättung",

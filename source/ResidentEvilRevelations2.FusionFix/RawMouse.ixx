@@ -16,7 +16,6 @@ import ComVars;
 
 namespace
 {
-    GameRef<uint8_t*> pInputMode;   // the input device in use at +0x15C4BC: 1 = keyboard and mouse
     SafetyHookInline shRegisterRawInputDevices = {};
     SafetyHookMid SmoothingHook = {};
     SafetyHookMid SensitivityHook = {};
@@ -42,14 +41,11 @@ namespace
         shRegisterRawInputDevices = safetyhook::create_inline(
             GetProcAddress(GetModuleHandleW(L"user32.dll"), "RegisterRawInputDevices"), RegisterMouse);
 
-        auto pattern = hook::pattern("A1 ? ? ? ? 83 B8 BC C4 15 00 01 0F 85 ? ? ? ? 8D 44 24 70");
-        pInputMode.SetAddress(*pattern.get_first<uint8_t**>(1));
-
         // The camera ignores steps up to 0.0001 (xmm2), which are slow mouse movements at a low sensitivity
-        pattern = hook::pattern("F6 86 00 22 00 00 01 74 32 F3 0F 10 8E F0 21 00 00");
+        auto pattern = hook::pattern("F6 86 00 22 00 00 01 74 32 F3 0F 10 8E F0 21 00 00");
         static auto CameraStepHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
         {
-            if (*reinterpret_cast<const int32_t*>(pInputMode.get() + 0x15C4BC) == 1 && !IsSplitScreenActive())
+            if (UsesMouseAndKeyboard() && !IsSplitScreenActive())
                 regs.xmm2.f32[0] = 0.0f;
         });
     }

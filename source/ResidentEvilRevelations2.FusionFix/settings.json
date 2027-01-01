@@ -60,6 +60,21 @@
       ]
     },
     {
+      "id": "MAIN.FollowCamera",
+      "type": "bool",
+      "default": 1,
+      "label": "@FollowCamera",
+      "description": "@FollowCamera.description",
+      "page": "controls",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "MAIN.RawInputMouse",
       "type": "bool",
       "default": 1,

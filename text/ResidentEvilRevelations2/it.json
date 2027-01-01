@@ -105,6 +105,8 @@
   "ConfineCursor": "Limita cursore",
   "ConfineCursor.description": "Mantiene il cursore nella finestra di gioco mentre è attiva.",
   "page.controls": "Comandi",
+  "FollowCamera": "Telecamera che segue",
+  "FollowCamera.description": "Con un controller, la telecamera gira con te quando cammini di lato, finché non la muovi tu. Disattivato, mantiene la sua direzione, come nel gioco originale.",
   "RawInputMouse": "Input mouse diretto",
   "RawInputMouse.description": "Legge direttamente il mouse per la visuale e la mira: nessun movimento va perso, nemmeno se lento o con mouse ad alta frequenza.",
   "MouseSmoothing": "Smoothing del mouse",

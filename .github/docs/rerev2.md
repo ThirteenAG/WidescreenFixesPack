@@ -42,6 +42,7 @@ The game has a new page: **Options > Plugins > Resident Evil Revelations 2 Fusio
 | Window mode | Windowed or Borderless when the game's own Full Screen option is off; restart | Borderless |
 | Pause when unfocused | On pauses in the background; off keeps the game running in windowed modes; live | On |
 | Confine cursor | Keeps the cursor inside the game window while it is active; live | On |
+| Follow camera | With a controller, the camera turns along while you walk to the side, so you can go around a corner or in a circle with the left stick alone. Moving the camera yourself takes over at once; aiming, scenes and the mouse are not affected; live | On |
 | Raw mouse input | Reads the mouse directly for looking and aiming, so slow movements and mice with a high polling rate lose nothing; restart | On |
 | Mouse smoothing | On averages mouse movement over 30 frames, as the original game does; off turns the camera exactly with the mouse; live | Off |
 | Mouse sensitivity | 0.1–5.0, multiplies the mouse speed set in the game's own options; live | 1.0 |
@@ -56,7 +57,7 @@ The game has a new page: **Options > Plugins > Resident Evil Revelations 2 Fusio
 | Logitech RGB lighting | Shows both players' health on supported Logitech keyboards; restart | On |
 | Check for updates | Off makes no network request; live | Off |
 
-Vanilla shows the logos, startup notices and title prompt and cutscenes without side bars, and keeps the original mouse smoothing; Recommended skips the startup screens, adds the cutscene side bars and turns the mouse smoothing off. Texts are available in English, French, German, Italian and Spanish.
+Vanilla shows the logos, startup notices and title prompt and cutscenes without side bars, keeps the original mouse smoothing and leaves the camera where it points; Recommended skips the startup screens, adds the cutscene side bars, turns the mouse smoothing off and the camera along with a walking player. Texts are available in English, French, German, Italian and Spanish.
 
 With **Check for updates** on, the Plugins list shows a notice when a newer version is available; FusionFixHub opens after the game exits when it is installed in the game folder.
 

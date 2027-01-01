@@ -12,8 +12,10 @@ void Init()
     // The game objects the modules use
     auto gameMode = hook::pattern("8B 0D ? ? ? ? 55 E8 ? ? ? ? 39 86 E0 0C 00 00");
     auto render = hook::pattern("8B 0D ? ? ? ? 56 8B 81 28 0D 00 00");
+    auto inputMode = hook::pattern("A1 ? ? ? ? 83 B8 BC C4 15 00 01 0F 85 ? ? ? ? 8D 44 24 70");
     pGameMode.SetAddress(*gameMode.get_first<uintptr_t*>(2));
     pRender.SetAddress(*render.get_first<uintptr_t*>(2));
+    pInputMode.SetAddress(*inputMode.get_first<uint8_t**>(1));
 
     Rev2Runtime::Init();
     WFP::onInitEvent().executeAll();

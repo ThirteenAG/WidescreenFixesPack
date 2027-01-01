@@ -105,6 +105,8 @@
   "ConfineCursor": "Limiter le curseur",
   "ConfineCursor.description": "Garde le curseur dans la fenêtre du jeu tant qu’elle est active.",
   "page.controls": "Commandes",
+  "FollowCamera": "Caméra suiveuse",
+  "FollowCamera.description": "À la manette, la caméra tourne avec vous quand vous marchez sur le côté, jusqu'à ce que vous la déplaciez vous-même. Désactivé, elle garde sa direction, comme dans le jeu d'origine.",
   "RawInputMouse": "Entrée souris brute",
   "RawInputMouse.description": "Lit directement la souris pour la vue et la visée : aucun mouvement n’est perdu, même lent ou avec une souris à fréquence élevée.",
   "MouseSmoothing": "Lissage de la souris",
