@@ -262,15 +262,17 @@ namespace ProfileKeyboard
                     Refresh(view);
             }
         }
-        if (state.ShouldOpen(field->owner && field->active && field->mode == 6, usingPad))
+        if (state.ShouldOpen(field->owner && field->active, usingPad))
         {
+            auto parent = reinterpret_cast<const char**>(field->owner[1])[1];
+            entry = Find(parent, 0x6042A783); // PC_NAME_ENTRY, only on the prompts for a name
+            if (!entry)
+                return;
             state.SetVisible(true);
             *limit = field->limit;
             limit[1] = 0; // FEKeyboard mode 0 keeps the native special character page.
             memset(limit + 2, 0, 256); // The constructor reads this buffer before its first notification.
             strncpy_s(heading, 256, Localize(0x22729437), _TRUNCATE);
-            auto parent = reinterpret_cast<const char**>(field->owner[1])[1];
-            entry = Find(parent, 0x6042A783); // PC_NAME_ENTRY
             Hide(entry);
             Show(Package, parent, 255, 0);
         }
