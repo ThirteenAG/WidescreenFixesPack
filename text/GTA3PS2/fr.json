@@ -1,8 +1,8 @@
 {
   "plugin.name": "GTA III Fusion Fix (PCSX2F)",
   "page.graphics": "Graphismes",
-  "main.disableblur": "Désactiver le flou",
-  "main.disableblur.description": "Désactive la passe de flou du jeu.",
+  "main.disableblur": "Désactiver les traînées",
+  "main.disableblur.description": "Supprime les traînées des objets en mouvement et conserve la teinte du jeu.",
   "hud.hudscale": "Taille du HUD",
   "hud.hudscale.description": "Met le HUD à l'échelle autour de ses ancrages à l'écran.",
   "display.cutsceneborders": "Bandes de cinématique",

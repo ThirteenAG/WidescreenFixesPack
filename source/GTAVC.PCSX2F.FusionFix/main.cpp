@@ -514,6 +514,72 @@ namespace
 #include "Timing.hpp"
 #include "Radio.hpp"
 #include "Menu.hpp"
+
+namespace
+{
+    pcsx2::GameFunction<void(uintptr_t)> renderBlur;
+    pcsx2::GameCallback<void(uintptr_t)> renderTint;
+
+    // Each GS draw halves the vertex colour. The first uses double RGB
+    // and alpha 30, then two additive draws use the regular colour.
+    // In a still scene the old frame contributes b * output, so the
+    // required gain is (1 - alpha) / (1 - b). All three draws sample
+    // the same source texture when reading the current frame.
+    int TintChannel(int channel)
+    {
+        constexpr float alpha = 15.0f / 128.0f;
+        const float b = ((channel & ~1) + alpha * channel) / 128.0f;
+        const float gain = (1 - alpha) / (1 - b);
+        // A GS modulate truncates each additive contribution separately.
+        // Round to the nearest representable pair and allow one extra
+        // modulation step for the two truncated products. Keep black exact.
+        const float amount = (gain - (1 - alpha)) * 128 / (1 + alpha);
+        const int pair = int(amount * 0.5f + 0.5f);
+        return channel == 0 ? 0 : pair >= 62 ? 126 : (pair + 1) * 2;
+    }
+
+    void RenderTint(uintptr_t camera)
+    {
+        auto* rgb = reinterpret_cast<int*>(camera + 0x9C);
+        const int type = rgb[3];
+        if (!type)
+            return;
+        const int original[] = { rgb[0], rgb[1], rgb[2] };
+        // The second quad is shifted by two native pixels for the trail.
+        // Match the first quad's XY without changing UVs or special effects.
+        auto* full = reinterpret_cast<const float*>(0x6CEB40);
+        auto* shifted = reinterpret_cast<float*>(0x6CEC40);
+        float xy[8];
+        const bool normal = type == 2 && *reinterpret_cast<const uint8_t*>(0x4B8B94);
+        if (normal)
+        {
+            for (int i = 0; i < 4; ++i)
+                for (int axis = 0; axis < 2; ++axis)
+                {
+                    const int index = i * 16 + axis;
+                    xy[i * 2 + axis] = shifted[index];
+                    shifted[index] = full[index];
+                }
+            for (int i = 0; i < 3; ++i)
+                if (unsigned(rgb[i]) < 100)
+                    rgb[i] = TintChannel(rgb[i]);
+        }
+
+        // Sky's camera subraster selects the display buffer by frame parity
+        // at texture bind. Use the draw buffer just for this pass.
+        auto& frame = *reinterpret_cast<volatile unsigned*>(0x4B9A04);
+        const auto saved = frame;
+        frame = saved ^ 1;
+        renderBlur(camera);
+        frame = saved;
+        if (normal)
+            for (int i = 0; i < 4; ++i)
+                for (int axis = 0; axis < 2; ++axis)
+                    shifted[i * 16 + axis] = xy[i * 2 + axis];
+        for (int i = 0; i < 3; ++i)
+            rgb[i] = original[i];
+    }
+}
 #include "Scope.hpp"
 #include "Subtitles.hpp"
 #include "Prompts.hpp"
@@ -588,8 +654,10 @@ extern "C" void init()
     }
     if (Calls(0x277A84, 0x246370))
     {
-        static constexpr uint32_t nop = 0;
-        auto status = blur.create(injector::detail::backend, 0x277A84, &nop, 1);
+        renderBlur.bind(0x246370);
+        renderTint.bind(RenderTint);
+        const uint32_t call = 0x0C000000 | (renderTint.address() >> 2);
+        auto status = blur.create(injector::detail::backend, 0x277A84, &call, 1);
         if (status != PCSX2_HOOK_OK)
             Rejected(status);
     }

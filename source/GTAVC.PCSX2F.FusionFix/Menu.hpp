@@ -1,4 +1,5 @@
 #pragma once
+#include "Shared/Console/GtaRw/BindingGroups.hpp"
 #include "Language.hpp"
 
 namespace
@@ -186,10 +187,33 @@ namespace
     auto* const rows = reinterpret_cast<Row*>(0x4A2926);
     Row display[8];
     int page, preset = 1;
-    constexpr int entries[][8] = { { 10, 4, 2, 3, 5, 6, 11 }, { 13, 1, 0, 7, 8, 9, 21, 11 }, { 14, 15, 16, 17, 18, 19, 20, 22 } };
-    int RowCount() { return page >= 2 ? 8 : 7; }
+    namespace bindingMenu = console::gta::bindingMenu;
+    enum MenuPage { Display, Root, Graphics, Controls, Advanced, Groups, Bindings };
+    constexpr int entries[][8] = {
+        { 10, 23, 24, 25, 22, 12 },
+        { 13, 4, 2, 3, 1, 5, 19, 6 },
+        { 8, 9, 14, 15, 16, 17, 18, 20 },
+        { 0, 7, 21 }
+    };
+    constexpr const char* categories[][3] = {
+        { "Graphics", "Controls", "Advanced" },
+        { "Graphismes", "Commandes", "Avance" },
+        { "Grafik", "Steuerung", "Erweitert" },
+        { "Grafica", "Comandi", "Avanzate" },
+        { "Graficos", "Controles", "Avanzado" }
+    };
     console::stories::Capture capture;
-    unsigned firstKey, slot;
+    unsigned group, slot;
+    int RowCount()
+    {
+        constexpr int lengths[] = { 0, 6, 8, 8, 3, 8 };
+        return page == Bindings ? int(bindingMenu::groups[group].count) : lengths[page];
+    }
+
+    const char* Category(int index)
+    {
+        return categories[&Language() - languages][index - 23];
+    }
 
     const KeyLabels& Keys() { return keyLabels[&Language() - languages]; }
 
@@ -237,16 +261,16 @@ namespace
         described = true;
         static char16_t hint[64];
         auto out = hint;
-        const char* message = page == 4 && line == 7 ? Language().hint[12] :
-            page == 4 || (page == 3 && line == 7) ? (vc::keyboard ? Keys().hint : Keys().disabled) :
-            Language().hint[entries[page - 1][line]];
+        const int index = page >= Groups ? 22 : entries[page - 1][line];
+        const char* message = index == 22 ? (vc::keyboard ? Keys().hint : Keys().disabled) :
+            index >= 23 ? Category(index) : Language().hint[index];
         for (auto s = message; *s && out < hint + 63; ++s)
             *out++ = *s;
         *out = 0;
         const float sx = *reinterpret_cast<float*>(0x697AF4);
         const float sy = *reinterpret_cast<float*>(0x697AF8);
-        fontScale(sx * 0.66f, sy * 0.78f);
-        print(hint, 90, 286);
+        fontScale(sx * 0.56f, sy * 0.78f);
+        print(hint, 140, 286);
         fontScale(sx, sy);
     }
 
@@ -266,18 +290,24 @@ namespace
         if (!page)
             return u"Plugins";
         const int line = key[3] - '0';
-        const int index = page == 4 ? 12 : entries[page - 1][line];
+        if (line >= RowCount())
+            return u"";
+        const int index = page >= Groups ? 12 : entries[page - 1][line];
         static char16_t labels[8][96];
         auto out = labels[line];
         auto append = [&](const char* s) { while (*s && out < labels[line] + 95) *out++ = *s++; };
         const auto& language = Language();
-        if (index == 22 || (page == 4 && line < 7))
+        if (index >= 22 || page == Bindings || page == Groups)
         {
-            if (index == 22)
+            if (page == Groups)
+                append(bindingMenu::names[&language - languages][line]);
+            else if (index >= 23)
+                append(Category(index));
+            else if (index == 22)
                 append(Keys().heading);
             else
             {
-                const unsigned key = firstKey + line;
+                const unsigned key = bindingMenu::groups[group].actions[line];
                 append(Keys().action[key]);
                 append(slot ? "  2  " : "  1  ");
                 char text[24];
@@ -335,7 +365,7 @@ namespace
         if (!page || line >= unsigned(RowCount()) || !rectangle)
             return highlight(color, a, b, c, d, e, f, g, h);
         const float y = rows[line].y;
-        const console::Rect box{ 81, y + 22, 558, y - 2 };
+        const console::Rect box{ 128, y + 22, 526, y - 2 };
         rectangle(&box, color);
     }
 
@@ -350,9 +380,20 @@ namespace
             label[n] = text[n];
             ++n;
         }
+        const float sx = *reinterpret_cast<float*>(0x697AF4);
+        const float sy = *reinterpret_cast<float*>(0x697AF8);
+        // Keep the two columns clear of each other and the slanted panel edge.
+        fontScale(sx * (n > 16 ? 12.0f / n : 0.75f), sy);
         print(label, x, y);
-        if (text[n] && n < 95)
-            print(text + n + 2, 375, y);
+        if (n < 95 && text[n])
+        {
+            const auto* value = text + n + 2;
+            unsigned length = 0;
+            while (value[length]) ++length;
+            fontScale(sx * (length > 12 ? 9.0f / length : 0.75f), sy);
+            print(value, 361, y);
+        }
+        fontScale(sx, sy);
     }
 
     void Change(int index, int step)
@@ -419,17 +460,20 @@ namespace
     {
         page = next;
         capture = {};
-        firstKey = slot = 0;
+        slot = 0;
         selection = next ? 0 : 3;
         for (int i = 0; i < 8; ++i)
         {
-            rows[i] = display[i];
-            if ((next && i < RowCount()) || i == 3)
+            rows[i] = next ? Row{} : display[i];
+            if ((next && i < RowCount()) || (!next && i == 3))
             {
+                rows[i] = display[3];
                 rows[i].action = 29;
-                rows[i].x = next ? 90 : 320;
+                rows[i].x = next ? 140 : 320;
                 rows[i].alignment = next ? 1 : 3;
-                if (next) rows[i].y = int16_t(64 + i * 26);
+                // Reuse Display's first and last baselines for the longer lists.
+                if (next)
+                    rows[i].y = int16_t(display[0].y + i * 180 / (RowCount() == 8 ? 7 : 6));
                 std::strcpy(rows[i].key, "VCP0");
                 rows[i].key[3] += i;
             }
@@ -446,13 +490,13 @@ namespace
         const bool active = Menu() && *reinterpret_cast<int*>(manager + 0x520) == 5 &&
             *reinterpret_cast<uint8_t*>(manager + 0x54C);
         const bool enter = now.cross && !old.cross;
-        if (page == 4 && active && capture.active() && selection >= 0 && selection < 7)
+        if (page == Bindings && active && capture.active() && selection >= 0 && selection < RowCount())
         {
             if (now.triangle && !old.triangle)
                 capture = {};
             else if (capture.update(vc::input) && !capture.cancelled)
             {
-                const unsigned key = firstKey + selection;
+                const unsigned key = bindingMenu::groups[group].actions[selection];
                 auto action = KeyAction(key);
                 auto& keys = vc::bindings.keys[action];
                 const uint8_t value = capture.cleared ? 0 : capture.result;
@@ -476,31 +520,11 @@ namespace
             return;
         }
         if (now.triangle && !old.triangle)
-            SetPage(page - 1, selection);
-        else if (page == 4)
         {
-            if (now.down && !old.down)
-            {
-                if (selection == 6 && firstKey + 7 < vc::bindingCount) ++firstKey;
-                else if (selection == 7) firstKey = selection = 0;
-                else ++selection;
-            }
-            else if (now.up && !old.up)
-            {
-                if (selection == 0 && firstKey) --firstKey;
-                else if (selection == 0)
-                {
-                    selection = 7;
-                    firstKey = vc::bindingCount - 7;
-                }
-                else --selection;
-            }
-            else if ((now.left && !old.left) || (now.right && !old.right))
-                slot ^= 1;
-            else if (enter && selection == 7)
-                Change(12, 1);
-            else if (enter && vc::keyboard)
-                capture.start();
+            const int parentRow = page == Bindings ? int(group) : page - 1;
+            SetPage(page == Root ? Display : page == Bindings ? Groups : Root, selection);
+            if (page)
+                selection = parentRow;
         }
         else if (now.down && !old.down)
             selection = (selection + 1) % RowCount();
@@ -508,9 +532,29 @@ namespace
             selection = (selection + RowCount() - 1) % RowCount();
         else if (enter || (now.left && !old.left) || (now.right && !old.right))
         {
-            int index = entries[page - 1][selection];
-            if (index == 11 || index == 22)
-                SetPage(page + 1, selection);
+            if (page == Bindings)
+            {
+                if (!enter)
+                    slot ^= 1;
+                else if (vc::keyboard)
+                    capture.start();
+                return;
+            }
+            if (page == Groups)
+            {
+                if (enter)
+                {
+                    group = selection;
+                    SetPage(Bindings, selection);
+                }
+                return;
+            }
+            const int index = entries[page - 1][selection];
+            if (index >= 22)
+            {
+                if (enter)
+                    SetPage(selection + 1, selection);
+            }
             else if (index != 12 || enter)
                 Change(index, now.left ? -1 : 1);
         }

@@ -33,14 +33,15 @@
 - **Transparent pause menu** - Show the game behind pause options. The map keeps its original background.
 - **Menu FPS limit** - Auto follows the gameplay limit. The editor also offers 30 and 60 FPS for menus.
 - **Free camera** - Enable this in the editor to rotate the view with the right stick while using classic controls.
-- **Disable blur** - Turn off motion trails. Skip intro takes effect at the next startup.
+- **Disable motion trails** - Removes the trails behind moving objects and keeps the game's color tint.
+- **Skip intro** - Takes effect at the next startup.
 - **Speed-based field of view** - Enable this in the editor to widen the chase camera above 72 km/h. The default keeps the original camera angle.
 - **Lock radio station** - Carry your station to the next ordinary vehicle. Police and special vehicles use their own stations.
 
 <img align="right" width="360" src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/gtavcps2/finfoot.webp" alt="The keyboard hint shows F to enter the Admiral.">
 
 - **PC controls** - Use WASD to move, F to enter or exit a vehicle, Shift to sprint and Space to jump or use the handbrake. Scroll to change weapons or radio stations.
-- **Key bindings** - Enable PC controls and open Key bindings on the third page. Select a slot with left or right, press Enter or Cross, release it and press a new key or mouse button. Delete clears the slot and Escape cancels.
+- **Key bindings** - Enable PC controls and open **Plugins → Key bindings**, then choose a group. Select a slot with left or right, press Enter or Cross, release it and press a new key or mouse button. Delete clears the slot and Escape cancels.
 
 <br clear="both">
 
@@ -64,7 +65,7 @@ Turn with the right stick under Modern controls or with the mouse under PC contr
 Tested on the US PS2 disc SLUS-20552, version 3.00.
 
 1. Place GTAVC.PCSX2F.FusionFix.elf in the PLUGINS folder beside the PCSX2F executable.
-2. Start Vice City, pause and open **Display → Plugins**. Use the directional buttons to change values, More options to turn the page and Triangle to go back.
+2. Start Vice City, pause and open **Display → Plugins**. Choose a preset or open Graphics, Controls, Advanced or Key bindings. Use Left and Right to change values and Triangle to return to the selected category.
 3. Choose Vanilla for the original controls and trails, Recommended for modern controls or Enhanced for the 60 FPS limit and longer camera delay. Changes are saved in PLUGINS/GTAVC.PCSX2F.FusionFix.cfg. Restore defaults also resets key bindings.
 4. The Plugins menu follows the game language. To override it, set MAIN.TextLanguage to en, fr, de, it or es in the configuration editor.
 

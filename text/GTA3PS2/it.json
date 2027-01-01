@@ -1,8 +1,8 @@
 {
   "plugin.name": "GTA III Fusion Fix (PCSX2F)",
   "page.graphics": "Grafica",
-  "main.disableblur": "Disattiva sfocatura",
-  "main.disableblur.description": "Disattiva il passaggio di sfocatura del gioco.",
+  "main.disableblur": "Disattiva le scie",
+  "main.disableblur.description": "Elimina le scie degli oggetti in movimento e mantiene la tonalità del gioco.",
   "hud.hudscale": "Dimensione HUD",
   "hud.hudscale.description": "Scala l'HUD attorno ai suoi ancoraggi sullo schermo.",
   "display.cutsceneborders": "Bande dei filmati",

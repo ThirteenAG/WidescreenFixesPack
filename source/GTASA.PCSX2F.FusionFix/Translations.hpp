@@ -8,7 +8,6 @@ namespace sa::menu
         const char* names[33];
         const char* descriptions[33];
         const char* actions[controls::ActionCount];
-        const char* page;
         const char* custom;
         const char* presets[3];
         const char* borders[4];
@@ -132,7 +131,7 @@ namespace sa::menu
                 "Turret Down",
                 "Pause"
             },
-            "Page", "Custom",
+            "Custom",
             { "Vanilla", "Recommended", "Enhanced" },
             { "Off", "Letterbox", "Pillarbox", "Both" },
             "Thin", "Thick", "On",
@@ -251,7 +250,7 @@ namespace sa::menu
                 "Tourelle en bas",
                 "Pause"
             },
-            "Page", "Personnel",
+            "Personnel",
             { "Origine", "Conseille", "Ameliore" },
             { "Non", "Haut/bas", "Cotes", "Les deux" },
             "Fin", "Epais", "Oui",
@@ -370,7 +369,7 @@ namespace sa::menu
                 "Geschuetz runter",
                 "Pause"
             },
-            "Seite", "Eigene",
+            "Eigene",
             { "Original", "Empfohlen", "Erweitert" },
             { "Aus", "Oben/unten", "Seitlich", "Beides" },
             "Fein", "Dick", "Ein",
@@ -489,7 +488,7 @@ namespace sa::menu
                 "Torretta giu",
                 "Pausa"
             },
-            "Pagina", "Personale",
+            "Personale",
             { "Originale", "Consigliato", "Avanzato" },
             { "No", "Sopra/sotto", "Laterali", "Entrambe" },
             "Fine", "Spesso", "Si",
@@ -608,7 +607,7 @@ namespace sa::menu
                 "Torreta abajo",
                 "Pausa"
             },
-            "Pagina", "Personal",
+            "Personal",
             { "Original", "Recomendado", "Mejorado" },
             { "No", "Horizontales", "Laterales", "Ambas" },
             "Fino", "Grueso", "Si",

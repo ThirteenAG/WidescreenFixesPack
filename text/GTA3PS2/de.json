@@ -1,8 +1,8 @@
 {
   "plugin.name": "GTA III Fusion Fix (PCSX2F)",
   "page.graphics": "Grafik",
-  "main.disableblur": "Unschärfe abschalten",
-  "main.disableblur.description": "Schaltet den Unschärfe-Durchgang des Spiels ab.",
+  "main.disableblur": "Nachzieheffekte aus",
+  "main.disableblur.description": "Entfernt die Spuren bewegter Objekte und behält die Farbtönung des Spiels bei.",
   "hud.hudscale": "HUD-Größe",
   "hud.hudscale.description": "Skaliert das HUD um seine Bildschirmanker.",
   "display.cutsceneborders": "Filmbalken",

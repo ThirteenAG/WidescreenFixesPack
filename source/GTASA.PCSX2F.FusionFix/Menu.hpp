@@ -1,4 +1,5 @@
 #pragma once
+#include "Shared/Console/GtaRw/BindingGroups.hpp"
 #include "Translations.hpp"
 
 namespace sa::menu
@@ -41,7 +42,9 @@ namespace sa::menu
     inline constexpr const char* aspects[] = { "Auto", "5:4", "4:3", "16:10", "16:9", "21:9", "32:9" };
     inline int page{ -1 }, count{}, preset{ 1 };
     inline constexpr int keyPage = 6;
-    inline constexpr int keyPages = (controls::ActionCount + 5) / 6;
+    namespace bindingMenu = console::gta::bindingMenu;
+    inline constexpr int groupPage = 7;
+    inline int firstGroup{};
     inline int keyGroup{}, keySlot{}, keyRow{};
     inline Item current{ End };
     inline char number[40]{};
@@ -70,7 +73,7 @@ namespace sa::menu
     {
         current = End;
         if (page >= 0 && key == reinterpret_cast<const char*>(0x602040))
-            return page == keyPage ? Language().names[Bindings] : page ? Language().names[Graphics + page - 1] : "Plugins";
+            return page >= keyPage ? Language().names[Bindings] : page ? Language().names[Graphics + page - 1] : "Plugins";
         if (key == rows[6].key && page < 0)
             return "Plugins";
         if (page >= 0)
@@ -79,12 +82,12 @@ namespace sa::menu
             {
                 if (key == rows[i].key)
                 {
-                    if (page == keyPage)
+                    if (page >= keyPage)
                     {
                         keyRow = i;
-                        if (!i)
-                            return Language().page;
-                        return Language().actions[keyGroup * 6 + i - 1];
+                        if (page == groupPage)
+                            return bindingMenu::names[&Language() - translations][firstGroup + i];
+                        return Language().actions[bindingMenu::groups[keyGroup].actions[i]];
                     }
                     current = pages[page][i];
                     return Language().names[current];
@@ -107,11 +110,11 @@ namespace sa::menu
         const int selected = *reinterpret_cast<const int*>(0x700500);
         if (page < 0 || selected < 0 || selected >= count)
             return;
-        if (page == keyPage ? selected != keyRow : current != pages[page][selected])
+        if (page >= keyPage ? selected != keyRow : current != pages[page][selected])
             return;
 
         setScale(width * 0.58f, height * 0.85f);
-        const char* help = page == keyPage ?
+        const char* help = page >= keyPage ?
             (controls::capture.active() ? Language().capture : Language().select) :
             Language().descriptions[current];
         print(help, 57.0f, 351.0f);
@@ -120,16 +123,16 @@ namespace sa::menu
 
     inline const char* Value(uintptr_t manager, const char* key)
     {
+        if (page == groupPage)
+            return "";
         if (page == keyPage)
         {
-            if (!keyRow)
-                std::snprintf(number, sizeof(number), "%d / %d", keyGroup + 1, keyPages);
-            else if (controls::capture.active() && keyRow == *reinterpret_cast<const int*>(0x700500))
+            if (controls::capture.active() && keyRow == *reinterpret_cast<const int*>(0x700500))
                 return "Press key";
             else
             {
                 char value[24]{};
-                const auto button = controls::bindings.keys[keyGroup * 6 + keyRow - 1][keySlot];
+                const auto button = controls::bindings.keys[bindingMenu::groups[keyGroup].actions[keyRow]][keySlot];
                 console::stories::KeyText(button, value);
                 std::snprintf(number, sizeof(number), "%d  %.18s", keySlot + 1, button ? value : "-");
             }
@@ -182,11 +185,12 @@ namespace sa::menu
             return;
         std::memset(rows, 0, sizeof(original));
         count = 0;
-        while (page == keyPage ? count <= 6 && keyGroup * 6 + count <= controls::ActionCount : pages[page][count] != End)
+        while (page == groupPage ? count < 7 : page == keyPage ?
+            count < int(bindingMenu::groups[keyGroup].count) : pages[page][count] != End)
         {
             auto& row = rows[count];
             row = original[6];
-            row.action = page != keyPage && pages[page][count] >= Graphics ? 6 : 13;
+            row.action = (page == groupPage || (page < keyPage && pages[page][count] >= Graphics)) ? 6 : 13;
             row.x = 57;
             row.y = 130 + 30 * count;
             ++count;
@@ -303,9 +307,9 @@ namespace sa::menu
         if (page == keyPage && controls::capture.active() && display)
         {
             auto& capture = controls::capture;
-            if (capture.update(controls::input) && !capture.cancelled && selected > 0 && selected < count)
+            if (capture.update(controls::input) && !capture.cancelled && selected >= 0 && selected < count)
             {
-                const auto action = controls::Action(keyGroup * 6 + selected - 1);
+                const auto action = bindingMenu::groups[keyGroup].actions[selected];
                 if (capture.cleared)
                     controls::bindings.clear(action, keySlot);
                 else
@@ -327,6 +331,8 @@ namespace sa::menu
         if (pad[0].triangle && !pad[1].triangle)
         {
             if (page == keyPage)
+                SetPage(groupPage, keyGroup - firstGroup);
+            else if (page == groupPage)
                 SetPage(4, 3);
             else if (page)
                 SetPage(0, page);
@@ -335,16 +341,23 @@ namespace sa::menu
             return;
         }
         const int down = (pad[0].down && !pad[1].down) - (pad[0].up && !pad[1].up);
+        if (page == groupPage)
+        {
+            const int group = (firstGroup + selected + down + 8) % 8;
+            firstGroup = group == 7 ? 1 : group == 0 ? 0 : firstGroup;
+            selected = group - firstGroup;
+            if (accept)
+            {
+                keyGroup = group;
+                SetPage(keyPage, 0);
+            }
+            return;
+        }
         selected = (selected + count + down) % count;
         const int direction = (pad[0].right && !pad[1].right) - (pad[0].left && !pad[1].left);
         if (page == keyPage)
         {
-            if (!selected && (direction || accept))
-            {
-                keyGroup = (keyGroup + keyPages + (accept ? 1 : direction)) % keyPages;
-                SetPage(keyPage, 0);
-            }
-            else if (selected && accept)
+            if (accept)
                 controls::capture.start();
             else if (direction)
                 keySlot ^= 1;
@@ -354,7 +367,10 @@ namespace sa::menu
         if (item == Bindings)
         {
             if (accept)
-                SetPage(keyPage, 0);
+            {
+                firstGroup = 0;
+                SetPage(groupPage, 0);
+            }
             return;
         }
         if (item >= Graphics && item <= Effects)

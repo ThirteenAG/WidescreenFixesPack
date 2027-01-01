@@ -1,4 +1,5 @@
 #pragma once
+#include "Shared/Console/GtaRw/BindingGroups.hpp"
 #include "MenuText.hpp"
 #include "Shared/Console/Text.hpp"
 
@@ -96,6 +97,43 @@ namespace frontend
         }
         words[row][i] = 0;
         return words[row];
+    }
+
+    namespace bindingMenu = console::gta::bindingMenu;
+    constexpr const char16_t* categories[][5] = {
+        { u"Graphics", u"Controls", u"Advanced", u"Effects", u"Key bindings" },
+        { u"Graphismes", u"Commandes", u"Avance", u"Effets", u"Touches" },
+        { u"Grafik", u"Steuerung", u"Erweitert", u"Effekte", u"Tasten" },
+        { u"Grafica", u"Comandi", u"Avanzate", u"Effetti", u"Tasti" },
+        { u"Graficos", u"Controles", u"Avanzado", u"Efectos", u"Teclas" }
+    };
+    constexpr unsigned options[][8] = {
+        { 16, 4, 3, 2, 1, 5, 17 },
+        { 9, 10, 11, 12, 13, 14, 15, 19 },
+        { 7, 18 },
+        { 6, 8, 20, 21, 22 }
+    };
+    unsigned group, cursor;
+    // III exposes a subset of the shared actions in its own save order.
+    struct Group
+    {
+        unsigned count{}, indices[7]{};
+    };
+    constexpr Group Filter(unsigned id)
+    {
+        Group result;
+        const auto& g = bindingMenu::groups[id];
+        for (unsigned i = 0; i < g.count; ++i)
+            for (unsigned j = 0; j < controls::actionCount; ++j)
+                if (controls::actions[j] == g.actions[i])
+                    result.indices[result.count++] = j;
+        return result;
+    }
+
+    unsigned Rows()
+    {
+        constexpr unsigned lengths[] = { 7, 8, 2, 5 };
+        return level == 1 ? 7 : level == 2 ? lengths[category - 1] : level == 3 ? 8 : Filter(group).count;
     }
 
     const char16_t* Binding(unsigned id, unsigned row)
@@ -203,11 +241,11 @@ namespace frontend
         if (active != display || *reinterpret_cast<int*>(manager + 8) != 1 || now.start)
         {
             controls::capture = {};
-            category = level = 0;
+            cursor = category = level = 0;
         }
         else if (level)
         {
-            if (level == 3 && controls::capture.active())
+            if (level == 4 && controls::capture.active())
             {
                 if (now.triangle && !old.triangle)
                     controls::capture = {};
@@ -215,47 +253,63 @@ namespace frontend
                     std::snprintf(OSDText[0], OSDStringSize, "GTA III: could not save binding");
             }
             else if (now.triangle && !old.triangle)
-                level = level == 1 ? 0 : 1;
-            else if (level == 1)
             {
-                if ((now.up && !old.up) || (now.down && !old.down))
-                    category ^= 1;
-                if (confirm)
+                cursor = level == 4 ? group : category;
+                level = level == 4 ? 3 : level == 1 ? 0 : 1;
+            }
+            else
+            {
+                const int step = int(now.down && !old.down) - int(now.up && !old.up);
+                cursor = (cursor + Rows() + step) % Rows();
+                const int direction = int(now.right && !old.right) - int(now.left && !old.left);
+                if (level == 1)
                 {
-                    index = 0;
-                    level = 2 + category;
+                    category = cursor;
+                    if (category == 0 || category == 6)
+                    {
+                        index = category ? count + 1 : 0;
+                        if (confirm || (!category && direction))
+                            Change(confirm ? 1 : direction);
+                    }
+                    else if (confirm)
+                    {
+                        level = category == 5 ? 3 : 2;
+                        cursor = 0;
+                    }
+                }
+                else if (level == 2)
+                {
+                    index = options[category - 1][cursor];
+                    if (confirm || direction)
+                        Change(confirm ? 1 : direction);
+                }
+                else if (level == 3 && confirm)
+                {
+                    group = cursor;
+                    cursor = 0;
+                    level = 4;
+                }
+                else if (level == 4)
+                {
+                    index = Filter(group).indices[cursor];
+                    if (direction)
+                        controls::slot ^= 1;
+                    if (confirm)
+                        controls::capture.start();
                 }
             }
-            else if (level == 3)
-            {
-                if (now.up && !old.up)
-                    index = (index + controls::actionCount - 1) % controls::actionCount;
-                if (now.down && !old.down)
-                    index = (index + 1) % controls::actionCount;
-                if ((now.left && !old.left) || (now.right && !old.right))
-                    controls::slot ^= 1;
-                if (confirm)
-                    controls::capture.start();
-            }
-            else if (now.up && !old.up)
-                index = (index + count + 1) % (count + 2);
-            else if (now.down && !old.down)
-                index = (index + 1) % (count + 2);
-            else if (now.left && !old.left && index <= count)
-                Change(-1);
-            else if ((now.right && !old.right && index <= count) || confirm)
-                Change(1);
             return;
         }
         else if (display->current == &plugins && confirm)
         {
             level = 1;
+            cursor = 0;
             return;
         }
         process(manager);
     }
 
-    unsigned first;
+    char16_t groupNames[8][32];
     const uint16_t* Text(const uint16_t* original)
     {
         if (replacement)
@@ -272,9 +326,11 @@ namespace frontend
         {
             for (unsigned i = 0; i < page.count; ++i)
             {
-                if (original == reinterpret_cast<const uint16_t*>(items[i].title))
-                    replacement = level == 1 ? u">" : i == 8 ? u"" :
-                        level == 3 ? Binding(first + i, i) : Value(first + i, i);
+                if (original == reinterpret_cast<const uint16_t*>(page.items[i]->title))
+                    replacement = i >= Rows() ? u"" : level == 1 ?
+                        (i == 0 ? Value(0, i) : i == 6 ? u"" : u">") :
+                        level == 3 ? u">" : level == 4 ? Binding(Filter(group).indices[i], i) :
+                        Value(options[category - 1][i], i);
             }
         }
         return original;
@@ -301,26 +357,40 @@ namespace frontend
             if (language >= 5)
                 language = 0;
             page = *native;
-            first = index > 7 ? index - 7 : 0;
-            page.count = level == 1 ? 2 : 8;
-            page.selected = level == 1 ? category : index - first;
+            page.count = Rows();
+            page.selected = cursor;
             for (unsigned i = 0; i < page.count; ++i)
             {
                 items[i] = row;
-                if (level == 2)
+                if (level <= 2)
                     items[i].x += 60.0f;
                 items[i].y = 140.0f + i * 22;
-                constexpr const char16_t* keys[] = { u"Key bindings", u"Touches", u"Tasten", u"Tasti", u"Teclas" };
-                items[i].title = level == 1 ? (i ? keys[language] : u"GTA III Fusion Fix") :
-                    level == 3 ? controls::keys::actions[controls::actions[first + i]].name : labels[language][first + i];
+                if (level == 1)
+                    items[i].title = i == 0 ? labels[language][0] : i == 6 ? labels[language][23] : categories[language][i - 1];
+                else if (level == 2)
+                    items[i].title = labels[language][options[category - 1][i]];
+                else if (level == 3)
+                {
+                    const char* text = bindingMenu::names[language][i];
+                    unsigned n = 0;
+                    while (text[n])
+                    {
+                        groupNames[i][n] = text[n];
+                        ++n;
+                    }
+                    groupNames[i][n] = 0;
+                    items[i].title = groupNames[i];
+                }
+                else
+                    items[i].title = controls::keys::actions[controls::actions[Filter(group).indices[i]]].name;
                 page.items[i] = &items[i];
             }
-            if (level >= 2)
+            if (level == 2 || level == 4)
             {
                 items[8] = row;
                 items[8].x = 554;
                 items[8].y = 324;
-                items[8].title = level == 2 ? help[language][index] : controls::capture.active() ?
+                items[8].title = level == 2 ? help[language][options[category - 1][cursor]] : controls::capture.active() ?
                     u"Press a key or Esc" : controls::slot ? u"Secondary key" : u"Primary key";
                 page.items[page.count++] = &items[8];
             }

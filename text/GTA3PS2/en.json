@@ -1,8 +1,8 @@
 {
   "plugin.name": "GTA III Fusion Fix (PCSX2F)",
   "page.graphics": "Graphics",
-  "main.disableblur": "Disable blur",
-  "main.disableblur.description": "Disable the game blur pass.",
+  "main.disableblur": "Disable motion trails",
+  "main.disableblur.description": "Removes the trails behind moving objects and keeps the game's color tint.",
   "hud.hudscale": "HUD size",
   "hud.hudscale.description": "Scale the HUD around its screen anchors.",
   "display.cutsceneborders": "Cutscene borders",

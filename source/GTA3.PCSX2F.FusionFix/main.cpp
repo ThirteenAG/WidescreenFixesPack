@@ -63,7 +63,8 @@ namespace
     };
     float aspect = base, forced, constraint, scale = 1.0f, factor = 1.0f;
     int borders = 3;
-    bool disableBlur, hud, drawingRadar, drawingSplash, fastLoading;
+    pcsx2::Patch trails;
+    bool hud, drawingRadar, drawingSplash, fastLoading;
     pcsx2::GameFunction<void()> stopTimer, updateTimer;
     pcsx2::GameCallback<void()> islandStart, islandEnd;
     pcsx2::GameFunction<int()> initialise;
@@ -203,7 +204,13 @@ namespace
         subtitles = Number(16, 0.5f, 2.0f);
         timing::Set(ps2settings::integer(options[15], value) && value == 60);
         fastLoading = ps2settings::boolean(options[7], true);
-        disableBlur = ps2settings::boolean(options[5], true);
+        if (trails)
+        {
+            if (ps2settings::boolean(options[5], true))
+                trails.enable();
+            else
+                trails.disable();
+        }
     }
 
     template<class T> T Read(uintptr_t address)
@@ -278,8 +285,32 @@ namespace
     pcsx2::GameCallback<void(void*)> blurCallback;
     void Blur(void* camera)
     {
-        if (!disableBlur)
-            blur(camera);
+        auto* tint = reinterpret_cast<int*>(static_cast<char*>(camera) + 0xEB40);
+        const int original[] = { tint[0], tint[1], tint[2], tint[3] };
+        if (tint[4] == 2 && *reinterpret_cast<const short*>(0x41714C) == 1 && !tint[5])
+        {
+            // Stationary gain of the feedback loop: (1-a)/(1-a*c).
+            // The second draw mixes in the unmodulated texture at 15/128.
+            // Use a single fixed opacity and encode the gain in RGB.
+            const float a = (tint[0] / 2) / 128.0f;
+            tint[0] = 128;
+            for (int i = 1; i <= 3; ++i)
+            {
+                const float c = (original[i] / 2) / 128.0f;
+                const float loss = a * (1 - c) / (1 - a * c);
+                const int value = int(128 * (1 - loss * (256.0f / 113)) + 0.5f);
+                tint[i] = value < 0 ? 0 : value > 127 ? 254 : value * 2;
+            }
+        }
+
+        // Sky chooses the camera texture by parity. Bind this frame only.
+        auto& frame = *reinterpret_cast<volatile unsigned*>(0x41316C);
+        const auto saved = frame;
+        frame = saved ^ 1;
+        blur(camera);
+        frame = saved;
+        for (int i = 0; i < 4; ++i)
+            tint[i] = original[i];
     }
 
     pcsx2::GameFunction<void(const Rect*, const uint32_t*)> drawRect;
@@ -633,7 +664,12 @@ extern "C" void init()
     injector::MakeCALL(0x27CAF0, listCallback.address());
     blur.bind(0x247390);
     blurCallback.bind(Blur);
-    injector::MakeCALL(0x27CD94, blurCallback.address());
+    const uint32_t tintCall = 0x0C000000 | (blurCallback.address() >> 2);
+    const auto tintStatus = trails.create(injector::detail::backend, 0x27CD94, &tintCall, 1);
+    if (tintStatus != PCSX2_HOOK_OK)
+        Rejected(tintStatus);
+    else if (console::ps2settings::boolean(options[5], true))
+        trails.enable();
     drawRect.bind(0x2D2810);
     maskCallback.bind(Mask);
     for (auto address : { 0x27C578, 0x27C5A8, 0x27C5DC, 0x27C60C, 0x27C638, 0x27C66C })

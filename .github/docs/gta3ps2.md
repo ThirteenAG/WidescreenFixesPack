@@ -24,7 +24,8 @@
 - **Aspect ratio** - Leave it on Auto and select Stretch in PCSX2F to follow window resizes. Field of view adjusts gameplay from 0.5 to 2.0 without changing scripted shots.
 - **HUD size** - Scale the indicators together. HUD Aspect Ratio Constraint brings them closer to the center on wide screens.
 - **Cutscene borders** - Choose horizontal bars, vertical bars, both or neither. Both keeps the original letterboxed 4:3 picture. Subtitle size changes the dialogue separately.
-- **Effects** - Toggle motion trails, HUD text outlines, speed-related camera shake and the bright squares on nearby vehicles.
+- **Disable motion trails** - Removes the trails behind moving objects and keeps the game's color tint.
+- **Effects** - Toggle HUD text outlines, speed-related camera shake and the bright squares on nearby vehicles.
 
 <br clear="both">
 
@@ -99,7 +100,7 @@ Select the first controller configuration in the game's controls menu.
 | Change view | V |
 | Look behind | C or middle mouse button |
 
-Open **Display → Plugins → Key bindings** to change an assignment. Use Left or Right to choose the primary or secondary slot, press Cross, then press the new key. Escape cancels. You can also edit the `[BINDINGS]` section of the configuration file. Each action accepts two key names separated by a comma. You can type PC cheats during play, including `GUNSGUNSGUNS` and `GESUNDHEIT`.
+Open **Display → Plugins → Key bindings** and choose a group to change an assignment. Use Left or Right to choose the primary or secondary slot, press Cross, then press the new key. Escape cancels. You can also edit the `[BINDINGS]` section of the configuration file. Each action accepts two key names separated by a comma. You can type PC cheats during play, including `GUNSGUNSGUNS` and `GESUNDHEIT`.
 
 ## Support the project
 
