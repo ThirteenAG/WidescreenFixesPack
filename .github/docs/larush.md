@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Taskbar** - The taskbar stays behind the game when its window covers the monitor.
 - **Resolution** - Renders at the desktop resolution, or at the resolution set in the fix's options (out-of-range values fall back to the desktop).
 - **Aspect ratio** - Correct widescreen projection.
 - **HUD and menus** - The minimap, speedometer, top indicators and race timer, lap and position can be positioned at the screen edges or inside a centred area. Menus, loading screens, the pause pages and the big map keep their original 4:3 proportions with black sides.

@@ -162,6 +162,7 @@ export namespace LARushWindow
         {
             if (!SetWindowSubclass(window, Procedure, 1, 0))
                 return;
+            WindowStyle::Follow(window, Mode == 0);
             Window.store(window);
             Focused = GetForegroundWindow() == window;
             if (Mode)
@@ -193,15 +194,6 @@ export namespace LARushWindow
                         WindowStyle::detail::AllowSize(window, frame.right - frame.left, frame.bottom - frame.top);
                         SetWindowPos(window, nullptr, x, y, frame.right - frame.left, frame.bottom - frame.top,
                             SWP_NOACTIVATE | SWP_NOZORDER | SWP_FRAMECHANGED);
-                        using Attribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-                        static const auto setAttribute = []()
-                        {
-                            const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-                            return module ? reinterpret_cast<Attribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-                        }();
-                        const DWORD square = 1;
-                        if (setAttribute)
-                            setAttribute(window, 33, &square, sizeof(square));
                     }
                 }
             }

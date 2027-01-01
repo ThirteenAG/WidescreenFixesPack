@@ -154,17 +154,9 @@ export namespace SRSWindow
         // Centred client area; a client as big as the monitor covers it exactly with the frame outside
         const int x = bounds.left + (bounds.right - bounds.left - Width) / 2 + frame.left;
         const int y = bounds.top + (bounds.bottom - bounds.top - Height) / 2 + frame.top;
+        WindowStyle::Follow(window);
         WindowStyle::detail::AllowSize(window, frame.right - frame.left, frame.bottom - frame.top);
         SetWindowPos(window, HWND_NOTOPMOST, x, y, frame.right - frame.left, frame.bottom - frame.top, SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        using Attribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static const auto setAttribute = []()
-        {
-            const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return module ? reinterpret_cast<Attribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const DWORD square = 1; // DWMWCP_DONOTROUND
-        if (setAttribute)
-            setAttribute(window, 33, &square, sizeof(square));
     }
 
     inline IDirect3DDevice9* GameDevice()

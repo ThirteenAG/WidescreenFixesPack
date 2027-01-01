@@ -64,19 +64,6 @@ export namespace SecondSightWindow
         return ResizeHook.ccall<int>(width, height, refresh);
     }
 
-    inline void Corners(HWND window)
-    {
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static const auto setAttribute = []()
-        {
-            auto dwm = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return dwm ? reinterpret_cast<SetAttribute>(GetProcAddress(dwm, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const DWORD square = 1;
-        if (setAttribute)
-            setAttribute(window, 33, &square, sizeof(square));
-    }
-
     // The device setup sizes the window with AdjustWindowRect for its client size; the same client size gets the
     // frame of this window at its own DPI, centred on the monitor. Moves without a size keep that place.
     inline BOOL WINAPI Position(HWND window, HWND after, int x, int y, int width, int height, UINT flags)
@@ -121,7 +108,6 @@ export namespace SecondSightWindow
                 Placed = { x, y };
                 HasPlacement = true;
                 flags &= ~SWP_NOMOVE;
-                Corners(window);
             }
             else if (HasPlacement && !(flags & SWP_NOMOVE))
             {
@@ -154,8 +140,7 @@ export namespace SecondSightWindow
         {
             Window = window;
             SetWindowSubclass(window, Procedure, 0, 0);
-            if (Mode)
-                Corners(window);
+            WindowStyle::Follow(window, Mode == 0);
         }
         return window;
     }

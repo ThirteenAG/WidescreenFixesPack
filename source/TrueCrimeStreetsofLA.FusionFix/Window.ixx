@@ -63,19 +63,6 @@ export namespace TrueCrimeWindow
         return rectangle;
     }
 
-    inline void Corners(HWND window)
-    {
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static const auto setAttribute = []() -> SetAttribute
-        {
-            const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const DWORD preference = 1;
-        if (setAttribute)
-            setAttribute(window, 33, &preference, sizeof(preference));
-    }
-
     inline LRESULT CALLBACK WindowProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR)
     {
         if (message == WM_NCDESTROY)
@@ -210,7 +197,7 @@ export namespace TrueCrimeWindow
                 return result;
             }
             Window.store(result);
-            Corners(result);
+            WindowStyle::Follow(result, Mode == 0);
             WindowCursor::Attach(result);
             if (Mode)
             {

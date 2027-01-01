@@ -16,6 +16,7 @@
 - **Aspect ratio and field of view** - Correct widescreen projection for gameplay, cutscenes and the 3D menus, with the original tuned framing; it follows a resolution change.
 - **Menus** - The menus stay in their 4:3 frame in the middle of the screen.
 - **Display scaling** - The game gets the full resolution on scaled desktops.
+- **Windowed mode** - At desktop resolution the picture fills the monitor and the taskbar stays behind the game.
 - **Mouse** - the same movement always turns the view by the same angle, at any speed and frame rate, and slow movements are no longer lost. This applies to the view behind the player, to first person and to aiming. The mouse sensitivity of the game still applies
 - **Frame rate** - The game no longer drops to a few frames per second when the PC has been running for many days.
 

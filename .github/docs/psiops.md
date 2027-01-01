@@ -16,7 +16,7 @@
 - **HUD** - Keeps its proportions at the screen edges or inside a narrower centred area.
 - **Cutscenes** - Preserve the original framing with borders. Turning borders off expands the view horizontally. The original sliding bars can be replaced with immediate borders.
 - **Movies** - The 4:3 movies are shown whole at their own aspect, with black bars where the screen is wider or narrower.
-- **Windows** - Fullscreen, Windowed or Borderless. A window has exactly the chosen size, and Windows scaling doesn't blur it.
+- **Windows** - Fullscreen, Windowed or Borderless. A window has exactly the chosen size, and Windows scaling doesn't blur it. At desktop resolution it fills the monitor and the taskbar stays behind the game.
 - **Focus and cursor** - The game can pause while another window is active and keep the cursor inside its window.
 - **Frame limiter** - A limit from 30 to 1000 FPS, Unlimited, or the monitor's refresh rate.
 - **Skip intro** - Skip publisher, middleware and legal movies; story movies still play.

@@ -521,20 +521,6 @@ namespace
         SetProcessDPIAware();
     }
 
-    void DontRoundCorners(HWND window)
-    {
-        // DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND (Windows 11)
-        using DwmSetWindowAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static auto dwmapi = LoadLibraryW(L"dwmapi.dll");
-        if (!dwmapi)
-            return;
-        if (auto setAttribute = reinterpret_cast<DwmSetWindowAttributeFn>(GetProcAddress(dwmapi, "DwmSetWindowAttribute")))
-        {
-            const DWORD preference = 1;
-            setAttribute(window, 33, &preference, sizeof(preference));
-        }
-    }
-
     bool HasSavedVideoMode()
     {
         HKEY key = nullptr;
@@ -625,7 +611,6 @@ namespace
             y = std::max<int32_t>(y, area.top);
         }
         SetWindowPos(window, HWND_NOTOPMOST, x, y, rect.right - rect.left, rect.bottom - rect.top, SWP_NOACTIVATE | SWP_FRAMECHANGED);
-        DontRoundCorners(window);
     }
 }
 
@@ -742,7 +727,7 @@ public:
                 auto rs = RsGlobal.get_ptr();
                 if (!rs->ps || !rs->ps->window)
                     return;
-                DontRoundCorners(rs->ps->window);
+                WindowStyle::Follow(rs->ps->window, nWindowMode == 0);
 
                 auto& mode = *reinterpret_cast<RwVideoMode*>(regs.esp);
                 if (!nWindowMode || !(mode.flags & RwEngine::rwVIDEOMODEEXCLUSIVE))

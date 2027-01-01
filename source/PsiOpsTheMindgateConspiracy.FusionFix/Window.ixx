@@ -54,19 +54,6 @@ export namespace PsiOpsWindow
         return info;
     }
 
-    inline void Corners(HWND target)
-    {
-        using SetAttribute = HRESULT(WINAPI*)(HWND, DWORD, LPCVOID, DWORD);
-        static auto setAttribute = []() -> SetAttribute
-        {
-            const auto module = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-            return module ? reinterpret_cast<SetAttribute>(GetProcAddress(module, "DwmSetWindowAttribute")) : nullptr;
-        }();
-        const DWORD preference = 1;
-        if (setAttribute)
-            setAttribute(target, 33, &preference, sizeof(preference));
-    }
-
     inline RECT Placement(HWND target, int mode, int clientWidth, int clientHeight, DWORD style, DWORD extended);
 
     inline void TrackBounds(HWND target, LPARAM parameter)
@@ -164,7 +151,7 @@ export namespace PsiOpsWindow
             return;
         window = target;
         originalProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(target, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(Procedure)));
-        Corners(target);
+        WindowStyle::Follow(target, appliedMode == 0);
     }
 
     inline RECT Placement(HWND target, int mode, int clientWidth, int clientHeight, DWORD style, DWORD extended)
@@ -222,6 +209,7 @@ export namespace PsiOpsWindow
         if (!target)
             return;
         Attach(target);
+        WindowStyle::Follow(target, mode == 0);
         // After a live change the engine's parameters still hold the previous mode's
         if (!mode && changedLive)
         {

@@ -16,6 +16,7 @@
 - **HUD** - keeps its shape and sits at the screen edges: the radar at the left, player status, health, stamina, inventory and timer at the right
 - **Menus and loading screens** - keep their 4:3 design in the middle of the screen. The menu cursor moves at the same speed in both directions and stays over what it points at
 - **Screen effects** - noise, scanlines and tints cover the whole screen; lock-on, light glows, blood and halos keep their shape; the sniper scope gets black sides
+- **Windowed mode** - at desktop resolution the picture fills the monitor and the taskbar stays behind the game
 - **Videos** - shown whole at 4:3
 - **Resolution** - the startup dialog lists every fullscreen mode and starts with the desktop resolution. Fullscreen uses the highest refresh rate of the monitor instead of the lowest
 - **Controller** - XInput controllers work in the game, with button pictures in menus, hints and tutorials. The prompts follow the device used last, and your keyboard and mouse assignments stay

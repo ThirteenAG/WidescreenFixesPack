@@ -13,6 +13,7 @@
 ## Fixes
 
 - **Resolution** - **Options > Display > Resolution** lists the resolutions of your monitor (up to 40, those of the shape of your desktop first) and Apply Changes switches at once. A first start uses the desktop resolution. The start-up crash with resolutions the game did not know is fixed
+- **Windowed mode** - at desktop resolution the picture fills the monitor and the taskbar stays behind the game
 - **Aspect ratio** - wide screens show more at the sides
 - **HUD and subtitles** - the HUD sits at the screen edges at any aspect ratio. HUD, texts and subtitles grow with the screen height, so they keep the size they have at 640x480
 - **Menus** - title, save, episode, options, pause, map and loading screens keep their 4:3 layout in the middle of the screen at any resolution. The mouse selects the items where they are drawn

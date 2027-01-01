@@ -12,6 +12,7 @@
 
 ## Fixes
 
+- **Taskbar** - The taskbar stays behind the game when its window covers the monitor.
 - **Resolution** - The game's own Resolution option (Options > Display) lists the monitor's modes in the common shapes (4:3, 16:10, 16:9, 21:9 and the desktop's own), not only 4:3 ones, and the chosen one applies after a restart, as the game says. Until one is chosen the game renders at the desktop resolution. A width and height set in FusionFixHub or the settings file take priority.
 - **Field of view** - Wide screens show more at the sides, the height of the original 4:3 picture stays.
 - **HUD** - The timers, lap and position, the minimap, the rev counter, speed and gear can sit at the screen edges or inside a centred area, also for both players in two-player split screen.
