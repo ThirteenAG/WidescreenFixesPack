@@ -36,6 +36,29 @@ namespace
         return *(T*)(object + offset);
     }
 
+    // The game still turns the view behind the player, as it does after a sprint. Its own flag can stay set for good: it
+    // also waits for the height of the sprint's view, which the normal view holds at 0, and for a direction of half a
+    // turn, where the angle is 180 degrees on one side and -180 on the other. So only the direction counts here, and a
+    // view that has it is left to the player's walk
+    bool TurnsBehindPlayer(uintptr_t camera)
+    {
+        constexpr uint32_t Sideways = 1;
+        constexpr float Arrived = 0.01f;        // radians, the game's own limit
+        constexpr float FullTurn = 2.0f * 3.14159265358979323846f;
+
+        if (!Field<bool>(camera, 0x31B))
+            return false;
+        if (Field<uint32_t>(camera, 0x31C))     // asked for in this frame, the direction is not known yet
+            return true;
+        auto& parts = Field<uint32_t>(camera, 0x320);
+        if (!(parts & Sideways))
+            return false;
+        if (std::fabs(std::remainder(Field<float>(camera, 0x294) - Field<float>(camera, 0x328), FullTurn)) >= Arrived)
+            return true;
+        parts &= ~Sideways;
+        return false;
+    }
+
     void Follow(uintptr_t camera, uintptr_t player, int32_t state, bool untouched, float time)
     {
         constexpr float Radians = 3.14159265358979323846f / 180.0f;
@@ -48,7 +71,7 @@ namespace
             return;
 
         auto& rate = TurnRate[index];
-        const bool follows = untouched && state == 0 && !Field<bool>(camera, 0x31B) &&
+        const bool follows = untouched && state == 0 && !TurnsBehindPlayer(camera) &&
             Field<int32_t>(player, 0xF58) == Walking && Field<float>(controls, 0xEAC) > 0.0f && !(Field<uint32_t>(player, 0x4E68) & Aiming) && !UsesMouseAndKeyboard(index);
         if (!follows)
         {
