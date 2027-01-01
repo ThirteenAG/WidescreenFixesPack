@@ -27,7 +27,7 @@ Menus and dialogs remain in an undistorted, centered 16:9 area. The 3D view fill
 
 ### Display and camera
 
-- **Window modes** — Use the native video options. Windowed mode preserves the requested client size; borderless uses the monitor resolution. The windowed resolution list includes reported display modes and the current custom size. At desktop resolution the taskbar stays behind the game.
+- **Window modes** — Use the native video options. Windowed mode preserves the requested client size; borderless uses the monitor resolution. The windowed resolution list includes reported display modes and the current custom size. At desktop resolution the taskbar stays behind the game. Full screen comes back after you switch to another program or minimize the game.
 - **Ultrawide** — Keeps menus and dialogs at 16:9 without stretching while the 3D view fills the screen with the correct aspect.
 - **HUD aspect ratio constraint** — Auto places side HUD elements at the screen edges. Choose 4:3, 16:9, 21:9 or a custom ratio to keep them in a centered area. Applies immediately.
 - **Cutscene borders** — Both preserves the original 16:9 framing on wide and narrow screens. Letterbox and Pillarbox apply borders on one axis; Off extends the view on widescreen displays.

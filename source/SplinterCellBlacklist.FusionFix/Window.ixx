@@ -51,6 +51,8 @@ namespace Window
     int lastMode = -1;          // of the last SetRes
     bool fullscreenLost = false; // exclusive fullscreen was left because the window isn't active
     bool direct3D9 = false;      // the Direct3D 9 executable
+    GameRef<int> optionsPending; // requested video options wait to be applied
+    UINT returnMessage = 0;      // posted when fullscreen was left although the window is the active one
 
     void Subclass();
 
@@ -296,19 +298,42 @@ namespace Window
         return SetWindowPos(window, after, x, y, width, height, flags);
     }
 
-    // sub_669D70: when the game leaves exclusive fullscreen because the window isn't active, it's kept as the mode to go back to
+    // sub_669D70: when the game leaves exclusive fullscreen because the window isn't active or was minimized, it's kept as the
+    // mode to go back to
     SafetyHookInline shRequestOptions{};
+    bool Active()
+    {
+        return GetForegroundWindow() == WindowHandle && !IsIconic(WindowHandle);
+    }
+
+    // sub_529110 (Direct3D 11): the game sees that Windows took the exclusive screen away and asks for windowed. The window can
+    // have the focus again by then.
+    SafetyHookInline shLeaveLostFullscreen{};
+    bool leavingLostFullscreen = false;
+    void __cdecl LeaveLostFullscreen()
+    {
+        leavingLostFullscreen = true;
+        shLeaveLostFullscreen.ccall();
+        leavingLostFullscreen = false;
+    }
+
+    bool gameSizing = false; // the game handles WM_SIZE
     void __cdecl RequestOptionsHook(uint8_t* options)
     {
+        // A window restored after exclusive fullscreen was lost has the size of the screen, the game asks for windowed at that
+        // size. It goes back to fullscreen instead (WndProc).
+        if (gameSizing && fullscreenLost && OptionsMode(options) == Windowed)
+            return;
         if (OptionsMode(options) == Borderless)
         {
             auto area = Monitor(WindowHandle).rcMonitor;
             OptionsWidth(options, Borderless) = area.right - area.left;
             OptionsHeight(options, Borderless) = area.bottom - area.top;
         }
-        if (pOptions && lastMode == ExclusiveFullscreen && OptionsMode(options) == Windowed && OptionsMode(pOptions) == ExclusiveFullscreen && GetForegroundWindow() != WindowHandle)
+        if (pOptions && lastMode == ExclusiveFullscreen && OptionsMode(options) == Windowed && OptionsMode(pOptions) == ExclusiveFullscreen &&
+            (leavingLostFullscreen || !Active()))
             fullscreenLost = true;
-        else if (GetForegroundWindow() == WindowHandle)
+        else if (Active())
             fullscreenLost = false;
         shRequestOptions.ccall(options);
     }
@@ -342,8 +367,26 @@ namespace Window
         return result;
     }
 
+    bool ReturnToFullscreen()
+    {
+        // Options that wait to be applied refuse another mode, the way back follows when they are (OptionsApplied)
+        if (!fullscreenLost || !pOptions || optionsPending)
+            return false;
+        std::vector<uint8_t> options(pOptions, pOptions + Options::Size);
+        OptionsMode(options.data()) = ExclusiveFullscreen;
+        fullscreenLost = false;
+        RequestOptions(options.data());
+        return true;
+    }
+
     LRESULT CALLBACK WndProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR id, DWORD_PTR sizing)
     {
+        if (message == returnMessage)
+        {
+            if (Active())
+                ReturnToFullscreen();
+            return 0;
+        }
         if (message == WM_NCDESTROY)
         {
             RemoveWindowSubclass(window, WndProc, id);
@@ -372,7 +415,9 @@ namespace Window
         CursorConfinement::Suspend(DeveloperOverlay::OverlayOpen());
         if (consumed)
             return overlayResult;
+        gameSizing = message == WM_SIZE;
         auto result = DefSubclassProc(window, message, wParam, lParam);
+        gameSizing = false;
         switch (message)
         {
         case WM_GETMINMAXINFO:
@@ -381,13 +426,8 @@ namespace Window
             break;
         case WM_ACTIVATEAPP:
             // back to exclusive fullscreen
-            if (wParam && fullscreenLost && pOptions)
-            {
-                std::vector<uint8_t> options(pOptions, pOptions + Options::Size);
-                OptionsMode(options.data()) = ExclusiveFullscreen;
-                fullscreenLost = false;
-                RequestOptions(options.data());
-            }
+            if (wParam && !IsIconic(window))
+                ReturnToFullscreen();
             break;
         case WM_ENTERSIZEMOVE:
             SetWindowSubclass(window, WndProc, id, 1);
@@ -397,8 +437,11 @@ namespace Window
             sizing = 0;
             [[fallthrough]];
         case WM_SIZE:
+            // a minimized window can stay the active one, no activation follows when it's restored then
+            if (Active() && ReturnToFullscreen())
+                break;
             // the windowed resolution is the client size the window was resized to
-            if (!sizing && pOptions && lastMode == Windowed && OptionsMode(pOptions) == Windowed && !IsIconic(window) && !IsZoomed(window) &&
+            if (!sizing && !fullscreenLost && pOptions && lastMode == Windowed && OptionsMode(pOptions) == Windowed && !IsIconic(window) && !IsZoomed(window) &&
                 (message == WM_EXITSIZEMOVE || wParam == SIZE_RESTORED))
             {
                 RECT client = {};
@@ -506,9 +549,16 @@ export void InitWindow()
     }
 
     pattern = hook::pattern("55 8B EC 83 3D ? ? ? ? 00 75 ? 83 3D ? ? ? ? 00 56 8B 75 08 74");
+    optionsPending.SetAddress(*pattern.get_first<int*>(14));
+    returnMessage = RegisterWindowMessageW(L"SplinterCellBlacklist.FusionFix.ReturnToFullscreen");
     RequestOptions = reinterpret_cast<decltype(RequestOptions)>(pattern.get_first());
     shRequestOptions = safetyhook::create_inline(pattern.get_first(), RequestOptionsHook);
     RequestOptions = shRequestOptions.original<decltype(RequestOptions)>();
+    if (!direct3D9)
+    {
+        pattern = hook::pattern("55 8B EC 81 EC 58 01 00 00 A1 ? ? ? ? 33 C5 89 45 FC 83 3D ? ? ? ? 00 75 48");
+        shLeaveLostFullscreen = safetyhook::create_inline(pattern.get_first(), LeaveLostFullscreen);
+    }
 
     // Lead_ApplyVideoOptions: the options were applied and copied to the applied ones
     pattern = hook::pattern("B9 55 00 00 00 8B F3 BF ? ? ? ? F3 A5");
@@ -516,6 +566,8 @@ export void InitWindow()
     {
         Subclass();
         Save();
+        if (fullscreenLost && Active())
+            PostMessageW(WindowHandle, returnMessage, 0, 0);
     });
 
     // Keep the native desktop-only list for borderless. Windowed lists also include a custom client size.
