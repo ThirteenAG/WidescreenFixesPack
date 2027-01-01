@@ -10,7 +10,7 @@
   "group.window": "Fenêtre",
   "auto": "Auto",
   "hudaspect": "Format limite du HUD",
-  "hudaspect.description": "Auto utilise toute la largeur de l'écran : le radar au bord gauche, l'état, la santé, l'inventaire et le chrono au bord droit. Un format garde le HUD dans une zone centrée. Les menus gardent toujours leur design 4:3.",
+  "hudaspect.description": "Si « Format limite du HUD » est sur Auto, le radar et les indicateurs restent aux bords de l'écran. Choisissez un format pour centrer le HUD dans une zone de ce format. Les menus restent en 4:3.",
   "windowmode": "Mode fenêtre",
   "windowmode.description": "Plein écran, une fenêtre à la résolution choisie au démarrage, ou une fenêtre sans bordure couvrant l'écran. Redémarrage nécessaire.",
   "windowmode.fullscreen": "Plein écran",

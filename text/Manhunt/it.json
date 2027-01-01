@@ -10,7 +10,7 @@
   "group.window": "Finestra",
   "auto": "Auto",
   "hudaspect": "Limite proporzioni HUD",
-  "hudaspect.description": "Auto usa tutta la larghezza dello schermo: il radar al bordo sinistro, stato, salute, inventario e timer al bordo destro. Una proporzione tiene l'HUD in un riquadro centrato. I menu mantengono sempre il design 4:3.",
+  "hudaspect.description": "Con «Limite proporzioni HUD» su Auto, il radar e gli indicatori restano ai bordi dello schermo. Scegli un formato per tenere l'HUD in un'area centrata. I menu restano in 4:3.",
   "windowmode": "Modalità finestra",
   "windowmode.description": "Schermo intero, una finestra alla risoluzione scelta all'avvio o una finestra senza bordi che copre il monitor. Richiede il riavvio.",
   "windowmode.fullscreen": "Schermo intero",

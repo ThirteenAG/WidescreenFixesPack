@@ -123,6 +123,27 @@ export namespace MHIcons
     const wchar_t* __fastcall Lookup(void* self, void*, const char* key)
     {
         const auto text = lookupHook.unsafe_thiscall<const wchar_t*>(self, key);
+        // The PC overwrite question spells out both keys instead of using button tags.
+        if (MHPad::lastPad && key && !std::strcmp(key, "OVWR_SA") && text && Ready())
+        {
+            auto [entry, added] = hints.try_emplace(text, text);
+            if (added)
+            {
+                auto& question = entry->second;
+                const auto substitute = [&](uint32_t button, std::initializer_list<std::wstring_view> names)
+                {
+                    for (const auto name : names)
+                        if (const auto at = question.find(name); at != std::wstring::npos)
+                        {
+                            question.replace(at, name.size(), Label(button));
+                            break;
+                        }
+                };
+                substitute(MHPad::A, { L"Enter-Taste", L"Enter", L"Entrée", L"Invio", L"Intro" });
+                substitute(MHPad::B, { L"Esc-Taste", L"Echap", L"Esc" });
+            }
+            return entry->second.c_str();
+        }
         if (controlsDrawing && text && key && MHPad::lastPad && MHPad::settings.load().modern && hints.size() < 64)
         {
             const uint32_t button = std::strcmp(key, "CRMOK") == 0 ? MHPad::A : std::strcmp(key, "CRMCANC") == 0 ? MHPad::B : 0;
@@ -295,7 +316,7 @@ export namespace MHIcons
 
     int __cdecl Command(const wchar_t* text, int* position, int length, int measure)
     {
-        if (MHPad::lastPad && MHPad::settings.load().modern)
+        if (MHPad::lastPad)
         {
             const std::wstring_view remaining(text + *position, std::max(0, length - *position));
             for (const auto& [tag, button] : std::array<std::pair<std::wstring_view, uint32_t>, 4>{
@@ -317,7 +338,7 @@ export namespace MHIcons
     {
         std::array<const wchar_t*, 4> arguments{ first, second, third, fourth };
         std::array<std::wstring, 4> labels;
-        if (MHPad::lastPad && MHPad::settings.load().modern)
+        if (MHPad::lastPad)
         {
             for (size_t i = 0; i < arguments.size(); ++i)
             {

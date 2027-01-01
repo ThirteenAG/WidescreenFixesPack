@@ -10,7 +10,7 @@
   "group.window": "Window",
   "auto": "Auto",
   "hudaspect": "HUD Aspect Ratio Constraint",
-  "hudaspect.description": "Auto uses the whole screen width: the radar at the left edge, status, health, inventory and timer at the right edge. A ratio keeps the HUD in a centered box of that aspect. Menus always keep their 4:3 design.",
+  "hudaspect.description": "With HUD Aspect Ratio Constraint set to Auto, the radar and status indicators stay at the screen edges. Choose a ratio to keep the HUD in a centered area. Menus stay at 4:3.",
   "windowmode": "Window Mode",
   "windowmode.description": "Fullscreen, a window at the resolution chosen at startup, or a borderless window covering the monitor. Needs a restart.",
   "windowmode.fullscreen": "Fullscreen",

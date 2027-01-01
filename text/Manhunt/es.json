@@ -10,7 +10,7 @@
   "group.window": "Ventana",
   "auto": "Auto",
   "hudaspect": "Límite de proporciones del HUD",
-  "hudaspect.description": "Auto usa todo el ancho de la pantalla: el radar en el borde izquierdo, estado, salud, inventario y tiempo en el borde derecho. Una relación mantiene el HUD en un recuadro centrado. Los menús siempre conservan su diseño 4:3.",
+  "hudaspect.description": "Con «Límite de proporciones del HUD» en Auto, el radar y los indicadores se sitúan en los bordes de la pantalla. Elige una proporción para mantener el HUD en un área centrada. Los menús siguen en 4:3.",
   "windowmode": "Modo de ventana",
   "windowmode.description": "Pantalla completa, una ventana con la resolución elegida al iniciar o una ventana sin bordes que cubre el monitor. Requiere reiniciar.",
   "windowmode.fullscreen": "Pantalla completa",

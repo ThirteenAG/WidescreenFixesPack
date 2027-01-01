@@ -108,18 +108,16 @@ export namespace MHPad
         return NativeButton(action, 1);
     }
 
-    inline bool Active(bool modern = settings.load().modern)
+    inline bool Active()
     {
         DWORD process = 0;
         GetWindowThreadProcessId(GetForegroundWindow(), &process);
-        return process == GetCurrentProcessId() && inputEnabledRef && inputEnabledRef->get() && modern;
+        return process == GetCurrentProcessId() && inputEnabledRef && inputEnabledRef->get();
     }
 
     inline void UpdateNativeMode(bool modern)
     {
-        if (!modern)
-            return;
-        if (nativePadRef && (!lastPad || !Active(modern)))
+        if (modern && nativePadRef && (!lastPad || !Active()))
             injector::WriteMemory<uint32_t>(nativePadRef->get_ptr(), nativePadRef->get() & ~0xCFF00000u, true);
         if (lastPad && mouseModeRef)
             injector::WriteMemory<int32_t>(mouseModeRef->get_ptr(), 0, true);
@@ -156,12 +154,12 @@ export namespace MHPad
                 if (std::fabs(axes[0]) > 0.2f || std::fabs(axes[1]) > 0.2f)
                     lastPad = true;
                 // A centered native joystick must not hide the keyboard or mouse path.
-                if (current.modern && (!lastPad || !Active(current.modern)))
+                if (current.modern && (!lastPad || !Active()))
                 {
                     UpdateNativeMode(current.modern);
                     return;
                 }
-                if (event == 1 && Active(current.modern))
+                if (event == 1 && current.modern && Active())
                 {
                     const float speed = current.cameraSpeed;
                     const float scaled[] = { axes[0] * speed, axes[1] * speed };
@@ -190,14 +188,21 @@ export namespace MHPad
             return 0;
 #endif
         const int native = actionHook.unsafe_ccall<int>(action, continuous);
-        if (native || !Active())
+        if (native || !settings.load().modern || !Active())
             return native;
         const uint32_t mask = ActionButton(action);
         return ((continuous ? buttons : buttons & ~previous) & mask) != 0;
     }
 
+    inline int(__cdecl* anyKey)(){};
+    inline int __cdecl AnySaveInput()
+    {
+        return anyKey() || ((buttons & ~previous) && Active());
+    }
+
     inline void BuildCommands()
     {
+        // Both layouts use the same menu buttons.
         if (!Active() || (menuBlocked && menuBlocked()))
         {
             commands = {};
@@ -343,6 +348,22 @@ export namespace MHPad
         inputHook = safetyhook::create_inline(input.get_first(), Input);
         actionHook = safetyhook::create_inline(action.get_first(), Action);
         nameHook = safetyhook::create_inline(name.get_first(), BindingName);
+        // Save and load dialogs test the previous and current pad masks directly, bypassing ButtonEnter.
+        auto confirm = hook::pattern("F7 05 ? ? ? ? 04 00 00 00 0F 94 ? 75 0D F7 05 ? ? ? ? 04 00 00 00 0F 95 ? 0F B6 ? 85 ? 0F 95");
+        confirm.count(7);
+        for (size_t i = 0; i < 7; ++i)
+        {
+            auto check = confirm.get(i);
+            injector::WriteMemory<uint32_t>(check.get<uint32_t>(6), A, true);
+            injector::WriteMemory<uint32_t>(check.get<uint32_t>(21), A, true);
+        }
+        // The save warnings (including insufficient space) ask for any key but only scan the keyboard.
+        auto warning = hook::pattern("5B C2 ? 00 E8 ? ? ? ? 83 F8 01");
+        warning.count(4);
+        anyKey = reinterpret_cast<decltype(anyKey)>(injector::GetBranchDestination(warning.get(0).get<void>(4)).as_int());
+        for (size_t i = 0; i < 4; ++i)
+            injector::MakeCALL(warning.get(i).get<void>(4), AnySaveInput, true);
+
         constexpr std::array<std::string_view, 6> signatures
         {
             "53 31 DB E8 A8 03 00 00 85 C0 74 04 31 C0 5B C3 E8 3B 03 00 00 85 C0 74",

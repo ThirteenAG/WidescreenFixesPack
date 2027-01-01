@@ -60,7 +60,7 @@ Window mode and Skip intro need a restart. **Presets**: Vanilla keeps the origin
 | D-pad up, down | Cycle inventory |
 | Back, Start | Change view, pause |
 
-In menus the left stick or D-pad moves, A confirms and B goes back.
+In menus the left stick or D-pad moves, A confirms and B goes back. Save and load messages use the same buttons with both controller layouts.
 
 </details>
 
