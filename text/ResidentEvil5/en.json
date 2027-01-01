@@ -33,7 +33,7 @@
   "ColorFilter": "Colour Filter",
   "ColorFilter.description": "The yellow-orange colour grade of the levels. Off shows the scenes in neutral colours; the game's own Special Settings filters still work.",
   "ModernControls": "Modern Controls",
-  "ModernControls.description": "Controls like Resident Evil 6: a free over-the-shoulder camera, movement relative to the camera, walking while aiming, using the knife, reloading and switching weapons, one-button reload, quick turn and dodges. Pad and keyboard/mouse.",
+  "ModernControls.description": "Controls like Resident Evil 6: a free over-the-shoulder camera, movement relative to the camera, walking while aiming, using the knife, reloading and switching weapons, one-button reload, quick turn and dodges. With a controller, the camera turns along while you walk to the side, until you move it yourself. Pad and keyboard/mouse.",
   "RE6Movement": "RE6 Movement",
   "RE6Movement.description": "Moves from Resident Evil 6. Needs Modern Controls; online, both players need this option on. Aim + direction + A (quick turn key): dive, hold the aim to stay down, flick a direction to roll. Aim while running: slide, stick back turns around. A + stick back: walk backwards. X reloads while aiming.",
   "KnifeParry": "Knife Parry",

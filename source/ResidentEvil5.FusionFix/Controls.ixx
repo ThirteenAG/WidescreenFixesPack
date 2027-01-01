@@ -15,7 +15,8 @@ import GroundMoves;
 //   right stick or the mouse turn a camera yaw kept in the character's parent space, and the look yaw is that minus
 //   the character's facing every frame. The rig, its wall handling and the controller's smoothing stay the game's.
 //   While running, steering with the left stick or movement keys turns the camera and the character together unless
-//   the player is looking around, so a run is seen from behind. Walking leaves the view alone. Aiming, looking at the partner and scripted cameras keep the game's own behaviour.
+//   the player is looking around, so a run is seen from behind. With a controller, walking to a side turns the view
+//   along, as in Resident Evil 6. Aiming, looking at the partner and scripted cameras keep the game's own behaviour.
 // - Movement: the character's command builder gets the stick straight ahead while the character is steered toward
 //   the stick's direction seen from the camera, so walking, running, stopping and their animations stay the game's.
 // - Aiming turns the character to the camera first. Pulling toward the camera with A (keyboard: the quick turn key)
@@ -116,9 +117,13 @@ namespace
     constexpr float StickAhead = 15.0f * DegToRad;
     constexpr float StickBack = 135.0f * DegToRad;
     constexpr float RunFollow = 90.0f * DegToRad; // per second: the camera comes behind a run that began to a side
+    constexpr float WalkTurnSpeed = 1.3f;         // radians per second: the view turns along with a walk to the side
+    constexpr float WalkTurnResponse = 6.0f;      // how quickly the view gets to that speed
     constexpr double RunStop = 0.25;              // seconds a run takes to stop before the walk backwards
 
     // Actions
+    constexpr uint32_t ActWalk = 0x02;
+    constexpr uint32_t ActWalkRight = 0x04;
     constexpr uint32_t ActRun = 0x05;
     constexpr uint32_t ActTurn180 = 0x09;
     constexpr uint32_t ActKnifeBegin = 0x22; // the knife's actions are the last ones of the aim
@@ -143,12 +148,15 @@ namespace
     struct LocalPlayer
     {
         uintptr_t character = 0;
+        uintptr_t camera = 0;     // the gameplay camera that follows the character
         float cameraYaw = 0.0f;   // world yaw the camera looks along, in the character's parent space
         float cameraPitch = 0.0f; // the rig's vertical pose blend, -1..1
         bool cameraValid = false;
         float inputYaw = 0.0f;    // camera input since the camera last ran
         float inputPitch = 0.0f;
         float runYaw = 0.0f;
+        float walkTurn = 0.0f;    // the speed the left stick asks the view to turn at, and the one it has
+        float walkTurnRate = 0.0f;
         bool runAhead = false;    // the run has turned to the stick: it steers together with the camera now
         bool backwards = false;   // walks backwards with the run button held
         double lastRun = 0.0;
@@ -223,6 +231,11 @@ namespace
     bool MoveAction(uint32_t action)
     {
         return action == 0x1F || action == 0x20 || action == 0x21;
+    }
+
+    bool Walks(uint32_t action)
+    {
+        return (action >= ActWalk && action <= ActWalkRight) || MoveAction(action);
     }
 
     LocalPlayer* PlayerFor(uintptr_t ch)
@@ -319,11 +332,19 @@ namespace
         return GroundMoves::Dodge::None;
     }
 
+    // The game adds the look yaw to the character's facing when an aim begins: it has to fit a facing set just before
+    void KeepLookYaw(LocalPlayer& p)
+    {
+        Field<float>(p.camera, CamLookH) = Wrap(p.cameraYaw - GetYaw(p.character));
+    }
+
     // The character faces the camera's way when the aim begins
     void TurnToCamera(LocalPlayer& p)
     {
-        if (p.cameraValid)
-            SetYaw(p.character, p.cameraYaw);
+        if (!p.cameraValid)
+            return;
+        SetYaw(p.character, p.cameraYaw);
+        KeepLookYaw(p);
     }
 
     // The aim's mouse speed grows with the screen width: the width / 1280
@@ -432,6 +453,7 @@ namespace
         float dt = p->lastSteer > 0.0 ? float(std::min(now - p->lastSteer, 0.1)) : 0.0f;
         p->lastSteer = now;
         p->runYaw = 0.0f;
+        p->walkTurn = 0.0f;
 
         bool keyboard = KeyboardPlayer(ch);
         uint32_t raw = keyboard ? 0 : RawButtons(pad);
@@ -503,6 +525,9 @@ namespace
         }
         if (aimed)
             TurnToCamera(*p); // no slide now: a usual aim
+
+        if (!keyboard && moving && Walks(action) && !p->aimHeld && !p->backwards && !p->directionLocked)
+            p->walkTurn = WalkTurnSpeed * std::sin(angle * DegToRad) * std::min(mag, 1.0f);
 
         if (MoveAction(action) && !p->aimHeld)
         {
@@ -599,6 +624,8 @@ namespace
             p->runAhead |= std::fabs(rel) <= rate;
         }
         SetYaw(ch, Wrap(yaw + step));
+        if (p->aimHeld)
+            KeepLookYaw(*p); // the knife's aim begins a few steps later
         angle = 0.0f;
     }
 
@@ -686,6 +713,8 @@ namespace
     void __fastcall LookAround(uintptr_t camera, void* edx, uintptr_t ch)
     {
         auto p = Enabled() ? PlayerFor(ch) : nullptr;
+        if (p)
+            p->camera = camera;
         bool normal = p && Field<uint8_t>(camera, CamLookMode) && !Field<uint8_t>(camera, CamAimRig) && !Field<uint8_t>(camera, CamLookAt);
         if (!normal)
         {
@@ -698,6 +727,7 @@ namespace
                 p->cameraValid = true;
                 p->inputYaw = p->inputPitch = 0.0f;
                 p->runYaw = 0.0f;
+                p->walkTurn = p->walkTurnRate = 0.0f;
                 p->swingStart = -1.0;
             }
             return;
@@ -710,7 +740,10 @@ namespace
             p->cameraPitch = std::clamp(Field<float>(camera, CamLookV), -1.0f, 1.0f);
             p->cameraValid = true;
         }
+        const float dt = float(std::min(now - p->lastCamera, 0.1));
         p->lastCamera = now;
+        const float walkTurn = std::exchange(p->walkTurn, 0.0f);
+        const float walkTurnRate = std::exchange(p->walkTurnRate, 0.0f);
 
         // The camera swings behind the character during a quick turn
         auto action = Field<uint32_t>(ch, ChActionId);
@@ -732,8 +765,16 @@ namespace
             t = t * t * (3.0f - 2.0f * t);
             p->cameraYaw = Wrap(p->swingFrom + Wrap(p->swingTo - p->swingFrom) * t);
         }
-        else if (action == ActRun && p->inputYaw == 0.0f && p->inputPitch == 0.0f)
-            p->cameraYaw = Wrap(p->cameraYaw + p->runYaw);
+        else if (p->inputYaw == 0.0f && p->inputPitch == 0.0f)
+        {
+            if (action == ActRun)
+                p->cameraYaw = Wrap(p->cameraYaw + p->runYaw);
+            else if (walkTurn != 0.0f)
+            {
+                p->walkTurnRate = std::lerp(walkTurn, walkTurnRate, std::exp(-WalkTurnResponse * dt));
+                p->cameraYaw = Wrap(p->cameraYaw + p->walkTurnRate * dt);
+            }
+        }
         p->runYaw = 0.0f;
         p->cameraYaw = Wrap(p->cameraYaw + p->inputYaw);
         p->cameraPitch = std::clamp(p->cameraPitch + p->inputPitch, -1.0f, 1.0f);

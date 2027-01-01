@@ -33,7 +33,7 @@
   "ColorFilter": "Farbfilter",
   "ColorFilter.description": "Die gelb-orange Farbgebung der Level. Aus zeigt die Szenen in neutralen Farben; die Filter der Spezialeinstellungen des Spiels funktionieren weiter.",
   "ModernControls": "Moderne Steuerung",
-  "ModernControls.description": "Steuerung wie in Resident Evil 6: freie Schulterkamera, Bewegung relativ zur Kamera, Gehen beim Zielen, mit dem Messer, beim Nachladen und Waffenwechsel, Nachladen mit einer Taste, schnelle Wende und Ausweichen. Gamepad und Tastatur/Maus.",
+  "ModernControls.description": "Steuerung wie in Resident Evil 6: freie Schulterkamera, Bewegung relativ zur Kamera, Gehen beim Zielen, mit dem Messer, beim Nachladen und Waffenwechsel, Nachladen mit einer Taste, schnelle Wende und Ausweichen. Mit einem Controller dreht sich die Kamera beim Gehen zur Seite mit, bis du sie selbst bewegst. Gamepad und Tastatur/Maus.",
   "RE6Movement": "RE6-Bewegungen",
   "RE6Movement.description": "Bewegungen aus Resident Evil 6. Benötigt die moderne Steuerung; online bei beiden Spielern. Zielen + Richtung + A (Schnelldrehungstaste): Hechtsprung, weiter zielen: liegen, Richtung antippen: rollen. Beim Rennen zielen: rutschen, Stick zurück: umdrehen. A + Stick zurück: rückwärts gehen. X lädt nach.",
   "KnifeParry": "Messer-Parade",

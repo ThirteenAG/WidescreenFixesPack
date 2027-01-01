@@ -87,7 +87,7 @@ RE6 movement: aiming from the ground
 
 ### Modern controls
 
-- **Camera** - over the shoulder. Turn it freely with the right stick or the mouse; it swings behind you while you run.
+- **Camera** - over the shoulder. Turn it freely with the right stick or the mouse; it swings behind you while you run. With a controller it also turns along while you walk to the side, until you move it yourself.
 - **Movement** - follows the direction the camera looks in.
 - **Aiming** - the character turns to where the camera looks.
 - **Aiming on the move** - walk while you aim, shoot or hold the knife ready.

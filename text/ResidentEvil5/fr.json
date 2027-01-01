@@ -33,7 +33,7 @@
   "ColorFilter": "Filtre de couleur",
   "ColorFilter.description": "L'étalonnage jaune-orangé des niveaux. Désactivé, les scènes ont des couleurs neutres ; les filtres des paramètres spéciaux du jeu fonctionnent toujours.",
   "ModernControls": "Commandes modernes",
-  "ModernControls.description": "Des commandes comme dans Resident Evil 6 : caméra libre par-dessus l'épaule, déplacement relatif à la caméra, marche en visant, avec le couteau, en rechargeant et en changeant d'arme, rechargement en une touche, demi-tour rapide et esquives. Manette et clavier/souris.",
+  "ModernControls.description": "Des commandes comme dans Resident Evil 6 : caméra libre par-dessus l'épaule, déplacement relatif à la caméra, marche en visant, avec le couteau, en rechargeant et en changeant d'arme, rechargement en une touche, demi-tour rapide et esquives. À la manette, la caméra tourne avec vous quand vous marchez sur le côté, jusqu'à ce que vous la déplaciez vous-même. Manette et clavier/souris.",
   "RE6Movement": "Mouvements de RE6",
   "RE6Movement.description": "Mouvements de Resident Evil 6. Nécessite les commandes modernes ; en ligne, chez les deux joueurs. Viser + direction + A (touche de demi-tour) : plongeon, viser encore : rester au sol, bref coup de stick : rouler. Viser en courant : glissade. A + stick en arrière : marcher à reculons. X recharge en visant.",
   "KnifeParry": "Parade au couteau",
