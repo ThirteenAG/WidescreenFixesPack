@@ -28,6 +28,8 @@ namespace
     constexpr size_t LocalPlayers = 2;
     constexpr int32_t Walking = 3;          // the player's action, also when running
     constexpr int32_t WalkingCrouched = 4;
+    constexpr int32_t NormalView = 0;       // the state of his view
+    constexpr int32_t CrouchedView = 3;
     constexpr uint32_t Aiming = 4;          // of the player's flags
 
     float TurnRate[LocalPlayers];           // of each player's view, in radians per second
@@ -75,8 +77,8 @@ namespace
         const float angle = Field<float>(input, 0xA1C), tilt = Field<float>(input, 0xA24);
         const auto action = Field<int32_t>(player, 0x1A54);
         auto& rate = TurnRate[index];
-        const bool follows = untouched && state == 0 && !TurnsBehindPlayer(camera) &&
-            (action == Walking || action == WalkingCrouched) && tilt > 0.0f &&
+        const bool follows = untouched && !TurnsBehindPlayer(camera) &&
+            ((action == Walking && state == NormalView) || (action == WalkingCrouched && state == CrouchedView)) && tilt > 0.0f &&
             !(Field<uint32_t>(player, 0x78E8) & Aiming) && !UsesMouseAndKeyboard();
         if (!follows)
         {
@@ -97,7 +99,7 @@ public:
         WFP::onInitEvent() += []()
         {
             // uCameraQFPS (esi), the look input is added. Arguments: the player, the settings of his view (+0x24 is its
-            // state, 0 = normal) and the frame time. On the stack: nothing turned the view sideways in this frame
+            // state) and the frame time. On the stack: nothing turned the view sideways in this frame
             auto pattern = hook::pattern("F3 0F 10 8E D8 21 00 00 F3 0F 10 05 ? ? ? ? 0F 2F C1 76 0C");
             FollowHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
