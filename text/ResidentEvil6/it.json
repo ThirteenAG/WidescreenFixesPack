@@ -38,6 +38,8 @@
   "DisableObjectiveIndicator.description": "Nasconde l'indicatore 3D dell'obiettivo.",
   "InputChangeMessage": "Messaggio di cambio dispositivo",
   "InputChangeMessage.description": "Mostra il messaggio al centro dello schermo quando si passa tra controller e mouse e tastiera. Disattivato lo nasconde; le indicazioni dei tasti seguono comunque il dispositivo in uso.",
+  "FollowCamera": "Telecamera che segue",
+  "FollowCamera.description": "Con un controller, la telecamera gira con te quando cammini di lato, finché non la muovi tu. Disattivato, mantiene la sua direzione, come nel gioco originale.",
   "MouseSmoothing": "Smoothing del mouse",
   "MouseSmoothing.description": "La telecamera segue il mouse con un breve ritardo, come nel gioco originale. Disattivato, ruota subito con il mouse. I controller non sono interessati.",
   "LightSyncRGB": "Illuminazione RGB Logitech",

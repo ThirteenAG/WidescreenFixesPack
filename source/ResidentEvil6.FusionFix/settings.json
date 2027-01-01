@@ -315,9 +315,24 @@
       }
     },
     {
-      "id": "MAIN.MouseSmoothing",
+      "id": "MAIN.FollowCamera",
       "type": "bool",
       "default": 1,
+      "label": "@FollowCamera",
+      "description": "@FollowCamera.description",
+      "page": "game",
+      "visibility": "menu",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 1,
+        "enhanced": 1
+      }
+    },
+    {
+      "id": "MAIN.MouseSmoothing",
+      "type": "bool",
+      "default": 0,
       "label": "@MouseSmoothing",
       "description": "@MouseSmoothing.description",
       "page": "game",
@@ -325,8 +340,8 @@
       "apply": "live",
       "presets": {
         "vanilla": 1,
-        "recommended": 1,
-        "enhanced": 1
+        "recommended": 0,
+        "enhanced": 0
       }
     },
     {

@@ -44,14 +44,15 @@ The game has a new page: **Options > Plugins**. F1 or Y shows the whole help tex
 - **Responsive menus** - Menu pages and transitions open almost instantly: the fades between pages and the blink of a chosen row take a few frames, and menu sounds and music play as before.
 - **Controller icons** - Xbox (Auto), PlayStation or Nintendo button icons.
 - **Input change message** - Off (default) hides the message in the middle of the screen that the game shows when you switch between a controller and mouse and keyboard. The button prompts still change to the device you use.
-- **Mouse smoothing** - On (default) lets the camera follow the mouse with a short delay, as in the original game; off turns it at once with the mouse, also while aiming. The controller camera stays the same. Applies at once.
+- **Follow camera** - On (default): with a controller, the camera turns along while you walk to the side, so you can go around a corner or in a circle with the left stick alone. Moving the camera yourself takes over at once; aiming, scenes and the mouse are not affected. Applies at once.
+- **Mouse smoothing** - Off (default) turns the camera at once with the mouse, also while aiming; on lets it follow with a short delay, as in the original game. The controller camera stays the same. Applies at once.
 - **Shadow resolution** - Sharper shadows: the game's High shadow quality uses 2048 or 4096 shadow maps instead of 1024, and the lamps' shadows grow with them. Needs a restart.
 - **Split screen layout** - Top and bottom (default) or side by side, which on a 32:9 screen gives each player a 16:9 view; the two views can be swapped.
 - **Low health / dying effects, objective marker** - Can be hidden.
 - **RGB lighting** - Support for [Logitech G LIGHTSYNC RGB Lighting](https://www.logitechg.com/innovation/lightsync-rgb.html).
 - **Check for updates** - Off by default. When on, the fix asks fusionfix.io once per start whether a newer version is out and tells you in the Plugins page.
 
-Vanilla keeps the original cutscene bars, the intro, the videos in the game's 16:9 frame and the game's shadow size; Recommended and Enhanced skip the intro, fit the story videos to the screen, use both cutscene borders and sharper shadows (2048 and 4096); Enhanced also makes the menus responsive. Vanilla shows the input change message; Recommended and Enhanced hide it. Window, controller and mouse smoothing settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
+Vanilla keeps the original cutscene bars, the intro, the videos in the game's 16:9 frame and the game's shadow size; Recommended and Enhanced skip the intro, fit the story videos to the screen, use both cutscene borders and sharper shadows (2048 and 4096); Enhanced also makes the menus responsive. Vanilla shows the input change message, smooths the mouse and leaves the camera where it points; Recommended and Enhanced hide the message, turn the camera directly with the mouse and along with a walking player. Window and controller icon settings aren't changed by presets. Texts are available in English, French, German, Italian and Spanish.
 
 ---
 

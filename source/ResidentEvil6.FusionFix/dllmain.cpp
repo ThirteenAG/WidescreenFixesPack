@@ -18,6 +18,8 @@ void Init()
     auto render = hook::pattern("8B 0D ? ? ? ? 6A 00 E8 ? ? ? ? EB 5E");
     auto viewports = hook::pattern("8B 0D ? ? ? ? 56 E8 ? ? ? ? 3B C5");
     auto mainLoop = hook::pattern("A8 08 74 0E 8B 0D ? ? ? ? 5F 5E 5B E9");
+    auto input = hook::pattern("8B 47 0C 8B 0D ? ? ? ? 50 E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 8B CE E8 ? ? ? ? 80 B8 04 08 00 00 00");
+    pInput.SetAddress(*input.get_first<uintptr_t*>(5));
     pMainLoop.SetAddress(*mainLoop.get_first<uintptr_t*>(6));
     pGameMode.SetAddress(*gameMode.get_first<uintptr_t*>(2));
     pRender.SetAddress(*render.get_first<uintptr_t*>(2));

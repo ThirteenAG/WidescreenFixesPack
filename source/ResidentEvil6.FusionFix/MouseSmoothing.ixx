@@ -5,6 +5,8 @@ module;
 
 export module MouseSmoothing;
 
+import ComVars;
+
 // MAIN.MouseSmoothing (live): the player's camera moves toward its new position over several frames.
 //
 // The controller of a camera (esi) has an object at +0x380 that keeps a part of the remaining way each frame:
@@ -16,13 +18,10 @@ export module MouseSmoothing;
 namespace
 {
     SafetyHookMid SmoothingHook;
-    GameRef<uintptr_t> pInput; // the device each player uses at +0x364: 0x10000 mouse and keyboard, else the pad's bit
-
-    bool Skipped[2]; // the last frame of each player's camera had no smoothing
+    bool Skipped[LocalPlayers]; // the last frame of each player's camera had no smoothing
 
     void SkipSmoothing(uintptr_t camera)
     {
-        constexpr uint32_t MouseAndKeyboard = 0x10000;
         constexpr float RotationPart = 0.7f;
 
         auto& smoothRotation = *(bool*)(camera + 0x533);
@@ -32,10 +31,10 @@ namespace
         if (!controls)
             return;
         const auto index = *(uint32_t*)(controls + 0xCEC);
-        if (index >= std::size(Skipped))
+        if (index >= LocalPlayers)
             return;
 
-        if (*(uint32_t*)(pInput.get() + 0x364 + index * 4) == MouseAndKeyboard)
+        if (UsesMouseAndKeyboard(index))
         {
             smoothRotation = false;
             *(float*)(camera + 0x5D0) = 0.0f;
@@ -62,11 +61,8 @@ public:
     {
         WFP::onInitEvent() += []()
         {
-            auto pattern = hook::pattern("8B 47 0C 8B 0D ? ? ? ? 50 E8 ? ? ? ? 84 C0 0F 84 ? ? ? ? 8B CE E8 ? ? ? ? 80 B8 04 08 00 00 00");
-            pInput.SetAddress(*pattern.get_first<uintptr_t*>(5));
-
             // uCameraCtrl_Move, before the smoothing; +0x80 is the player
-            pattern = hook::pattern("8B 50 54 83 EC 08 F3 0F 11 44 24 04 F3 0F 10 45 08 8D 8E 80 03 00 00");
+            auto pattern = hook::pattern("8B 50 54 83 EC 08 F3 0F 11 44 24 04 F3 0F 10 45 08 8D 8E 80 03 00 00");
             SmoothingHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
             {
                 SkipSmoothing(regs.esi);

@@ -38,6 +38,8 @@
   "DisableObjectiveIndicator.description": "Masque le marqueur d'objectif en 3D.",
   "InputChangeMessage": "Message de changement de périphérique",
   "InputChangeMessage.description": "Affiche le message au centre de l'écran lors du passage entre manette et clavier/souris. Désactivé, il est masqué ; les indications de touches suivent toujours le périphérique utilisé.",
+  "FollowCamera": "Caméra suiveuse",
+  "FollowCamera.description": "À la manette, la caméra tourne avec vous quand vous marchez sur le côté, jusqu'à ce que vous la déplaciez vous-même. Désactivé, elle garde sa direction, comme dans le jeu d'origine.",
   "MouseSmoothing": "Lissage de la souris",
   "MouseSmoothing.description": "La caméra suit la souris avec un court délai, comme dans le jeu d'origine. Désactivé, elle tourne immédiatement avec la souris. Les manettes ne sont pas concernées.",
   "LightSyncRGB": "Éclairage RVB Logitech",

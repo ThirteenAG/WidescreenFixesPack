@@ -38,6 +38,8 @@
   "DisableObjectiveIndicator.description": "Hide the 3D objective marker.",
   "InputChangeMessage": "Input Change Message",
   "InputChangeMessage.description": "Show the message in the middle of the screen when you switch between a controller and mouse and keyboard. Off hides it; the button prompts still change to the device in use.",
+  "FollowCamera": "Follow Camera",
+  "FollowCamera.description": "With a controller, the camera turns along while you walk to the side, until you move it yourself. Off leaves it where it points, as in the original game.",
   "MouseSmoothing": "Mouse Smoothing",
   "MouseSmoothing.description": "The camera follows the mouse with a short delay, as in the original game. Off turns it at once with the mouse. Controllers are not affected.",
   "LightSyncRGB": "Logitech RGB Lighting",

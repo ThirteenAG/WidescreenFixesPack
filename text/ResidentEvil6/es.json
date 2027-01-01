@@ -38,6 +38,8 @@
   "DisableObjectiveIndicator.description": "Oculta el marcador de objetivo en 3D.",
   "InputChangeMessage": "Mensaje de cambio de dispositivo",
   "InputChangeMessage.description": "Muestra el mensaje en el centro de la pantalla al cambiar entre mando y ratón y teclado. Desactivado lo oculta; los indicadores de botones siguen cambiando al dispositivo en uso.",
+  "FollowCamera": "Cámara de seguimiento",
+  "FollowCamera.description": "Con un mando, la cámara gira contigo al caminar hacia un lado, hasta que la muevas tú. Desactivado, mantiene su dirección, como en el juego original.",
   "MouseSmoothing": "Suavizado del ratón",
   "MouseSmoothing.description": "La cámara sigue al ratón con un breve retraso, como en el juego original. Desactivado, gira al instante con el ratón. No afecta a los mandos.",
   "LightSyncRGB": "Iluminación RGB de Logitech",

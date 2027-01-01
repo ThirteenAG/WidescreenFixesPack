@@ -13,6 +13,7 @@ export GameRef<uintptr_t> pGameMode;        // game mode manager; mode 1 = local
 export GameRef<uintptr_t> pRender;          // renderer: device +0x100, resolution +0x120, relative resolution +0x128
 export GameRef<uintptr_t> pMainLoop;        // the game's main object (sMain): paused +0x1049C
 export GameRef<uintptr_t> pViewports;       // viewport manager: 400 bytes per player from +0x48, game mode +0xCE0
+export GameRef<uintptr_t> pInput;           // the device each player uses at +0x364: 0x10000 mouse and keyboard, else the pad's bit
 
 // The shadow map size of the game's shadow quality: 256 (Low), 512 (Medium) or 1024 (High)
 export GameRef<int32_t> nShadowMapSize;
@@ -45,6 +46,16 @@ export bool IsCutsceneViewActive()
         return false;
     auto mode = *(uint32_t*)(ptr + 0x86C);
     return mode == 2 || mode == 3;
+}
+
+// The players that can sit at this computer
+export constexpr uint32_t LocalPlayers = 2;
+
+// The index is the player's own, which his controls have at +0xCEC
+export bool UsesMouseAndKeyboard(uint32_t player)
+{
+    constexpr uint32_t MouseAndKeyboard = 0x10000;
+    return *(uint32_t*)(pInput.get() + 0x364 + player * 4) == MouseAndKeyboard;
 }
 
 export IDirect3DDevice9* GetD3DDevice()
