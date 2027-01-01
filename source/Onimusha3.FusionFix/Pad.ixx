@@ -1,16 +1,76 @@
 module;
 #include <stdafx.h>
+#include <Xinput.h>
 #include "FixSettings.hpp"
+#include "DocumentButtons.hpp"
 
 export module Pad;
 import ComVars;
 import NativeMenu;
 import DeveloperOverlay;
+import Window;
 
 
 export namespace OnimushaPad
 {
     inline std::atomic<int> Icons{ 0 };
+    inline SafetyHookMid PageLoad, PageReady, PageDraw;
+    inline std::atomic<ULONGLONG> KeyboardTime{};
+    inline uint64_t (*LastActivity)(unsigned) = nullptr;
+
+    inline void Documents()
+    {
+        const auto message = OnimushaWindow::Message;
+        OnimushaWindow::Message = [message](HWND window, UINT id, WPARAM key)
+        {
+            if (id == WM_KEYDOWN)
+                KeyboardTime = GetTickCount64();
+            message(window, id, key);
+        };
+        // The renderer replaces its single page texture when it decodes a JPEG.
+        struct Document
+        {
+            const OnimushaDocuments::Page* page = nullptr;
+            IDirect3DTexture9* texture = nullptr;
+            int family = -1;
+            std::vector<uint32_t> original;
+        };
+        static Document current;
+        static const OnimushaDocuments::Page* pending = nullptr;
+        auto draw = hook::pattern("E8 ? ? ? ? DB 40 1C 8B 48 1C 85 C9 8B 15 ? ? ? ? 52 7D 06");
+        static const auto texture = *draw.get_first<IDirect3DTexture9**>(15);
+        auto load = hook::pattern("8B 46 04 53 53 6A 02 6A 01 53 53 6A 01 53 53 55 57 50 E8 ? ? ? ? 85 C0 0F 8D");
+        PageLoad = safetyhook::create_mid(load.get_first(), [](SafetyHookContext& regs)
+        {
+            current = {};
+            pending = OnimushaDocuments::Find(reinterpret_cast<const uint8_t*>(regs.edi), regs.ebp);
+        });
+        PageReady = safetyhook::create_mid(load.get_first(23), [](SafetyHookContext& regs)
+        {
+            if (SUCCEEDED(regs.eax) && pending && *texture)
+                current = { pending, *texture };
+            pending = nullptr;
+        });
+        PageDraw = safetyhook::create_mid(draw.get_first(), [](SafetyHookContext&)
+        {
+            if (!current.page || current.texture != *texture)
+                return;
+            auto family = std::max(1, Icons.load(std::memory_order_relaxed)) - 1;
+            if (const auto keyboard = KeyboardTime.load(std::memory_order_relaxed); keyboard && LastActivity)
+            {
+                uint64_t pad = 0;
+                for (unsigned i = 0; i < XUSER_MAX_COUNT; ++i)
+                    pad = std::max(pad, LastActivity(i));
+                if (keyboard > pad)
+                    family = 3;
+            }
+            if (family != current.family)
+            {
+                OnimushaDocuments::Update(current.texture, *current.page, family, current.original);
+                current.family = family;
+            }
+        });
+    }
     inline SafetyHookInline FontHook;
     inline SafetyHookMid ActionHook;
     using Action = std::array<uint32_t, 10>;
@@ -35,6 +95,8 @@ export namespace OnimushaPad
     {
         using SetLabel = void(__cdecl*)(int, const char*);
         const auto module = GetModuleHandleW(L"Xidi.32.dll");
+        if (module)
+            LastActivity = reinterpret_cast<decltype(LastActivity)>(GetProcAddress(module, "XidiGetLastControllerActivity"));
         const auto label = module ? reinterpret_cast<SetLabel>(GetProcAddress(module, "XidiSetButtonLabel")) : nullptr;
         if (!label)
             return;
@@ -127,6 +189,7 @@ export namespace OnimushaPad
                 ExtendActions(reinterpret_cast<uint32_t*>(context.ebx));
             });
         Names();
+        Documents();
         OnimushaOverlay::InputCreated = Names;
     }
 }

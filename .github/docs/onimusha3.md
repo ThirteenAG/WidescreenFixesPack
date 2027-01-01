@@ -57,6 +57,8 @@ Presets don't change the resolution or the window mode.
 
 XInput controllers work out of the box, PlayStation controllers through Steam Input or DS4Windows. The settings offer PlayStation icons and Nintendo letters.
 
+The training pages, scrolls and target practice rules show the selected controller buttons or the default keys when you use the keyboard.
+
 | Button | Action |
 |---|---|
 | A | Interact |
