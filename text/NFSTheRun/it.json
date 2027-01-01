@@ -55,6 +55,8 @@
   "GRAPHICS.FarShadows.description": "Alberi, colline ed edifici fino a 650 metri di distanza proiettano ombre del sole. Le ombre vicino all'auto restano nitide.",
   "GRAPHICS.FullReflections": "Riflessi completi",
   "GRAPHICS.FullReflections.description": "Ponti, cavalcavia e altri oggetti che il gioco esclude dai riflessi dell'auto vi compaiono anch'essi.",
+  "GRAPHICS.WaterReflections": "Riflessi sull’acqua",
+  "GRAPHICS.WaterReflections.description": "Il cielo, gli edifici e i ponti si riflettono sulla superficie dell’acqua. I riflessi sulla strada restano invariati.",
   "GRAPHICS.HideBarrierReflections": "Nascondi riflessi barriere",
   "GRAPHICS.HideBarrierReflections.description": "Le barriere con frecce arancioni non appaiono più come macchie bianche brillanti nei riflessi dell'auto.",
   "GRAPHICS.SunShafts": "Raggi di sole",

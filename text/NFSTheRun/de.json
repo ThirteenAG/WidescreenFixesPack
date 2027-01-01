@@ -55,6 +55,8 @@
   "GRAPHICS.FarShadows.description": "Bäume, Hügel und Gebäude bis 650 Meter entfernt werfen Sonnenschatten. Schatten nahe am Auto bleiben gleich scharf.",
   "GRAPHICS.FullReflections": "Vollständige Spiegelungen",
   "GRAPHICS.FullReflections.description": "Brücken, Überführungen und andere Objekte, die das Spiel in den Spiegelungen am Auto weglässt, spiegeln sich mit.",
+  "GRAPHICS.WaterReflections": "Wasserspiegelungen",
+  "GRAPHICS.WaterReflections.description": "Spiegelt Himmel, Gebäude und Brücken auf der Wasseroberfläche. Spiegelungen auf der Straße bleiben unverändert.",
   "GRAPHICS.HideBarrierReflections": "Barrierenspiegelung ausblenden",
   "GRAPHICS.HideBarrierReflections.description": "Die orangefarbenen Pfeilbarrieren erscheinen nicht mehr als grelle weiße Flächen in den Spiegelungen am Auto.",
   "GRAPHICS.SunShafts": "Sonnenstrahlen",

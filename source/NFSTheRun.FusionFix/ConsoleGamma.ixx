@@ -5,6 +5,8 @@ module;
 #include <d3d11.h>
 #include <d3dcompiler.h>
 #include <cassert>
+#include <wrl/client.h>
+#include <DirectXPackedVector.h>
 
 #pragma comment(lib, "d3d11.lib")
 #pragma comment(lib, "d3dcompiler.lib")
@@ -16,6 +18,8 @@ import ComVars;
 import DevOverlay;
 import Borders;
 import AntiAliasing;
+
+#include "WaterReflections.hpp"
 
 bool bConsoleGammaEnabled = false;
 
@@ -319,6 +323,7 @@ public:
     {
         WFP::onInitEventAsync() += []()
         {
+            WaterReflections::Install();
             bConsoleGammaEnabled = FixSettings().Int("GRAPHICS.ConsoleGamma") != 0;
 
             auto pattern = hook::pattern("57 ? ? 52 51 50 8B 47");
@@ -333,6 +338,7 @@ public:
                 }
                 bConsoleGammaEnabled = FixSettings().Bool("GRAPHICS.ConsoleGamma");
                 IDXGISwapChain* pSwapChain = (IDXGISwapChain*)regs.eax;
+                WaterReflections::Present(pSwapChain);
                 AntiAliasing::Present((IDXGISwapChain**)(regs.esi + 0xF0));
                 ConsoleGammaDX11::Render(pSwapChain);
                 CutsceneBorders::Present(pSwapChain);

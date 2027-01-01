@@ -55,6 +55,8 @@
   "GRAPHICS.FarShadows.description": "Árboles, colinas y edificios hasta 650 metros de distancia proyectan sombras del sol. Las sombras cerca del coche siguen igual de nítidas.",
   "GRAPHICS.FullReflections": "Reflejos completos",
   "GRAPHICS.FullReflections.description": "Puentes, pasos elevados y otros objetos que el juego deja fuera de los reflejos del coche también se reflejan.",
+  "GRAPHICS.WaterReflections": "Reflejos en el agua",
+  "GRAPHICS.WaterReflections.description": "Refleja el cielo, los edificios y los puentes al nivel del agua. Los reflejos de la carretera no cambian.",
   "GRAPHICS.HideBarrierReflections": "Ocultar reflejo de barreras",
   "GRAPHICS.HideBarrierReflections.description": "Las barreras de flechas naranjas ya no aparecen como manchas blancas brillantes en los reflejos del coche.",
   "GRAPHICS.SunShafts": "Rayos de sol",

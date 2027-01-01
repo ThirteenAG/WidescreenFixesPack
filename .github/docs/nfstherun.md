@@ -58,6 +58,7 @@
 - **Road Shadows** - bridges, raised roads, support pillars, walls and roadside barriers cast shadows in sunlight and headlights. Some tunnels and underpasses get darker, as sunlight no longer leaks in. Off by default, on in the Enhanced preset
 - **Far Shadows** - the last band of sun shadows reaches 650 metres instead of the few hundred metres many levels give it, so trees, hills and buildings further down the road cast shadows too. The shadows near the car stay as sharp. Off by default, on in the Enhanced preset
 - **Full Car Reflections** - bridges, overpasses and other objects that the game leaves out of the car reflections show in them too. Off by default, on in the Enhanced preset
+- **Water Reflections** - the sky, buildings and bridges reflect at water level. Road reflections stay the same. Off by default, on in the Enhanced preset
 - **Hide Barrier Reflections** - the orange arrow barriers at corners no longer show up as bright white shapes in the car reflections; the barriers themselves stay. On by default, off in the Vanilla preset
 - **Sun Shafts** - rays of sunlight around trees, buildings, cars and everything else in front of the sun; off by default, on in the Enhanced preset
 - **Anti-Aliasing** - SMAA (the default) smooths edges before the HUD is drawn and keeps fine detail sharper than the game's own FXAA, which has no option in the game; FXAA keeps the original, Off uses neither
@@ -68,6 +69,8 @@
 - **Anisotropic Filtering** - minimum anisotropic filtering level (16 by default), from the next level loaded
 - **Shadow Resolution** - higher shadow map resolution than the game offers. Restart after changing it. Shadow draw distance follows the level’s native settings.
 <br clear="both">
+
+<p align="center"><img src="https://raw.githubusercontent.com/ThirteenAG/FusionFixPreviews/main/readme/nfstherun/river.webp" width="760" alt="The Chicago River at night with Water Reflections"><br><sub>The Chicago River with Water Reflections</sub></p>
 
 ---
 

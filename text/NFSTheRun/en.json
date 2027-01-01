@@ -55,6 +55,8 @@
   "GRAPHICS.FarShadows.description": "Trees, hills and buildings up to 650 metres away cast shadows from the sun. Shadows near the car stay as sharp.",
   "GRAPHICS.FullReflections": "Full Car Reflections",
   "GRAPHICS.FullReflections.description": "Bridges, overpasses and other objects that the game leaves out of the car reflections show in them too.",
+  "GRAPHICS.WaterReflections": "Water Reflections",
+  "GRAPHICS.WaterReflections.description": "Reflects the sky, buildings and bridges at water level. Road reflections stay the same.",
   "GRAPHICS.HideBarrierReflections": "Hide Barrier Reflections",
   "GRAPHICS.HideBarrierReflections.description": "The orange arrow barriers no longer show up as bright white shapes in the car reflections.",
   "GRAPHICS.SunShafts": "Sun Shafts",

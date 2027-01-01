@@ -638,6 +638,20 @@
       }
     },
     {
+      "id": "GRAPHICS.WaterReflections",
+      "type": "bool",
+      "default": 0,
+      "label": "@GRAPHICS.WaterReflections",
+      "description": "@GRAPHICS.WaterReflections.description",
+      "page": "graphics",
+      "apply": "live",
+      "presets": {
+        "vanilla": 0,
+        "recommended": 0,
+        "enhanced": 1
+      }
+    },
+    {
       "id": "GRAPHICS.HideBarrierReflections",
       "type": "bool",
       "default": 1,

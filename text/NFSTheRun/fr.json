@@ -55,6 +55,8 @@
   "GRAPHICS.FarShadows.description": "Arbres, collines et bâtiments jusqu'à 650 mètres projettent l'ombre du soleil. Les ombres près de la voiture restent aussi nettes.",
   "GRAPHICS.FullReflections": "Reflets complets",
   "GRAPHICS.FullReflections.description": "Les ponts, passerelles et autres objets que le jeu omet dans les reflets de la voiture s'y reflètent aussi.",
+  "GRAPHICS.WaterReflections": "Reflets sur l’eau",
+  "GRAPHICS.WaterReflections.description": "Le ciel, les bâtiments et les ponts se reflètent à la surface de l’eau. Les reflets sur la route restent inchangés.",
   "GRAPHICS.HideBarrierReflections": "Masquer reflets des barrières",
   "GRAPHICS.HideBarrierReflections.description": "Les barrières à flèches orange n'apparaissent plus comme des taches blanches vives dans les reflets de la voiture.",
   "GRAPHICS.SunShafts": "Rayons du soleil",
