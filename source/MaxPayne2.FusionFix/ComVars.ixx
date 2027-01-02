@@ -517,9 +517,6 @@ export std::string CurrentGameMode;
 // The save game the game loads at startup (its file name), empty for none
 export GameRef<char> szLoadGameAtStartup;
 
-// X_BasicModesMFC: the height the save game screenshots are taken with
-export GameRef<float> fScreenshotHeight;
-
 // X_GameObjectsMFC: the edge fader of the dynamic character shadows
 export GameRef<uint8_t*> pShadowEdgeFader;
 

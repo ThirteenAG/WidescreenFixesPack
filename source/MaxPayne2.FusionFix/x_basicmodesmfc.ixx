@@ -15,14 +15,14 @@ export void InitX_BasicModesMFC()
     injector::MakeCALL(pattern.get_first(36), ClampCursorBottom, true);
     injector::MakeCALL(pattern.get_first(47), ClampCursorTop, true);
 
-    //screenshots aspect ratio
-    pattern = hook::module_pattern(GetModuleHandle(L"X_BasicModesMFC"), "A1 ? ? ? ? 8B 0D ? ? ? ? 89 8E ? ? ? ? 89 86");
-    fScreenshotHeight.SetAddress(*pattern.get_first<float*>(1));
-    struct SaveScrHook
+    // Slot zero uses the level's 4:3 loading artwork. The other slots contain
+    // the whole game view resampled to the same 256x192 texture.
+    pattern = hook::module_pattern(GetModuleHandle(L"X_BasicModesMFC"), "8B 89 49 01 00 00 89 8A 60 01 00 00 8B 56 2D");
+    auto SetPreviewHeight = [](SafetyHookContext& regs)
     {
-        void operator()(injector::reg_pack& regs)
-        {
-            *(float*)&regs.eax = fScreenshotHeight * ((4.0f / 3.0f) / Screen.fAspectRatio);
-        }
-    }; injector::MakeInline<SaveScrHook>(pattern.get_first(0)); //10007684
+        if (*(uint32_t*)(regs.esi + 0x0C) != 0)
+            regs.ecx = std::bit_cast<uint32_t>(std::bit_cast<float>(regs.ecx) * Screen.fAspectScaleY / Screen.fAspectScaleX);
+    };
+    static auto SavePreviewHook = safetyhook::create_mid(pattern.count(2).get(0).get<void>(6), SetPreviewHeight);
+    static auto LoadPreviewHook = safetyhook::create_mid(pattern.get(1).get<void>(6), SetPreviewHeight);
 }

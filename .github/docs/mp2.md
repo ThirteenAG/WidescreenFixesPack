@@ -14,6 +14,7 @@ The included ASI loader provides Direct3D 8 to 9 conversion. Keep `dinput.dll`, 
 
 ## Fixes
 
+- **Save previews** — Loading artwork keeps its original proportions in the Load Game menu on widescreen displays.
 - **Aspect ratio** — Correct widescreen aspect ratio scaling.
 - **HUD** — Correct HUD scaling for widescreen.
 - **Field of view** — Adjust the field of view for widescreen.

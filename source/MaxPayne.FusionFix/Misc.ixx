@@ -206,21 +206,16 @@ public:
                 UpdateVibration();
             }); //582A18
 
-            // Save thumbnails use the aspect ratio at the time the screenshot is taken.
-            pattern = hook::pattern("89 93 ? ? ? ? D9 05 ? ? ? ? D9 05 ? ? ? ? D9 9B");
-            auto heightOperand = pattern.get_first<float*>(32);
-            static const float* nativeHeight = *heightOperand;
-            static float screenshotHeight = *nativeHeight;
-            injector::WriteMemory(heightOperand, &screenshotHeight, true);
-            struct SaveScrHook
+            // Slot zero uses the level's 4:3 loading artwork. The other slots contain
+            // the whole game view resampled to the same 256x192 texture.
+            pattern = hook::pattern("8B 89 2A 01 00 00 89 8A 48 01 00 00 8B 56 21");
+            auto SetPreviewHeight = [](SafetyHookContext& regs)
             {
-                void operator()(injector::reg_pack& regs)
-                {
-                    *(uint32_t*)(regs.ebx + 0x10E) = regs.edx;
-                    screenshotHeight = Screen.fAspectRatio > 0.0f ?
-                        *nativeHeight * ((4.0f / 3.0f) / Screen.fAspectRatio) : *nativeHeight;
-                }
-            }; injector::MakeInline<SaveScrHook>(pattern.get_first(0), pattern.get_first(6)); //630196
+                if (*(uint32_t*)(regs.esi + 0x0C) != 0)
+                    regs.ecx = std::bit_cast<uint32_t>(std::bit_cast<float>(regs.ecx) * Screen.fAspectScaleY / Screen.fAspectScaleX);
+            };
+            static auto SavePreviewHook = safetyhook::create_mid(pattern.count(2).get(0).get<void>(6), SetPreviewHeight);
+            static auto LoadPreviewHook = safetyhook::create_mid(pattern.get(1).get<void>(6), SetPreviewHeight);
 
             //savegame date format
             static auto fmt = settings.String("MISC.SaveStringFormat");

@@ -14,6 +14,7 @@ Install the official Max Payne 1.05 update before installing the fix. The includ
 
 ## Fixes
 
+- **Save previews** — Loading artwork keeps its original proportions in the Load Game menu on widescreen displays.
 - **Aspect ratio** — Correct widescreen aspect ratio scaling.
 - **HUD** — Correct HUD scaling for widescreen.
 - **Field of view** — Adjust the field of view for widescreen.
