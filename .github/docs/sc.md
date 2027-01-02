@@ -12,7 +12,7 @@
 
 ## Fixes
 
-- **Resolution** - native support for any display resolution, including ultrawide
+- **Resolution** - native support for any display resolution, including ultrawide. In a window the game now renders at the chosen resolution instead of that of the desktop
 - **Aspect Ratio** - corrected for all rendered elements
 - **HUD** - repositioned and scaled to match the active aspect ratio; at the screen edges or in a centred area (4:3, 16:9, 21:9 or custom)
 - **Field of View** - corrected FOV to match the 4:3 values
@@ -61,7 +61,7 @@ The game has a new page: **Plugins**, in English, French, German, Italian and Sp
 - **Window mode** - Fullscreen, Windowed or Borderless, after a restart. At desktop resolution the taskbar stays behind the game
 - **HUD Aspect Ratio Constraint** - Auto keeps the HUD at the screen edges, a ratio keeps it in a centred area
 - **Field of view** - widens the normal following camera, up to 150 degrees across. Aiming, gadgets and cinematics keep their own framing
-- **Video framing** - Original keeps the whole video in the centred 4:3 area, Fill fits it to the screen
+- **Video Framing** - Original keeps the whole video in the centred 4:3 area. Fill fits it to the screen and leaves out the black bars that are part of the mission videos
 - **Cutscene Borders** - cinematics keep their 16:9 picture: Letterbox bars on screens narrower than 16:9, Pillarbox bars on wider ones, Both, or Off to fill the screen
 - **FPS Limit** - 30–1000 FPS, Unlimited or Monitor. 60 by default; the original stops at 200
 

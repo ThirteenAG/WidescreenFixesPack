@@ -199,6 +199,20 @@ IDirect3DDevice8*  pHiResVideoDevice  = nullptr;
 int                nHiResVideoTexW    = 0;
 int                nHiResVideoTexH    = 0;
 void* pPendingVideoCanvas = nullptr;
+void* (__stdcall* pBinkOpen)(const char*, unsigned) = nullptr;
+int videoFraming = 0;
+bool videoHasPadding = false;
+
+void* __stdcall OpenMovie(const char* path, unsigned flags)
+{
+    auto movie = pBinkOpen(path, flags);
+    if (movie)
+    {
+        videoFraming = FixSettings().Int("MAIN.FMVWidescreenMode");
+        videoHasPadding = videoFraming != 0 && SCMovie::HasPadding(path);
+    }
+    return movie;
+}
 
 void ClearHiResVideoTexture()
 {
@@ -328,7 +342,7 @@ void DrawHiResCutsceneFrame(IDirect3DDevice8* pD3DDevice, void* UCanvas)
     pD3DDevice->SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_NONE);
     pD3DDevice->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
 
-    const auto frame = SCMovie::Layout(screenW, screenH, videoWidth, videoHeight, FixSettings().Int("MAIN.FMVWidescreenMode"));
+    const auto frame = SCMovie::Layout(screenW, screenH, videoWidth, videoHeight, videoFraming, videoHasPadding);
     const float targetW = frame.width, targetH = frame.height, targetX = frame.x, targetY = frame.y;
     const float vTop = frame.top, vBottom = frame.bottom;
 
@@ -541,6 +555,14 @@ export void InitD3DDrv()
     shUD3DRenderDeviceSetRes = safetyhook::create_inline(pattern.get_first(), UD3DRenderDeviceSetRes);
     PresentParams.SetAddress(*hook::module_pattern(GetModuleHandle(L"D3DDrv"), "BF ? ? ? ? 33 C0 8B D9 C1 E9 02 83 E3 03").get_first<D3DPRESENT_PARAMETERS*>(1));
 
+    // Windowed SetRes needs the adapter format, but the back buffer must match the requested viewport.
+    pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "8B 54 24 2C 8B 44 24 30 8B 74 24 38 89 54 24 14 89 44 24 1C");
+    static auto WindowedBackBuffer = safetyhook::create_mid(pattern.get_first(12), [](SafetyHookContext& regs)
+    {
+        regs.edx = *reinterpret_cast<uint32_t*>(regs.esp + 0x98);
+        regs.eax = *reinterpret_cast<uint32_t*>(regs.esp + 0x9C);
+    });
+
     //FMV
     pattern = hook::module_pattern(GetModuleHandle(L"D3DDrv"), "50 8B CF FF 55");
     static auto StartVideoHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
@@ -596,6 +618,9 @@ export void InitD3DDrv()
     // High resolution Bink cutscene fix
     pPrepareTexture = (PrepareTexture_t)GetProcAddress(GetModuleHandle(L"D3DDrv"), "?PrepareTexture@UD3DRenderDevice@@QAEPAVUTexture@@HH@Z");
     {
+        auto imports = IATHook::Replace(GetModuleHandleW(L"D3DDrv"), "binkw32.dll",
+            std::forward_as_tuple("_BinkOpen@8", reinterpret_cast<void*>(OpenMovie)));
+        pBinkOpen = reinterpret_cast<decltype(pBinkOpen)>(imports.at("_BinkOpen@8").get());
         HMODULE hBinkModule = GetModuleHandle(L"binkw32");
         pBinkCopyToBuffer = (BinkCopyToBuffer_t)GetProcAddress(hBinkModule, "_BinkCopyToBuffer@28");
 
