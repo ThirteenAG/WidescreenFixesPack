@@ -39,7 +39,7 @@
 
 ## New Options
 
-The game has a new page: **Settings > Plugins** in the main menu. Press **F1** (Y on a controller) on a setting to read its full description. FusionFixHub and fusionfix.io change the same settings.
+Open **Settings > Plugins** in the main menu. The Widescreen page shows all seven settings together. Press **F1** (Y on a controller) on a setting to read its full description. FusionFixHub and fusionfix.io change the same settings.
 
 - **Field of view** - widens the view further
 - **HUD Aspect Ratio Constraint** - keeps the HUD at the screen edges or in a centred area such as 4:3, 16:9 or 21:9

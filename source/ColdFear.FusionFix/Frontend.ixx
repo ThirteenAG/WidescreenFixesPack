@@ -48,7 +48,7 @@ export namespace ColdFearMenu
     constexpr int StartPage = 3;
     constexpr int StartPromptItem = 1;          // "Click to START"
     constexpr float DescriptionCode = 17.0f;    // the game's help line
-    constexpr int RowCount = 6;
+    constexpr int RowCount = 7;
     constexpr int BelowItem = RowCount + 2;         // the line below the rows: the mark of rows below
     constexpr int DescriptionItem = RowCount + 3;   // the help lines' places on the fix's page
     constexpr size_t DescriptionLines = 3;
@@ -796,7 +796,8 @@ export namespace ColdFearMenu
         added += "\r\n[" + std::string(PageName) + "]\r\n";
         added += line("NUM_ITEM", std::to_string(RowCount + 4 + int(DescriptionLines)));
         added += line("ITEM_SELECT", "1");
-        added += line("ITEM_SPACING", "2");
+        // Fit all seven widescreen options above the help text.
+        added += line("ITEM_SPACING", "1");
         auto item = [&](int index) { return "\r\n[" + std::string(PageName) + ".Item" + std::to_string(index) + "]\r\n"; };
         added += item(0) + line("TYPE", "TitlePage") + line("Y", "121");
         added += item(1) + line("Y", "150") + line("WIDTH", std::to_string(RowWidth)) + line("HEIGHT", "20") + line("TEXT_ANIM_POS", "false") + line("RETURN_FLOAT", "7001");
@@ -805,7 +806,7 @@ export namespace ColdFearMenu
             added += item(2 + i);
             if (i == 0)
                 added += line("Y", "178");
-            added += line("WIDTH", std::to_string(RowWidth)) + line("HEIGHT", "20") + line("TEXT_ANIM_POS", "false") + line("RETURN_FLOAT", std::to_string(7002 + i));
+            added += line("WIDTH", std::to_string(RowWidth)) + line("HEIGHT", "18") + line("TEXT_ANIM_POS", "false") + line("RETURN_FLOAT", std::to_string(7002 + i));
         }
         added += item(RowCount + 2) + line("TYPE", "Static") + line("X", "520") + line("WIDTH", "40") + line("HEIGHT", "20") + line("TEXT_ANIM_POS", "false") + line("TEXT_ANIM_ALPHA", "false");
         // The help: lines of the game's small text between the rows and Back
