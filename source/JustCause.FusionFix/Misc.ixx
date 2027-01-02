@@ -33,8 +33,7 @@ struct testParam
     float a12;
 };
 
-typedef HRESULT(STDMETHODCALLTYPE* CreateDevice_t)(IDirect3D9*, UINT, D3DDEVTYPE, HWND, DWORD, D3DPRESENT_PARAMETERS*, IDirect3DDevice9**);
-CreateDevice_t RealD3D9CreateDevice = NULL;
+SafetyHookInline shCreateDevice;
 using Dimensions_t = void(__fastcall*)(uintptr_t, uint32_t, int32_t*, int32_t*);
 Dimensions_t NativeHiddenHudDimensions = nullptr;
 
@@ -44,10 +43,10 @@ HRESULT __stdcall CreateDevice(IDirect3D9* d3ddev, UINT Adapter, D3DDEVTYPE Devi
     if (pPresentationParameters && JCWindow::currentDevice &&
         ((pPresentationParameters->BackBufferWidth && pPresentationParameters->BackBufferWidth < 256) ||
         (pPresentationParameters->BackBufferHeight && pPresentationParameters->BackBufferHeight < 256)))
-        return RealD3D9CreateDevice(d3ddev, Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, ppReturnedDeviceInterface);
+        return shCreateDevice.stdcall<HRESULT>(d3ddev, Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, ppReturnedDeviceInterface);
 
     JCWindow::Parameters(pPresentationParameters, hFocusWindow, false);
-    HRESULT retval = RealD3D9CreateDevice(d3ddev, Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, ppReturnedDeviceInterface);
+    HRESULT retval = shCreateDevice.stdcall<HRESULT>(d3ddev, Adapter, DeviceType, hFocusWindow, BehaviorFlags, pPresentationParameters, ppReturnedDeviceInterface);
     if (FAILED(retval) || !ppReturnedDeviceInterface || !*ppReturnedDeviceInterface)
         return retval;
 
@@ -195,16 +194,9 @@ void InitializeGame()
         void operator()(injector::reg_pack& regs)
         {
             auto pID3D9 = (IDirect3D9*)regs.eax;
-            if (pID3D9)
-            {
-                auto pVTable = *reinterpret_cast<UINT_PTR**>(pID3D9);
-                auto currentCreateDevice = reinterpret_cast<CreateDevice_t>(pVTable[IDirect3D9VTBL::CreateDevice]);
-                if (currentCreateDevice != &CreateDevice)
-                {
-                    RealD3D9CreateDevice = currentCreateDevice;
-                    injector::WriteMemory<CreateDevice_t>(reinterpret_cast<CreateDevice_t*>(&pVTable[IDirect3D9VTBL::CreateDevice]), &CreateDevice, true);
-                }
-            }
+            // The function and not its table entry: at the first start of a game Windows writes that entry again with every new object
+            if (pID3D9 && !shCreateDevice)
+                shCreateDevice = safetyhook::create_inline((*reinterpret_cast<void***>(pID3D9))[IDirect3D9VTBL::CreateDevice], CreateDevice);
             regs.eax = regs.ebp - 0x170;
         }
     }; injector::MakeInline<Direct3DDeviceHook>(pattern.get_first(0), pattern.get_first(6)); //0x48A480, 0x48A480+6
