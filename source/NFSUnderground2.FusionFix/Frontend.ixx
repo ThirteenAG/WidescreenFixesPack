@@ -286,6 +286,32 @@ public:
         {
             fHudAspectRatioConstraint = ParseWidescreenHudOffset(FixSettings().Get("MAIN.HudAspectRatioConstraint"));
 
+            // The 4:3 loading picture can be drawn over the last race frame. Leave the
+            // world streaming indicator alone, since it is meant to overlay gameplay.
+            auto loading = hook::pattern("68 ? ? ? ? E8 ? ? ? ? 83 C4 04 F6 D8 1B C0 25 ? ? ? ? C3");
+            static auto PackageActive = reinterpret_cast<bool (__cdecl*)(const char*)>(injector::GetBranchDestination(loading.get_first(5)).as_int());
+            WFP::onEndScene() += []()
+            {
+                if (!PackageActive("PC_Loading.fng"))
+                    return;
+                auto device = Direct3DDevice.get();
+                D3DVIEWPORT9 viewport{};
+                if (!device || FAILED(device->GetViewport(&viewport)))
+                    return;
+                LONG width = viewport.Width;
+                LONG height = viewport.Height;
+                LONG margin = (width - height * 4 / 3) / 2;
+                if (margin <= 0)
+                    return;
+                LONG x = viewport.X;
+                LONG y = viewport.Y;
+                D3DRECT bars[] = {
+                    { x, y, x + margin, y + height },
+                    { x + width - margin, y, x + width, y + height }
+                };
+                device->Clear(2, bars, D3DCLEAR_TARGET, D3DCOLOR_XRGB(0, 0, 0), 1.0f, 0);
+            };
+
             //HUD
             {
                 static ProtectedGameRef<float> fHudScaleX;

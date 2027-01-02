@@ -14,7 +14,7 @@
 
 <img src="https://thirteenag.github.io/screens/nfsu2/menu.jpg" width="460" align="right" style="margin: 0 0 16px 24px;" alt="Widescreen menu">
 
-- **Customization** - zoom in on parts and paint with LT and RT or the mouse wheel.
+- **Car preview** - use the right stick or drag the car with the left or middle mouse button to look around. Zoom with LT and RT or scroll over the car.
 - **Resolution** - native support for any display resolution, including ultrawide
 - **Aspect Ratio** - corrected for all rendered elements
 - **HUD** - repositioned and scaled to match the active aspect ratio; optional constraint (Auto, 4:3, 16:9, 21:9, 32:9, or custom), applied at once, including the minimap blips and panel backgrounds
@@ -138,7 +138,7 @@ The driving FOV multiplier keeps the original field of view at 1.0 and adjusts t
 | Gamepad | Race / free roam | Front end |
 |:---|:---|:---|
 | Left stick | Steer | Navigate |
-| RT / LT | Accelerate / Brake, reverse | |
+| RT / LT | Accelerate / Brake, reverse | Zoom in / out |
 | A | E-brake | Select |
 | B | Nitrous | Back |
 | X | Engage (events, shops) | Customize, delete, GPS |
@@ -150,7 +150,7 @@ The driving FOV multiplier keeps the original field of view at 1.0 and adjusts t
 | LS + RS | | Quit |
 | D-pad right / left | Messages / World map (change lanes in drag races) | Navigate |
 | D-pad up / down | Engage (events, shops) / Career statistics | Navigate |
-| Right stick | Free look | |
+| Right stick | Free look | Look around the car |
 
 <details>
   <summary> Contributors (click to expand) </summary>

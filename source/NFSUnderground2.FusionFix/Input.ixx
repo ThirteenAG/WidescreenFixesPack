@@ -293,7 +293,7 @@ export namespace Input
     };
 
     StickInput RightStick[MaxJoysticks] = {};
-    int previewWheel{};
+    bool (*PreviewMouse)(int x, int y, bool left, bool middle, int wheel){};
 
     // The mouse wheel's movement since the menus last took it
     std::atomic<int> MenuWheel = 0;
@@ -1431,9 +1431,18 @@ public:
                 Input::Look.mouseX += state->dx;
                 Input::Look.mouseY += state->dy;
                 Input::MenuWheel += state->wheel;
-                Input::previewWheel = state->wheel;
                 if (state->dx || state->dy || state->wheel)
                     LastKeyboardMouseInput = SteadyClock::now();
+            });
+
+            // The game has converted the cursor to front-end coordinates.
+            static auto CursorHook = safetyhook::create_mid(pattern.get_first(5), [](SafetyHookContext& regs)
+            {
+                auto cursor = reinterpret_cast<int*>(regs.esi);
+                auto buttons = reinterpret_cast<uint8_t*>(regs.esp + 0x14);
+                auto& wheel = *reinterpret_cast<int*>(regs.esp + 0x10);
+                if (Input::PreviewMouse && Input::PreviewMouse(cursor[1], cursor[2], buttons[0] & 0x80, buttons[2] & 0x80, wheel))
+                    wheel = 0;
             });
 
             pattern = hook::pattern("85 C0 7D ? 3D ? ? ? ? 74 ? 3D ? ? ? ? 0F 85 ? ? ? ? A1 ? ? ? ? ? ? 50 FF 52 ? 5F 5E 5D 5B 8B E5 5D C3 A0");
