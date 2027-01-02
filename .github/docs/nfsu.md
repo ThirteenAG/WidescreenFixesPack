@@ -71,6 +71,8 @@ Menu Text Language (the language of the Plugins menu) is on fusionfix.io and in 
 
 <img src="https://thirteenag.github.io/screens/nfsu/camera.gif" width="400" align="right" style="margin: 0 0 16px 24px;" alt="Mouse look in-game">
 
+- **Car preview** - drag on the car with the left mouse button or use the right stick to look around. Scroll over the car or use LT and RT to zoom. Menu controls keep any drag you start on them.
+- **On-screen keyboard** - with a controller, a keyboard in the style of the game opens for the profile name. Typing on a real keyboard still works.
 - **Mouse/Stick Look** - free look for the chase cameras with the right stick or the mouse. Like the car camera of GTA San Andreas, the look direction stays fixed in the world while the car turns; after the return delay the camera eases back behind the car. Experience **Need for Speed: Underground** like never before with new camera angles. Free look, stick and mouse sensitivity, invert look, horizontal-only right stick, return delay and return speed are on the Camera page of the fix in the Plugins menu.
 <br clear="both">
 
@@ -122,17 +124,16 @@ Menu Text Language (the language of the Plugins menu) is on fusionfix.io and in 
 | Gamepad | Race | Front end |
 |:---|:---|:---|
 | Left stick / D-pad | Steer | Navigate |
-| RT / LT | Accelerate / Brake, reverse | |
+| RT / LT | Accelerate / Brake, reverse | Zoom in / out |
 | A | E-brake | Select |
 | B | Nitrous | Back |
-| X | Look back | Performance |
+| X | Look back | Customize car on Select Car, Performance elsewhere |
 | Y | Change camera | Default / stock |
 | RB / LB | Shift up / down | Next / previous |
-| View | Reset car | Quit at the profile and main menus, customize elsewhere |
+| View | Reset car | Quit |
 | Menu | Pause | Select |
 | LS / RS | Toggle HUD / - | Tutorial / Delete |
-| LS + RS | | Quit |
-| Right stick | Free look | |
+| Right stick | Free look | Look around the car |
 
 <details>
   <summary> Contributors (click to expand) </summary>

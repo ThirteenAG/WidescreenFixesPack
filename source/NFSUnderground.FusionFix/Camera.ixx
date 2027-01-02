@@ -10,9 +10,7 @@ export module Camera;
 
 import ComVars;
 import Input;
-#ifdef ASI_OVERLAY
 import PostFX;
-#endif
 import Resolution;
 
 using namespace usercall;
@@ -227,21 +225,91 @@ namespace
 // The front end also plays movies. Suppress only the cursor draw so clicks still skip them.
 namespace
 {
-    // Follow the active package list in input order. The simulation can keep running under a menu.
     bool RaceMenuHasControl()
     {
-        auto instance = static_cast<uint8_t*>(*cFEng::pInstance);
-        if (!instance)
-            return false;
-        auto engine = *reinterpret_cast<uint8_t**>(instance + 8);
-        if (!engine)
-            return false;
-        auto package = *reinterpret_cast<uint8_t**>(engine + 0xE4);
-        while (package && !*reinterpret_cast<uint32_t*>(package + 0x1C))
-            package = *reinterpret_cast<uint8_t**>(package + 4);
-        auto name = package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+        auto name = TopScreen();
         return name && _strnicmp(name, "HUD", 3) && _strnicmp(name, "2PHud", 5) &&
             _strnicmp(name, "FadeScreen", 10) && _strnicmp(name, "Loading", 7);
+    }
+
+    const char* PreviewScreen()
+    {
+        if (!IsFrontEnd() || MovieIsPlaying() || DeveloperOverlay::BlocksInput() || hWnd != GetForegroundWindow())
+            return nullptr;
+        auto screen = TopScreen();
+        if (!screen)
+            return nullptr;
+        auto dialog = CallAndRet<uintptr_t, reg::eax>(FEPkgMgr_FindPackage, "GenericDialog.fng");
+        if (dialog && *reinterpret_cast<int*>(dialog + 0x18))
+            return nullptr;
+        if (!_strnicmp(screen, "MU_Garage", 9) || !_stricmp(screen, "MU_QuickRaceCarSelect.fng") ||
+            !_stricmp(screen, "MU_MainMenuCarCustomize.fng") || !_stricmp(screen, "MU_UG_ChooseCareerCar.fng") ||
+            !_stricmp(screen, "MU_UG_TradeCareerCar.fng") || !_stricmp(screen, "MU_UG_SamanthaGiveth.fng") ||
+            !_stricmp(screen, "PC_ColorPicker.fng"))
+            return screen;
+        return nullptr;
+    }
+
+    float previewScale{ 1.0f };
+
+    void UpdateGarage(SafetyHookContext& regs)
+    {
+        static const char* previous{};
+        static bool ready{};
+        auto screen = PreviewScreen();
+        auto look = Input::ConsumeLook();
+        int wheel = std::exchange(Input::previewWheel, 0);
+        auto camera = reinterpret_cast<uint8_t*>(regs.esi);
+        auto& mode = *reinterpret_cast<int*>(camera + 44);
+        // Replace the frame-scaled mouse velocity. The game still handles the idle timer and transitions.
+        if (mode == 3)
+            std::fill_n(reinterpret_cast<float*>(camera + 384), 3, 0.0f);
+        if (previous != screen)
+        {
+            previous = screen;
+            previewScale = 1.0f;
+            ready = false;
+        }
+        if (!screen)
+            return;
+
+        float dt = RealTimeElapsed.get();
+        if (!Input::previewZoom)
+            ready = true;
+        float speed = ready ? Input::previewZoom : 0.0f;
+        if (speed || wheel)
+            previewScale = std::clamp(previewScale * std::exp(speed * dt * 0.85f - float(wheel) / 1000.0f), 0.4f, 1.4f);
+
+        if (mode != 1 && mode != 3)
+            return;
+        float step = StickDegreesPerSecond * *pStickSensitivity * dt;
+        float dx = look.stickX * step;
+        float dy = look.stickY * step;
+        if (Input::previewDrag)
+        {
+            dx += look.mouseX * MouseDegreesPerCount * *pMouseSensitivity;
+            dy += look.mouseY * MouseDegreesPerCount * *pMouseSensitivity;
+        }
+        if (dx || dy)
+        {
+            mode = 3;
+            auto& pitch = *reinterpret_cast<float*>(camera + 64);
+            auto& yaw = *reinterpret_cast<float*>(camera + 68);
+            pitch = std::clamp(pitch + (*pInvertLook ? -dy : dy), 85.0f, 140.0f);
+            yaw = std::fmod(yaw + dx, 360.0f);
+        }
+    }
+
+    // The garage fixes the orbit radius at six. Vary only the lens of the rendered shot.
+    void GarageLens(SafetyHookContext& regs)
+    {
+        if (previewScale != 1.0f && regs.edx && IsFrontEnd())
+        {
+            float angle = float(regs.edx);
+            float adjusted = std::clamp(angle * previewScale, 14.0f * 65536.0f / 360.0f, 85.0f * 65536.0f / 360.0f);
+            previewScale = adjusted / angle;
+            regs.edx = static_cast<uint32_t>(adjusted);
+        }
     }
 
     SafetyHookInline shDrawCursor = {};
@@ -278,6 +346,12 @@ public:
             pReturnSpeed = &FixSettings().Float("CAMERA.ReturnSpeed");
             pFovFactor = &FixSettings().Float("MAIN.FOVFactor");
             pScaling = &FixSettings().Int("GRAPHICS.Scaling");
+
+            Input::PreviewScreen = PreviewScreen;
+            auto garage = hook::pattern("8B 46 2C 83 F8 03 0F 85 ? ? ? ? D9 05 ? ? ? ? D8 0D");
+            static auto GarageHook = safetyhook::create_mid(garage.get_first(), UpdateGarage);
+            auto lens = hook::pattern("C1 E8 1F 03 D0 66 89 91 C4 00 00 00 8B 56 1C D9 47 08");
+            static auto LensHook = safetyhook::create_mid(lens.get_first(5), GarageLens);
 
             // While paused the camera keeps its look direction, and the mouse moves the cursor, not the camera
             WFP::onMenuDrawingEvent() += []()

@@ -14,6 +14,7 @@ export module Input;
 
 import ComVars;
 import TexturePack;
+import Keyboard;
 
 import PostFX;
 
@@ -249,6 +250,10 @@ export namespace Input
     };
 
     LookInput Look;
+    float previewZoom{};
+    const char* (*PreviewScreen)(){};
+    int previewWheel{};
+    bool previewDrag{};
 
     // The mouse wheel's movement since the menus last took it
     std::atomic<int> MenuWheel = 0;
@@ -353,6 +358,76 @@ namespace
         return nullptr;
     }
 
+    struct Bounds
+    {
+        float left, top, right, bottom;
+    };
+    bool (__cdecl* ObjectBounds)(FEObject*, Bounds*){};
+    const int* cursorOffset{};
+
+    bool OverControl(FEObject* object, float x, float y)
+    {
+        for (; object; object = static_cast<FEObject*>(object->next))
+        {
+            if ((object->Flags & 1) || !object->pData)
+                continue;
+            if (object->Type == FE_Group)
+            {
+                auto data = reinterpret_cast<float*>(object->pData);
+                auto child = *reinterpret_cast<FEObject**>(reinterpret_cast<uintptr_t>(object) + 0x60);
+                if (OverControl(child, x - data[7], y - data[8]))
+                    return true;
+                continue;
+            }
+            Bounds box{};
+            if (!ObjectBounds(object, &box))
+                continue;
+            // Full-screen backdrops extend behind the preview.
+            if (box.right - box.left > 480 && box.bottom - box.top > 240)
+                continue;
+            if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom)
+                return true;
+        }
+        return false;
+    }
+
+    bool OverPreview(int x, int y)
+    {
+        // The browser arrows and menu bar live in separate packages.
+        for (auto package = FirstPackage(); package; package = *reinterpret_cast<uint8_t**>(package + 4))
+        {
+            auto objects = *reinterpret_cast<FEObject**>(package + 0x40);
+            if (OverControl(objects, float(x + *cursorOffset), float(y - 240)))
+                return false;
+        }
+        return true;
+    }
+
+    void PreviewMouse(int x, int y, bool left, int& wheel)
+    {
+        static const char* previous{};
+        static bool held{};
+        bool pressed = left && !held;
+        held = left;
+        auto screen = IsFrontEnd() && Input::PreviewScreen && !Keyboard::Block() ? Input::PreviewScreen() : nullptr;
+        if (std::exchange(previous, screen) != screen || !screen)
+        {
+            Input::previewWheel = 0;
+            Input::previewDrag = false;
+        }
+        if (!left)
+            Input::previewDrag = false;
+        if (!screen || (!pressed && !wheel))
+            return;
+
+        // Only a new press can start a drag. A wheel tick follows the current cursor.
+        bool overCar = OverPreview(x, y);
+        if (pressed)
+            Input::previewDrag = overCar;
+        if (wheel && overCar)
+            Input::previewWheel += std::exchange(wheel, 0);
+    }
+
     // Front end hotkey images and the icons shown for them
     struct HotkeyIcon
     {
@@ -371,7 +446,7 @@ namespace
         { "PERFORMANCE_HOTKEY",   "PC_PERFORMANCE", "BUTTON_X",    "BUTTON_SQUARE"   },
         { "CHANGECOLOR_HOTKEY",   "PC_X",           "BUTTON_A",    "BUTTON_CROSS"    },
         { "DECALCOLOR_HOTKEY",    "PC_CREATEROOM",  "BUTTON_Y",    "BUTTON_TRIANGLE" },
-        { "CUSTOMIZE_HOTKEY",     "PC_CUSTOM",      "BUTTON_VIEW", "BUTTON_SHARE"    },
+        { "CUSTOMIZE_HOTKEY",     "PC_CUSTOM",      "BUTTON_X",    "BUTTON_SQUARE"   },
         { "NEXT_HOTKEY",          "PC_X",           "BUTTON_A",    "BUTTON_CROSS"    },
         { "BACK_HOTKEY",          "PC_BACK",        "BUTTON_B",    "BUTTON_CIRCLE"   },
         { "PC_TUTORIAL_01",       "PC_TUTORIAL",    "BUTTON_LS",   "BUTTON_L3"       },
@@ -397,10 +472,10 @@ namespace
         }
     }
 
-    bool BackQuits()
+    bool CanCustomize()
     {
-        return CallAndRet<uintptr_t, reg::eax>(FEPkgMgr_FindPackage, "MU_Main_PC.fng") ||
-            CallAndRet<uintptr_t, reg::eax>(FEPkgMgr_FindPackage, "MU_UG_NewOrLoad_PC2.fng");
+        auto icon = FindImage("PC_menubar.fng", bStringHash("CUSTOMIZE_HOTKEY"));
+        return icon && !(icon->Flags & 1);
     }
 
     void UpdateHotkeyIcons(const char* package)
@@ -411,7 +486,7 @@ namespace
         {
             const char* texture = "PC_QUIT";
             if (pad)
-                texture = BackQuits() ? (playStation ? "BUTTON_SHARE" : "BUTTON_VIEW") : "BUTTON_QUIT";
+                texture = playStation ? "BUTTON_SHARE" : "BUTTON_VIEW";
             SetImageTexture(image, bStringHash(texture));
         }
         for (const auto& icon : HotkeyIcons)
@@ -601,7 +676,7 @@ namespace
             ActionMenuHotkeyZ,      // Y: default/stock
             ActionMenuButton3,      // LB
             ActionMenuButton2,      // RB
-            ActionMenuCustomise,    // Back
+            ActionNone,             // Back types Q
             ActionMenuSelectAlt,    // Start
             ActionMenuHotkeyT,      // LS: tutorial
             ActionMenuRotateRight,  // RS: delete
@@ -900,6 +975,8 @@ namespace
         if (moved < XUSER_MAX_COUNT && !DeveloperOverlay::BlocksInput())
             LastPadInput = SteadyClock::now();
 
+        Keyboard::Tick(pad, LastInputWasPad() && !DeveloperOverlay::BlocksInput(), CurrentIconStyle == IconStyle::PlayStation);
+
         const float x = pad.sThumbRX / 32768.0f;
         const float y = -pad.sThumbRY / 32768.0f;
         const float magnitude = std::hypot(x, y);
@@ -908,6 +985,12 @@ namespace
         const float scale = magnitude <= deadzone ? 0.0f : std::min((magnitude - deadzone) / (1.0f - deadzone), 1.0f) / magnitude;
         Input::Look.stickX = x * scale;
         Input::Look.stickY = y * scale;
+        auto trigger = [](int value)
+        {
+            constexpr int threshold = XINPUT_GAMEPAD_TRIGGER_THRESHOLD;
+            return float(std::max(0, value - threshold)) / (255 - threshold);
+        };
+        Input::previewZoom = trigger(pad.bLeftTrigger) - trigger(pad.bRightTrigger);
     }
 
     uint8_t AxisToByte(LONG value)
@@ -1042,55 +1125,47 @@ namespace
             SetActionPressed(channel, ActionMenuBack, false);
         }
 
+        // The pause menu uses the same Q hotkey as the front end.
+        static bool viewHeld[MaxJoysticks]{};
+        bool view = (state->rgbButtons[PadBack] & 0x80) != 0;
+        if (!std::exchange(viewHeld[index], view) && view && !MovieIsPlaying())
+        {
+            auto quit = FindImage("PC_menubar.fng", bStringHash("QUIT_HOTKEY"));
+            if (quit && !(quit->Flags & 1))
+                TypeMenuKey('q');
+        }
+
         if (IsFrontEnd())
         {
             // Left stick up/down navigates menus the same way combined pedals do
             Channel::At<uint8_t>(channel, Channel::PedalsByte) = AxisToByte(state->lY);
 
-            // The menu bar's hotkeys (the PC front end's sub_4E6F08: Q quit, D delete, Z default/stock, T tutorial,
-            // P performance, C customize) only read the last typed letter, not the menu actions, so the pad types
-            // them like a keyboard does. Back is Q on the profile and main menus or C elsewhere. A stick click
-            // sends T or D on release, both together send Q.
-            bool ls = (state->rgbButtons[PadLS] & 0x80) != 0;
-            bool rs = (state->rgbButtons[PadRS] & 0x80) != 0;
-            bool y = (state->rgbButtons[PadY] & 0x80) != 0;
-            bool x = (state->rgbButtons[PadX] & 0x80) != 0;
-            bool back = (state->rgbButtons[PadBack] & 0x80) != 0;
-            static bool bWasLS = false, bWasRS = false, bWasY = false, bWasX = false, bWasBack = false, bBothSticks = false;
-            if (ls && rs)
+            // The PC menu bar reads the last typed letter as well as the channel actions.
+            static bool heldButtons[MaxJoysticks][PadButtonCount]{};
+            auto down = [&](PadButton button) { return (state->rgbButtons[button] & 0x80) != 0; };
+            auto changed = [&](PadButton button)
             {
-                if (!bBothSticks)
-                    TypeMenuKey('q');
-                bBothSticks = true;
-                SetActionPressed(channel, ActionMenuHotkeyT, false);
-                SetActionPressed(channel, ActionMenuRotateRight, false);
-            }
-            if (!bBothSticks)
-            {
-                if (bWasLS && !ls)
-                    TypeMenuKey('t');
-                if (bWasRS && !rs)
-                    TypeMenuKey('d');
-            }
-            if (!ls && !rs)
-                bBothSticks = false;
-            if (y && !bWasY)
+                bool current = down(button);
+                return std::exchange(heldButtons[index][button], current) != current;
+            };
+            if (changed(PadLS) && !down(PadLS))
+                TypeMenuKey('t');
+            if (changed(PadRS) && !down(PadRS))
+                TypeMenuKey('d');
+            if (changed(PadY) && down(PadY))
                 TypeMenuKey('z');
-            if (x && !bWasX)
-                TypeMenuKey('p');
-            if (back)
+            bool newX = changed(PadX);
+            if (down(PadX))
             {
-                bool quit = BackQuits();
-                if (quit)
-                    SetActionPressed(channel, ActionMenuCustomise, false);
-                if (!bWasBack)
-                    TypeMenuKey(quit ? 'q' : 'c');
+                bool customize = CanCustomize();
+                if (customize)
+                {
+                    SetActionPressed(channel, ActionMenuPreset, false);
+                    SetActionPressed(channel, ActionMenuCustomise, true);
+                }
+                if (newX)
+                    TypeMenuKey(customize ? 'c' : 'p');
             }
-            bWasLS = ls;
-            bWasRS = rs;
-            bWasY = y;
-            bWasX = x;
-            bWasBack = back;
         }
     }
 }
@@ -1116,6 +1191,8 @@ public:
                 UpdatePad();
             };
             onWindowMessage() += RawMouse::Message;
+            Keyboard::Init();
+            onWindowMessage() += Keyboard::Mouse;
             pGamepadIcons = &FixSettings().Int("MAIN.GamepadIcons");
             CurrentIconStyle = DetectIconStyle();
             // Changes from the options menu or an editor
@@ -1210,6 +1287,11 @@ public:
                 if (int32_t(regs.eax) >= 0 && index >= 0 && index < MaxJoysticks)
                 {
                     auto& state = *reinterpret_cast<DIJOYSTATE2*>(JoyStates + JoyStateSize * index);
+                    if (Keyboard::Block() && IsGamepad(GetJoystick(index)))
+                    {
+                        state = {};
+                        std::fill_n(state.rgdwPOV, 4, DWORD(-1));
+                    }
                     AddVirtualButtons(index, state);
                     UpdateNewPress(index, state);
                 }
@@ -1234,6 +1316,12 @@ public:
                 }
             };
 
+            // Use the same bounds as the game's hit test and the patched canvas origin.
+            auto hit = hook::pattern("8D 44 24 00 50 51 E8 ? ? ? ? D9 44 24 1C D8 5C 24 08 83 C4 08");
+            ObjectBounds = reinterpret_cast<decltype(ObjectBounds)>(injector::GetBranchDestination(hit.get_first(6)).as_int());
+            auto cursor = hook::pattern("8D 88 ? ? ? ? 8B 44 24 04 66 89 08 8B 15 ? ? ? ? 81 C2 10 FF FF FF");
+            cursorOffset = cursor.get_first<int>(2);
+
             // Keyboard and mouse activity switches the icons back
             pattern = hook::pattern("8B 44 24 ? 8B 4C 24 ? 8B 53");
             static auto MouseStateHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
@@ -1244,6 +1332,8 @@ public:
                 struct MouseState { int dx, dy, wheel; uint8_t button; };
                 auto state = reinterpret_cast<MouseState*>(regs.esp + 0x4);
                 DeveloperOverlay::MouseButton((state->button & 0x80) != 0);
+                if (Keyboard::Block())
+                    state->button = 0;
                 if (DeveloperOverlay::BlocksInput())
                 {
 #ifdef ASI_OVERLAY
@@ -1260,8 +1350,11 @@ public:
                 }
                 Input::Look.mouseX += state->dx;
                 Input::Look.mouseY += state->dy;
+                auto mouse = reinterpret_cast<int*>(regs.ebx);
+                int wheel = state->wheel;
+                PreviewMouse(mouse[1] + state->dx, mouse[2] + state->dy, (state->button & 0x80) != 0, state->wheel);
                 Input::MenuWheel += state->wheel;
-                if (state->dx || state->dy || state->wheel)
+                if (state->dx || state->dy || wheel)
                 {
                     LastKeyboardMouseInput = SteadyClock::now();
                 }

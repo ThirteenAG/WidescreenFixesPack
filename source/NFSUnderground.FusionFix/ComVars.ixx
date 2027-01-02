@@ -51,6 +51,26 @@ export namespace cFEng
     void (__cdecl* PopPackage)(char* a1) = nullptr;
 }
 
+// Follow the active package list in input order. The simulation can keep running under a menu.
+export uint8_t* FirstPackage()
+{
+    auto instance = static_cast<uint8_t*>(*cFEng::pInstance);
+    if (!instance)
+        return nullptr;
+    auto engine = *reinterpret_cast<uint8_t**>(instance + 8);
+    if (!engine)
+        return nullptr;
+    return *reinterpret_cast<uint8_t**>(engine + 0xE4);
+}
+
+export const char* TopScreen()
+{
+    auto package = FirstPackage();
+    while (package && !*reinterpret_cast<uint32_t*>(package + 0x1C))
+        package = *reinterpret_cast<uint8_t**>(package + 4);
+    return package ? *reinterpret_cast<const char**>(package + 0x0C) : nullptr;
+}
+
 export bool MovieIsPlaying()
 {
     return pCurrentMoviePlayer != nullptr;
