@@ -4,6 +4,7 @@ module;
 #include <d3d9.h>
 #include <bit>
 #include <intrin.h>
+#include <vector>
 #include "RTTI.h"
 
 export module Fixes;
@@ -34,15 +35,90 @@ namespace
         *reinterpret_cast<uint32_t*>(regs.esp) = regs.edi;
     }
 
-    SafetyHookMid mapColourHook;
+    SafetyHookMid colourHook;
     using ReadWordFn = uint32_t(__thiscall*)(void*);
     ReadWordFn ReadWord;
 
-    void LoadMapColours(SafetyHookContext& regs)
+    // Unlit vertex colours on PS2 reach 1.94 times the texture. The PC files hold them
+    // scaled down to 1.0 at the brightest channel, which makes lettering dark and flat.
+    // Strengths are the brightest channel of the same colour on PS2, where 128 is 1.0.
+    struct NeonColour
+    {
+        uint32_t colour;
+        int strength;
+    };
+    constexpr NeonColour NeonColours[] =
+    {
+        { 0x33A8FF, 184 }, { 0x33A9FF, 184 }, { 0x3673FF, 200 }, { 0x46A7FF, 208 }, { 0x69A5FF, 200 },
+        { 0x6BDAFF, 152 }, { 0x99CCFF, 200 }, { 0x9CC4FF, 160 }, { 0xBBEBFF, 208 }, { 0xFAA9FA, 128 }, { 0xFF3535, 216 },
+        { 0xFF383A, 160 }, { 0xFF3860, 200 }, { 0xFF3A23, 160 }, { 0xFF4242, 152 }, { 0xFF4B9C, 152 }, { 0xFF4E38, 224 },
+        { 0xFF564E, 144 }, { 0xFF6A7F, 152 }, { 0xFF738E, 152 }, { 0xFF8ED8, 224 }, { 0xFF960B, 232 }, { 0xFFA08E, 176 },
+        { 0xFFACFF, 176 }, { 0xFFB1D4, 176 }, { 0xFFB774, 144 }, { 0xFFB968, 144 }, { 0xFFC025, 216 },
+        { 0xFFCBD2, 232 }, { 0xFFD4A2, 240 }, { 0xFFDAE1, 232 }, { 0xFFF4ED, 192 },
+    };
+
+    constexpr GUID NeonTexture{ 0x5f0a5d0c, 0x8c1e, 0x4c0b, { 0x9b, 0x1d, 0x2e, 0x63, 0x77, 0x0a, 0x41, 0xd8 } };
+    uintptr_t SimpleShader, LitShader, DecalShader;
+
+    enum class NeonImage : int
+    {
+        None,
+        Letters,
+        Pictures
+    };
+
+    NeonImage GetNeonImage(std::string_view name)
+    {
+        return name == "g_text.tga" ? NeonImage::Letters : name.contains("neon") ? NeonImage::Pictures : NeonImage::None;
+    }
+
+    NeonImage GetNeonImage(void* shader)
+    {
+        if (!shader)
+            return NeonImage::None;
+        const auto table = Game::Field<uintptr_t>(shader, 0);
+        if ((table != SimpleShader && table != DecalShader) || Game::Field<bool>(shader, 0x48))
+            return NeonImage::None;
+        auto resource = Game::Field<void*>(shader, 0x80);
+        auto texture = resource ? Game::Field<IDirect3DTexture9*>(resource, 0x14) : nullptr;
+        auto image = NeonImage::None;
+        DWORD size = sizeof(image);
+        if (texture)
+            texture->GetPrivateData(NeonTexture, &image, &size);
+        return image;
+    }
+
+    // Keeps 128 for 1.0, as the files of the lit materials do.
+    uint32_t RestoreNeonColour(uint32_t colour, int white)
+    {
+        const auto brightest = std::max({ colour >> 16 & 0xFF, colour >> 8 & 0xFF, colour & 0xFF });
+        const auto neon = std::ranges::find(NeonColours, colour & 0x00FFFFFFu, &NeonColour::colour);
+        int strength = 248;
+        if (neon != std::end(NeonColours))
+            strength = neon->strength;
+        else if (brightest < 255)
+            return (colour & 0xFF000000u) | ((colour & 0x00FEFEFEu) >> 1);
+        else if ((colour & 0x00FFFFFFu) == 0x00FFFFFFu)
+            strength = white;
+
+        auto channel = [&](int shift)
+        {
+            return ((colour >> shift & 0xFF) * strength / brightest) << shift;
+        };
+        return (colour & 0xFF000000u) | channel(16) | channel(8) | channel(0);
+    }
+
+    void LoadColours(SafetyHookContext& regs)
     {
         const std::string_view path{ reinterpret_cast<const char*>(regs.esi) };
-        if (!path.starts_with("frontend/") || (!path.ends_with("_All.p3d") && !path.contains("_hudmap_")))
+        const bool map = path.starts_with("frontend/") && (path.ends_with("_All.p3d") || path.contains("_hudmap_"));
+        auto material = Game::Field<void*>(*reinterpret_cast<void**>(regs.esp + 0x14), 8);
+        auto shader = material ? Game::Field<void*>(material, 0xC) : nullptr;
+        const auto neon = map ? NeonImage::None : GetNeonImage(shader);
+        if (!map && neon == NeonImage::None)
             return;
+        // White is 1.0 on the additive pictures of neon signs, and 1.94 on letters and on the other pictures.
+        const int white = neon == NeonImage::Pictures && Game::Field<int>(shader, 0x18) == 2 ? 128 : 248;
 
         auto* stream = reinterpret_cast<void*>(regs.eax);
         auto** methods = *reinterpret_cast<void***>(stream);
@@ -54,10 +130,56 @@ namespace
         while (regs.ebx)
         {
             const auto colour = ReadWord(reinterpret_cast<void*>(regs.esi));
-            setColour(stream, (colour & 0xFF000000u) | ((colour & 0x00F0F0F0u) >> 1), 0);
+            setColour(stream, !map ? RestoreNeonColour(colour, white) : (colour & 0xFF000000u) | ((colour & 0x00F0F0F0u) >> 1), 0);
             advance(stream);
             --regs.ebx;
         }
+    }
+
+    SafetyHookInline BeginSimpleHook, UpdateSimpleHook;
+
+    // The game multiplies texture and colour. This doubles the product, which only a pixel shader can do.
+    void UseNeonShader(void* shader)
+    {
+        // PS2 takes 100 as 1.0 for the daylight factor of letters without own light, and 128 for their colour.
+        static constexpr float daylight = 100.0f / 128.0f;
+        static IDirect3DPixelShader9* shaders[2][2];
+
+        if (GetNeonImage(shader) == NeonImage::None)
+            return;
+        const bool clipped = Game::Field<bool>(Game::Field<void*>(shader, 0x10), 0x20D);
+        const bool daylit = Game::Field<bool>(shader, 0x91);
+        auto device = Game::Field<IDirect3DDevice9*>(Game::Field<void*>(shader, 0x14), 4);
+        auto& neon = shaders[clipped][daylit];
+        if (!neon)
+        {
+            // ps_1_1; def c0, factor; tex t0
+            const auto factor = std::bit_cast<DWORD>(daylit ? daylight : 1.0f);
+            std::vector<DWORD> code{ 0xFFFF0101, 0x51, 0xA00F0000, factor, factor, factor, factor, 0x42, 0xB00F0000 };
+            // texkill t3, which clips reflections at the water
+            if (clipped)
+                code.insert(code.end(), { 0x41, 0xB00F0003 });
+            // mul r0.rgb, v0, c0; mul_x2 r0.rgb, r0, t0; + mul r0.a, t0, v0
+            code.insert(code.end(), { 0x05, 0x80070000, 0x90E40000, 0xA0E40000, 0x05, 0x81070000, 0x80E40000, 0xB0E40000,
+                                      0x40000005, 0x80080000, 0xB0E40000, 0x90E40000, 0xFFFF });
+            if (FAILED(device->CreatePixelShader(code.data(), &neon)))
+                return;
+        }
+        device->SetPixelShader(neon);
+    }
+
+    int __fastcall BeginSimple(void* shader, void*, int pass)
+    {
+        const auto result = BeginSimpleHook.unsafe_thiscall<int>(shader, pass);
+        UseNeonShader(shader);
+        return result;
+    }
+
+    int __fastcall UpdateSimple(void* shader, void*)
+    {
+        const auto result = UpdateSimpleHook.unsafe_thiscall<int>(shader);
+        UseNeonShader(shader);
+        return result;
     }
 
     using LoadImageFn = void*(__thiscall*)(void*, void*, int, int);
@@ -133,6 +255,32 @@ namespace
             texture->SetPrivateData(GeneratedLevels, &levels, sizeof(levels), 0);
     }
 
+    // The images of signs are 1.35 gamma brighter on PC than the same images on PS2.
+    void RestoreNeonImage(IDirect3DTexture9* texture, NeonImage image)
+    {
+        static const auto tones = []
+        {
+            std::array<uint8_t, 256> table{};
+            for (int i = 0; i < 256; ++i)
+                table[i] = uint8_t(255.0f * std::pow(i / 255.0f, 1.35f) + 0.5f);
+            return table;
+        }();
+
+        D3DSURFACE_DESC desc{};
+        D3DLOCKED_RECT rect{};
+        if (!texture || FAILED(texture->GetLevelDesc(0, &desc)) || desc.Format != D3DFMT_A8R8G8B8 ||
+            FAILED(texture->LockRect(0, &rect, nullptr, 0)))
+            return;
+        for (UINT y = 0; y < desc.Height; ++y)
+        {
+            auto row = Row(rect, y);
+            for (UINT x = 0; x < desc.Width; ++x)
+                row[x] = { tones[row[x].b], tones[row[x].g], tones[row[x].r], row[x].a };
+        }
+        texture->UnlockRect(0);
+        texture->SetPrivateData(NeonTexture, &image, sizeof(image), 0);
+    }
+
     SafetyHookMid BuilderHook;
     thread_local bool BuildLevels = false;
 
@@ -162,23 +310,27 @@ namespace
         {
             auto resource = Game::Field<void*>(image, 0xC);
             if (resource)
-                FilterLevels(Game::Field<IDirect3DTexture9*>(resource, 0x14));
+            {
+                auto texture = Game::Field<IDirect3DTexture9*>(resource, 0x14);
+                if (const auto neon = GetNeonImage(name); neon != NeonImage::None)
+                    RestoreNeonImage(texture, neon);
+                FilterLevels(texture);
+            }
         }
         return image;
     }
 
     SafetyHookMid MaterialHook;
-    uintptr_t SimpleShader, LitShader, DecalShader;
 
     void FixMaterial(SafetyHookContext& regs)
     {
         auto shader = Game::Field<void*>(reinterpret_cast<void*>(regs.edi), 0xC);
         if (!shader) return;
 
-        // The glow quads on signs and facades can face into the wall.
+        // The glow quads and neon tubes on signs and facades can face into the wall.
         // Use the material's two-sided flag and keep the normal night schedule.
         const std::string_view name{ reinterpret_cast<const char*>(regs.esp + 0x84) };
-        if (name.starts_with("GlobalShader_g_bb_glow.tga_nightlight_"))
+        if (name.starts_with("GlobalShader_g_bb_glow.tga_nightlight_") || (name.contains("neon") && name.contains("_lit0_")))
         {
             auto** methods = *reinterpret_cast<void***>(shader);
             auto setInt = reinterpret_cast<void(__thiscall*)(void*, uint32_t, int)>(methods[6]);
@@ -264,6 +416,9 @@ namespace
         SimpleShader = ScarfaceRTTI::FindVtable(".?AVd3dSimpleShader@pure3d@@");
         LitShader = ScarfaceRTTI::FindVtable(".?AVd3dSimpleCBVLitShader@pure3d@@");
         DecalShader = ScarfaceRTTI::FindVtable(".?AVd3dDecalShader@pure3d@@");
+        const auto simple = reinterpret_cast<void**>(SimpleShader);
+        BeginSimpleHook = safetyhook::create_inline(simple[15], BeginSimple);
+        UpdateSimpleHook = safetyhook::create_inline(simple[25], UpdateSimple);
         auto material = hook::pattern("8B 94 24 88 04 00 00 8D 84 24 84 00 00 00 6A 00 50 89 3A E8");
         MaterialHook = safetyhook::create_mid(material.get_first(), FixMaterial);
 
@@ -337,7 +492,7 @@ public:
             InstallMipmaps();
             auto colours = hook::pattern("F6 41 1C 20 0F 84 ? ? ? ? 8B CE E8 ? ? ? ? 8B 17 8B CF 8B D8 FF 52 10 85 DB 8B E8");
             ReadWord = reinterpret_cast<ReadWordFn>(injector::GetBranchDestination(colours.get_first(12)).as_int());
-            mapColourHook = safetyhook::create_mid(colours.get_first(26), LoadMapColours);
+            colourHook = safetyhook::create_mid(colours.get_first(26), LoadColours);
             auto particle = hook::pattern("D8 64 24 18 D9 5C 24 6C FF 52 10 8B 06 8B 4C 24 4C 6A 00 68 00 00 80 3F");
             particleHook = safetyhook::create_mid(particle.get_first(8), FadeNearParticles);
             FindObject = hook::pattern("8B C2 25 FF 3F 00 00 3D 70 17 00 00 73 10 8B 0D").get_first<void*(__cdecl)(uint32_t)>(-12);

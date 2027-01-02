@@ -40,6 +40,7 @@ The game has a new page: **Options > Plugins > Scarface Fusion Fix**. A line in 
 - Smoke, fire and dust fade out close to the camera, as on PlayStation 2, so the smoke in the mansion no longer fills the screen
 - The minimap and Empire map use the darker street colours from PlayStation 2
 - Billboards and building fronts light up at night as on PlayStation 2
+- Neon signs and shop lettering have the bright, full colours of PlayStation 2, and no neon tube is missing
 - **Window Damage** - cracked glass on damaged car windows, which the PC version never draws. On by default
 - **Anti-Aliasing** - SMAA. On by default
 - **Console Gamma** - the deeper colours and stronger contrast of the console versions. On in Enhanced
