@@ -59,7 +59,7 @@
 - **FPS Limit** - synced to the monitor refresh rate, twice the refresh rate, or a fixed value (restart needed)
 - **Controller Settings** - all 29 driving controls can be remapped on a gamepad.
 - **Pause Menu** - press Start again or press B to resume the race.
-- **On-screen keyboard** - with a controller, the game's own on-screen keyboard opens for the alias name. Typing on a real keyboard still works.
+- **On-screen keyboard** - with a controller, the game's own on-screen keyboard opens for the alias name. Press LT (L2 on PlayStation) or click the case key beside the numbers to switch between capital and small letters. Typing on a real keyboard still works.
 - **Gamepad Support** - Xbox, PlayStation, Switch and other controllers through [Xidi](https://github.com/samuelgr/Xidi) using XInput (PlayStation and Switch pads use Steam Input or DS4Windows): modern default controls with independent analog triggers, controller button names in the controls menu, console button icons in the front end, and gamepad buttons for all front end actions (Xbox or PlayStation icons, Xbox in Auto, PlayStation when chosen in the menu); Xbox pads get the same controls when Xidi isn't loaded, with both triggers on one axis (pressing both at once cancels them out)
 - **Controller Buttons** - The menu background no longer shows through the button icons
 - **Stick Dead Zones** - separate dead zones for the left and right stick, in percent (default 10)
