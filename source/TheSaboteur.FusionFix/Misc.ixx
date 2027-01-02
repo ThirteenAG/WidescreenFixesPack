@@ -350,17 +350,6 @@ public:
                     fDriveSpeedDampingSlow = SaboteurTiming::Damping(0.9900000095367432, frameTime);
                 });
             }();
-
-            [&]()
-            {
-                auto pattern = hook::pattern("D9 86 2C 02 00 00 DD 05 ? ? ? ? DC C9");
-                static double fMouseAxisScale = 0.04;
-                injector::WriteMemory<double*>(pattern.get_first<double*>(8), &fMouseAxisScale, true);
-                static auto MouseLookHook = safetyhook::create_mid(pattern.get_first(0), [](SafetyHookContext& regs)
-                {
-                    fMouseAxisScale = SaboteurTiming::MouseScale(*(float*)(regs.esp + 0x18));
-                });
-            }();
         };
     }
 } Misc;

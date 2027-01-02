@@ -15,7 +15,8 @@
 - **Widescreen** - the camera keeps its original vertical view and shows more at the sides, on foot and in vehicles
 - **HUD** - sits at the screen edges; the frame, map and markers of the minimap stay together
 - **High resolutions** - map markers, the interface, fonts and the cursor display correctly above 1080p
-- **Frame rate** - clock, driving and mouse behave the same at any frame rate
+- **Frame rate** - clock and driving behave the same at any frame rate
+- **Mouse camera** - the camera turns directly with the mouse, by the same angle at any frame rate, without smoothing
 - **Windows** - windows have exactly the selected resolution at any display scaling, with square corners
 - **Closing the game** - audio no longer stutters
 
