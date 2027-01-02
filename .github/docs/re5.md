@@ -96,8 +96,11 @@ RE6 movement: aiming from the ground
 | Action | Controller | Keyboard |
 |---|---|---|
 | Reload without aiming | X, when no X prompt is shown | Reload key |
-| Quick turn | A + stick toward the camera | Quick turn key |
+| Quick turn | Pull the stick back, then tap A as you turn | Press back, then tap run, or use the quick turn key |
+| Walk backwards | Hold A before pulling back, or press both together | Hold run and press back |
 | Roll to the side, jump back | Aim, A + stick to a side or back | Aim, quick turn key + direction |
+
+To sprint toward the camera, hold run and move diagonally back to the left or right. These controls also work with RE6 movement enabled.
 
 ### RE6 movement
 
@@ -110,7 +113,6 @@ RE6 movement: aiming from the ground
 | Roll on the ground | Flick the stick left, right or back | A, D or S |
 | Get up | Release aim | Release aim |
 | Reload while aiming | X | Reload key |
-| Walk backwards | A + stick toward the camera | Run or quick turn key + direction toward the camera |
 
 - **Dive** - replaces the dodges of modern controls. Release aim to land on your feet, keep it held to stay on the ground. With the knife raised you always land on your feet, and back is a jump back.
 - **Slide** - works on the run and from standing. Steer with the stick or the aim, or pull the stick back early to turn around. Keep aim held to stay on the ground, release it to run on, or to get up when no direction is held.

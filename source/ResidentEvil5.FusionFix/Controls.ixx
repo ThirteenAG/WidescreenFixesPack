@@ -19,14 +19,14 @@ import GroundMoves;
 //   along, as in Resident Evil 6. Aiming, looking at the partner and scripted cameras keep the game's own behaviour.
 // - Movement: the character's command builder gets the stick straight ahead while the character is steered toward
 //   the stick's direction seen from the camera, so walking, running, stopping and their animations stay the game's.
-// - Aiming turns the character to the camera first. Pulling toward the camera with A (keyboard: the quick turn key)
-//   turns round with the game's own quick turn; the camera swings behind.
+// - Aiming turns the character to the camera first. Pull back to turn, then tap A (keyboard: run) to bring the
+//   camera behind. Holding run first or pressing both together walks backwards. The quick turn key keeps the
+//   game's own turn animation.
 // - Aiming with the stick held to a side or back and A (keyboard: quick turn key) dodges with the game's avoid
 //   actions (the QTE dodges).
 // - MAIN.RE6Movement (GroundMoves): the dodges are its dives, A without the stick crouches (X reloads in the aim
 //   then), and the aim pressed with the run button held slides. The keyboard has the keys of Resident Evil 6 for the
-//   dodges as well, as far as the player's own key settings leave them free, and its walk key to crawl. The run button
-//   with the stick back walks backwards instead of the quick turn.
+//   dodges as well, as far as the player's own key settings leave them free, and its walk key to crawl.
 // - Reload with one button outside the aim (pad: X when no X prompt is up; keyboard: the game's reload key already).
 // - The legs walk while aiming, using the knife, reloading or switching weapons (AimWalk).
 // In online co-op the game sends action changes and the position/facing heartbeats by itself, so the partner sees the
@@ -158,6 +158,8 @@ namespace
         float walkTurn = 0.0f;    // the speed the left stick asks the view to turn at, and the one it has
         float walkTurnRate = 0.0f;
         bool runAhead = false;    // the run has turned to the stick: it steers together with the camera now
+        bool turningBack = false; // the stick started a turn before the run button
+        bool finishTurn = false;
         bool backwards = false;   // walks backwards with the run button held
         double lastRun = 0.0;
         double lastCamera = 0.0;
@@ -332,6 +334,13 @@ namespace
         return GroundMoves::Dodge::None;
     }
 
+    void SwingBehind(LocalPlayer& p, double now, float facing)
+    {
+        p.swingStart = now;
+        p.swingFrom = p.cameraYaw;
+        p.swingTo = facing;
+    }
+
     // The game adds the look yaw to the character's facing when an aim begins: it has to fit a facing set just before
     void KeepLookYaw(LocalPlayer& p)
     {
@@ -483,9 +492,12 @@ namespace
         const bool pressed = keyboard ? KeyPressed(6, Field<uint8_t>(ch, ChSlot)) || (groundMoves && p->aimHeld && FreeKeyHit(KeySpace)) : (rawTrg & RawA) != 0;
         const bool act = moving && pressed;
         const bool run = RunHeld(pad, ch, keyboard);
-        // MAIN.RE6Movement: the run button or the quick turn key with the stick back doesn't run or turn round
-        const bool back = run || (keyboard && KeyHeld(6, Field<uint8_t>(ch, ChSlot)));
-        p->backwards = groundMoves && back && moving && !p->directionLocked && std::fabs(Wrap(angle * DegToRad)) >= StickBack - (p->backwards ? 10.0f * DegToRad : 0.0f);
+        // The rear diagonals still run. Only the sector past them is a backward step.
+        const bool back = mag >= 0.4f && std::fabs(Wrap(angle * DegToRad)) > StickBack && !p->directionLocked;
+        const bool wasTurning = p->turningBack;
+        p->turningBack = back && !run && !p->aimHeld && InLocomotion(action);
+        const bool wasBacking = p->backwards;
+        p->backwards = run && back && (!p->aimHeld || p->slide);
         if (action != ActRun)
             p->runAhead = false;
         else
@@ -519,6 +531,7 @@ namespace
             p->lockedYaw = input.direction;
         if (groundMove)
         {
+            p->finishTurn = false;
             AimWalk::SetStick(ch, 0.0f, 0.0f);
             mag = 0.0f;
             return;
@@ -567,17 +580,47 @@ namespace
 
         if (!InLocomotion(action))
         {
+            p->finishTurn = false;
             AimWalk::SetStick(ch, Wrap(wanted - yaw), moving ? mag : 0.0f);
             return;
         }
         AimWalk::SetStick(ch, 0.0f, 0.0f);
 
+        // A walk starts turning before the run button brings the view behind. Finish that turn even on
+        // a tap. Holding both from rest or reversing a sprint backs up without turning the character.
+        if (p->backwards && !wasBacking && !p->aimHeld)
+        {
+            p->finishTurn = wasTurning && Walks(action);
+            SwingBehind(*p, now, p->finishTurn ? wanted : yaw);
+        }
+        if (p->finishTurn)
+        {
+            if (p->aimHeld || p->swingStart < 0.0 || (moving && !back))
+                p->finishTurn = false;
+            else
+            {
+                const float remaining = Wrap(p->swingTo - yaw);
+                const float step = 720.0f * DegToRad * dt;
+                SetYaw(ch, Wrap(yaw + std::clamp(remaining, -step, step)));
+                p->finishTurn = std::fabs(remaining) > step;
+                if (p->finishTurn)
+                {
+                    triggers &= ~BtnRun;
+                    mag = 0.0f;
+                    return;
+                }
+                yaw = p->swingTo;
+            }
+        }
         if (!moving)
+        {
+            if (!p->aimHeld && (keyboard ? KeyPressed(4, Field<uint8_t>(ch, ChSlot)) : (rawTrg & RawA) && !PromptUp(ch, RawA)))
+                SwingBehind(*p, now, yaw);
             return;
+        }
 
         if (p->backwards)
         {
-            // The game's own walk backwards; it takes the run button for a quick turn
             triggers &= ~BtnRun;
             angle = 180.0f;
             if (now - p->lastRun < RunStop)
@@ -585,18 +628,7 @@ namespace
             return;
         }
 
-        // Quick turn: A with the stick toward the camera while facing away from it
         float rel = Wrap(wanted - yaw);
-        if (!keyboard && !groundMoves && (rawTrg & RawA) && std::fabs(rel) > Pi * 0.75f)
-        {
-            p->directionLocked = true;
-            p->lockedYaw = wanted;
-            p->lockedAngle = angle;
-            Field<uint8_t>(padEx, CmdTurn180) = 1;
-            angle = 180.0f;
-            return;
-        }
-
         // Steer, faster from standing
         float rate = (action == ActRun ? 540.0f : 720.0f) * DegToRad * dt;
         float step = std::clamp(rel, -rate, rate);
@@ -748,11 +780,7 @@ namespace
         // The camera swings behind the character during a quick turn
         auto action = Field<uint32_t>(ch, ChActionId);
         if (action == ActTurn180 && p->lastAction != ActTurn180)
-        {
-            p->swingStart = now;
-            p->swingFrom = p->cameraYaw;
-            p->swingTo = Wrap(GetYaw(ch) + Pi);
-        }
+            SwingBehind(*p, now, Wrap(GetYaw(ch) + Pi));
         p->lastAction = action;
         if (p->swingStart >= 0.0)
         {
