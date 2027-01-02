@@ -321,7 +321,11 @@ export namespace MHPad
         auto bindings = hook::pattern("8B 34 9D ? ? ? ? 85 F6 74 50 83 7C 24 44 00");
         auto blocked = hook::pattern("83 3D ? ? ? ? 00 75 1F 83 3D ? ? ? ? 1E 7C 04 31 C9 EB 05");
         auto mouse = hook::pattern("A1 ? ? ? ? C3 90 90 90 90 90 90 90 90 90 90 83 3D ? ? ? ? 00 74 17 E8");
+        auto swapped = hook::pattern("C6 05 ? ? ? ? 01 DB 44 24 2C D9 E1");
         auto analog = hook::pattern("81 0D ? ? ? ? 00 00 00 40 D9 05 ? ? ? ? D8 1D");
+        // The game turns the camera with the Z axis once it has moved, and with RotZ until then: a right stick on these two
+        // axes changed its directions after its first movement. Z is the right stick's X axis from the start.
+        injector::WriteMemory<uint8_t>(*swapped.get_first<uint8_t*>(2), 1, true);
         if (!MHMenu::Storage() || !MHMenu::Storage()->enabled)
         {
 #ifdef ASI_OVERLAY

@@ -19,7 +19,7 @@
 - **Windowed mode** - at desktop resolution the picture fills the monitor and the taskbar stays behind the game
 - **Videos** - shown whole at 4:3
 - **Resolution** - the startup dialog lists every fullscreen mode and starts with the desktop resolution. Fullscreen uses the highest refresh rate of the monitor instead of the lowest
-- **Controller** - XInput controllers work in the game, with button pictures in menus, hints and tutorials. The prompts follow the device used last, and your keyboard and mouse assignments stay
+- **Controller** - XInput controllers work in the game, with button pictures in menus, hints and tutorials. The prompts follow the device used last, and your keyboard and mouse assignments stay. The right stick keeps its directions after looking up or down.
 - **Save folder** - the folder in Documents for saves and settings is found even if its name isn't set up yet
 
 ---
