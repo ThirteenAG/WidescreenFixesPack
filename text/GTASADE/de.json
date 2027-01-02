@@ -28,7 +28,7 @@
   "RestoreWeatherColours": "Wetterfarben wiederherstellen",
   "RestoreWeatherColours.description": "Stellt die originalen Wetterfarben mit der gewählten klassischen Farbanpassung wieder her.",
   "RestoreFog": "Nebel wiederherstellen",
-  "RestoreFog.description": "Nutzt die originalen Nebelentfernungen jedes Wetters auch ohne die klassische Beleuchtung. Die klassische Beleuchtung nutzt sie immer.",
+  "RestoreFog.description": "Nutzt die originalen Nebelentfernungen jedes Wetters. Mit klassischer Beleuchtung verdeckt nebliges Wetter die Ferne wie im Originalspiel.",
   "ColourFilterStrength": "Stärke des Farbfilters",
   "ColourFilterStrength.description": "Stärke der klassischen Farbanpassung, von null bis eins.",
   "ClassicLODsOnly": "Klassische Objekt-LODs",

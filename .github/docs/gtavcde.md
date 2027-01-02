@@ -39,7 +39,7 @@ Visual style: PS2
 </table>
 
 - **Restore weather colours** - sky, light, clouds and the sea change their colour with the hour and weather as in the original. The glow of the sun is smaller, so the daytime sky keeps its colour
-- **Restore fog** - uses the original fog distances of each weather with Classic Lighting off too; Classic Lighting always uses them. Off by default
+- **Restore fog** - uses the original fog distances of each weather; with Classic Lighting on, foggy weather hides the distance as in the original game. Off by default
 
 The tone mapping and HDR of the game stay active; on an HDR display, PS2 filter looks the same as PS2. The blur effect of the PS2 isn't reproduced.
 

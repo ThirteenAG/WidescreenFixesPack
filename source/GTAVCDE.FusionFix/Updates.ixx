@@ -37,7 +37,7 @@ public:
         {
             gameState = reinterpret_cast<const int*>(GameStateAddress());
             showHelp = reinterpret_cast<decltype(showHelp)>(HelpMessageAddress());
-            cutsceneRunning = reinterpret_cast<const uint8_t*>(injector::ReadRelativeOffset(hook::pattern("0F B6 15 ? ? ? ? 84 D2 75 ? 0F B6 05 ? ? ? ? 48 69 C8 58 01 00 00").get_first<uint8_t>(3)).as_int());
+            cutsceneRunning = CutsceneRunningAddress();
 
             RWGTA::UpdateCheck::Config config;
             config.pluginId = "GTAVCDE.FusionFix";

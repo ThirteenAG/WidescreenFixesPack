@@ -64,6 +64,11 @@ export void* ResumeGameAddress()
     static const auto address = hook::pattern("40 57 48 83 EC 20 48 8B F9 E8 ? ? ? ? 83 3D ? ? ? ? 09 48 8B CF").get_first();
     return address;
 }
+export const uint8_t* CutsceneRunningAddress()
+{
+    static const auto address = RelativeTarget("38 15 ? ? ? ? 74 ? F3 0F 10 15 ? ? ? ? 0F 2F CA", 2);
+    return static_cast<const uint8_t*>(address);
+}
 export void* GameStateAddress()
 {
     static const auto address = injector::ReadRelativeOffset(hook::pattern("83 3D ? ? ? ? 09 75 ? E8 ? ? ? ? 8B 05 ? ? ? ? 48 8D 0D ?").get_first<uint8_t>(2)).as_int() + 1;
