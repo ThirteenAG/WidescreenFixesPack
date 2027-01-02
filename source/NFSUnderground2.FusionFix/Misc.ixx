@@ -350,14 +350,14 @@ public:
                 }
                 if (pattern.size() != 3)
                     std::abort();
-                injector::WriteMemory(pattern.get(0).get<uint32_t>(16), &SkipThis, true); // FMV Opening
-                injector::WriteMemory(pattern.get(1).get<uint32_t>(16), &SkipThis, true); // EA Bumper
+                injector::WriteMemory(pattern.get(0).get<uint32_t>(16), SkipThis, true); // FMV Opening
+                injector::WriteMemory(pattern.get(1).get<uint32_t>(16), SkipThis, true); // EA Bumper
 
                 // THX
-                injector::WriteMemory(hook::pattern("56 57 8B F1 50 89 74 24 0C E8 ? ? ? ? 68 ? ? ? ? 33 C0").count(1).get(0).get<uint32_t>(15), &SkipThis, true);
+                injector::WriteMemory(hook::pattern("56 57 8B F1 50 89 74 24 0C E8 ? ? ? ? 68 ? ? ? ? 33 C0").count(1).get(0).get<uint32_t>(15), SkipThis, true);
 
                 // PSA
-                injector::WriteMemory(hook::pattern("C7 06 ? ? ? ? E8 ? ? ? ? 8B 46 04 68 ? ? ? ? 68 ? ? ? ? 50").count(1).get(0).get<uint32_t>(15), &SkipThis, true);
+                injector::WriteMemory(hook::pattern("C7 06 ? ? ? ? E8 ? ? ? ? 8B 46 04 68 ? ? ? ? 68 ? ? ? ? 50").count(1).get(0).get<uint32_t>(15), SkipThis, true);
 
                 pattern = hook::pattern("8B 44 24 04 3D 61 24 AF B5 56 8B F1 77 5F");
                 SplashScreen::bAllowContinue = *pattern.get_first<uint8_t*>(0x23);
