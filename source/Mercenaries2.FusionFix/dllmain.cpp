@@ -1122,10 +1122,11 @@ namespace
 
     void ExpandModeList()
     {
-        static const auto addMode = uintptr_t(hook::pattern("56 6A 20 51 52 8D 44 24 48 8B CB E8 ? ? ? ? 8B 08 23 48 04").get_first());
-        static const auto nextMode = uintptr_t(hook::pattern("8B 44 24 14 83 C0 01 3B 44 24 24 89 44 24 14 0F 82").get_first());
+        auto refresh = hook::pattern("8B 74 24 30 83 FE 55 0F 87 ? ? ? ? 8B C2 85 C0");
+        static const auto addMode = uintptr_t(hook::pattern("56 6A 20 51 52 8D 44 24 48 8B ? E8 ? ? ? ? 8B 08 23 48 04").get_first());
+        static const auto nextMode = injector::ReadRelativeOffset(refresh.get_first(9), 4).as_int();
         // The menu stores refresh in one byte. Keep adapter validation and duplicate filtering.
-        static auto modes = safetyhook::create_mid(hook::pattern("8B 74 24 30 83 FE 55 0F 87 ? ? ? ? 8B C2 85 C0 89 44 24 10 DB 44").get_first(), [](SafetyHookContext& regs)
+        static auto modes = safetyhook::create_mid(refresh.get_first(), [](SafetyHookContext& regs)
         {
             regs.esi = *reinterpret_cast<uint32_t*>(regs.esp + 0x30);
             const auto index = *reinterpret_cast<uint32_t*>(regs.esp + 0x14);
