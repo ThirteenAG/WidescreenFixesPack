@@ -11,6 +11,7 @@
 ## Fixes
 
 - **High polling rate mice** — with a 4000 or 8000 Hz mouse the game stuttered heavily while the mouse moved, with single frames taking half a second. A dedicated input thread reads mouse reports in batches. Each frame, the game receives the accumulated movement, wheel input and button state through its usual DirectInput poll. The message loop also limits mouse-move processing so that a stream of reports cannot keep the frame waiting. Always on.
+- **Mouse camera** — the camera had a top turning speed, so fast mouse flicks stopped short, and the game dropped a small part of the mouse movement in every frame, so slow movements turned less than they should. Now the same mouse movement always turns the camera by the same angle. The controller is unchanged. Always on.
 - **Menu cursor** — the game moved its menu cursor by the raw mouse movement through its own speed curve, and counted every move twice, so the cursor never matched the Windows pointer and felt sluggish on slow moves and too fast on quick ones. In menus, the pause menu and the map, the cursor now sits exactly where the Windows pointer is, with the pointer speed and acceleration set in Windows; hovering, clicking and dragging the map follow it. Controller cursor movement is unchanged. Always on.
 
 ## Options

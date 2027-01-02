@@ -19,6 +19,7 @@ namespace
     ptrdiff_t mouseStateOffset;
     bool resetOnAcquire = false;
     bool checkMouseRegistration = true;
+    float(__fastcall* axisValue)(uint8_t* axis);
 
     BOOL NativeRegister(PCRAWINPUTDEVICE devices, UINT count, UINT size)
     {
@@ -87,6 +88,18 @@ namespace
         return result;
     }
 
+    // The game gives the mouse the dead zone of a stick: every frame loses a part of a count, which slows small
+    // movements down. The speed above the dead zone stays. The wheel keeps the game's own value of one per notch.
+    float __fastcall MouseAxisValue(uint8_t* axis)
+    {
+        constexpr int Wheel = 3;
+        if (*reinterpret_cast<int*>(axis + 0x50) == Wheel)
+            return axisValue(axis);
+        const float value = *reinterpret_cast<float*>(axis + 0x2C);
+        const float deadZone = *reinterpret_cast<float*>(axis + 0x34);
+        return value / (1.0f - deadZone);
+    }
+
     BOOL WINAPI RegisterMouse(PCRAWINPUTDEVICE devices, UINT count, UINT size)
     {
         HMODULE caller = nullptr;
@@ -118,4 +131,19 @@ export void InitMouse()
     registrationHook = safetyhook::create_inline(GetProcAddress(GetModuleHandleW(L"user32.dll"), "RegisterRawInputDevices"), RegisterMouse);
     pollHook = safetyhook::create_inline(poll.get_first(), Poll);
     MessagePumpGuard::Install(GetModuleHandleW(nullptr));
+
+    // The camera turns at most 20 radians per second and drops the rest of a fast mouse movement.
+    // The stick keeps the limit, and so do scenes that hold the camera back with a lower one.
+    auto turn = hook::pattern("F3 45 0F 10 1A 44 0F 28 E0 F3 45 0F 10 52 04 F3 45 0F 5E E6");
+    static auto turnLimit = safetyhook::create_mid(turn.get_first(), [](SafetyHookContext& regs)
+    {
+        const bool gamepad = *reinterpret_cast<bool*>(regs.r10 + 0x1D);
+        if (!gamepad && regs.xmm13.f32[0] >= 20.0f)
+            regs.xmm13.f32[0] = FLT_MAX;
+    });
+
+    auto axis = hook::pattern("48 8D 05 ? ? ? ? 48 89 01 44 89 49 50");
+    const uintptr_t axisMethods = injector::ReadRelativeOffset(axis.get_first(3)).as_int();
+    axisValue = injector::ReadMemory<decltype(axisValue)>(axisMethods + 0x30);
+    injector::WriteMemory(axisMethods + 0x30, &MouseAxisValue, true);
 }
