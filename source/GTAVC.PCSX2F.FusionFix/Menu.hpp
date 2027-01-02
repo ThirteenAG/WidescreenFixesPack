@@ -270,7 +270,7 @@ namespace
         const float sx = *reinterpret_cast<float*>(0x697AF4);
         const float sy = *reinterpret_cast<float*>(0x697AF8);
         fontScale(sx * 0.56f, sy * 0.78f);
-        print(hint, 140, 286);
+        print(hint, 152, 286);
         fontScale(sx, sy);
     }
 
@@ -469,7 +469,7 @@ namespace
             {
                 rows[i] = display[3];
                 rows[i].action = 29;
-                rows[i].x = next ? 140 : 320;
+                rows[i].x = next ? 152 : 320;
                 rows[i].alignment = next ? 1 : 3;
                 // Reuse Display's first and last baselines for the longer lists.
                 if (next)

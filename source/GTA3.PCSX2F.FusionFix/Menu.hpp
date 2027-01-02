@@ -130,6 +130,24 @@ namespace frontend
         return result;
     }
 
+    // The III font draws a cross for '/' and wraps the longer dual-purpose labels.
+    constexpr const char16_t* BindingLabel(controls::Action action)
+    {
+        using controls::Action;
+        switch (action)
+        {
+        case Action::Attack: return u"Attack";
+        case Action::Aim: return u"Aim";
+        case Action::EnterVehicle: return u"Enter or exit vehicle";
+        case Action::Brake: return u"Brake or reverse";
+        case Action::LookLeft: return u"Look left";
+        case Action::LookRight: return u"Look right";
+        case Action::LeanForward: return u"Lean forward";
+        case Action::LeanBack: return u"Lean back";
+        default: return controls::keys::actions[action].name;
+        }
+    }
+
     unsigned Rows()
     {
         constexpr unsigned lengths[] = { 7, 8, 2, 5 };
@@ -382,7 +400,7 @@ namespace frontend
                     items[i].title = groupNames[i];
                 }
                 else
-                    items[i].title = controls::keys::actions[controls::actions[Filter(group).indices[i]]].name;
+                    items[i].title = BindingLabel(controls::actions[Filter(group).indices[i]]);
                 page.items[i] = &items[i];
             }
             if (level == 2 || level == 4)
