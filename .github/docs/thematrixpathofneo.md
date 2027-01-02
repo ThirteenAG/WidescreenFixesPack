@@ -18,6 +18,7 @@
 - **Menus and 2D screens** - Menus, the copyright screen and the pause screen keep their 4:3 layout in the middle of the screen.
 - **Cutscenes** - Realtime cutscenes can keep their original framing, including the game's 16:9 and approximately 2.35:1 pictures.
 - **Movies** - The full-motion videos keep their proportions.
+- **Mouse camera** - The mouse turns the camera directly: every movement counts, slow or fast, without the smoothing and the speed limit of the original. The game's own Mouse Sensitivity option still sets the speed.
 - **Mirrors** - Mirrors keep their detail at high resolutions instead of showing large blocks.
 - **Stability** - A crash that could happen right at start-up is fixed.
 - **Display scaling** - The game stays sharp on scaled (high-DPI) desktops.
