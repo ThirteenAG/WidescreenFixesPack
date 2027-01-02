@@ -64,7 +64,6 @@
   "AnimatedCutsceneBorders.description": "Behält das Ein- und Ausblenden der Filmstreifen bei. Aus zeigt und verbirgt sie sofort.",
   "FPSLimit.description": "Begrenzt die Bildrate. Wirkt sofort.",
   "HudAspectRatioConstraint": "HUD-Seitenverhältnis begrenzen",
-  "HudAspectRatioConstraint.menu": "HUD-Begrenzung",
   "HudAspectRatioConstraint.auto": "Auto",
   "HudAspectRatioConstraint.description": "Auto verteilt das HUD über den ganzen Bildschirm. Ein Seitenverhältnis hält es in einem zentrierten Rahmen dieser Form. Wirkt sofort.",
   "FMVWidescreenMode": "Filmdarstellung",

@@ -411,7 +411,16 @@ export namespace TODMenu
             Position(name, pos);
             if (i != selected && pos[1] + RowHeight > helpTop)
                 row = nullptr;
-            SetWide(name, row ? Label(*row) : L"");
+            if (row && row->setting && row->setting->id == "MAIN.HudAspectRatioConstraint")
+            {
+                const auto full = Upper(Game(OtherPlugins::Text(*row->plugin, row->setting->label)));
+                float arrow[4];
+                Position(At(menu, Field::ArrowLeft), arrow);
+                if (pos[0] + Width(name, full) + 6.0f > arrow[0])
+                    SetWide(name, Label(*row));
+            }
+            else
+                SetWide(name, row ? Label(*row) : L"");
             std::wstring text;
             if (row && !RWGTAMenu::Model::Opens(*row))
                 text = Upper(Game(model.Value(*row)));

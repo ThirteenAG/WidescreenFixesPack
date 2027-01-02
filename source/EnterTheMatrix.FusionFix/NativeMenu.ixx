@@ -383,6 +383,12 @@ namespace MatrixMenu
             const bool enabled = RWGTAMenu::Model::Opens(*shown[s]) || model.Enabled(*shown[s], false);
             const int y = FirstY + int(s) * Step;
             Style label(frontend, LabelX, y, false, enabled ? Grey : Grey / 2, enabled ? 255 : 127);
+            if (shown[s]->setting && shown[s]->setting->id == "MAIN.HudAspectRatioConstraint")
+            {
+                auto full = Game(OtherPlugins::Text(*shown[s]->plugin, shown[s]->setting->label));
+                if (LabelX + Measure(label, full).first + 40 <= valueX)
+                    labels[s] = std::move(full);
+            }
             if (s == selected)
             {
                 auto [w, h] = Measure(label, labels[s]);
