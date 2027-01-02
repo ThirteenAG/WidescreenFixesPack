@@ -24,13 +24,13 @@ int sub_45B1B0()
 SafetyHookInline shCameraRotationX = {};
 void __cdecl CameraRotationX(void* a1, float a2)
 {
-    if (bNeedsRawInput && aMouseX.get())
+    if (bNeedsRawInput && fMouseX)
     {
         float fMouseSensitivity = 1.0f;
         uintptr_t Settings = pSettings;
         if (Settings)
             fMouseSensitivity = *(float*)(Settings + 0x4DBC);
-        auto deltaX = -aMouseX.get() * RawMouseScale.load(std::memory_order_relaxed) * fMouseSensitivity;
+        auto deltaX = -fMouseX * RawMouseScale.load(std::memory_order_relaxed) * fMouseSensitivity;
         return shCameraRotationX.unsafe_ccall(a1, deltaX);
     }
     return shCameraRotationX.unsafe_ccall(a1, a2);
@@ -39,7 +39,7 @@ void __cdecl CameraRotationX(void* a1, float a2)
 SafetyHookInline shCameraRotationY = {};
 void __cdecl CameraRotationY(void* a1, float a2)
 {
-    if (bNeedsRawInput && aMouseY.get())
+    if (bNeedsRawInput && fMouseY)
     {
         int bMouseInverted = 0;
         float fMouseSensitivity = 1.0f;
@@ -49,7 +49,7 @@ void __cdecl CameraRotationY(void* a1, float a2)
             bMouseInverted = *(int*)(pSettings + 0x4DB8);
             fMouseSensitivity = *(float*)(pSettings + 0x4DBC);
         }
-        auto deltaY = -aMouseY.get() * RawMouseScale.load(std::memory_order_relaxed) * (bMouseInverted ? -fMouseSensitivity : fMouseSensitivity);
+        auto deltaY = -fMouseY * RawMouseScale.load(std::memory_order_relaxed) * (bMouseInverted ? -fMouseSensitivity : fMouseSensitivity);
         return shCameraRotationY.unsafe_ccall(a1, deltaY);
     }
     return shCameraRotationY.unsafe_ccall(a1, a2);
@@ -100,7 +100,7 @@ export bool GameInactive()
 // drawn in a centred box on wide screens, so the cursor is mapped into that box.
 void SetMenuCursor(float* pMouseX, float* pMouseY)
 {
-    if (!aMouseX.get() && !aMouseY.get())
+    if (!fMouseX && !fMouseY)
     {
         if (wasUsingLeftStick)
         {
@@ -154,10 +154,13 @@ public:
             bAppInactive.SetAddress(*inactive.get_first<uint32_t*>(2));
             pausePolicyMessage = RegisterWindowMessageW(L"KingKong.FusionFix.PauseOnFocusLoss");
             shWndProc = safetyhook::create_inline(procedure.get_first(), WndProc);
-            // The DirectInput mouse state's wheel movement (edi), before the game turns it into wheel keys
+            // The DirectInput mouse state: the movement on the stack, and the wheel's (edi) before the game turns it into keys
             static auto WheelRead = safetyhook::create_mid(hook::get_pattern("C6 06 00 8B 7C 24 ? 85 FF 0F 9E C0 FE C8 56", 7), [](SafetyHookContext& regs)
             {
                 nMenuWheel += int32_t(regs.edi);
+                const auto movement = reinterpret_cast<const LONG*>(regs.esp + 0x18);
+                fMouseX = movement[0] * 0.004f;
+                fMouseY = movement[1] * -0.004f;
             });
             const auto updateConfinement = []()
             {
@@ -200,12 +203,6 @@ public:
 
             if (rawInput)
             {
-                pattern = hook::pattern("C7 05 ? ? ? ? ? ? ? ? EB 21 D8 15 ? ? ? ? DF E0 F6 C4 41 75 ? DD D8");
-                aMouseX.SetAddress(*pattern.get_first<float*>(2));
-
-                pattern = hook::pattern("C7 05 ? ? ? ? ? ? ? ? C3 D8 15 ? ? ? ? DF E0 F6 C4 41 75 ? DD D8 C7 05");
-                aMouseY.SetAddress(*pattern.get_first<float*>(2));
-
                 pattern = hook::pattern("55 8B EC B8 ? ? ? ? E8 ? ? ? ? A1 ? ? ? ? 8B 48 ? 89 8D ? ? ? ? 8B 15 ? ? ? ? 89 95 ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? ? DF E0");
                 shsub_45B1B0 = safetyhook::create_inline(pattern.get_first(), sub_45B1B0);
 

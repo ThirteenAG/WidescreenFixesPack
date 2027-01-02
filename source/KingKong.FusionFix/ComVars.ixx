@@ -31,8 +31,8 @@ export std::atomic<uint32_t> gMenuTick = 0;
 export std::atomic<int> nMenuWheel = 0;      // the mouse wheel's movement since the fix's menu last read it
 
 // Input
-export GameRef<float> aMouseX;
-export GameRef<float> aMouseY;
+export float fMouseX = 0.0f;                        // the mouse movement of the frame in the game's units; the game's own
+export float fMouseY = 0.0f;                        // values stop at 250 counts a frame
 export GameRef<uintptr_t> pSettings;                // the game's settings object
 export ProtectedGameRef<uint32_t> bAppInactive;     // the game's pause while its window is in the background
 

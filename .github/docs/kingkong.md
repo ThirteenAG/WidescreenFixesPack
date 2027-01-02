@@ -25,7 +25,7 @@
 - **Frame rate limit** — Limit FPS, or follow the monitor refresh rate.
 - **Physics** — Physics runs in fixed steps at any frame rate; Kong To The Rescue and Chased by V-Rex no longer need a 30 FPS limit.
 - **Camera shake** — Fix persistent shaking at 60 FPS after the first King Kong encounter and V-Rex encounters in the V-Rex and Call Kong levels.
-- **Mouse input** — Use raw input for cursor and camera movement.
+- **Mouse input** — Use raw input for cursor and camera movement. Fast mouse movements turn the camera fully at every frame rate.
 - **Swamp performance** — Fix very low frame rates in the Swamps and In the Mud levels on many graphics cards.
 - **Fast loading** — Gamer's Edition textures load quickly without a texture cache.
 - **Gamepad** — XInput controllers work through the included Xidi, in the game and in the settings application, including vibration.
