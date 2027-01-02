@@ -14,6 +14,7 @@
 
 - **Uroboros Mkono** - In Chapter 5-2, the weak spots open after the same flamethrower time at higher frame rates as at 30 FPS.
 - **Co-op camera** - Correct near clipping that lets the camera see through walls.
+- **Aiming** - With Modern Controls, starting a step while aiming no longer tips the gun upwards for a moment. In the solo campaign, the aiming camera no longer jumps back and forth at the edges of walls and objects: it moves in at once and eases back out.
 - **Widescreen HUD** - On screens wider than 16:9 the game keeps its whole HUD in a centred 16:9 box. The fix moves the life gauges, ammo, partner status, action buttons, prompts (boxes and their text together), the chapter title and the saving notice to the screen's edges, keeping their size. The inventory, map and menus stay centred as the game draws them; markers placed over characters and items stay on them.
 - **Menu side panels** - The black panels beside the 16:9 menus covered only part of the sides at most resolutions; they now cover them fully.
 - **Resolution limit** - The game's window could not be larger than 4096x4096, so wider or taller resolutions (5120x1440, 7680x2160, supersampled modes) were cut down to 4096. Larger sizes now work.

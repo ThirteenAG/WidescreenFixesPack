@@ -275,12 +275,9 @@ namespace
         return SetMotionHook.unsafe_thiscall<bool>(model, slot, motion, inter, start, speed, flags);
     }
 
-    // Before each blend of a walking character: only the joints at and below the hips take the walk clip
-    SafetyHookInline BlendHook;
-    void __fastcall Blend(uintptr_t model, void* edx)
+    // Only the joints at and below the hips take the walk clip
+    void MaskUpper(uintptr_t model)
     {
-        if (OverlayBlend)
-            OverlayBlend(model);
         for (auto& l : LegsBySlot)
         {
             if (!l.active || l.ch != model || !Current(l))
@@ -299,12 +296,29 @@ namespace
             }
             break;
         }
+    }
+
+    // Before each blend of a walking character
+    SafetyHookInline BlendHook;
+    void __fastcall Blend(uintptr_t model, void* edx)
+    {
+        if (OverlayBlend)
+            OverlayBlend(model);
+        MaskUpper(model);
         BlendHook.unsafe_thiscall(model);
     }
 }
 
 export namespace AimWalk
 {
+    // The campaign alone, without a second player
+    bool SoloStory()
+    {
+        auto session = Session.is_initialized() ? Session.get() : 0;
+        auto state = session ? Field<uintptr_t>(session, 0x1042C) : 0;
+        return state && Field<uint32_t>(state, 0x58) == 0 && Field<uint32_t>(state, 0x558) == 0 && !::Online();
+    }
+
     // The legs of this character are walking
     bool Walking(uintptr_t ch)
     {
@@ -432,5 +446,13 @@ export namespace AimWalk
 
         pattern = hook::pattern("55 8B EC 83 E4 F0 81 EC D4 01 00 00 53 56 57 8B D9 E8");
         BlendHook = safetyhook::create_inline(pattern.get_first(), Blend);
+
+        // A newly started walk is sampled once before the first blend, with weights for the whole body.
+        pattern = hook::pattern("53 8B C7 E8 ? ? ? ? 8B 07 8B 50 7C 53 8B CF FF D2 0F 57 C0 8B 4C 24 10");
+        static auto FirstPose = safetyhook::create_mid(pattern.get_first(18), [](SafetyHookContext& regs)
+        {
+            if (regs.ebx == LegSlot && InPlayerList(regs.edi) && Walking(regs.edi))
+                MaskUpper(regs.edi);
+        });
     }
 }

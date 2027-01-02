@@ -830,6 +830,59 @@ namespace
         std::memcpy(reinterpret_cast<void*>(controller + 0x50), reinterpret_cast<void*>(camera + 0x190), 12); // target
     }
 
+    using Sweep = int(__thiscall*)(uintptr_t, float*, float*, uintptr_t, uintptr_t);
+    Sweep CameraSweep;
+    GameRef<uintptr_t> Collision;
+
+    // Keep the nearest obstruction briefly at an edge. Only the return to full distance takes time.
+    void AimClearance(SafetyHookContext& regs)
+    {
+        static uintptr_t owner = 0, activeController = 0;
+        static float compression = 0.0f, hold = 0.0f;
+        const auto controller = regs.edi;
+        const auto camera = controller + 0xE00;
+        const auto ch = Field<uintptr_t>(camera, 0x140);
+        if (Field<uintptr_t>(controller, 0x1B0) != camera || !Field<uint8_t>(camera, CamAimRig) ||
+            !PlayerFor(ch) || Field<uint32_t>(ch, ChActionId) != 0x1C || !AimWalk::SoloStory() || GroundMoves::Active(ch))
+        {
+            if (controller == activeController)
+                owner = 0;
+            return;
+        }
+
+        const auto eye = &Field<float>(controller, 0x30);
+        const auto target = &Field<float>(controller, 0x50);
+        const auto freeEye = &Field<float>(controller, 0x640);
+        auto distance = [target](const float* p)
+        {
+            return std::hypot(target[0] - p[0], target[1] - p[1], target[2] - p[2]);
+        };
+        const float length = distance(eye);
+        const float required = std::max(0.0f, distance(freeEye) - length);
+        if (owner != ch || controller != activeController || required >= compression)
+        {
+            owner = ch;
+            activeController = controller;
+            compression = required;
+            hold = 0.08f;
+            return;
+        }
+        const float dt = Field<float>(FrameTimer.get(), 0x28);
+        hold -= dt;
+        if (hold < 0.0f)
+            compression = required + (compression - required) * std::exp(-std::min(dt, -hold) / 0.18f);
+
+        // Advance only along the current sight line. Check the extra travel with the same camera sweep.
+        const float extra = compression - required;
+        if (extra < 0.01f || length <= extra)
+            return;
+        alignas(16) float next[4]{};
+        for (int i = 0; i < 3; i++)
+            next[i] = eye[i] + (target[i] - eye[i]) * (extra / length);
+        if (!CameraSweep(Collision.get(), next, eye, regs.esp + 0x110, regs.esp + 0x128))
+            std::copy_n(next, 3, eye);
+    }
+
     SafetyHookInline ControllerHook;
     void __fastcall ControllerUpdate(uintptr_t controller, void* edx, float dt)
     {
@@ -953,6 +1006,11 @@ export namespace Controls
         ApplyKeyboardTurning();
         FixSettings().OnChange("MAIN.KeyboardTurning", [] { ApplyKeyboardTurning(); });
         FixSettings().OnChange("MAIN.ModernControls", [] { ApplyKeyboardTurning(); });
+
+        pattern = hook::pattern("8B 0D ? ? ? ? 8D 54 24 6C 52 E8 ? ? ? ? 85 C0 74 21 F3 0F 10 44 24 60");
+        Collision.SetAddress(*pattern.get_first<uintptr_t*>(2));
+        CameraSweep = (Sweep)injector::GetBranchDestination(pattern.get_first(11)).as_int();
+        static auto ClearanceHook = safetyhook::create_mid(pattern.get_first(0x35), AimClearance);
 
         // MAIN.MovingTurnSpeed (live): walking and running turn the character at a speed from the player's parameters
         // (walking with the mouse has its own), in xmm0 here; scaled for the local players (esi = character)

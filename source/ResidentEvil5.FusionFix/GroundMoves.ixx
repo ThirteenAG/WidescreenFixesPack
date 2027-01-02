@@ -1071,6 +1071,12 @@ export namespace GroundMoves
         return m && (m->state == State::Dive || m->state == State::Slide) && m->frame <= m->list->movingFrames[m->move];
     }
 
+    // In any of these moves
+    bool Active(uintptr_t ch)
+    {
+        return Find(ch) != nullptr;
+    }
+
     // In the middle of a move that has the arms: no shots or other buttons then
     bool Busy(uintptr_t ch)
     {
