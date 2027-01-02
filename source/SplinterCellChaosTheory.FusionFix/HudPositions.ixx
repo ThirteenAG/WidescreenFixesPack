@@ -14,6 +14,8 @@ module;
 
 export module HudPositions;
 
+import HudIDs;
+
 export namespace CTHudLive
 {
 class Positions
@@ -106,6 +108,9 @@ class Positions
                 entry.written[i] = Coordinate(entry.baseline[i], shift);
                 Set(entry.point, 8 + i * 2, entry.written[i]);
             }
+            // The list caches its row bounds separately. Request layout on its next draw.
+            if (entry.id == uint32_t(LIST::List_interaction))
+                static_cast<uint8_t*>(entry.body)[0xB4] |= 0x40;
             ++at;
         }
     }
