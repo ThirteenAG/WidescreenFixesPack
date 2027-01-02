@@ -140,6 +140,7 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
         tag_list: ${{ steps.selection.outputs.tags }}
         tag: gta3ps2
+        release_name: 'Grand Theft Auto III Fusion Fix [PCSX2F]'
         artifacts: data/Archives/GTA3.PCSX2F.FusionFix.zip
 
     - name: Grand Theft Auto Vice City Fusion Fix [PCSX2F]
@@ -148,6 +149,7 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
         tag_list: ${{ steps.selection.outputs.tags }}
         tag: gtavcps2
+        release_name: 'Grand Theft Auto: Vice City Fusion Fix [PCSX2F]'
         artifacts: data/Archives/GTAVC.PCSX2F.FusionFix.zip
 
     - name: Grand Theft Auto San Andreas Fusion Fix [PCSX2F]
@@ -156,6 +158,7 @@ jobs:
         token: ${{ secrets.GITHUB_TOKEN }}
         tag_list: ${{ steps.selection.outputs.tags }}
         tag: gtasaps2
+        release_name: 'Grand Theft Auto: San Andreas Fusion Fix [PCSX2F]'
         artifacts: data/Archives/GTASA.PCSX2F.FusionFix.zip
 
     - name: Grand Theft Auto Liberty City Stories Fusion Fix [PCSX2F]
