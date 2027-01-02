@@ -110,6 +110,11 @@ export void InitEchelon()
     ALight::Class = GetProcAddress(GetModuleHandle(L"Engine"), "?PrivateStaticClass@ALight@@0VUClass@@A");
     ALight::shConstructor = safetyhook::create_inline(GetProcAddress(GetModuleHandle(L"Engine"), "??0ALight@@QAE@XZ"), ALight::Constructor);
 
+    // The camera keeps the last mouse movement as the position of the stick and turns on with it; keep zero instead
+    auto pattern = hook::module_pattern(GetModuleHandle(L"Echelon"), "D9 95 9C 06 00 00 D9 86 84 07 00 00 D9 95 A0 06 00 00");
+    injector::WriteMemory<uint16_t>(pattern.get_first(0), 0xBD89, true); // mov [ebp+69Ch], edi
+    injector::WriteMemory<uint16_t>(pattern.get_first(12), 0xBD89, true); // mov [ebp+6A0h], edi
+
     gBlacklistIndicators = FixSettings().Int("BONUS.BlacklistIndicators");
     auto bEnableRunDuringForcedWalk = FixSettings().Int("MISC.EnableRunDuringForcedWalk") != 0;
 

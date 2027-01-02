@@ -115,6 +115,7 @@ The game has a new page: **Options > Plugins > Splinter Cell Double Agent Fusion
 ### Controls
 
 - **Raw Mouse Input** - with its own sensitivity multiplier. **Raw Mouse Data** ignores the mouse speed and acceleration of Windows
+- **Mouse camera** - the camera stops when the mouse stops, and the same mouse movement always turns it by the same angle, slow or fast
 - **Controller** - works through [Xidi](https://github.com/samuelgr/Xidi). Buttons you changed in the menu of the game are kept
 - **Gamepad Icons** - Auto uses Xbox names; PlayStation and Nintendo can be chosen
 - **Gamepad Camera Speed** - speed of the right stick, 1.00 keeps that of the game. Vibration can be turned off; for vertical inversion use **Invert Look Up/Down** of the game

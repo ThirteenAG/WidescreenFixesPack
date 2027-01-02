@@ -385,6 +385,20 @@ export void InitEngine()
             regs.xmm0.f32[0] = 1.0f;
     });
 
+    // The mouse is bound with the stick's dead zone, which drops a part of its movement every frame; the speed keeps the
+    // turn of a fast movement the same
+    pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "F3 0F 10 85 ? ? ? ? 83 C4 0C 0F 2E 05 ? ? ? ? 9F F6 C4 44 7B");
+    static auto UInputExecAxisHook = safetyhook::create_mid(pattern.get_first(), [](SafetyHookContext& regs)
+    {
+        const std::wstring_view axis = reinterpret_cast<const wchar_t*>(regs.ebp - 0x214);
+        if (axis != L"aMouseX" && axis != L"aMouseY")
+            return;
+        auto& speed = *reinterpret_cast<float*>(regs.ebp - 0x228);
+        auto& deadZone = *reinterpret_cast<float*>(regs.ebp - 0x224);
+        speed /= 1.0f - deadZone;
+        deadZone = 0.0f;
+    });
+
     //ScopeLens
     pattern = hook::module_pattern(GetModuleHandle(L"Engine"), "76 ? 8B 48 ? 8B 81");
     injector::WriteMemory<uint8_t>(pattern.get_first<uint8_t>(0), 0xEB, true);
