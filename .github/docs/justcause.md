@@ -120,7 +120,7 @@ In menus the D-pad or left stick moves, A or Start accepts, B goes back, Y resto
 
 ## Supported versions
 
-The Steam and GOG versions of the game. Other releases, such as the Polish 1.0 boxed version, are a different build: the fix shows a message that the version is not supported and the game closes.
+The Steam and GOG versions of the game and the Polish boxed version 1.0. With any other release the fix shows a message that the version is not supported and the game closes.
 
 ---
 
