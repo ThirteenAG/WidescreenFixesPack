@@ -22,6 +22,7 @@ namespace
     ptrdiff_t stateOffset;
     bool reacquired = false;
     bool checkMouseRegistration = true;
+    void(__fastcall* updateAxis)(uint8_t* axis);
 
     bool IsMouse(const RAWINPUTDEVICE& device)
     {
@@ -76,6 +77,20 @@ namespace
         const auto mouse = std::find_if(devices.begin(), end, IsDirectInputMouse);
         if (mouse != end)
             DirectInputRawMouse::RegisterDevices(&*mouse, 1, sizeof(RAWINPUTDEVICE), RegisterAndRememberMouse);
+    }
+
+    // The game gives the mouse the dead zone of a stick: every frame loses a part of a count, which slows small
+    // movements down, more at a high frame rate. The speed above the dead zone stays. The wheel keeps its own.
+    void __fastcall UpdateMouseAxis(uint8_t* axis)
+    {
+        constexpr int Wheel = 3;
+        auto& deadZone = *reinterpret_cast<float*>(axis + 0x30);
+        if (*reinterpret_cast<int*>(axis + 0x48) != Wheel && deadZone != 0.0f)
+        {
+            *reinterpret_cast<float*>(axis + 0x44) /= 1.0f - deadZone;
+            deadZone = 0.0f;
+        }
+        updateAxis(axis);
     }
 
     BOOL WINAPI RegisterMouse(PCRAWINPUTDEVICE devices, UINT count, UINT size)
@@ -169,4 +184,9 @@ export void InitMouse()
             AdoptExistingMouseRegistration();
     });
     MessagePumpGuard::Install(GetModuleHandleW(nullptr));
+
+    auto axis = hook::pattern("48 8D 0D ? ? ? ? 48 89 0F BA 01 00 00 00 89 57 34 48 8B CF C7 47 08 05 00 00 00");
+    const uintptr_t axisMethods = injector::ReadRelativeOffset(axis.get_first(3)).as_int();
+    updateAxis = injector::ReadMemory<decltype(updateAxis)>(axisMethods + 0x20);
+    injector::WriteMemory(axisMethods + 0x20, &UpdateMouseAxis, true);
 }

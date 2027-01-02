@@ -1,6 +1,6 @@
 <div align="center">
 
-**Mafia II: Definitive Edition Fusion Fix** removes the lag of high polling rate mice, can start the game straight at the main menu and adds a Plugins page to the game's Options.
+**Mafia II: Definitive Edition Fusion Fix** removes the lag of high polling rate mice, makes slow mouse movements turn the camera fully, can start the game straight at the main menu and adds a Plugins page to the game's Options.
 
 [Website](https://thirteenag.github.io/wfp#mafia2de) · [Source Code](https://github.com/ThirteenAG/WidescreenFixesPack/blob/master/source/Mafia2DefinitiveEdition.FusionFix/dllmain.cpp)
 
@@ -11,6 +11,7 @@
 ## Fixes
 
 - **High polling rate mice** — the fix moves the game's DirectInput mouse registration to a separate thread that reads raw reports in batches. While the game window is in front and the cursor is over its client area, the fix also stops Windows from generating legacy mouse messages for those reports. Mouse look keeps the same movement and sensitivity. The window's title bar and other programs keep their usual mouse behaviour. Always on.
+- **Mouse camera** — the game dropped a small part of the mouse movement in every frame, so slow movements turned the camera less than they should, and even less at a high frame rate. Now the same mouse movement always turns the camera by the same angle. The controller is unchanged. Always on.
 
 ## Options
 
