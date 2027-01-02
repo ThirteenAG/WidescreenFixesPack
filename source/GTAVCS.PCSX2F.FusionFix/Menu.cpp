@@ -1,3 +1,4 @@
+#include "Shared/Console/GtaRw/BindingGroups.hpp"
 #include "Controls.hpp"
 #include "ButtonIcons.hpp"
 #include "Shared/Console/Text.hpp"
@@ -41,21 +42,22 @@ struct MenuPage {
 static_assert(sizeof(MenuItem) == 220 && sizeof(Widget) == 240 && sizeof(MenuPage) == 76);
 // Plugin widgets use hook ids the game never assigns. Binding rows are Binding+row.
 enum Option { HudSize = 0x100, FastLoading, MouseSensitivity, InvertMouse, FrameRate,
-    DisplayOptions, ControlOptions, Bindings, NextBindings, Back, CutsceneBorders,
+    DisplayOptions, ControlOptions, Bindings, Back, CutsceneBorders,
     PcControls, ResetBindings, Preset, ApplyPreset, VehicleLights, FixPage, FixDefaults,
     FieldOfView, HudAspect, SkipIntro, ModernControls, GamepadIcons, HoldCamera,
-    PadCameraSpeed, InvertPad, LockRadio, SubtitlesSize, OptionEnd, Binding = 0x200 };
+    PadCameraSpeed, InvertPad, LockRadio, SubtitlesSize, GroupFirst, OptionEnd = GroupFirst + 8, Binding = 0x200 };
 constexpr unsigned widgetCount = OptionEnd - HudSize;
 constexpr unsigned maxItems = 32, maxPages = 4;
 constexpr char keys[4][16] = {"WF_HUD_SIZE", "WF_FAST_LOADING", "WF_MOUSE_SPEED", "WF_INVERT_MOUSE"};
 constexpr char16_t english[4][24] = {u"HUD size", u"Fast loading", u"Mouse sensitivity", u"Invert mouse Y"};
 constexpr unsigned extraCount = OptionEnd - FrameRate;
 constexpr char extraKeys[extraCount][20] = {"WF_FRAME_RATE", "WF_DISPLAY_OPTIONS", "WF_CONTROL_OPTIONS", "WF_BINDINGS",
-    "WF_NEXT_BINDINGS", "WF_BACK", "WF_CUTSCENE_BORDERS", "WF_PC_CONTROLS", "WF_RESET_BINDINGS", "WF_PRESET", "WF_APPLY_PRESET", "WF_LIGHTS",
+    "WF_BACK", "WF_CUTSCENE_BORDERS", "WF_PC_CONTROLS", "WF_RESET_BINDINGS", "WF_PRESET", "WF_APPLY_PRESET", "WF_LIGHTS",
     "WF_FIX_PAGE", "WF_FIX_DEFAULTS", "WF_FOV", "WF_HUD_ASPECT", "WF_SKIP_INTRO", "WF_MODERN", "WF_ICONS", "WF_HOLD_CAMERA",
-    "WF_PAD_CAMERA", "WF_INVERT_PAD", "WF_LOCK_RADIO", "WF_SUBTITLES"};
+    "WF_PAD_CAMERA", "WF_INVERT_PAD", "WF_LOCK_RADIO", "WF_SUBTITLES",
+    "WF_G0", "WF_G1", "WF_G2", "WF_G3", "WF_G4", "WF_G5", "WF_G6", "WF_G7"};
 constexpr char16_t extraText[extraCount][24] = {u"Frame rate", u"Plugins", u"Controls", u"Key bindings",
-    u"Next page", u"Back", u"Cutscene borders", u"Keyboard and mouse", u"Reset to defaults", u"Preset", u"Apply preset",
+    u"Back", u"Cutscene borders", u"Keyboard and mouse", u"Reset to defaults", u"Preset", u"Apply preset",
     u"Vehicle lights", u"Fusion Fix", u"Restore defaults", u"Field of view", u"HUD constraint",
     u"Skip intro", u"Modern controls", u"Button icons", u"Hold vehicle camera",
     u"Pad camera speed", u"Invert pad Y", u"Keep radio station", u"Subtitles size"};
@@ -70,7 +72,6 @@ const char* Help(unsigned option) {
     case DisplayOptions: return "Settings of the Fusion Fix and the other plugins.";
     case ControlOptions: return "Pad, keyboard and mouse controls and key bindings.";
     case Bindings: return "Change the keys of every action. Delete clears a key.";
-    case NextBindings: return "Shows the next page of actions.";
     case CutsceneBorders: return "Black bars in cutscenes: letterbox, pillarbox on wide screens, or both.";
     case PcControls: return "Plays with keyboard and mouse: mouse camera and aim, keys on screen.";
     case ResetBindings: return "Puts every key back to its default.";
@@ -106,19 +107,33 @@ constexpr char loadingKeys[3][16] = {"WF_LOADING_OFF", "WF_LOADING_SCR", "WF_LOA
 constexpr char16_t loadingText[3][24] = {u"Off", u"Loading screens", u"Loading and transitions"};
 constexpr char fpsKeys[2][12] = {"WF_FPS_30", "WF_FPS_60"};
 constexpr char16_t fpsText[2][4] = {u"30", u"60"};
-enum class MenuLanguage : uint8_t { Automatic, English };
-struct MenuTextState {
-    MenuLanguage requested = MenuLanguage::Automatic;
-    MenuLanguage catalog = MenuLanguage::English;
-} menuText;
-MenuLanguage ParseLanguage(const char* value) {
-    if (!value) return MenuLanguage::Automatic;
+
+// Display order is independent of the action IDs used for storage and conflicts.
+using console::gta::bindingMenu::groups;
+constexpr auto& groupNames = console::gta::bindingMenu::names;
+constexpr unsigned groupCount = sizeof(groups) / sizeof(groups[0]);
+static_assert(groupCount == 8);
+static_assert([] {
+    for (const auto& group : groups)
+        if (!group.count || group.count > 6) return false;
+    return true;
+}());
+uint16_t groupLabels[groupCount][32]{};
+unsigned ParseLanguage(const char* value)
+{
+    if (!value) return 0;
     while (*value == ' ' || *value == '\t') ++value;
-    if (value[0] != 'e' || value[1] != 'n') return MenuLanguage::Automatic;
-    value += 2;
-    const bool separated = *value == ' ' || *value == '\t';
-    while (*value == ' ' || *value == '\t' || *value == '\r') ++value;
-    return !*value || (separated && *value == ';') ? MenuLanguage::English : MenuLanguage::Automatic;
+    constexpr const char* codes[] = { "en", "fr", "de", "it", "es" };
+    static_assert(sizeof(codes) / sizeof(codes[0]) == sizeof(groupNames) / sizeof(groupNames[0]));
+    for (unsigned i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i)
+    {
+        if (std::strncmp(value, codes[i], 2)) continue;
+        value += 2;
+        const bool separated = *value == ' ' || *value == '\t';
+        while (*value == ' ' || *value == '\t' || *value == '\r') ++value;
+        return !*value || (separated && *value == ';') ? i : 0;
+    }
+    return 0;
 }
 void LoadMenuLanguage() {
     // One read-only own-CFG request in static module storage, never a full Load.
@@ -128,15 +143,17 @@ void LoadMenuLanguage() {
     std::strcpy(request.entries[0].section, "MAIN"); std::strcpy(request.entries[0].key, "TextLanguage");
     const auto status = console::ps2settings::request(request);
     request.entries[0].value[sizeof(request.entries[0].value) - 1] = 0;
-    menuText.requested = ParseLanguage(status == PCSX2F_SETTINGS_OK ? request.entries[0].value : config::values[9].value);
-    // English is the only shipped host/sibling catalog; Auto falls back to it.
-    switch (menuText.requested) {
-    case MenuLanguage::Automatic: case MenuLanguage::English: menuText.catalog = MenuLanguage::English; break;
+    const unsigned language = ParseLanguage(status == PCSX2F_SETTINGS_OK ? request.entries[0].value : config::values[9].value);
+    for (unsigned i = 0; i < groupCount; ++i) {
+        const char* name = groupNames[language][i];
+        unsigned j = 0;
+        for (; name[j] && j + 1 < 32; ++j) groupLabels[i][j] = uint8_t(name[j]);
+        groupLabels[i][j] = 0;
     }
 }
 bool IsAction(unsigned option) {
     return (option >= DisplayOptions && option <= Back) || option == ResetBindings || option == ApplyPreset ||
-        option == FixPage || option == FixDefaults;
+        option == FixPage || option == FixDefaults || (option >= GroupFirst && option < OptionEnd);
 }
 bool IsSlider(unsigned option)
 {
@@ -144,21 +161,10 @@ bool IsSlider(unsigned option)
         option == SubtitlesSize;
 }
 
-// Rebindable actions of this game, in menu order.
-struct ActionList {
-    Act list[console::stories::ActionCount]{};
-    unsigned count = 0;
-    ActionList() {
-        for (unsigned i = 0; i < console::stories::ActionCount; ++i)
-            if (console::stories::actions[i].games & game) list[count++] = Act(i);
-    }
-};
-const ActionList available;
-constexpr unsigned bindingsPerPage = 9;
-unsigned BindingPages() { return (available.count + bindingsPerPage - 1) / bindingsPerPage; }
-constexpr char bindingLabels[bindingsPerPage][16] = {"WF_BIND0", "WF_BIND1", "WF_BIND2", "WF_BIND3", "WF_BIND4", "WF_BIND5", "WF_BIND6", "WF_BIND7", "WF_BIND8"};
-constexpr char bindingValues[bindingsPerPage][16] = {"WF_KEY0", "WF_KEY1", "WF_KEY2", "WF_KEY3", "WF_KEY4", "WF_KEY5", "WF_KEY6", "WF_KEY7", "WF_KEY8"};
-constexpr unsigned actionWidgets = 12;
+constexpr unsigned bindingsPerPage = 6;
+constexpr char bindingLabels[bindingsPerPage][16] = {"WF_BIND0", "WF_BIND1", "WF_BIND2", "WF_BIND3", "WF_BIND4", "WF_BIND5"};
+constexpr char bindingValues[bindingsPerPage][16] = {"WF_KEY0", "WF_KEY1", "WF_KEY2", "WF_KEY3", "WF_KEY4", "WF_KEY5"};
+static_assert(OptionEnd - GroupFirst == groupCount);
 constexpr char presetKeys[4][16] = {"WF_CUSTOM", "WF_VANILLA", "WF_RECOMMENDED", "WF_ENHANCED"};
 constexpr char16_t presetText[4][16] = {u"Custom", u"Vanilla", u"Recommended", u"Enhanced"};
 struct PageExtension {
@@ -170,12 +176,12 @@ struct PageExtension {
     Widget widgets[widgetCount]{};
     Widget hints[bindingsPerPage]{};
     String hintValues[bindingsPerPage]{}, fpsValues[2]{}, presetValues[4]{}, boolValues[2]{}, bordersValues[4]{}, loadingValues[3]{};
-    String actionValues[actionWidgets]{}, aspectStrings[6]{}, iconStrings[4]{};
+    String actionValues[widgetCount]{}, aspectStrings[6]{}, iconStrings[4]{};
     MenuItem* submenuItems[maxItems]{};
     List<MenuItem*> mainItems{};
     MenuItem* mainSelection = nullptr;
-    // 0 main list, 1 plugin list, 2 bindings, 3 PC controls, 5 the fix's page
-    unsigned mode = 0, bindingPage = 0;
+    // 0 main list, 1 plugin list, 2 bindings, 3 PC controls, 4 groups, 5 the fix's page
+    unsigned mode = 0, bindingGroup = 0;
     bool controls = false;
 };
 PageExtension pages[maxPages];
@@ -183,7 +189,7 @@ Widget *sliderPrototype = nullptr, *togglePrototype = nullptr;
 PageExtension* textPage = nullptr;
 uint32_t dirtyOptions = 0;
 constexpr uint32_t OptionBit(unsigned option) { return 1u << (option - HudSize); }
-static_assert(OptionEnd - HudSize <= 32);
+static_assert(GroupFirst - HudSize <= 32); // Group links have no settings to save.
 int selectedPreset = 0;
 bool confirmPreset = false, confirmDefaults = false;
 // The descriptor's presets: 1 vanilla, 2 recommended (the defaults), 3 enhanced (0 = custom).
@@ -276,7 +282,7 @@ bool RestoreDefaults()
     confirmDefaults = false;
     return true;
 }
-unsigned ParentMode(unsigned mode) { return mode == 2 ? 3 : mode == 3 ? 5 : mode == 5 ? 1 : 0; }
+unsigned ParentMode(unsigned mode) { return mode == 2 ? 4 : mode == 4 ? 3 : mode == 3 ? 5 : mode == 5 ? 1 : 0; }
 unsigned renderedBindings = 0;
 // Key capture of the bindings page.
 unsigned bindingSlot = 0, captureFrames = 0;
@@ -397,8 +403,8 @@ void SetValue(MenuItem* item, int value) {
 }
 // Index into the available actions for a binding row of a page, or -1.
 int RowAction(const PageExtension& extension, unsigned row) {
-    const unsigned index = extension.bindingPage * bindingsPerPage + row;
-    return row < bindingsPerPage && index < available.count ? int(available.list[index]) : -1;
+    const auto& group = groups[extension.bindingGroup];
+    return row < group.count ? int(group.actions[row]) : -1;
 }
 void CancelCapture() {
     capture = {};
@@ -436,9 +442,11 @@ const char16_t* BindingText(unsigned row, bool focused) {
 const uint16_t* GetText(void* text, const char* key) {
     // Multistate widgets copy their value key before looking up its text.
     // Match our key contents; pointer identity only works for the item label.
-    if (menuText.catalog == MenuLanguage::English && key && key[0] == 'W' && key[1] == 'F' && key[2] == '_') {
+    if (key && key[0] == 'W' && key[1] == 'F' && key[2] == '_') {
         for (unsigned i=0; i<4; ++i) if (!std::strcmp(key, keys[i])) return reinterpret_cast<const uint16_t*>(english[i]);
         for (unsigned i=0; i<extraCount; ++i) if (!std::strcmp(key, extraKeys[i])) {
+            if (i >= GroupFirst - FrameRate)
+                return groupLabels[i - (GroupFirst - FrameRate)];
             if (i == ApplyPreset - FrameRate && confirmPreset) return reinterpret_cast<const uint16_t*>(u"Confirm preset");
             if (i == FixDefaults - FrameRate && confirmDefaults) return reinterpret_cast<const uint16_t*>(u"Confirm defaults");
             return reinterpret_cast<const uint16_t*>(extraText[i]);
@@ -514,6 +522,7 @@ void OpenSubmenu(PageExtension& extension, unsigned mode) {
         selectedPreset = MatchingPreset();
     }
     confirmPreset = false; confirmDefaults = false;
+    const auto previousMode = extension.mode;
     extension.mode = mode;
     if (!mode) {
         page.items = extension.mainItems;
@@ -526,7 +535,7 @@ void OpenSubmenu(PageExtension& extension, unsigned mode) {
         extension.submenuItems[count++] = extension.original.begin[0];
     unsigned row = 0;
     // The fix's 15 rows end above the help line (y 204), which stays above the native footer.
-    const int step = mode == 5 ? 11 : mode == 2 ? 13 : mode == 3 ? 15 : 17;
+    const int step = mode == 5 ? 11 : mode == 3 || mode == 4 ? 15 : 17;
     const int top = mode == 5 ? 34 : 46;
     const auto add = [&](MenuItem* item) { item->y = top + int(row++) * step; extension.submenuItems[count++] = item; };
     const auto option = [&](unsigned id) {
@@ -543,7 +552,8 @@ void OpenSubmenu(PageExtension& extension, unsigned mode) {
             extension.hints[i].toggle.index = extension.hints[i].toggle.previous = 0;
             add(&extension.hints[i].item);
         }
-        if (BindingPages() > 1) option(NextBindings);
+    } else if (mode == 4) {
+        for (unsigned i = 0; i < groupCount; ++i) option(GroupFirst + i);
         option(ResetBindings);
     } else if (mode == 3) {
         option(ModernControls); option(PadCameraSpeed); option(InvertPad); option(HoldCamera); option(GamepadIcons);
@@ -559,6 +569,12 @@ void OpenSubmenu(PageExtension& extension, unsigned mode) {
     option(Back);
     page.items = {extension.submenuItems, extension.submenuItems+count, 0, extension.submenuItems+maxItems};
     page.selected = extension.submenuItems[extension.original.begin[0] && !extension.original.begin[0]->hook ? 1 : 0];
+    if (previousMode && mode == ParentMode(previousMode))
+    {
+        const unsigned opener = previousMode == 2 ? GroupFirst + extension.bindingGroup :
+            previousMode == 4 ? Bindings : previousMode == 3 ? ControlOptions : FixPage;
+        page.selected = &WidgetFor(extension, opener).item;
+    }
     bindingSlot = 0;
 }
 // Every path that leaves or re-enters a page goes back to its main list.
@@ -591,7 +607,7 @@ void Attach(MenuPage* page) {
     extension->original = page->items;
     extension->originalSelection = page->selected;
     extension->controls = controls;
-    extension->mode = extension->bindingPage = 0;
+    extension->mode = extension->bindingGroup = 0;
     for (unsigned i=0; i<widgetCount; ++i)
         InitializeWidget(extension->widgets[i], IsSlider(HudSize+i) ? *brightness : *wide, HudSize+i, wide->item);
     for (unsigned i=0; i<2; ++i) extension->boolValues[i] = Literal(boolKeys[i]);
@@ -741,14 +757,13 @@ void InputTrigger(MenuItem* item, int trigger) {
                 if (item->hook == DisplayOptions) OpenSubmenu(*extension,1);
                 else if (item->hook == FixPage) OpenSubmenu(*extension,5);
                 else if (item->hook == ControlOptions) OpenSubmenu(*extension,3);
-                else if (item->hook == Bindings) { extension->bindingPage = 0; OpenSubmenu(*extension,2); }
-                else if (item->hook == NextBindings) {
-                    extension->bindingPage = (extension->bindingPage+1)%BindingPages();
-                    OpenSubmenu(*extension,2);
-                    // Stay on "Next page" while paging.
-                    for (auto p=page.items.begin; p!=page.items.end; ++p)
-                        if (*p && (*p)->hook == NextBindings) page.selected = *p;
-                } else if (item->hook == ResetBindings) bindings.Reset();
+                else if (item->hook == Bindings) OpenSubmenu(*extension, 4);
+                else if (item->hook >= GroupFirst && item->hook < OptionEnd)
+                {
+                    extension->bindingGroup = unsigned(item->hook - GroupFirst);
+                    OpenSubmenu(*extension, 2);
+                }
+                else if (item->hook == ResetBindings) bindings.Reset();
                 else if (item->hook == ApplyPreset) {
                     // Reopen the page so every widget shows the applied values.
                     if (ApplyPresetValues(selectedPreset)) OpenSubmenu(*extension,5);

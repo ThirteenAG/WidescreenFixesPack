@@ -106,7 +106,7 @@ Help texts name the new buttons.
 - **Cutscene Borders** - Letterbox (above and below, on screens narrower than 16:9), Pillarbox (at the sides, on wider screens), Both (default) or Off, where the cutscene fills the screen. The bars slide in and out
 - **Force Aspect Ratio** - sets an aspect ratio instead of following the emulator, in FusionFixHub
 - **Vehicle Lights** - lit headlights, tail, brake and reverse lights on the bodies of cars and bikes. On by default
-- **Blur** - on or off, off by default
+- **Disable motion trails** removes trails behind moving objects and keeps the game's color tint. Enabled by default. Turn it off or select Vanilla to use the original effect.
 - **Fast loading** - the emulator runs without its speed limit while the game loads. On by default
 - **Skip Intro** - skips the logo movies and the opening title sequence. On by default
 - **Keep radio station** - every vehicle with a radio plays the station you listened to last, or keeps the radio off. Police radios, the bikes that always play Lips 106 and stations set by a mission stay as they are. Off by default; the row is in the Audio menu, above Radio Station
@@ -159,7 +159,8 @@ Help texts name the new buttons.
 - Resolution, anti-aliasing and window modes are handled by the emulator
 - The startup logo movies and the title sequence are not framed by the fix. Set the FMV aspect ratio of PCSX2F to 4:3 to keep their shape
 - The Controls page keeps the PlayStation 2 controller picture of the game
-- The settings page inside the game is in English only. FusionFixHub shows the settings in English, French, German, Italian and Spanish
+- Open **Controls → Key bindings** to choose a group. Back returns to the selected group, then to Controls. Reset to defaults on the group list resets keys in **all** groups.
+- **Plugin language** sets the group names and patch failure notice to English, French, German, Italian or Spanish. The other plugin menu text stays in English. FusionFixHub supports all five languages.
 
 ---
 

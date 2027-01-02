@@ -1,3 +1,4 @@
+#include "Shared/Console/GtaRw/BindingGroups.hpp"
 #include "Controls.hpp"
 #include "ButtonIcons.hpp"
 #include "Shared/Console/Text.hpp"
@@ -38,21 +39,21 @@ constexpr uintptr_t screenOffset = 0x588, rowOffset = 0x58C, editOffset = 0x590,
 
 enum Option : int16_t {
     FrameRate = 0x60, MoreOptions, HudSize, CutsceneBorders, FastLoading, PcMenu, PcControls,
-    MouseSensitivity, InvertMouse, BindingsMenu, NextPage, ResetBindings, Back, Blur, Preset, ApplyPreset,
+    MouseSensitivity, InvertMouse, BindingsMenu, ResetBindings, Back, Blur, Preset, ApplyPreset,
     FieldOfView, HudAspect, SkipIntro, GamepadIcons, ModernControls, PadCameraSpeed, InvertPad, HoldCamera, OptionEnd,
-    BindingRow = 0x78, BindingEnd = 0x82,
+    BindingRow = 0x78, BindingEnd = BindingRow + 6,
     // Rows of the plugin list and the fix's page.
-    FixOptions = 0x88, FixDefaults, VehicleLights, LockRadio, SubtitlesSize, PluginEnd
+    FixOptions = 0x88, FixDefaults, VehicleLights, LockRadio, SubtitlesSize, PluginEnd, GroupFirst = PluginEnd
 };
 constexpr unsigned bindingsPerPage = BindingEnd - BindingRow;
 constexpr unsigned optionCount = OptionEnd - FrameRate;
 static_assert(OptionEnd <= BindingRow && BindingEnd <= FixOptions);
 constexpr char keys[optionCount][8] = {"WF_FPS", "WF_MORE", "WF_HUD", "WF_CBOR", "WF_LOAD", "WF_PCM",
-    "WF_PC", "WF_SENS", "WF_INV", "WF_BIND", "WF_NEXT", "WF_RST", "WF_BACK", "WF_BLUR", "WF_PRE", "WF_APLY",
+    "WF_PC", "WF_SENS", "WF_INV", "WF_BIND", "WF_RST", "WF_BACK", "WF_BLUR", "WF_PRE", "WF_APLY",
     "WF_FOV", "WF_HUDA", "WF_SKIP", "WF_ICON", "WF_MOD", "WF_PCAM", "WF_PINV", "WF_HOLD"};
 constexpr char captions[optionCount][28] = {"FRAME RATE:", "PLUGINS", "HUD SIZE", "CUTSCENE BORDERS",
     "FAST LOADING", "CONTROLS", "KEYBOARD AND MOUSE", "MOUSE SENSITIVITY", "INVERT MOUSE Y", "KEY BINDINGS",
-    "NEXT PAGE", "RESET TO DEFAULTS", "", "BLUR EFFECT", "PRESET", "APPLY PRESET", "FIELD OF VIEW", "HUD CONSTRAINT",
+    "RESET TO DEFAULTS", "", "DISABLE MOTION TRAILS", "PRESET", "APPLY PRESET", "FIELD OF VIEW", "HUD CONSTRAINT",
     "SKIP INTRO", "BUTTON ICONS", "MODERN CONTROLS", "PAD CAMERA SPEED", "INVERT PAD Y", "HOLD VEHICLE CAMERA"};
 constexpr unsigned pluginRowCount = PluginEnd - FixOptions;
 constexpr char pluginKeys[pluginRowCount][8] = {"WF_FIX", "WF_FDEF", "WF_VLIT", "WF_RAD", "WF_SUBS"};
@@ -69,10 +70,9 @@ constexpr const char* optionHelp[optionCount] = {
     "Speed of the mouse camera.",
     "Inverts the vertical mouse camera.",
     "Change the key of every action. Delete clears one.",
-    "Shows the next page of actions.",
     "Puts every key back to its default.",
     "",
-    "The original blur filter over the picture.",
+    "No trails, original colors",
     "Choose a preset, then apply it on the row below.",
     "Sets the values of the chosen preset.",
     "Widens the gameplay view. Cutscenes keep theirs.",
@@ -94,7 +94,34 @@ constexpr const char* pluginHelp[pluginRowCount] = {
 constexpr const char* iconNames[] = {"AUTO", "XBOX", "PLAYSTATION 2", "NINTENDO"};
 constexpr const char* hudAspectNames[] = {"AUTO", "4:3", "16:9", "21:9", "32:9"};
 constexpr float hudAspectValues[] = {0.0f, 4.0f / 3.0f, 16.0f / 9.0f, 21.0f / 9.0f, 32.0f / 9.0f};
-enum class MenuLanguage : uint8_t { Automatic, English };
+
+// Display order is independent of the action IDs used for storage and conflicts.
+using console::gta::bindingMenu::groups;
+constexpr auto& groupNames = console::gta::bindingMenu::names;
+constexpr unsigned groupCount = sizeof(groups) / sizeof(groups[0]);
+static_assert(groupCount == 8);
+static_assert([] {
+    for (const auto& group : groups)
+        if (!group.count || group.count > 6) return false;
+    return true;
+}());
+unsigned groupLanguage = 0;
+unsigned ParseLanguage(const char* value)
+{
+    if (!value) return 0;
+    while (*value == ' ' || *value == '\t') ++value;
+    constexpr const char* codes[] = { "en", "fr", "de", "it", "es" };
+    static_assert(sizeof(codes) / sizeof(codes[0]) == sizeof(groupNames) / sizeof(groupNames[0]));
+    for (unsigned i = 0; i < sizeof(codes) / sizeof(codes[0]); ++i)
+    {
+        if (std::strncmp(value, codes[i], 2)) continue;
+        value += 2;
+        const bool separated = *value == ' ' || *value == '\t';
+        while (*value == ' ' || *value == '\t' || *value == '\r') ++value;
+        return !*value || (separated && *value == ';') ? i : 0;
+    }
+    return 0;
+}
 struct MenuCatalog {
     const char (*options)[28];
     const char (*plugin)[28];
@@ -109,24 +136,7 @@ const MenuCatalog english{captions, pluginCaptions, {"VANILLA", "RECOMMENDED", "
     {"OFF", "LETTERBOX", "PILLARBOX", "BOTH"},
     "BACK", "ON", "OFF", "CUSTOM", "UNAVAILABLE", "SAVE FAILED", "SELECT AGAIN", "CFG MATCH", "IN USE", "SELECT", "PRESS A KEY (ESC CANCELS)",
     optionHelp, pluginHelp, "Restart the game to apply all settings."};
-const MenuCatalog& ResolveCatalog(MenuLanguage language) {
-    // Only English is supplied; an undetected native locale falls back to it.
-    switch (language) {
-    case MenuLanguage::Automatic: case MenuLanguage::English: return english;
-    }
-    return english;
-}
-struct MenuTextState { MenuLanguage requested = MenuLanguage::Automatic; const MenuCatalog* catalog = &english; } menuText;
-const MenuCatalog& Catalog() { return *menuText.catalog; }
-MenuLanguage ParseLanguage(const char* value) {
-    if (!value) return MenuLanguage::Automatic;
-    while (*value == ' ' || *value == '\t') ++value;
-    if (value[0] != 'e' || value[1] != 'n') return MenuLanguage::Automatic;
-    value += 2;
-    const bool separated = *value == ' ' || *value == '\t';
-    while (*value == ' ' || *value == '\t' || *value == '\r') ++value;
-    return !*value || (separated && *value == ';') ? MenuLanguage::English : MenuLanguage::Automatic;
-}
+const MenuCatalog& Catalog() { return english; }
 void LoadMenuLanguage() {
     // Static module-owned storage; read one own-CFG key without default writes.
     static PCSX2FIniRequest request;
@@ -135,26 +145,16 @@ void LoadMenuLanguage() {
     std::strcpy(request.entries[0].section, "MAIN"); std::strcpy(request.entries[0].key, "TextLanguage");
     const auto status = console::ps2settings::request(request);
     request.entries[0].value[sizeof(request.entries[0].value) - 1] = 0;
-    menuText.requested = ParseLanguage(status == PCSX2F_SETTINGS_OK ? request.entries[0].value : config::values[9].value);
-    menuText.catalog = &ResolveCatalog(menuText.requested);
+    groupLanguage = ParseLanguage(status == PCSX2F_SETTINGS_OK ? request.entries[0].value : config::values[9].value);
 }
-bool Ours(int action) { return (action >= FrameRate && action < OptionEnd) || (action >= BindingRow && action < BindingEnd) || (action >= FixOptions && action < PluginEnd); }
+constexpr char groupKeys[groupCount][8] = { "WF_G0", "WF_G1", "WF_G2", "WF_G3", "WF_G4", "WF_G5", "WF_G6", "WF_G7" };
+bool IsGroup(int action) { return action >= GroupFirst && action < GroupFirst + int(groupCount); }
+bool Ours(int action) { return IsGroup(action) || (action >= FrameRate && action < OptionEnd) || (action >= BindingRow && action < BindingEnd) || (action >= FixOptions && action < PluginEnd); }
 bool Centered(int action) {
-    return action == MoreOptions || action == PcMenu || action == BindingsMenu || action == NextPage ||
+    return action == MoreOptions || action == PcMenu || action == BindingsMenu || IsGroup(action) ||
         action == ResetBindings || action == Back || action == FixOptions;
 }
 bool Slider(int action) { return action == HudSize || action == MouseSensitivity || action == FieldOfView || action == PadCameraSpeed || action == SubtitlesSize; }
-
-struct ActionList {
-    Act list[console::stories::ActionCount]{};
-    unsigned count = 0;
-    ActionList() {
-        for (unsigned i = 0; i < console::stories::ActionCount; ++i)
-            if (console::stories::actions[i].games & game) list[count++] = Act(i);
-    }
-};
-const ActionList available;
-unsigned BindingPages() { return (available.count + bindingsPerPage - 1) / bindingsPerPage; }
 
 struct Extension {
     unsigned index;
@@ -162,11 +162,11 @@ struct Extension {
     char originalName[8]{};
     bool attached = false;
     // 0 native rows, 1 plugin list (display) or PC controls (controls screen),
-    // 2 bindings, 3 PC controls (display), 5 the fix's page
+    // 2 bindings, 3 PC controls (display), 4 groups, 5 the fix's page
     unsigned mode = 0;
 };
 Extension display{displayScreen}, controls{controlsScreen}, audio{audioScreen};
-unsigned bindingPage = 0, bindingSlot = 0, captureFrames = 0;
+unsigned bindingGroup = 0, bindingSlot = 0, captureFrames = 0;
 Act captureAction = Act::Forward;
 unsigned captureSlot = 0;
 uint64_t dirtyOptions = 0;
@@ -192,8 +192,13 @@ template<class T> T& Field(uintptr_t offset) { return *reinterpret_cast<T*>(Menu
 int CurrentScreen() { return Field<int>(screenOffset); }
 
 int RowAction(unsigned row) {
-    const unsigned index = bindingPage * bindingsPerPage + row;
-    return row < bindingsPerPage && index < available.count ? int(available.list[index]) : -1;
+    const auto& group = groups[bindingGroup];
+    // The shared list also contains Crouch, which only VCS supports.
+    for (unsigned i = 0; i < group.count; ++i) {
+        const auto action = group.actions[i];
+        if ((console::stories::actions[action].games & game) && row-- == 0) return int(action);
+    }
+    return -1;
 }
 void CancelCapture() { capture = {}; }
 
@@ -255,20 +260,25 @@ void Write(Extension& extension) {
             add(Row(option, y, extension.index));
             y += 18;
         }
+    } else if (extension.mode == 4) {
+        int16_t y = 40;
+        for (unsigned i = 0; i < groupCount; ++i, y += 18)
+            add(Row(GroupFirst + int(i), y, extension.index, groupKeys[i]));
+        add(Row(ResetBindings, y, extension.index));
+        add(Row(Back, y + 18, extension.index));
     } else {
-        int16_t y = 26;
-        static constexpr char names[bindingsPerPage][8] = {"WF_B0", "WF_B1", "WF_B2", "WF_B3", "WF_B4", "WF_B5", "WF_B6", "WF_B7", "WF_B8", "WF_B9"};
-        for (unsigned i = 0; i < bindingsPerPage && RowAction(i) >= 0; ++i, y += 15)
+        int16_t y = 40;
+        static constexpr char names[bindingsPerPage][8] = {"WF_B0", "WF_B1", "WF_B2", "WF_B3", "WF_B4", "WF_B5"};
+        for (unsigned i = 0; i < bindingsPerPage && RowAction(i) >= 0; ++i, y += 18)
             add(Row(BindingRow + int(i), y, extension.index, names[i]));
-        if (BindingPages() > 1) { add(Row(NextPage, y, extension.index)); y += 15; }
-        add(Row(ResetBindings, y, extension.index)); y += 15;
         add(Row(Back, y, extension.index));
     }
     std::memcpy(ScreenAt(extension.index).entries, rows, sizeof(rows));
     const char* header = extension.originalName;
     switch (extension.mode) {
     case 1: header = keys[(onDisplay ? MoreOptions : PcMenu) - FrameRate]; break;
-    case 2: header = keys[BindingsMenu - FrameRate]; break;
+    case 2: header = groupKeys[bindingGroup]; break;
+    case 4: header = keys[BindingsMenu - FrameRate]; break;
     case 3: header = keys[PcMenu - FrameRate]; break;
     case 5: header = pluginKeys[0]; break;
     default: break;
@@ -278,7 +288,7 @@ void Write(Extension& extension) {
 // Switches a screen's rows and keeps the cursor on a written row.
 void Show(Extension& extension, unsigned mode, int select = -1) {
     if (!extension.attached) return;
-    if (extension.index == displayScreen && extension.mode == 0 && mode == 1) LoadMenuLanguage();
+    if (extension.mode == 0 && mode == 1) LoadMenuLanguage();
     CancelCapture();
     if (mode == 5) shownPreset = MatchingPreset();
     confirmPreset = false;
@@ -298,7 +308,8 @@ void Show(Extension& extension, unsigned mode, int select = -1) {
 void ShowParent(Extension& extension) {
     const bool onDisplay = &extension == &display;
     switch (extension.mode) {
-    case 2: Show(extension, onDisplay ? 3 : 1, BindingsMenu); break;
+    case 2: Show(extension, 4, GroupFirst + int(bindingGroup)); break;
+    case 4: Show(extension, onDisplay ? 3 : 1, BindingsMenu); break;
     case 3: Show(extension, 5, PcMenu); break;
     case 5: Show(extension, 1, FixOptions); break;
     default: Show(extension, 0, onDisplay ? MoreOptions : PcMenu); break;
@@ -339,7 +350,7 @@ int Value(int option) {
     case PcControls: return settings.pcControls;
     case MouseSensitivity: return int(settings.mouseSensitivity / mouseSensitivityPerPercent + 0.5f);
     case InvertMouse: return settings.invertMouse;
-    case Blur: return !settings.disableBlur;
+    case Blur: return settings.disableBlur;
     case FieldOfView: return int(settings.fovFactor * 100.0f + 0.5f);
     case SkipIntro: return settings.skipIntro;
     case VehicleLights: return settings.vehicleLights;
@@ -531,6 +542,8 @@ template<class Char> const uint16_t* Upper(const Char* text, uint16_t (&out)[48]
 uint16_t label[48];
 const uint16_t* GetText(void* text, const char* key) {
     if (key && key[0] == 'W' && key[1] == 'F' && key[2] == '_') {
+        for (unsigned i = 0; i < groupCount; ++i)
+            if (!std::strcmp(key, groupKeys[i])) return Upper(groupNames[groupLanguage][i], label);
         if (!std::strcmp(key, "WF_BACK")) {
             return Upper(Catalog().back, label);
         }
@@ -668,13 +681,17 @@ void Select(SafetyMipsContext& regs) {
     case FixOptions: if (extension == &display) Show(display, 5); break;
     case PcMenu: Show(*extension, extension == &display ? 3 : 1); break;
     case FixDefaults: RestoreDefaults(); break;
-    case BindingsMenu: bindingPage = 0; Show(*extension, 2); break;
-    case NextPage: bindingPage = (bindingPage + 1) % BindingPages(); Show(*extension, 2, NextPage); break;
+    case BindingsMenu: Show(*extension, 4); break;
     case ResetBindings: bindings.Reset(); break;
     case ApplyPreset: ApplyPresetValues(shownPreset); break;
     case Back: ShowParent(*extension); break;
     default:
-        if (action >= BindingRow && action < BindingEnd) {
+        if (IsGroup(action))
+        {
+            bindingGroup = unsigned(action - GroupFirst);
+            Show(*extension, 2);
+        }
+        else if (action >= BindingRow && action < BindingEnd) {
             const int bound = RowAction(unsigned(action - BindingRow));
             if (bound >= 0) { captureAction = Act(bound); captureSlot = bindingSlot; captureFrames = 0; capture.start(); }
         } else if (!Slider(action)) Adjust(action, 1);

@@ -160,16 +160,17 @@ extern "C" void init() {
     serviceAudio.bind(0x2380B0);
     audioService.bind(AudioService);
     injector::MakeCALL(0x2A1E04, audioService.address());
-    // The blur pass (sub_194178) calls its renderer at 0x1941A0 when the gate
-    // gp-0x6094 is set. The delay slot only copies f12 to f13, so the call
-    // can be removed to skip the blur draw.
-    static constexpr uint32_t nop = 0;
-    const auto blurStatus = blurPatch.create(injector::detail::backend, 0x1941A0, &nop, 1);
+    // 0x1948C0 raises the previous-frame alpha to at least 28 for trails.
+    // Skip only that minimum. Keep the camera's effect alpha and the
+    // separate timecycle tint draw at 0x1941A0 intact.
+    static constexpr uint32_t noTrails = 0x00001021; // addu v0, zero, zero
+    const auto blurStatus = blurPatch.create(injector::detail::backend, 0x1948C4, &noTrails, 1);
     if (blurStatus != PCSX2_HOOK_OK)
     {
         BlurFailure(blurStatus);
     }
     ApplyBlur();
+    static constexpr uint32_t nop = 0;
     const auto status = sixtyFPSPatch.create(injector::detail::backend, sixtyFPSSite, &nop, 1);
     if (status != PCSX2_HOOK_OK)
     {
