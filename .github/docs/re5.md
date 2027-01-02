@@ -45,7 +45,7 @@
 - **Check for updates** - Off by default; when on, a newer version is announced in the Plugins list and FusionFixHub opens after the game exits.
 - **Skip intro** - Skip the logos and the logo movie at start-up and confirm the start-up notices that only have an OK button ("Load successful", the auto-save notice); story movies stay.
 - **Skip title prompt** - Go past the PRESS ANY KEY screen at start-up.
-- **Responsive menus** - Menu pages and transitions open almost instantly: the fades between pages and the blink of a chosen row take a few frames, and menu sounds and music play as before. In split screen the Organize and Buy screens keep their usual pace.
+- **Responsive menus** - Menu pages and transitions open almost instantly. Fades and the blink of a chosen row take a few frames, and menu sounds and music play as before. System Settings applies graphics changes before asking you to confirm them. In split screen the Organize and Buy screens keep their usual pace.
 - **Start on Ready** - The item management screen (Organize, Buy, Ready) shown before a chapter and after a continue opens with the cursor on Ready instead of Organize, so confirming repeatedly starts the game. In split screen it does so for both players. Item Management in the main menu still starts on Organize.
 - **Local by default** - The Network screen shown before a chapter (Continue and Chapter Select) opens with Network Selection on Local instead of Online. Online can still be chosen there.
 - **Auto Continue** - After a death in local play, automatically choose Yes to continue from the last checkpoint.

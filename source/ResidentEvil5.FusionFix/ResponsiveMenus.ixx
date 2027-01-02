@@ -32,12 +32,15 @@ namespace
     constexpr uint32_t UnitState = 0x04;            // low 3 bits: 2 while the unit moves
     constexpr uint32_t BackgroundModelState = 0x64; // 1 while the vine model plays toward its next pose
     constexpr uint32_t BackgroundFadeState = 0x80;  // 1 while the background fades between pages
+    constexpr uint32_t MenuState = 0x14;
+    constexpr uint8_t ReadGraphicsSettings = 10;
     constexpr uint32_t LogoState = 0x3C;            // 0 the logo builds up, 1 it loops, 2 it goes
 
     enum class Kind : uint8_t
     {
         Other,
         Menu,
+        Graphics,
         Background,
         Logo,
     };
@@ -70,6 +73,8 @@ namespace
         static constexpr std::string_view Presentations[] = { "uIdCredit00", "uIdGameover00", "uIdChapEd00", "uIdMerceEd00", "uIdBenchEd00" };
         static constexpr std::string_view Screens[] = { "uIdTitle00", "uIdPause00" };
 
+        if (name == "uIdOption06")
+            return Kind::Graphics;
         if (name == "uIdTopMenu00")
             return Kind::Background;
         if (name == "uIdTitle01")
@@ -150,6 +155,10 @@ namespace
             if (i > 0)
             {
                 if (current.input || !Moving(unit))
+                    break;
+                // The system applies the requested graphics settings between frames.
+                // Reading them back in the same job would restore the previous values.
+                if (kind == Kind::Graphics && Field<uint8_t>(unit, MenuState) == ReadGraphicsSettings)
                     break;
                 if (kind == Kind::Background && Field<int32_t>(unit, BackgroundModelState) != 1 && Field<int32_t>(unit, BackgroundFadeState) != 1)
                     break;
