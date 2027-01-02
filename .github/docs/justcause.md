@@ -23,6 +23,7 @@
 - **Background** - The game can keep running while another window is active; the cursor stays inside the game window while the game is active.
 - **Skip intro** - The Avalanche and Eidos logo videos are skipped at startup.
 - **Frame rate limit** - An even frame rate limit, 60 FPS by default.
+- **Mouse camera** - The camera follows fast mouse movements fully and turns by the same angle at every frame rate, on foot and in vehicles. It no longer keeps turning after the mouse stops.
 - **Controller** - The PC game reads only keyboard and mouse; the fix adds controller support. The menu key lines, the prompts in play and the Controls page name the buttons or keys of the device used last.
 - **Update notice** - With update checks on, a newer version is announced in one line on the game's menu screens.
 - **Display scaling** - The game gets the full resolution on scaled desktops.

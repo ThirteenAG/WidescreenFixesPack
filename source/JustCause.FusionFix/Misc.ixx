@@ -11,6 +11,7 @@ import Imports;
 import Hud;
 import Video;
 import Bars;
+import MouseCamera;
 import Camera;
 import Window;
 import DeveloperOverlay;
@@ -159,6 +160,7 @@ void InitializeGame()
     JCHud::Install();
     JCWindow::Install();
     JCCamera::Install();
+    InstallMouseCamera();
     JCOverlay::Install();
     JCUpdates::Init();
     JCMenu::Init();
