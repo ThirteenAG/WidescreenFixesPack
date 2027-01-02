@@ -42,6 +42,7 @@ The game has a new page: **Settings > Plugins**, in English, French, German, Ita
 ### Mouse and window
 
 - **Raw Mouse Input** - with its own sensitivity multiplier. **Raw Mouse Data** ignores the mouse speed and acceleration of Windows
+- **Mouse camera** - the camera stops when the mouse stops, and the same mouse movement always turns it by the same angle
 - **Confine Cursor** - keeps the cursor inside the window of the game
 - **Pause on Focus Loss** - pauses the game while another window is active. Off keeps a windowed game running
 

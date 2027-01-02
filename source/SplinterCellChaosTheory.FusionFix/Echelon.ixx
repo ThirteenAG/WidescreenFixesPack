@@ -202,4 +202,10 @@ export void InitEchelon()
     // Aiming camera smoothing
     pattern = hook::pattern("6B D2 ? 8B 8C 32");
     injector::WriteMemory<uint8_t>(pattern.get_first(2), 0, true);
+
+    // The camera stops with the mouse: the last mouse movement is not kept for the slow-down that belongs to the stick
+    pattern = hook::pattern("8B D0 89 44 24 ? 89 96 44 12 00 00");
+    injector::WriteMemory<uint16_t>(pattern.get_first(), 0xD233, true); // xor edx, edx
+    pattern = hook::pattern("8B C8 D8 4C 24 ? 83 EC 08");
+    injector::WriteMemory<uint16_t>(pattern.get_first(), 0xC933, true); // xor ecx, ecx
 }
