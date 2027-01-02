@@ -16,7 +16,7 @@
 - **Mouse** - Looking and aiming follow the mouse exactly. The game averages mouse movement over 30 frames, so the camera turned too far or not far enough when the speed of the mouse changed, and needed several frames to follow it.
 - **Resolution list** - Every display mode of the monitor, including widths the game leaves out, such as 1366x768; screens narrower than 16:9 get a 16:9 picture.
 - **Display recovery** - If Direct3D temporarily loses the device during a display change, the game retries the reset once the device is ready.
-- **Ultrawide** - The game renders at the screen's own aspect with the same vertical view (Hor+). Menus and other 2D screens keep their 16:9 shape in the middle of the screen.
+- **Ultrawide** - The game renders at the screen's own aspect with the same vertical view (Hor+). Menus and other 2D screens keep their 16:9 shape in the middle of the screen. Fades on the title and episode screens cover the whole width.
 - **HUD** - Item pickup notices follow the left edge of the HUD area. Equipment, objectives and the minimap follow its right edge. Markers on items, enemies and partners stay on their targets. Fades and damage overlays cover the whole screen.
 - **Cutscenes** - On screens wider than 16:9 in-engine cutscenes keep their original 16:9 framing with black bars at the sides (can be turned off).
 - **Movies** - Shown whole at their own 16:9 shape, with black bars where the screen is wider or narrower; nothing is cut off or stretched.

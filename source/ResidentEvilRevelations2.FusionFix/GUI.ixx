@@ -218,6 +218,63 @@ namespace
     }
 
     SafetyHookInline shDrawGUI = {};
+
+    // The title fade is the second root group. Episode titles have a separate fade
+    // inside the first group. Draw the lettering with its normal centered transform.
+    bool DrawTitleFade(void* object, void* edx, void* context, std::string_view name)
+    {
+        const bool episode = name == "uGUIEpisodeTitle";
+        if ((!episode && name != "uGUITitleTop") || IsSplitScreenActive() || GetAspectRatio() <= defaultAspectRatio)
+            return false;
+
+        using Tree = VitalitySides;
+        auto root = *reinterpret_cast<uint8_t**>(static_cast<uint8_t*>(object) + 244);
+        if (!root)
+            return false;
+        auto parent = episode ? Tree::Child(root) : root;
+        if (!parent)
+            return false;
+        auto first = Tree::Child(parent);
+        auto second = first ? Tree::Sibling(first) : nullptr;
+        auto last = episode && second ? Tree::Sibling(second) : second;
+        if (!last || Tree::Sibling(last))
+            return false;
+
+        // The episode has two black overlays (6 and 7) and lettering (1).
+        // The overlays swap places when the game first sorts the list.
+        auto layer = [](uint8_t* node) { return *reinterpret_cast<uint32_t*>(node + 228); };
+        auto fade = last;
+        if (episode)
+        {
+            fade = layer(second) == 7 ? second : last;
+            if (layer(first) != 1 || layer(fade) != 7 || layer(fade == last ? second : last) != 6)
+                return false;
+        }
+        else
+        {
+            auto panel = Tree::Child(last);
+            if (!panel || Tree::Sibling(panel) || layer(panel) != 8)
+                return false;
+        }
+
+        // Keep the normal sorted draw order even when each pass has only one node.
+        auto draw = [&](uint8_t* node, Mode mode)
+        {
+            Tree::Child(parent) = node;
+            auto next = Tree::Sibling(node);
+            Tree::Sibling(node) = nullptr;
+            nCurrentMode = mode;
+            shDrawGUI.unsafe_fastcall(object, edx, context);
+            Tree::Sibling(node) = next;
+        };
+        draw(first, Mode::Center);
+        draw(fade, Mode::Stretch);
+        if (episode)
+            draw(fade == last ? second : last, Mode::Stretch);
+        Tree::Child(parent) = first;
+        return true;
+    }
+
     void __fastcall DrawGUI(void* object, void* edx, void* context)
     {
         auto mode = GetMode(object);
@@ -225,7 +282,13 @@ namespace
             return;
         const auto previous = nCurrentMode;
         nCurrentMode = mode;
-        if (auto name = GetClassName(object); name && std::string_view(name) == "uGUIVitalityMe")
+        auto name = GetClassName(object);
+        if (name && DrawTitleFade(object, edx, context, name))
+        {
+            nCurrentMode = previous;
+            return;
+        }
+        if (name && std::string_view(name) == "uGUIVitalityMe")
         {
             VitalitySides sides(object, context);
             if (sides.Split())
