@@ -53,6 +53,7 @@ Presets don't change window, input and compatibility settings. The texts are in 
 - XInput controllers work through [Xidi](https://github.com/samuelgr/Xidi). Profiles get controller bindings next to those for keyboard and mouse
 - If a controller does not respond, set its bindings in the controls menu
 - PlayStation and Switch controllers need Steam Input or DS4Windows
+- On-screen keyboard - enter profile and save names with a controller. A press on the keyboard switches back to typing
 - Prompts and the Controls page name the buttons of the controller after it was used, and keys after the keyboard or mouse. **Controller buttons** picks Auto (Xbox names), Xbox, PlayStation or Nintendo
 
 ---
