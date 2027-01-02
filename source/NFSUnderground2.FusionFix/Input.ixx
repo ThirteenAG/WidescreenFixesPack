@@ -700,6 +700,36 @@ namespace
 // Default bindings for gamepads, used when there's no saved configuration and by "Reset Keys To Default"
 namespace
 {
+    void SetDefaultDpad(uintptr_t channel)
+    {
+        // D-pad as the arrows of the HUD show it: up enters events and shops, right opens the messages, left the
+        // world map and down the career statistics. Menu navigation is set up by the game.
+        for (int pov = 0; pov < 4; ++pov)
+        {
+            uint32_t* directions = &Channel::At<uint32_t>(channel, Channel::PovGameAction + pov * 16);
+            directions[0] = ActionCareerStatistics;
+            directions[1] = ActionEngage;
+            directions[2] = ActionWorldMap;
+            directions[3] = ActionSMS;
+
+            uint32_t* secondary = &Channel::At<uint32_t>(channel, Channel::PovGameActionSecondary + pov * 16);
+            std::fill(secondary, secondary + 4, ActionNone);
+        }
+    }
+
+    // Profiles store all four POVs. Only upgrade the complete old preset, leaving rebindings alone.
+    bool HasLegacyDpad(uintptr_t channel)
+    {
+        constexpr uint32_t previous[] = { 0x0B, ActionSMS, ActionSteerLeft, ActionSteerRight };
+        for (int i = 0; i < 16; ++i)
+        {
+            if (Channel::At<uint32_t>(channel, Channel::PovGameAction + i * 4) != previous[i % 4] ||
+                Channel::At<uint32_t>(channel, Channel::PovGameActionSecondary + i * 4) != ActionNone)
+                return false;
+        }
+        return true;
+    }
+
     SafetyHookInline shSetDefaultJoystickBindings = {};
     char __fastcall SetDefaultJoystickBindings(uintptr_t channel, void* edx)
     {
@@ -761,20 +791,7 @@ namespace
             Channel::At<uint32_t>(channel, Channel::ButtonMenuActionSecondary + i * 4) = ActionNone;
         }
 
-        // D-pad as the arrows of the HUD show it: up enters events and shops, right opens the messages, left the
-        // world map and down the career statistics. Menu navigation is set up by the game.
-        for (int pov = 0; pov < 4; ++pov)
-        {
-            uint32_t* directions = &Channel::At<uint32_t>(channel, Channel::PovGameAction + pov * 16);
-            directions[0] = ActionCareerStatistics;
-            directions[1] = ActionEngage;
-            directions[2] = ActionWorldMap;
-            directions[3] = ActionSMS;
-
-            uint32_t* secondary = &Channel::At<uint32_t>(channel, Channel::PovGameActionSecondary + pov * 16);
-            std::fill(secondary, secondary + 4, ActionNone);
-        }
-
+        SetDefaultDpad(channel);
         return result;
     }
 }
@@ -1133,6 +1150,8 @@ namespace
             return;
         }
 
+        if (HasLegacyDpad(channel))
+            SetDefaultDpad(channel);
         ReadPedals(channel, state);
 
         // The overlay's pad: A B X Y LB RB Back Start LS RS and the d-pad in its own bits

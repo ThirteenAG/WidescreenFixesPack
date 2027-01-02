@@ -153,6 +153,8 @@ The driving FOV multiplier keeps the original field of view at 1.0 and adjusts t
 | D-pad up / down | Engage (events, shops) / Career statistics | Navigate |
 | Right stick | Free look | Look around the car |
 
+Profiles with the old default D-pad layout now use the controls shown above. Custom D-pad bindings stay as you set them.
+
 <details>
   <summary> Contributors (click to expand) </summary>
 
