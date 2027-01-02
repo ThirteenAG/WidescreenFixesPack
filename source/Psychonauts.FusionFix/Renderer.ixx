@@ -40,6 +40,8 @@ namespace
     XINPUT_STATE padState{};
     XINPUT_GAMEPAD heldOnHandoff{};
     bool padSuppressed{};
+    bool padUsedLast{ true }; // otherwise the keyboard or the mouse
+    const std::array<uint8_t, 256>* keyboard{}; // the game's state of the keys
 
     bool PadActive(const XINPUT_GAMEPAD& pad, BYTE triggerThreshold = XINPUT_GAMEPAD_TRIGGER_THRESHOLD)
     {
@@ -140,11 +142,23 @@ namespace
         const bool connected = padSlot < XUSER_MAX_COUNT;
         if constexpr (WFP::DeveloperOverlay)
             padSuppressed = RoutePadOverlay(connected);
-        if (connected != (*nativePadConnected != 0))
+        // With a controller connected the game doesn't turn the camera with the mouse, so the device used last plays
+        if (connected && PadActive(padState.Gamepad))
+            padUsedLast = true;
+        else if (PsychonautsMouse::used || std::any_of(keyboard->begin(), keyboard->end(), [](uint8_t key) { return (key & 0x80) != 0; }))
+            padUsedLast = false;
+        PsychonautsMouse::used = false;
+        const bool padPlays = connected && padUsedLast;
+        if (padPlays != (*nativePadConnected != 0))
         {
             for (int button = 276; button < 312; ++button)
                 setGameButton(button, 0);
-            *nativePadConnected = connected;
+            *nativePadConnected = padPlays;
+            if (connected && !padPlays && api.setState)
+            {
+                XINPUT_VIBRATION stopped{};
+                api.setState(padSlot, &stopped);
+            }
         }
         if (api.setState && oldSlot < XUSER_MAX_COUNT && oldSlot != padSlot)
         {
@@ -177,6 +191,8 @@ namespace
         auto mode = hook::pattern("0F B6 0D ? ? ? ? 85 C9 74 12 0F B6 15 ? ? ? ? 85 D2 74 07 E8");
         nativePadConnected = *mode.get_first<uint8_t*>(3);
         nativeXInputEnabled = *mode.get_first<uint8_t*>(14);
+        auto keys = hook::pattern("68 00 01 00 00 6A 00 68 ? ? ? ? E8 ? ? ? ? 83 C4 0C E8");
+        keyboard = *keys.get_first<const std::array<uint8_t, 256>*>(8);
         auto poll = hook::pattern("E8 ? ? ? ? E8 ? ? ? ? 8D 85 50 FF FF FF 50 E8 ? ? ? ? 83 C4 04 0F B6 0D").get_first();
         clearInputEdges = reinterpret_cast<decltype(clearInputEdges)>(injector::GetBranchDestination(poll).as_int());
         injector::MakeCALL(poll, PollNativePad, true);

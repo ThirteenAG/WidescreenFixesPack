@@ -10,6 +10,7 @@ export module Hud;
 
 import ComVars;
 import Camera;
+import MouseCamera;
 import DebugMenu;
 import Movies;
 import Intro;
@@ -185,6 +186,7 @@ void InitializeFix()
         PsychonautsMenu::Frame();
     };
     InstallGameplayFov();
+    InstallMouseCamera();
     if constexpr (WFP::DeveloperOverlay)
         PsychonautsDebug::Init();
     settings.OnChange("MAIN.HudAspectRatioConstraint", []()

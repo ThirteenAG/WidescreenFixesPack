@@ -28,6 +28,7 @@ namespace PsychonautsMouse
     inline std::atomic<unsigned> generation{};
     inline std::atomic<HWND> gameWindow{};
     inline std::atomic_bool suspended{};
+    inline bool used{}; // the player moved the mouse or pressed a button since the last look at it
     inline HWND reader{};
     inline bool rawRegistered{};
     inline SafetyHookInline acquireMouse;
@@ -258,6 +259,9 @@ namespace PsychonautsMouse
         *eventCount = 0;
         if (FAILED(result) || suspended.load(std::memory_order_relaxed))
             return result;
+        // A count or two can come from a touched desk
+        if (std::abs(batch.x) > 2 || std::abs(batch.y) > 2 || !batch.buttons.empty())
+            used = true;
         for (const uint8_t button : batch.buttons)
             setButton(FirstButtonAction + button / 2, (button & 1) == 0);
 

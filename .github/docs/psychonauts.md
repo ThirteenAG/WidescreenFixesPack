@@ -18,7 +18,8 @@
 - **Videos** - The intro and story movies keep their aspect ratio and are always shown whole at 4:3 between black bars.
 - **Window modes** - Fullscreen, a window with exactly the chosen resolution, or borderless covering the monitor at its own resolution; switched while playing. Alt+Enter switches between fullscreen and the last window mode.
 - **Background** - The game can keep running while another window is active, and the cursor stays inside the window while the game is active.
-- **Mouse and controller** - Mice with a high polling rate don't slow the game down. XInput controllers can connect and reconnect while the game is running, with the game's mappings and vibration.
+- **Mouse camera** - The camera follows the whole mouse movement and turns by the same angle at every frame rate. It stops when the mouse stops, and slow movements count in full.
+- **Mouse and controller** - Mice with a high polling rate don't slow the game down. XInput controllers can connect and reconnect while the game is running, with the game's mappings and vibration. The device you used last plays, so the mouse also turns the camera while a controller is connected.
 - **Skip intro** - The Double Fine logo movie is skipped, and the title screen goes to the menu without "Press ... to begin".
 - **Display scaling** - The game gets the full resolution on scaled desktops.
 
