@@ -34,6 +34,7 @@
 - **Fix** for sticky steering, where the opposite direction was ignored until the wheels were centred
 - **Fix** for a crash when a movie object is drawn without a movie playing
 - **Stability** - fixes the random "0xAAAAAAAA" crash on multi-core CPUs at its cause (the game's memory allocator wasn't thread safe), so the game no longer needs to run on a single CPU core
+- **Loading pictures** - black borders cover the thin coloured lines around the picture.
 - **Loading screens** - no longer hang forever, also when another program (such as a virus scanner, the search indexer or a backup tool) has a game file open
 - **Display Loss** - the game no longer crashes when another program takes the screen in exclusive fullscreen or changes the display mode; it waits until the display is back
 - **No disc** - the game runs without a disc in the drive

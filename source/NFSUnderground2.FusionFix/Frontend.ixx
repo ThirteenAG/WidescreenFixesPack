@@ -300,16 +300,21 @@ public:
                     return;
                 LONG width = viewport.Width;
                 LONG height = viewport.Height;
-                LONG margin = (width - height * 4 / 3) / 2;
-                if (margin <= 0)
+                // The filtered outer two units of the 640x480 picture can show
+                // coloured seams inside the bars. Round the inner edges inwards.
+                LONG border = (height + 239) / 240;
+                LONG margin = (width * 3 - height * 4 + 5) / 6 + border;
+                if (border <= 0 || 2 * border >= height || 2 * margin >= width)
                     return;
                 LONG x = viewport.X;
                 LONG y = viewport.Y;
                 D3DRECT bars[] = {
-                    { x, y, x + margin, y + height },
-                    { x + width - margin, y, x + width, y + height }
+                    { x, y, x + width, y + border },
+                    { x, y + height - border, x + width, y + height },
+                    { x, y + border, x + margin, y + height - border },
+                    { x + width - margin, y + border, x + width, y + height - border }
                 };
-                device->Clear(2, bars, D3DCLEAR_TARGET, D3DCOLOR_XRGB(0, 0, 0), 1.0f, 0);
+                device->Clear(margin > 0 ? 4 : 2, bars, D3DCLEAR_TARGET, D3DCOLOR_XRGB(0, 0, 0), 1.0f, 0);
             };
 
             //HUD
